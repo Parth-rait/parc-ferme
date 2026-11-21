@@ -1,0 +1,85 @@
+{
+  "investigation": {
+    "investigation_id": "04",
+    "parent_investigation_ids": ["01"],
+    "feature": "Inductiva wind-tunnel OpenFOAM case with a generic F1 mesh",
+    "objective": "Establish what a run produces, how it maps to C_D*A and C_L*A, the effect of its simplifications, whether any use is defensible, and where it could run",
+    "target_path": "references/wind-tunnel",
+    "document": "docs/MATHEMATICAL_MODEL.md",
+    "evidence_refs": [
+      "references/wind-tunnel/run.py:13,17,31,33",
+      "references/wind-tunnel/windtunnel/windtunnel.py:44-62,142-151",
+      "references/wind-tunnel/windtunnel/pre_processing.py normalize_mesh, move_mesh_to_origin",
+      "references/wind-tunnel/windtunnel/templates/system/{controlDict,forceCoeffs,blockMeshDict,snappyHexMeshDict}.jinja",
+      "references/wind-tunnel/windtunnel/templates/0/U.orig, 0/nut, constant/turbulenceProperties",
+      "references/wind-tunnel/assets/openfoam_input/system/forceCoeffs, controlDict; constant/triSurface/motorBike.obj",
+      "mesh measurements of assets/f1_car.obj with numpy, 2026-11-21"
+    ],
+    "status": "completed"
+  },
+  "conceptual_understanding": {
+    "definition": "Steady RANS flow around a fixed generic open-wheel shape, reporting drag and lift coefficients.",
+    "theoretical_context": "Incompressible SIMPLE with k-omega SST and wall functions; force coefficients normalised by dynamic pressure and frontal area.",
+    "purpose": "At most a sanity band on L/D to test the vehicle layer's telemetry-derived L/D.",
+    "system_relationships": ["MATHEMATICAL_MODEL.md 4.1 and 4.4", "investigation 05 sampling bias of the cornering slope", "investigation 03 drs field for clean straights"]
+  },
+  "mathematical_formulation": {
+    "equations": [
+      {"name": "Force coefficients", "expression": "C_D = F_x / (0.5 rho U^2 A_ref); C_L = F_z / (0.5 rho U^2 A_ref)", "variables": [{"symbol": "U", "meaning": "inflow speed (default 10)", "unit": "m/s"}, {"symbol": "A_ref", "meaning": "model frontal area", "unit": "m^2"}], "assumptions": ["steady", "incompressible"], "derivation": "OpenFOAM forceCoeffs definition."},
+      {"name": "Full-scale areas", "expression": "C_D*A = C_D A_ref / s^2; C_L*A = -C_L A_ref / s^2; L/D = -C_L / C_D", "variables": [{"symbol": "s", "meaning": "mesh scale factor, 0.839 for f1_car.obj", "unit": "1"}], "assumptions": ["coefficients scale-independent at matched Re"], "derivation": "Areas scale with s^2; ratio cancels."},
+      {"name": "Telemetry L/D", "expression": "L/D = (c1 / kappa_D) * (g / c0)", "variables": [{"symbol": "c0", "meaning": "cornering-line intercept mu g", "unit": "m/s^2"}, {"symbol": "c1", "meaning": "cornering-line slope mu (rho/2) C_L A / m", "unit": "1/m"}, {"symbol": "kappa_D", "meaning": "(rho/2) C_D A / m", "unit": "1/m"}], "assumptions": ["same mu for mechanical and aero load", "drag measured in the cornering configuration (2023-2025, DRS closed)"], "derivation": "Divide slope by intercept and by kappa_D."},
+      {"name": "Reynolds number", "expression": "Re = U L / nu", "variables": [{"symbol": "nu", "meaning": "kinematic viscosity 1.5e-5", "unit": "m^2/s"}], "assumptions": [], "derivation": "Definition."}
+    ],
+    "constraints": ["mass never enters; only L/D connects to telemetry"],
+    "boundary_conditions": ["moving ground", "static wheels (no-slip car)", "slip side and top walls", "fixed inlet velocity", "inletOutlet outlet"],
+    "dimensional_checks": ["L/D_telemetry dimensionless", "Re dimensionless"]
+  },
+  "data_and_evidence": {
+    "required_data": ["converged force histories at several resolutions"],
+    "available_data": ["case files only; no run outputs"],
+    "sources": ["references/wind-tunnel"],
+    "sampling_limitations": ["finest surface cell 6.2 / 3.1 / 1.6 cm at resolution 3 / 4 / 5", "50 iterations default, no convergence check", "2M cell cap"],
+    "missing_information": ["any coefficient value", "convergence behaviour", "real car shapes, ride heights, wheel rotation"]
+  },
+  "identifiability": [
+    {"parameter": "C_D, C_L of the generic mesh", "classification": "directly calculable by running", "reasoning": "forceCoeffs output", "constraints": ["needs convergence study"], "uncertainty": null},
+    {"parameter": "L/D of the generic mesh", "classification": "directly calculable by running", "reasoning": "ratio cancels A_ref and scale", "constraints": ["needs convergence study"], "uncertainty": null},
+    {"parameter": "C_D*A, C_L*A of a real car", "classification": "unidentifiable", "reasoning": "generic shape, static wheels, fixed ride height", "constraints": [], "uncertainty": null}
+  ],
+  "predictive_interpretation": {
+    "predictable_outcomes": ["forces on the generic shape in this tunnel"],
+    "input_variables": ["wind speed", "resolution", "iterations", "yaw rotation"],
+    "relationships": ["L/D is the only quantity comparable with telemetry"],
+    "assumptions": ["steady RANS adequate", "wall functions adequate"],
+    "limitations": ["no real-car parameters", "unbounded effect of static wheels and fixed ride height without more runs"]
+  },
+  "validation": {
+    "method": "Iteration and grid convergence, toolchain check on motorbike case, then L/D comparison with telemetry",
+    "test_data": ["runs at resolution 3, 4, 5"],
+    "metrics": ["last-20% coefficient variation", "grid-convergence spread", "L/D difference over combined error bands"],
+    "failure_conditions": ["coefficient variation over last 20% of iterations > 1%", "resolution 4 to 5 change exceeds claimed band", "telemetry L/D outside the wind-tunnel band by more than both error bands"],
+    "independent_validation_required": true
+  },
+  "project_relationships": {
+    "upstream_dependencies": ["investigation 05", "investigation 03"],
+    "downstream_dependencies": ["vehicle-layer L/D cross-check only"],
+    "existing_components": [],
+    "potential_duplications": []
+  },
+  "findings": {
+    "established": ["simpleFoam k-omega SST, wall functions, 1 layer", "moving ground, static wheels", "default 10 m/s, 50 iterations, no residual control", "mesh rescaled by 0.839", "static openfoam_input case contains the motorbike, U 20, Aref 0.75, lRef 1.42"],
+    "derived": ["L/D = -C_L/C_D is scale- and area-independent", "L/D_telemetry = (c1/kappa_D)(g/c0)", "Re ratio racing/default about 9.5"],
+    "estimated": ["frontal area 1.626 m^2 full scale", "blockage 1.43%", "surface cells ~8k/33k/131k at resolution 3/4/5"],
+    "hypotheses": ["discretisation error dominates Re effects at these meshes"],
+    "unknowns": ["any coefficient", "convergence", "resemblance to a 2026 car", "Inductiva pricing"],
+    "uncertainties": ["compute time estimates are guesses"]
+  },
+  "implementation_implications": {
+    "implementation_justified": false,
+    "required_capabilities": ["template rendering with the scaled F1 mesh without Inductiva", "OpenFOAM .org v6/v7 or edits for v8+"],
+    "required_inputs": ["f1_car.obj", "templates"],
+    "expected_outputs": ["L/D band with convergence error"],
+    "testing_requirements": ["the three failure conditions"]
+  },
+  "next_investigation": {"recommended_feature": "Apex sampling bias (investigation 05)", "reason": "It biases the cornering slope that the L/D cross-check depends on."}
+}

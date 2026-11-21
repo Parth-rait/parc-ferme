@@ -1,0 +1,295 @@
+{
+  "investigation": {
+    "investigation_id": "01",
+    "parent_investigation_ids": [],
+    "feature": "Project audit; placement of a vehicle and lap-time identification engine",
+    "objective": "State what PLAN.md, CLAUDE.md, docs/SPEC.md and docs/AGENTS.md define, what is built, and where vehicle and lap-time identification would sit without duplicating the planned ingest (Task 6) or race simulator (Tasks 10-12).",
+    "target_path": "",
+    "document": "docs/investigations/INDEX.md",
+    "evidence_refs": [
+      "PLAN.md:352",
+      "PLAN.md:364",
+      "PLAN.md:314",
+      "PLAN.md:462",
+      "PLAN.md:470",
+      "PLAN.md:529",
+      "PLAN.md:416-420",
+      "PLAN.md:1387",
+      "PLAN.md:1390",
+      "PLAN.md:1394",
+      "docs/SPEC.md (Non-goals for version one)",
+      "CLAUDE.md (invariants 5 and 9; data rules)",
+      "references/librecorsa-mit/src/lib/sim/speed-profile.ts:4",
+      "references/librecorsa-mit/src/lib/sim/speed-profile.ts:41-44",
+      "references/librecorsa-mit/scripts/compare-real-lap.ts:40",
+      "references/librecorsa-mit/scripts/compare-real-lap.ts:49-53",
+      "references/apex-f1/src/physics/vehicle.js:579",
+      "https://openf1.org/docs/ (read 2026-11-21; stints, weather, starting_grid sections from a summary, not verbatim)"
+    ],
+    "status": "partial"
+  },
+  "conceptual_understanding": {
+    "definition": "Lap-time identification decomposes lap times into driver base, compound offset, tyre wear and fuel effect; vehicle identification estimates sub-lap physical quantities (specific power, specific drag, grip with downforce) from speed and position telemetry.",
+    "theoretical_context": "Linear least squares with a ridge prior for the lap level; point-mass longitudinal dynamics and steady-state cornering limits for the vehicle level; structural identifiability via rank of the design matrix or Jacobian.",
+    "purpose": "Strategy needs lap time as a function of tyre age, compound and fuel; the plan's Task 8 provides this. Vehicle identification explains lap time but affects strategy only if it improves lap-time prediction.",
+    "system_relationships": [
+      "Task 8 (parc/f1/model/laptime.py) already is the lap-time identification",
+      "Task 6 (parc/f1/ingest/openf1.py) is the only network code and would need car_data added",
+      "Task 4 store requires event, session, lap on every gold table",
+      "Roadmap Energy and Lap-and-aero modules are the natural consumers of vehicle identification",
+      "Task 10 engine is lap-level and does not consume vehicle parameters"
+    ]
+  },
+  "mathematical_formulation": {
+    "equations": [
+      {
+        "name": "Lap-level model (PLAN Task 8)",
+        "expression": "t_i = b_d + o_c + k_c*a_i + q_c*a_i^2 + f*r_i + eps_i",
+        "variables": [
+          {"symbol": "t_i", "meaning": "lap time", "unit": "s"},
+          {"symbol": "b_d", "meaning": "driver base", "unit": "s"},
+          {"symbol": "o_c", "meaning": "compound offset", "unit": "s"},
+          {"symbol": "k_c", "meaning": "linear tyre wear rate", "unit": "s/lap"},
+          {"symbol": "q_c", "meaning": "quadratic tyre wear", "unit": "s/lap^2"},
+          {"symbol": "a_i", "meaning": "tyre age", "unit": "laps"},
+          {"symbol": "f", "meaning": "fuel effect per lap of fuel remaining", "unit": "s/lap"},
+          {"symbol": "r_i", "meaning": "laps remaining, T - lap", "unit": "laps"},
+          {"symbol": "eps_i", "meaning": "residual, N(0, sigma^2)", "unit": "s"}
+        ],
+        "assumptions": ["clean green dry laps", "additive separable effects", "fuel burn constant per lap"],
+        "derivation": "Given in PLAN.md:469; fitted by ridge beta = (X'X + L)^-1 (X'y + L beta0), PLAN.md:470."
+      },
+      {
+        "name": "Within-stint coupling",
+        "expression": "k*a + f*r = (k - f)*a + f*(T - s)",
+        "variables": [
+          {"symbol": "s", "meaning": "first lap of the stint", "unit": "lap"},
+          {"symbol": "T", "meaning": "total race laps", "unit": "laps"}
+        ],
+        "assumptions": ["a = lap - s and r = T - lap within one stint"],
+        "derivation": "a + r = T - s is constant within a stint, so the second term is absorbed by b_d and only k - f is identified from one stint."
+      },
+      {
+        "name": "Straight-line longitudinal dynamics",
+        "expression": "dv/dt = pi(t)/v - kappa_D*v^2 - C_rr*g - g*sin(theta)",
+        "variables": [
+          {"symbol": "v", "meaning": "speed", "unit": "m/s"},
+          {"symbol": "pi", "meaning": "specific wheel power P_w/m", "unit": "W/kg = m^2/s^3"},
+          {"symbol": "kappa_D", "meaning": "specific drag rho*C_dA/(2m)", "unit": "1/m"},
+          {"symbol": "C_rr", "meaning": "rolling resistance coefficient", "unit": "dimensionless"},
+          {"symbol": "g", "meaning": "gravitational acceleration", "unit": "m/s^2"},
+          {"symbol": "theta", "meaning": "road gradient", "unit": "rad"}
+        ],
+        "assumptions": ["full throttle, no braking, negligible lateral load", "effective mass equals mass", "pi constant on the segment (false in 2026)"],
+        "derivation": "m_e dv/dt = P_w/v - 0.5 rho C_dA v^2 - C_rr m g - m g sin(theta), divided by m. Scaling m, P_w, C_dA by the same factor leaves it unchanged, so m is unidentifiable."
+      },
+      {
+        "name": "Top speed",
+        "expression": "v_max^3 = pi/kappa_D = 2*P_w/(rho*C_dA)",
+        "variables": [
+          {"symbol": "v_max", "meaning": "terminal speed on a flat straight", "unit": "m/s"},
+          {"symbol": "rho", "meaning": "air density", "unit": "kg/m^3"},
+          {"symbol": "C_dA", "meaning": "drag area", "unit": "m^2"},
+          {"symbol": "P_w", "meaning": "wheel power", "unit": "W"}
+        ],
+        "assumptions": ["dv/dt = 0", "C_rr negligible", "flat"],
+        "derivation": "Set dv/dt = 0 in the straight-line equation with C_rr and theta zero."
+      },
+      {
+        "name": "Steady cornering limit",
+        "expression": "v^2 = mu*g / (kappa - mu*kappa_L)",
+        "variables": [
+          {"symbol": "kappa", "meaning": "path curvature", "unit": "1/m"},
+          {"symbol": "mu", "meaning": "lateral friction coefficient", "unit": "dimensionless"},
+          {"symbol": "kappa_L", "meaning": "specific downforce rho*C_LA/(2m)", "unit": "1/m"}
+        ],
+        "assumptions": ["no banking", "mu independent of load (false in general)", "steady state"],
+        "derivation": "v^2*kappa = mu*(g + kappa_L*v^2), solved for v^2; same form as references/librecorsa-mit/src/lib/sim/speed-profile.ts:4 without banking."
+      },
+      {
+        "name": "Lap time from speed profile",
+        "expression": "t_lap = integral_0^L ds / v(s);  d t_lap / d theta = - integral v(s)^-2 * dv(s)/d theta ds",
+        "variables": [
+          {"symbol": "s", "meaning": "distance along lap", "unit": "m"},
+          {"symbol": "L", "meaning": "lap length", "unit": "m"}
+        ],
+        "assumptions": ["v(s) > 0"],
+        "derivation": "dt = ds/v; differentiate under the integral."
+      },
+      {
+        "name": "Fuel effect as a product",
+        "expression": "f = (d t_lap / d m) * mdot_lap",
+        "variables": [
+          {"symbol": "mdot_lap", "meaning": "fuel burnt per lap", "unit": "kg/lap"},
+          {"symbol": "d t_lap / d m", "meaning": "lap-time sensitivity to mass", "unit": "s/kg"}
+        ],
+        "assumptions": ["linear in mass over the race"],
+        "derivation": "Chain rule; with no fuel data only the product is identified from lap times."
+      }
+    ],
+    "constraints": [
+      "Vehicle equations apply only to selected segments (full throttle, brake 0, low curvature)",
+      "2026 power is not constant along a straight under the energy rules; constant pi is a wrong model for 2026",
+      "Priors do not cross the 2025/2026 era boundary (CLAUDE.md invariant 5)"
+    ],
+    "boundary_conditions": [
+      "Before any stop in the field, the lap-level design has four null directions (three offset gauges, one wear-fuel)",
+      "Within one stint only k - f is identified"
+    ],
+    "dimensional_checks": [
+      "Lap model: every term in s",
+      "pi/v: (m^2/s^3)/(m/s) = m/s^2",
+      "kappa_D*v^2: (1/m)(m^2/s^2) = m/s^2",
+      "mu*kappa_L*v^2: (1/m)(m^2/s^2) = m/s^2, matches v^2*kappa",
+      "f = (s/kg)(kg/lap) = s/lap"
+    ]
+  },
+  "data_and_evidence": {
+    "required_data": [
+      "Lap times, compound, tyre age, stints (lap level)",
+      "Speed, throttle, brake, gear at sub-second rate (vehicle level)",
+      "Position x, y for curvature (vehicle level)",
+      "Sector times and trap speeds for holdout validation"
+    ],
+    "available_data": [
+      "OpenF1 laps: lap_duration, duration_sector_1..3, i1_speed, i2_speed, st_speed, is_pit_out_lap, date_start",
+      "OpenF1 car_data: speed (km/h), throttle, brake (0/100), n_gear, rpm, drs at about 3.7 Hz",
+      "OpenF1 location: x, y, z at about 3.7 Hz, units not stated, origin arbitrary",
+      "OpenF1 stints, pit (lane_duration; stop_duration from 2024 US GP), weather (per minute), starting_grid"
+    ],
+    "sources": ["https://openf1.org/docs/ (2026-11-21)", "PLAN.md Task 6"],
+    "sampling_limitations": [
+      "3.7 Hz is about 22.5 m between samples at 300 km/h",
+      "Distance must be integrated from speed and drifts",
+      "car_data and location are separate streams to align in time",
+      "Speed resolution not stated; differentiation noise about 0.42 m/s^2 if rounded to 1 km/h (assumption)",
+      "About 400,000 rows per race per channel table for 20 cars (estimate assuming 5400 s race)"
+    ],
+    "missing_information": [
+      "Fuel load and burn rate",
+      "Tyre temperature",
+      "ERS state and deployment",
+      "Setup",
+      "Mass",
+      "Location units (the 0.1 m in compare-real-lap.ts:40 is unverified)",
+      "Whether car_data exists for every session since 2023"
+    ]
+  },
+  "identifiability": [
+    {"parameter": "lap time, sector times, trap speeds", "classification": "directly observed", "reasoning": "OpenF1 laps endpoint", "constraints": [], "uncertainty": "timing precision not assessed"},
+    {"parameter": "b_d + o_c for a one-compound driver", "classification": "statistically estimable", "reasoning": "intercept of that driver's laps", "constraints": [], "uncertainty": "noise sd / sqrt(n)"},
+    {"parameter": "o_c separate from b_d", "classification": "inferable under assumptions", "reasoning": "null direction until drivers have used several compounds; otherwise fixed by prior", "constraints": ["check 3: rank 9 of 13 with no stops"], "uncertainty": "prior-determined early in race"},
+    {"parameter": "k_c - f within a stint", "classification": "statistically estimable", "reasoning": "within-stint slope", "constraints": ["a + r constant within stint"], "uncertainty": "noise-limited"},
+    {"parameter": "k_c and f separately", "classification": "weakly identifiable", "reasoning": "needs tyre-age reset with laps remaining continuing; otherwise ridge prior decides the split", "constraints": ["check 1: one stint rank 2 of 3", "check 1b: fitted k and f each moved 0.02 when the fuel prior moved 0.04"], "uncertainty": "dominated by prior before stops"},
+    {"parameter": "q_c", "classification": "weakly identifiable", "reasoning": "collinear with k_c over short stints", "constraints": [], "uncertainty": "not computed in this session"},
+    {"parameter": "pi = P_w/m, kappa_D = rho*C_dA/(2m)", "classification": "inferable under assumptions", "reasoning": "estimable on clean full-throttle straights assuming flat road and constant power", "constraints": ["check 2: condition 2.1e3 in (pi, kappa_D, C_rr)", "constant power false in 2026"], "uncertainty": "not quantified on real data"},
+    {"parameter": "C_rr", "classification": "weakly identifiable", "reasoning": "smallest singular value 0.0545 against 117", "constraints": [], "uncertainty": "large"},
+    {"parameter": "m, P_w, C_dA separately", "classification": "unidentifiable", "reasoning": "scale invariance of the straight-line equation", "constraints": ["check 2: rank 3 of 4 in (m, P, C_dA, C_rr)"], "uncertainty": "unbounded from speed data"},
+    {"parameter": "mu, kappa_L", "classification": "weakly identifiable", "reasoning": "separable only across corners of different curvature; curvature from noisy location; load sensitivity adds a parameter", "constraints": [], "uncertainty": "not quantified"},
+    {"parameter": "fuel mass and burn rate", "classification": "unidentifiable", "reasoning": "no fuel data; lap times identify only f = (dt/dm)*mdot", "constraints": [], "uncertainty": "unbounded"},
+    {"parameter": "tyre temperature, setup, ERS state", "classification": "unidentifiable", "reasoning": "absent from OpenF1; must not be invented", "constraints": [], "uncertainty": "unbounded"}
+  ],
+  "predictive_interpretation": {
+    "predictable_outcomes": [
+      "Next lap times within the current stint (lap level)",
+      "Trap speeds and straight-line speed profiles (vehicle level, if built)",
+      "Minimum corner speeds (vehicle level, weakly)"
+    ],
+    "input_variables": ["driver", "compound", "tyre age", "laps remaining", "speed trace segments", "curvature"],
+    "relationships": [
+      "Lap model linear in parameters, quadratic in tyre age",
+      "v_max proportional to (pi/kappa_D)^(1/3)",
+      "Lap time weights slow sections by 1/v^2"
+    ],
+    "assumptions": ["dry, green, clean laps", "constant power on a segment (pre-2026)"],
+    "limitations": [
+      "Extrapolation to a new stint depends on the k/f split, which is prior-set before stops; pit timing depends on this",
+      "Matching a speed trace does not recover the mechanism: a family of (m, P, C_dA) gives the same trace",
+      "Nothing needing fuel, temperature or setup can be predicted"
+    ]
+  },
+  "validation": {
+    "method": "Synthetic recovery against an independent generator, rank and prior-sensitivity checks, holdout prediction of sector times and trap speeds after the cut, leak tests, era tests, and an incremental-value test against Task 8 on 2025.",
+    "test_data": ["Synthetic fixtures with planted parameters (independent generator)", "2023-2024 for tuning only", "2025 for validation"],
+    "metrics": ["design rank and posterior variance", "parameter recovery error", "holdout MAE of st_speed, i1_speed, i2_speed, sector times", "holdout lap-time MAE with and without vehicle terms"],
+    "failure_conditions": [
+      "At a cut with no stops, any compound's wear not reported as prior-dominated",
+      "Fitted k_c moves more than a tolerance when only the fuel prior changes, without being flagged",
+      "Estimator returns different (pi, kappa_D) for traces generated with (m,P,C_dA) and (2m,2P,2C_dA), or returns m at all",
+      "Synthetic planted pi or kappa_D not recovered within tolerance at 3.7 Hz with rounding",
+      "Outputs change when telemetry after the cut is scrambled",
+      "Vehicle parameters pooled across 2025 and 2026 without raising",
+      "Adding vehicle terms does not reduce 2025 holdout lap-time error versus Task 8 alone (then it stays out of the strategy path)"
+    ],
+    "independent_validation_required": true
+  },
+  "project_relationships": {
+    "upstream_dependencies": ["Task 4 Snapshot store (Cut visibility needs event, session, lap)", "Task 6 OpenF1 ingest", "Task 7 eras and regimes"],
+    "downstream_dependencies": ["Roadmap Energy module", "Roadmap Lap and aero simulation what-if tool", "Engineer tools", "Roadmap Driver wet-pace profile (sectors)"],
+    "existing_components": ["Task 8 lap-time model (planned, not built)", "Task 9 pit loss and safety car (planned)", "Task 10 race engine (planned)", "Task 6 track_outline and Task 21 normalise (planned)", "Nothing is implemented"],
+    "potential_duplications": [
+      "A second lap-time fit beside Task 8",
+      "A second OpenF1 client beside openf1.py",
+      "A second track representation beside track_outline",
+      "A vehicle lap simulator producing race outcomes beside the Task 10 engine",
+      "Any of it placed in parc/core (invariant 9)"
+    ]
+  },
+  "findings": {
+    "established": [
+      "Only documents exist; no code, tests or config",
+      "The folder is not a git repository; docs/DECISIONS.md does not exist",
+      "The plan is lap-level only; lap-time identification is Task 8",
+      "Task 6 fetch list omits car_data and starting_grid; grid table depends on starting_grid (plan inconsistency)",
+      "OpenF1 car_data and location are about 3.7 Hz; no fuel, tyre temperature, ERS or setup data",
+      "OpenF1 pit_duration is deprecated at the end of 2026; lane_duration replaces it"
+    ],
+    "derived": [
+      "Within one stint only k - f is identified",
+      "From speed alone only pi, kappa_D and C_rr are identified; mass is not",
+      "Fuel effect is a product (dt/dm)*mdot, so vehicle identification cannot validate it"
+    ],
+    "estimated": [
+      "Single-stint design rank 2 of 3; prior decides the k/f split (toy check 1b)",
+      "Early-cut field design rank 9 of 13, 10 of 13 after one stop (toy check 3)",
+      "About 0.42 m/s^2 differentiation noise at 3.7 Hz if speed rounded to 1 km/h",
+      "About 400,000 rows per race per telemetry channel table"
+    ],
+    "hypotheses": [
+      "Lap-count-based priors_dominant underreports prior dependence early in races",
+      "Fitting practice laps with race laps biases f and b_d because practice fuel loads are unknown",
+      "Vehicle terms will not improve pit-strategy accuracy enough to justify their cost in v1"
+    ],
+    "unknowns": [
+      "The intended meaning of 'vehicle and lap-time identification engine'",
+      "OpenF1 speed resolution and location units",
+      "car_data coverage for every session since 2023"
+    ],
+    "uncertainties": [
+      "No real data inspected; all OpenF1 statements are from documentation",
+      "Toy parameter values are illustrative, not evidence about real cars",
+      "Three OpenF1 sections (stints, weather, starting_grid) were read from a summary"
+    ]
+  },
+  "implementation_implications": {
+    "implementation_justified": false,
+    "required_capabilities": [
+      "Lap level: identifiability-based priors_dominant in Task 8 (needs a plan change decided by a person)",
+      "Vehicle level, if pursued as a roadmap module: telemetry ingest extension, segment selection, constrained fit of (pi, kappa_D) per team, event and era at a Cut"
+    ],
+    "required_inputs": ["OpenF1 car_data (opt-in in Task 6 fetch)", "gold telemetry table with event, session, lap, driver", "eras from Task 7"],
+    "expected_outputs": ["INFERRED figures for pi and kappa_D with caveats; never m, P_w or C_dA"],
+    "testing_requirements": [
+      "Rank and prior-sensitivity tests on the lap model",
+      "Scale-invariance test",
+      "Synthetic recovery against an independent generator",
+      "Leak test with scrambled post-cut telemetry",
+      "Era-pooling test",
+      "2025 holdout incremental-value test against Task 8"
+    ]
+  },
+  "next_investigation": {
+    "recommended_feature": "Task 8 lap-time model identifiability at early cuts, including practice-lap fuel handling",
+    "reason": "It affects every recommendation before the first stops and changes a planned interface (priors_dominant), so it should be settled before Task 8 is built."
+  }
+}

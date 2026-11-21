@@ -1,0 +1,80 @@
+{
+  "investigation": {
+    "investigation_id": "05",
+    "parent_investigation_ids": ["01", "03"],
+    "feature": "Apex sampling bias at about 3.7 Hz with integer km/h",
+    "objective": "Size the bias in minimum corner speed and its effect on the grip and downforce estimates of the cornering line",
+    "target_path": "parc/f1/model/vehicle.py (proposed)",
+    "document": "docs/MATHEMATICAL_MODEL.md",
+    "evidence_refs": [
+      "references/apex-f1/src/physics/vehicle.js:26-36 (game priors, illustrative)",
+      "OpenF1 car_data session 11412 driver 12, one minute: 228 inter-sample gaps",
+      "scratchpad inv05.py run 2026-11-21",
+      "docs/MATHEMATICAL_MODEL.md 4.4, 4.6"
+    ],
+    "status": "completed"
+  },
+  "conceptual_understanding": {
+    "definition": "The lowest recorded speed in a corner overstates the true minimum because samples miss the apex.",
+    "theoretical_context": "Sampling of a minimum: second-order bias for smooth minima, first-order for cusps.",
+    "purpose": "Grip and downforce estimates from corner speeds inherit this bias.",
+    "system_relationships": ["vehicle layer cornering line", "wind-tunnel L/D cross-check (04)"]
+  },
+  "mathematical_formulation": {
+    "equations": [
+      {"name": "Smooth-apex bias", "expression": "E[bias] = vddot dt^2 / 24, max = vddot dt^2 / 8", "variables": [{"symbol": "vddot", "meaning": "second time derivative of speed at apex", "unit": "m/s^3"}, {"symbol": "dt", "meaning": "sampling interval", "unit": "s"}], "assumptions": ["quadratic minimum", "uniform phase"], "derivation": "E[u^2] = dt^2/12 for u ~ U(-dt/2, dt/2)."},
+      {"name": "Cusp-apex bias", "expression": "E[bias] = (dt/2) a_a a_b / (a_a + a_b), max = dt a_a a_b / (a_a + a_b)", "variables": [{"symbol": "a_a", "meaning": "acceleration after apex", "unit": "m/s^2"}, {"symbol": "a_b", "meaning": "deceleration before apex", "unit": "m/s^2"}], "assumptions": ["V-shaped speed trace", "uniform phase"], "derivation": "Integrate min(a_a u, a_b (dt - u)) over u ~ U(0, dt)."},
+      {"name": "Flat-out condition", "expression": "1/R <= mu kappa_L  =>  no grip-limited speed", "variables": [{"symbol": "kappa_L", "meaning": "(rho/2) C_L A / m", "unit": "1/m"}], "assumptions": ["steady cornering limit of 4.4"], "derivation": "Denominator of v^2 = mu g / (1/R - mu kappa_L) non-positive."}
+    ],
+    "constraints": ["recorded minimum >= true minimum minus rounding"],
+    "boundary_conditions": ["exclude flat-out corners"],
+    "dimensional_checks": ["(dt/2) a_a a_b/(a_a+a_b): s * m/s^2 = m/s"]
+  },
+  "data_and_evidence": {
+    "required_data": ["high-rate speed traces to downsample"],
+    "available_data": ["real OpenF1 sampling gaps", "toy QSS traces"],
+    "sources": ["OpenF1", "apex-f1 parameters as priors"],
+    "sampling_limitations": ["median gap 0.240 s, p90 0.400 s", "integer km/h"],
+    "missing_information": ["real high-rate traces", "real corner shapes"]
+  },
+  "identifiability": [
+    {"parameter": "true minimum corner speed", "classification": "inferable under assumptions", "reasoning": "needs apex-shape model", "constraints": [], "uncertainty": "up to the cusp bound"},
+    {"parameter": "grip-limited status of a corner", "classification": "directly calculable", "reasoning": "throttle and brake near apex", "constraints": [], "uncertainty": null}
+  ],
+  "predictive_interpretation": {
+    "predictable_outcomes": ["sign and size of minimum-speed bias given braking and acceleration slopes"],
+    "input_variables": ["a_a", "a_b", "sampling gaps", "corner shape"],
+    "relationships": ["bias first order in dt for cusps", "a_y bias about twice the relative speed bias"],
+    "assumptions": ["quasi-steady-state speed profile"],
+    "limitations": ["toy corner shapes", "game parameter values"]
+  },
+  "validation": {
+    "method": "Monte Carlo over sampling phase with real gaps on toy QSS traces; formula check by simulation",
+    "test_data": ["8 toy corners, two shapes"],
+    "metrics": ["mean and 95th percentile bias", "cornering-line parameter bias"],
+    "failure_conditions": ["cusp formula off by more than 0.5% in simulation", "recorded minimum below true minimum minus 0.14 m/s", "estimator accepts a flat-out corner", "estimator intervals exclude planted truth beyond nominal rate", "LibreCorsa downsampling contradicts the bias direction"],
+    "independent_validation_required": true
+  },
+  "project_relationships": {
+    "upstream_dependencies": ["investigation 03 sampling facts"],
+    "downstream_dependencies": ["vehicle-layer cornering fit", "investigation 04 L/D cross-check"],
+    "existing_components": [],
+    "potential_duplications": []
+  },
+  "findings": {
+    "established": [],
+    "derived": ["cusp bias formula, first order in dt", "flat-out exclusion condition"],
+    "estimated": ["apex-shape mean bias 0.25-0.99 m/s, p95 up to 2.21 m/s", "a_y bias 3-4.4%", "toy cornering line mu +4.3%, kappa_L -5.3%", "flat-out corners included: mu_hat 1.87 vs 1.6 with exact speeds"],
+    "hypotheses": ["medium corners carry the largest bias", "slope bias sign varies by circuit"],
+    "unknowns": ["bias on real traces"],
+    "uncertainties": ["corner shapes and parameters are illustrative"]
+  },
+  "implementation_implications": {
+    "implementation_justified": false,
+    "required_capabilities": ["apex model fitted to all samples near the minimum", "flat-out exclusion"],
+    "required_inputs": ["car_data around each corner", "curvature"],
+    "expected_outputs": ["corner minimum speed with asymmetric uncertainty"],
+    "testing_requirements": ["the five failure conditions"]
+  },
+  "next_investigation": {"recommended_feature": "Curvature from averaged OpenF1 location versus TUMFTM, and its error on mu", "reason": "Curvature error is the other large term in the cornering fit and decides whether 10 missing circuits can be covered."}
+}

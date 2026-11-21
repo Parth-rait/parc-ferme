@@ -1,0 +1,90 @@
+{
+  "investigation": {
+    "investigation_id": "03",
+    "parent_investigation_ids": ["01", "02"],
+    "feature": "Data acquisition: OpenF1 endpoints and TUMFTM track coverage",
+    "objective": "Confirm fields, units, filters, limits and sizes; list circuit coverage 2023-2026; list Task 6 changes; write a download specification",
+    "target_path": "parc/f1/ingest/",
+    "document": "docs/MATHEMATICAL_MODEL.md",
+    "evidence_refs": [
+      "api.openf1.org/v1 small requests 2026-11-21: sessions (2023-2026 races), meetings 1293, sessions meeting 1299, drivers/laps/stints/pit/race_control/weather/position/intervals session 11412, starting_grid session 11408 and meeting 1299, car_data and location one minute session 11412 driver 12, car_data one minute session 7953 driver 1, race_control session 7787 category SafetyCar",
+      "https://openf1.org/docs/ and https://openf1.org/auth.html read 2026-11-21",
+      "gh api repos/TUMFTM/racetrack-database (tracks/, racelines/, licence, pushed_at)",
+      "PLAN.md Task 6"
+    ],
+    "status": "partial"
+  },
+  "conceptual_understanding": {
+    "definition": "What public data exists, at what resolution and keys, and how to fetch it reproducibly.",
+    "theoretical_context": "Data bookkeeping; resolution sets the floor for vehicle-layer accuracy; keys set what the cut can enforce.",
+    "purpose": "Every model input originates here; the download code should be written once, correctly, as Task 6.",
+    "system_relationships": ["Task 6 fetch and gold tables", "Task 4 cut", "investigation 05 uses the measured sampling gaps", "vehicle layer needs car_data and location"]
+  },
+  "mathematical_formulation": {
+    "equations": [
+      {"name": "Session size", "expression": "size = N_drivers * duration_s * (rate_car * bytes_car + rate_loc * bytes_loc)", "variables": [{"symbol": "rate_car", "meaning": "car_data rows per second", "unit": "1/s"}, {"symbol": "bytes_car", "meaning": "JSON bytes per car_data row", "unit": "B"}], "assumptions": ["cars stream for the whole session (upper bound)"], "derivation": "Rows times bytes per row."},
+      {"name": "Location scale", "expression": "distance_m = location_step_units / 10", "variables": [{"symbol": "location_step_units", "meaning": "Euclidean step between location samples", "unit": "dm (measured)"}], "assumptions": ["one-minute median ratio 10.003"], "derivation": "Median location step rate over median car speed."},
+      {"name": "Tyre age", "expression": "tyre_age = tyre_age_at_start + (lap - lap_start)", "variables": [{"symbol": "lap_start", "meaning": "stint first lap (out-lap)", "unit": "lap"}], "assumptions": [], "derivation": "Stint bookkeeping."}
+    ],
+    "constraints": ["Only documented or observed fields", "openf1.py is the only network code"],
+    "boundary_conditions": ["Skip cancelled and not-yet-ended sessions"],
+    "dimensional_checks": ["4.6 MB per driver-hour = (3.84*192 + 3.73*144) B/s * 3600 s"]
+  },
+  "data_and_evidence": {
+    "required_data": ["meetings", "sessions", "drivers", "laps", "stints", "pit", "starting_grid", "position", "intervals", "race_control", "weather", "car_data (opt-in)", "location"],
+    "available_data": ["all of the above confirmed by request", "session_result, overtakes, team_radio, championship_* also exist"],
+    "sources": ["OpenF1 API", "openf1.org docs", "TUMFTM racetrack-database (LGPL-3.0)"],
+    "sampling_limitations": ["car_data irregular, median gap 0.240 s, p90 0.400 s, max 0.88 s", "speed integer km/h", "brake binary 0/100", "intervals every ~3.3 s"],
+    "missing_information": ["rate limits", "active-aero mode", "energy state", "fuel", "dry-race count per season", "post-2021 TUMFTM layout changes"]
+  },
+  "identifiability": [
+    {"parameter": "lap, sector, trap speed, compound, pit lane time", "classification": "directly observed", "reasoning": "fields confirmed", "constraints": [], "uncertainty": null},
+    {"parameter": "tyre age, pit in/out, laps remaining", "classification": "directly calculable", "reasoning": "stints and pit joined to laps; alignment confirmed on one driver", "constraints": [], "uncertainty": null},
+    {"parameter": "track status per lap", "classification": "inferable under assumptions", "reasoning": "message vocabulary only partly verified", "constraints": ["fail on unknown SafetyCar message"], "uncertainty": null},
+    {"parameter": "2026 active-aero mode, energy deployment", "classification": "unidentifiable from fields", "reasoning": "no field; drs null in 2026 sample", "constraints": [], "uncertainty": null}
+  ],
+  "predictive_interpretation": {
+    "predictable_outcomes": [],
+    "input_variables": [],
+    "relationships": ["sampling resolution bounds vehicle-layer accuracy (investigation 05)"],
+    "assumptions": [],
+    "limitations": ["not a predictive model"]
+  },
+  "validation": {
+    "method": "Snapshot quality checks",
+    "test_data": ["bronze samples in tests/fixtures/openf1_sample written in the observed shapes"],
+    "metrics": ["field presence", "join consistency", "location scale", "dry-race count"],
+    "failure_conditions": [
+      "Any endpoint field differs from the recorded list",
+      "starting_grid empty for a race with qualifying",
+      "stints.lap_end differs from pit.lap_number for a stop",
+      "Unknown SafetyCar message",
+      "Location scale outside 10 +- 0.3 units/m",
+      "2026 drs not all null",
+      "TUMFTM length disagrees with OpenF1-traced length beyond tolerance"
+    ],
+    "independent_validation_required": false
+  },
+  "project_relationships": {
+    "upstream_dependencies": [],
+    "downstream_dependencies": ["Task 6 gold tables", "Task 4 cut", "vehicle layer", "Task 21 track"],
+    "existing_components": ["Task 6 fetch signature"],
+    "potential_duplications": ["a second downloader outside openf1.py", "a second track source beside track_outline"]
+  },
+  "findings": {
+    "established": ["field lists per endpoint", "starting_grid keyed by qualifying session or meeting; race key returns 404", "pit.lap_number is the in-lap", "speed integer km/h, brake 0/100", "car_data 3.84 rows/s irregular", "2026 car_data drs null", "location in decimetres (one-minute check)", "historical data needs no auth", "pit_duration removed end of 2026", "2023: 22 usable races, 2024: 24, 2025: 24, 2026: 20 run so far", "TUMFTM covers 16 of 26 venues, 9 missing, 1 unverified; last update 2021-09-18"],
+    "derived": [],
+    "estimated": ["4.6 MB JSON per driver-hour of telemetry", "~200 MB telemetry per race", "~4.5 MB lap-level per race, intervals dominant", "~55 GB telemetry 2023-2026 all sessions"],
+    "hypotheses": ["averaged OpenF1 location gives a better driven line than TUMFTM centreline"],
+    "unknowns": ["rate limits", "dry-race counts", "full race_control vocabulary"],
+    "uncertainties": ["size estimates from one minute of one car"]
+  },
+  "implementation_implications": {
+    "implementation_justified": true,
+    "required_capabilities": ["Task 6 fetch per the specification in section J", "opt-in telemetry", "shared cache with manifest", "quality checks G1-G8"],
+    "required_inputs": ["years", "output path", "httpx client"],
+    "expected_outputs": ["data/raw/openf1 cache", "snapshot bronze", "quality_report.json"],
+    "testing_requirements": ["hand-written bronze samples in the observed shapes", "tests for each failure condition"]
+  },
+  "next_investigation": {"recommended_feature": "Wind-tunnel case value (investigation 04)", "reason": "Requested next; independent of the download."}
+}
