@@ -151,7 +151,7 @@ Failure conditions, each written to become an automated test:
 - Upstream: Task 6 gold `laps` (a, r, in-lap and out-lap flags), Task 4 cut.
 - Downstream: Task 9 `build_params` (fits race plus practice), Task 10 engine, Task 12 recommendations and the "not distinguishable" rule, Task 17 briefs (what confidence is stated).
 - Duplication risk: none; this refines Task 8, it does not add a model.
-- Interface consequences (need a person's decision before Task 8 is built):
+- Notes for the product, for a person to decide. This investigation changes nothing in the product (`docs/MATHS_DATA_PIPELINE.md`):
   1. `LapModel.priors_dominant` should be computed from prior influence (diagonal of H, plus H[k_c, f]), not from `min_clean_laps`. A natural threshold: flag when influence > 0.5.
   2. Add an identified/unidentified flag for compound offset *differences*.
   3. `Priors.strength` → per-parameter prior sds in physical units.
@@ -168,4 +168,11 @@ Failure conditions, each written to become an automated test:
 
 ## J. Implementation implications (recommendation, not permission)
 
-Before Task 8: decide the four interface changes in H. Task 8's report should state, per compound, the prior influence on k_c, the identified status of offset differences, and the C3 sensitivity of the recommended stop count. A pre-stop recommendation should then say plainly which of its inputs is still the prior.
+**For the maths system:** its lap-time decomposition (R3 in `docs/MATHS_DATA_PIPELINE.md`) reports, for every fit:
+- the prior influence on each k_c;
+- whether each offset difference is identified;
+- the C3 sensitivity of stop count.
+
+Practice stints get their own intercepts. Analysis A4 repeats checks A and E on real 2023–2024 races.
+
+**For the product:** the notes in H are information for a person. Whether any of it enters the product is their decision.

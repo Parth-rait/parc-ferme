@@ -108,7 +108,7 @@ Toy check: with one stint, shifting the fuel prior moved the fitted wear rate by
 
 **Practice laps (investigation 02, checked (toy)).** A practice run gives t = [b_d + δ_session + f·r₀] + o_c + (k − f)·j, with r₀ unknown. Pooling with r = T − session lap biased even a full-race noise-free fit (k_M −0.0076 s/lap). One intercept per practice stint was exact and adds information on k − f only.
 
-**Consequences for the plan** (pending a decision, investigation 02 H):
+**Notes for the product** (information for a person to decide on; the maths system changes nothing in the product; investigation 02 H):
 
 1. `priors_dominant` from prior influence (diagonal of H and H[k_c, f] > 0.5), not a clean-lap count.
 2. An identified/unidentified flag for compound-offset differences.

@@ -109,7 +109,7 @@ Layout changes after September 2021 are not in TUMFTM. From memory, these includ
 
 Alternative for every venue: OpenF1 location averaged over many clean laps. Task 6 already builds `track_outline` from one lap, so this would add no second source. **Hypothesis:** an average over about 20 cars × several laps gives a driven line that is better for curvature than TUMFTM's smoothed centreline. To be tested in a later investigation.
 
-### D5. Changes `PLAN.md` Task 6 needs
+### D5. Notes for the product's Task 6 (for a person to decide; this investigation changes nothing in the product)
 
 1. Add `starting_grid` to the endpoint list, **fetched with the qualifying session key or the meeting key**, not the race key.
 2. Add `intervals`. Traffic and clean-air lap selection need the gap to the car ahead, and `position` alone does not give it.
@@ -154,7 +154,7 @@ Each item can become a test or a check in the snapshot quality report:
 
 ## H. Relationship to the project
 
-Upstream: none (this is the source). Downstream: every gold table (Task 6), the cut (Task 4), the vehicle layer. `openf1.py` stays the only network code: the download specification below *is* Task 6's `fetch`, not a second downloader. TUMFTM files are data under LGPL-3.0, and using them needs a licence note in `docs/DECISIONS.md`.
+Upstream: none (this is the source). Downstream: every gold table (Task 6), the cut (Task 4), the vehicle layer. The maths system makes no network calls. It reads the product's raw cache read-only (`docs/MATHS_DATA_PIPELINE.md` section 2), so section J is offered as notes for the product's own fetcher, not as a second downloader. TUMFTM files are data under LGPL-3.0, and using them needs a licence note in `docs/DECISIONS.md`.
 
 ## I. Findings
 
@@ -164,9 +164,9 @@ Upstream: none (this is the source). Downstream: every gold table (Task 6), the 
 - **Unverified:** rate limits; full SafetyCar vocabulary; the post-2021 layout-change list; Kuala Lumpur = Sepang; compression ratio.
 - **Unknown:** dry-race counts per season.
 
-## J. Download specification (for Task 6; a recommendation, not permission)
+## J. Download notes for the product's fetcher (for a person to decide)
 
-**Function shape:** unchanged from `PLAN.md`: `fetch(year, out, client, max_per_s=2.5)`. Add `telemetry: bool = False`.
+The maths system never downloads anything; see `docs/MATHS_DATA_PIPELINE.md` section 2. These notes describe what was found, should the product's own fetcher (`PLAN.md` Task 6) use them. Its planned signature `fetch(year, out, client, max_per_s=2.5)` would need only a switch for telemetry.
 
 **Seasons:** 2023, 2024 (tuning), 2025 (validation), 2026 (test). Fetching 2026 is allowed; using it for tuning is not (invariant 5). Re-fetch 2026 after Yas Marina (6 Dec) for the complete season.
 

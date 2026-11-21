@@ -1,7 +1,9 @@
 {
   "investigation": {
     "investigation_id": "02",
-    "parent_investigation_ids": ["01"],
+    "parent_investigation_ids": [
+      "01"
+    ],
     "feature": "Identifiability of the Task 8 lap-time model as stops accumulate; practice-lap handling",
     "objective": "Measure how quickly the fuel prior stops controlling fitted wear rates; find which parameter limits pre-stop pit advice; decide how practice laps can enter the fit without bias",
     "target_path": "parc/f1/model/laptime.py",
@@ -28,43 +30,255 @@
   },
   "mathematical_formulation": {
     "equations": [
-      {"name": "Prior influence", "expression": "H = (X'X + Lambda)^-1 Lambda, d beta_hat / d beta0 = H, Lambda_jj = sigma^2 / tau_j^2", "variables": [{"symbol": "tau_j", "meaning": "prior standard deviation of parameter j", "unit": "unit of parameter j"}, {"symbol": "sigma", "meaning": "lap-time noise sd", "unit": "s"}], "assumptions": ["Gaussian noise", "independent Gaussian priors", "no penalty on driver bases"], "derivation": "Differentiate the ridge solution with respect to beta0."},
-      {"name": "Pre-stop fuel cross-talk", "expression": "d k_hat_i / d f0 = tau_k^2 / (n tau_f^2 + tau_k^2)", "variables": [{"symbol": "n", "meaning": "number of compounds in use", "unit": "1"}], "assumptions": ["no stops", "equal tau_k across compounds"], "derivation": "Data fixes k_i - f; minimise prior penalty along the shared shift direction."},
-      {"name": "One-stop optimum", "expression": "s* = (k2 T + (o2 - o1)) / (k1 + k2)", "variables": [{"symbol": "s*", "meaning": "optimal stop lap", "unit": "laps"}, {"symbol": "T", "meaning": "race laps", "unit": "laps"}], "assumptions": ["linear wear", "continuous approximation", "no traffic"], "derivation": "Minimise o1 s + k1 s^2/2 + o2 (T-s) + k2 (T-s)^2/2."},
-      {"name": "Window sensitivities", "expression": "ds*/d(delta) = (T - 2 s*)/(k1 + k2); ds*/d(Delta o) = 1/(k1 + k2); cost = (k1 + k2) Delta s^2 / 2", "variables": [{"symbol": "delta", "meaning": "uniform error in all wear rates", "unit": "s/lap"}], "assumptions": ["as one-stop optimum"], "derivation": "Differentiate s*."},
-      {"name": "Stop-count gap", "expression": "Delta(time1 - time2) = (delta/2) (sum L^2 - sum L'^2)", "variables": [{"symbol": "L", "meaning": "stint lengths", "unit": "laps"}], "assumptions": ["linear wear"], "derivation": "Wear cost per stint k L^2 / 2."},
-      {"name": "Stop-count law", "expression": "n* + 1 = T sqrt(k / (2 L_pit))", "variables": [{"symbol": "L_pit", "meaning": "pit loss", "unit": "s"}, {"symbol": "k", "meaning": "wear rate", "unit": "s/lap"}], "assumptions": ["equal stints", "one compound", "no offsets"], "derivation": "Minimise k T^2 / (2(n+1)) + n L_pit."},
-      {"name": "Practice stint", "expression": "t = [b_d + delta_session + f r0] + o_c + (k - f) j", "variables": [{"symbol": "r0", "meaning": "unknown starting fuel of the run, in laps", "unit": "laps"}, {"symbol": "j", "meaning": "laps into the run", "unit": "laps"}], "assumptions": ["fuel burns at race rate"], "derivation": "Substitute r = r0 - j."}
+      {
+        "name": "Prior influence",
+        "expression": "H = (X'X + Lambda)^-1 Lambda, d beta_hat / d beta0 = H, Lambda_jj = sigma^2 / tau_j^2",
+        "variables": [
+          {
+            "symbol": "tau_j",
+            "meaning": "prior standard deviation of parameter j",
+            "unit": "unit of parameter j"
+          },
+          {
+            "symbol": "sigma",
+            "meaning": "lap-time noise sd",
+            "unit": "s"
+          }
+        ],
+        "assumptions": [
+          "Gaussian noise",
+          "independent Gaussian priors",
+          "no penalty on driver bases"
+        ],
+        "derivation": "Differentiate the ridge solution with respect to beta0."
+      },
+      {
+        "name": "Pre-stop fuel cross-talk",
+        "expression": "d k_hat_i / d f0 = tau_k^2 / (n tau_f^2 + tau_k^2)",
+        "variables": [
+          {
+            "symbol": "n",
+            "meaning": "number of compounds in use",
+            "unit": "1"
+          }
+        ],
+        "assumptions": [
+          "no stops",
+          "equal tau_k across compounds"
+        ],
+        "derivation": "Data fixes k_i - f; minimise prior penalty along the shared shift direction."
+      },
+      {
+        "name": "One-stop optimum",
+        "expression": "s* = (k2 T + (o2 - o1)) / (k1 + k2)",
+        "variables": [
+          {
+            "symbol": "s*",
+            "meaning": "optimal stop lap",
+            "unit": "laps"
+          },
+          {
+            "symbol": "T",
+            "meaning": "race laps",
+            "unit": "laps"
+          }
+        ],
+        "assumptions": [
+          "linear wear",
+          "continuous approximation",
+          "no traffic"
+        ],
+        "derivation": "Minimise o1 s + k1 s^2/2 + o2 (T-s) + k2 (T-s)^2/2."
+      },
+      {
+        "name": "Window sensitivities",
+        "expression": "ds*/d(delta) = (T - 2 s*)/(k1 + k2); ds*/d(Delta o) = 1/(k1 + k2); cost = (k1 + k2) Delta s^2 / 2",
+        "variables": [
+          {
+            "symbol": "delta",
+            "meaning": "uniform error in all wear rates",
+            "unit": "s/lap"
+          }
+        ],
+        "assumptions": [
+          "as one-stop optimum"
+        ],
+        "derivation": "Differentiate s*."
+      },
+      {
+        "name": "Stop-count gap",
+        "expression": "Delta(time1 - time2) = (delta/2) (sum L^2 - sum L'^2)",
+        "variables": [
+          {
+            "symbol": "L",
+            "meaning": "stint lengths",
+            "unit": "laps"
+          }
+        ],
+        "assumptions": [
+          "linear wear"
+        ],
+        "derivation": "Wear cost per stint k L^2 / 2."
+      },
+      {
+        "name": "Stop-count law",
+        "expression": "n* + 1 = T sqrt(k / (2 L_pit))",
+        "variables": [
+          {
+            "symbol": "L_pit",
+            "meaning": "pit loss",
+            "unit": "s"
+          },
+          {
+            "symbol": "k",
+            "meaning": "wear rate",
+            "unit": "s/lap"
+          }
+        ],
+        "assumptions": [
+          "equal stints",
+          "one compound",
+          "no offsets"
+        ],
+        "derivation": "Minimise k T^2 / (2(n+1)) + n L_pit."
+      },
+      {
+        "name": "Practice stint",
+        "expression": "t = [b_d + delta_session + f r0] + o_c + (k - f) j",
+        "variables": [
+          {
+            "symbol": "r0",
+            "meaning": "unknown starting fuel of the run, in laps",
+            "unit": "laps"
+          },
+          {
+            "symbol": "j",
+            "meaning": "laps into the run",
+            "unit": "laps"
+          }
+        ],
+        "assumptions": [
+          "fuel burns at race rate"
+        ],
+        "derivation": "Substitute r = r0 - j."
+      }
     ],
-    "constraints": ["Priors must be stated per parameter in physical units", "Fitted f equals fuel effect minus linear track evolution"],
-    "boundary_conditions": ["Before any stop: k-f and offset differences unidentified", "Compound never run: its parameters are prior"],
-    "dimensional_checks": ["s* in laps", "(n+1)^2 = k T^2 / (2 L_pit) dimensionless", "H dimensionless"]
+    "constraints": [
+      "Priors must be stated per parameter in physical units",
+      "Fitted f equals fuel effect minus linear track evolution"
+    ],
+    "boundary_conditions": [
+      "Before any stop: k-f and offset differences unidentified",
+      "Compound never run: its parameters are prior"
+    ],
+    "dimensional_checks": [
+      "s* in laps",
+      "(n+1)^2 = k T^2 / (2 L_pit) dimensionless",
+      "H dimensionless"
+    ]
   },
   "data_and_evidence": {
-    "required_data": ["clean race laps with compound, tyre age, laps remaining", "practice long runs with stint boundaries"],
-    "available_data": ["OpenF1 laps, stints, pit (confirmed fields 2026-11-21)"],
-    "sources": ["OpenF1", "toy designs in scratchpad"],
-    "sampling_limitations": ["one value per lap", "practice fuel unknown"],
-    "missing_information": ["fuel load", "practice programmes", "track evolution separately from fuel", "real sigma and wear values"]
+    "required_data": [
+      "clean race laps with compound, tyre age, laps remaining",
+      "practice long runs with stint boundaries"
+    ],
+    "available_data": [
+      "OpenF1 laps, stints, pit (confirmed fields 2026-11-21)"
+    ],
+    "sources": [
+      "OpenF1",
+      "toy designs in scratchpad"
+    ],
+    "sampling_limitations": [
+      "one value per lap",
+      "practice fuel unknown"
+    ],
+    "missing_information": [
+      "fuel load",
+      "practice programmes",
+      "track evolution separately from fuel",
+      "real sigma and wear values"
+    ]
   },
   "identifiability": [
-    {"parameter": "k_c - f", "classification": "statistically estimable", "reasoning": "slope within a stint", "constraints": [], "uncertainty": "sd 0.0185 s/lap at cut 8 in toy A"},
-    {"parameter": "k_c and f separately", "classification": "weakly identifiable before stops, estimable after", "reasoning": "prior cross-talk 0.33 before stops, 0.02 after 3 stops (sigma 0.15)", "constraints": ["needs stops on varied laps"], "uncertainty": "0.07 after 3 stops at sigma 0.30"},
-    {"parameter": "o_H - o_M", "classification": "unidentifiable before stops, estimable after", "reasoning": "each driver on one compound; offset confounded with driver base", "constraints": ["needs a driver on two compounds"], "uncertainty": "prior share 1.000 before stops, 0.009 after 3"},
-    {"parameter": "f as fuel alone", "classification": "unidentifiable", "reasoning": "collinear with linear track evolution", "constraints": [], "uncertainty": null},
-    {"parameter": "practice stint level", "classification": "statistically estimable as a nuisance intercept", "reasoning": "unknown start fuel and session level", "constraints": [], "uncertainty": null}
+    {
+      "parameter": "k_c - f",
+      "classification": "statistically estimable",
+      "reasoning": "slope within a stint",
+      "constraints": [],
+      "uncertainty": "sd 0.0185 s/lap at cut 8 in toy A"
+    },
+    {
+      "parameter": "k_c and f separately",
+      "classification": "weakly identifiable before stops, estimable after",
+      "reasoning": "prior cross-talk 0.33 before stops, 0.02 after 3 stops (sigma 0.15)",
+      "constraints": [
+        "needs stops on varied laps"
+      ],
+      "uncertainty": "0.07 after 3 stops at sigma 0.30"
+    },
+    {
+      "parameter": "o_H - o_M",
+      "classification": "unidentifiable before stops, estimable after",
+      "reasoning": "each driver on one compound; offset confounded with driver base",
+      "constraints": [
+        "needs a driver on two compounds"
+      ],
+      "uncertainty": "prior share 1.000 before stops, 0.009 after 3"
+    },
+    {
+      "parameter": "f as fuel alone",
+      "classification": "unidentifiable",
+      "reasoning": "collinear with linear track evolution",
+      "constraints": [],
+      "uncertainty": null
+    },
+    {
+      "parameter": "practice stint level",
+      "classification": "statistically estimable as a nuisance intercept",
+      "reasoning": "unknown start fuel and session level",
+      "constraints": [],
+      "uncertainty": null
+    }
   ],
   "predictive_interpretation": {
-    "predictable_outcomes": ["lap times within the current stint", "stop lap and stop count after the first few stops"],
-    "input_variables": ["driver", "compound", "tyre age", "laps remaining", "cut"],
-    "relationships": ["stop lap moves 1/(k1+k2) laps per second of offset error", "stop count gap moves (delta/2)(sum L^2 - sum L'^2) per uniform wear error", "n*+1 proportional to T sqrt(k/L_pit)"],
-    "assumptions": ["linear wear", "Gaussian noise", "one-stop toy races"],
-    "limitations": ["pre-stop stop lap is limited by offset prior", "pre-stop stop count is limited by fuel prior"]
+    "predictable_outcomes": [
+      "lap times within the current stint",
+      "stop lap and stop count after the first few stops"
+    ],
+    "input_variables": [
+      "driver",
+      "compound",
+      "tyre age",
+      "laps remaining",
+      "cut"
+    ],
+    "relationships": [
+      "stop lap moves 1/(k1+k2) laps per second of offset error",
+      "stop count gap moves (delta/2)(sum L^2 - sum L'^2) per uniform wear error",
+      "n*+1 proportional to T sqrt(k/L_pit)"
+    ],
+    "assumptions": [
+      "linear wear",
+      "Gaussian noise",
+      "one-stop toy races"
+    ],
+    "limitations": [
+      "pre-stop stop lap is limited by offset prior",
+      "pre-stop stop count is limited by fuel prior"
+    ]
   },
   "validation": {
     "method": "Synthetic designs with known truth; prior-influence and posterior sd computed exactly; noise-free bias checks for practice pooling",
-    "test_data": ["toy 20-driver 57-lap race", "toy 6-driver 30-lap race like Syn GP 1"],
-    "metrics": ["prior influence H", "posterior sd", "bias on noise-free data"],
+    "test_data": [
+      "toy 20-driver 57-lap race",
+      "toy 6-driver 30-lap race like Syn GP 1"
+    ],
+    "metrics": [
+      "prior influence H",
+      "posterior sd",
+      "bias on noise-free data"
+    ],
     "failure_conditions": [
       "At a pre-stop cut the fit does not report k_c, f and offset differences as prior-dominated",
       "After 3+ varied stops prior influence on k_c exceeds 0.1 at sigma <= 0.3",
@@ -74,25 +288,70 @@
     "independent_validation_required": true
   },
   "project_relationships": {
-    "upstream_dependencies": ["Task 4 cut", "Task 6 gold laps"],
-    "downstream_dependencies": ["Task 9 build_params", "Task 10 engine", "Task 12 recommendations", "Task 17 briefs"],
-    "existing_components": ["Task 8 lap model"],
+    "upstream_dependencies": [
+      "Task 4 cut",
+      "Task 6 gold laps"
+    ],
+    "downstream_dependencies": [
+      "Task 9 build_params",
+      "Task 10 engine",
+      "Task 12 recommendations",
+      "Task 17 briefs"
+    ],
+    "existing_components": [
+      "Task 8 lap model"
+    ],
     "potential_duplications": []
   },
   "findings": {
     "established": [],
-    "derived": ["pre-stop cross-talk closed form", "one-stop window sensitivities", "stop-count law n*+1 = T sqrt(k/(2 L_pit))", "safety car multiplies optimal stint count by 1/sqrt(0.55) = 1.35", "single strength across units leaves q_c effectively unregularised", "fitted f is fuel minus linear track evolution"],
-    "estimated": ["separation by third stop in 20-car toy", "offset error dominates pre-stop window error", "stop-count gap 2.7 to 8.2 s per 0.01 to 0.02 s/lap"],
-    "hypotheses": ["real races need more stops for the same separation", "practice runs on the second race compound could identify its k - f pre-stop"],
-    "unknowns": ["real sigma, k, f", "real stop-lap spread", "non-linear wear size"],
-    "uncertainties": ["toy values chosen by hand"]
+    "derived": [
+      "pre-stop cross-talk closed form",
+      "one-stop window sensitivities",
+      "stop-count law n*+1 = T sqrt(k/(2 L_pit))",
+      "safety car multiplies optimal stint count by 1/sqrt(0.55) = 1.35",
+      "single strength across units leaves q_c effectively unregularised",
+      "fitted f is fuel minus linear track evolution"
+    ],
+    "estimated": [
+      "separation by third stop in 20-car toy",
+      "offset error dominates pre-stop window error",
+      "stop-count gap 2.7 to 8.2 s per 0.01 to 0.02 s/lap"
+    ],
+    "hypotheses": [
+      "real races need more stops for the same separation",
+      "practice runs on the second race compound could identify its k - f pre-stop"
+    ],
+    "unknowns": [
+      "real sigma, k, f",
+      "real stop-lap spread",
+      "non-linear wear size"
+    ],
+    "uncertainties": [
+      "toy values chosen by hand"
+    ]
   },
   "implementation_implications": {
     "implementation_justified": false,
-    "required_capabilities": ["prior-influence computation in Task 8", "identified flag for offset differences", "per-parameter prior sds", "per-stint practice intercepts in Task 9"],
-    "required_inputs": ["clean laps", "priors as sds"],
-    "expected_outputs": ["LapModel with prior influence per parameter"],
-    "testing_requirements": ["the four failure conditions above as tests on synthetic races", "Task 5 generator asserts spread stop laps"]
+    "required_capabilities": [
+      "maths system R3 decomposition reports prior influence, offset identification and stop-count sensitivity",
+      "practice stints with own intercepts",
+      "product changes listed in section H are notes for a person only"
+    ],
+    "required_inputs": [
+      "clean laps",
+      "priors as sds"
+    ],
+    "expected_outputs": [
+      "LapModel with prior influence per parameter"
+    ],
+    "testing_requirements": [
+      "the four failure conditions above as tests on synthetic races",
+      "Task 5 generator asserts spread stop laps"
+    ]
   },
-  "next_investigation": {"recommended_feature": "Data acquisition specification (investigation 03)", "reason": "Every later step needs the confirmed field names, sizes and coverage."}
+  "next_investigation": {
+    "recommended_feature": "Data acquisition specification (investigation 03)",
+    "reason": "Every later step needs the confirmed field names, sizes and coverage."
+  }
 }
