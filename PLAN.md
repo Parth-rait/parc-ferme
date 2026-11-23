@@ -92,6 +92,8 @@ deploy/           compose.yaml (Task 23); nginx, prometheus, grafana, slurm late
 
 ## Phases
 
+The phases say what gets built. **Parts and owners**, below, says who builds each piece and in which order.
+
 | Phase | Tasks | Ships |
 |---|---|---|
 | 0 Foundations | 1 to 4 | Tagged figures, the guard, cut-enforcing store |
@@ -113,6 +115,78 @@ From Phase 7 on, every phase fits only on the `calibrate` circuits of `config/sp
 Each phase ends with working, testable software. Phases 0 to 3 need no language model at all; the simulator and reviews are usable from Python after Task 13.
 
 Every task follows the same cycle: write the listed tests, run them and see them fail, implement the listed signatures, run them and see them pass, commit.
+
+## Parts and owners
+
+Two people build this, split along the line between the real side and the model side. **Neeti** builds what the real 2026 cars did, from public telemetry. **Parth** builds the simulations: first from the maths and from how games model cars, while Neeti works, then mapped onto Neeti's telemetry results once they exist. Neeti's own notes call Part A "Phase 1" and Part B "Phase 2"; here they are Parts A and B so the phase numbers above stay valid.
+
+| Part | Owner | When | Covers |
+|---|---|---|---|
+| 0 Shared foundation | both; one named owner reviews every later change | first, from 24 November 2026 | What both parts stand on |
+| A Real-world telemetry and deployment estimation | Neeti | alongside B1; 24 November to 6 December 2026, demonstration 7 December | Everything measured or inferred from real cars |
+| B1 Simulation from first principles | Parth | alongside A; needs no real telemetry | Physics, battery system, lap and race simulation, simulation agents |
+| B2 Simulation mapped from telemetry | Parth | only after Part A's outputs exist | Correlation, calibration, battery simulation set against Part A's estimates |
+
+### Part 0: shared foundation (both)
+
+- Tasks 1 to 4.
+- The `Segment`, `TrackModel` and `LapTrace` classes of Task 6c, written first and frozen as the contract between the parts. The rest of Task 6c stays in Part A.
+- Task 14 (model client) and Task 16 (playbook runner). Both are core-only, so they are built here, out of number order, because both parts' agents run on them.
+- The gate and CI skeleton from Task 23 (`gate`, `synthetic_metrics` with the metrics that exist, `make gate`). Each part adds its own metrics; Docker and the README stay in Task 23.
+- The shared rule file `config/series/f1_2026*.yaml` (one copy, every constant dated and cited), created empty here and filled by Part A2.
+
+### Part A: real-world telemetry and deployment estimation (Neeti)
+
+Goal: for any 2026 session, per car, straight and lap, give the driving state at each point (deploying, energy-limited, harvesting, braking); where electrical deployment appears to end, with an interval; relative deployment energy; and how far each can be trusted. Each is checked on synthetic ground truth and on real events where the rules fix the answer.
+
+| Phase | Tasks | Ships |
+|---|---|---|
+| A1 Data | 6, 6a | One rate-limited, cached OpenF1 fetcher (car data only for the laps needed); frozen, hashed snapshot with a quality report (timestamp errors, empty sessions, calendar placeholders); a data card. 2025 develops the pipeline, 2026 is estimated, and the 2026 snapshot freezes on a fixed date |
+| A2 Regulations lookup | 7, then written when it starts | Rule constants in force on each race date (power and recharge limits, ramp rates, Overtake), with citations, refusing when the rules do not cover a question; about 30 golden questions. Fills the shared rule file and `config/regimes.yaml` |
+| A3 Ground truth | 6b, extended when Part A starts | Neeti's generator: a straight-line car under the 2026 energy rules (power limit against speed with and without Overtake, ramp rates, recharge caps) with a planted deployment policy, sampled like OpenF1 |
+| A4 Telemetry pipeline | 6c, then written when it starts | L0 lap reconstruction (Task 6c `reconstruct`, a physics-informed smoother, Savitzky–Golay as the baseline to beat); L1 track model (reference line from averaged position traces of sessions outside the comparison side, TUMFTM as a cross-check); L2 per-lap features checked against speed traps and sector times; L3 driving-state labeller |
+| A5 Split and pre-registration | 6d, plus pre-registration | `config/splits.yaml` and the pre-registered hypotheses and thresholds, written before any run on the 2026 test races. The 2 to 3 feasibility races and all pooled fitting sit on the `calibrate` side; the test races sit on `compare` |
+| A6 Deployment estimator and validation | written when it starts | A per-straight comparison of no derate against a derate starting at point s, giving a probability and an interval; engine power pooled per power-unit maker, drag per team and circuit; rule constraints from A2; baselines (f1-battery's threshold estimator, MIT, credited; a naive rule); versioned runs. RQ1: recovery on synthetic truth. RQ2: positive controls (Overtake eligibility, per-event recharge limits, the April package) and negative controls. A null result is reported with its bound. This replaces LLD §4's `infer_energy` as the source of real deployment estimates |
+| A7 Service, agents and interface | written when it starts | API with health and metrics; read-only MCP tools; one playbook: a data agent (measured figures) → an estimate agent (inferred figures with intervals and cited constants) → principal summary. Ollama by default; cost and latency per brief; a 2D track map by driving state, per-straight estimates, a trust panel and chat; red team; handover pack |
+
+If time runs short, cut in this order: pooled drag fitting, then L3, then MCP. Always keep the ground-truth recovery test, at least one positive control, the gate and the number guard.
+
+### Part B1: simulation from first principles (Parth), alongside Part A
+
+Builds the simulators from the maths (`docs/MATHEMATICAL_MODEL.md`) and from how games model cars. It runs on synthetic tracks and synthetic races only, so it needs no real telemetry and runs while Part A is built. Game code in `references/` (LibreCorsa, apex-f1, slipstream) is read to learn how a thing is done, and used only as a world with known parameters for testing. It is never evidence about real cars and is never vendored.
+
+| Phase | Tasks | Ships |
+|---|---|---|
+| B1.1 Physics core | the lap-solver half of Phase 7, written when it starts, from LLD §2.2, §2.3, §3 | A mass-normalised car; aero with two drag modes; an engine map and electrical-machine limits; a battery and energy system with the 2026 limits read from the shared rule file (placeholder values marked unconfirmed until A2 fills it); the quasi-steady-state lap solver; sensitivity. Checked against closed-form cases and Task 6b's generator |
+| B1.2 Energy lab on the model car | the policy half of Phase 9; Phase 10 RL | Rule-based, optimal-control and RL deployment policies and robustness tests, all on the simulated car |
+| B1.3 Race simulation | 5, 8 to 13 | Synthetic races with known truth, the lap-time model, pit-loss and safety-car models, the race engine, candidate strategies, decision reviews, measured accuracy |
+| B1.4 Simulation agents and team | 15, 17, 18, 19 to 21, 22 | The strategy team (engineer, strategist, prediction engineer, principal) and the simulation agent; briefs, decisions and the race-layer API routes; chat shell, strategy charts and the 3D track; the known-calls evaluation |
+
+B1.1 comes first, so the lap solver and battery model are ready when Part A delivers and B2 can start.
+
+### Part B2: simulation mapped from telemetry (Parth), after Part A
+
+Starts only when Part A has published: real `LapTrace`s and `TrackModel`s (A4), the split and pre-registration (A5), and deployment estimates with their RQ1 and RQ2 status (A6). B2 maps from those published outputs only. It never reads raw telemetry and never re-derives Part A's results.
+
+| Phase | Tasks | Ships |
+|---|---|---|
+| B2.1 Correlation | the correlation half of Phase 7, from LLD §5.1, §5.2 | Sim-versus-real gaps per segment, attribution, identifiability |
+| B2.2 Calibration | Phase 8, from LLD §5.3 to §5.5 | Car versions fitted on `calibrate` circuits, graded on `compare` circuits, promoted only when a person confirms; the missing-physics list; the residual learner |
+| B2.3 Battery mapped from telemetry | the real-map half of Phase 9 | The simulated battery and deployment set beside Part A's estimated deployment end points and relative energy, straight by straight. Done only where RQ2's positive controls passed; elsewhere reported as not possible, with Part A's bound |
+| B2.4 Sim-versus-real agents | from LLD §7 | The correlation analyst and the `sim_vs_real` and `energy_review` playbooks. Part A's data and estimate agents play the real side (LLD §7's `real_race`) |
+
+Phase 11 (second series) and the platform track follow later, owned by Parth unless agreed otherwise.
+
+### Rules between the parts
+
+1. The contract is Part 0's classes and the shared rule file. Changing either needs both owners.
+2. Part A never imports Part B code (lap solver, energy model, powertrain, race engine), only Part 0's classes; otherwise the real-side estimates would carry the simulator's assumptions and the comparison would be circular. Part B never imports Part A's estimator or generator.
+3. Neeti's generator (Task 6b) and Parth's lap solver are the two independent implementations each side is checked against. Part B's simulated laps may be used to test Part A's estimator, never to tune it.
+4. B2 fits only on `calibrate` circuits and grades only on `compare` circuits; `check_disjoint` runs at every fit and every comparison.
+5. Within a part, tasks go in the order listed. A task that needs another part's output waits for it: Task 9 (B1.3) needs Task 7 (A2), and all of B2 needs A4, A5 and A6.
+6. Shared files have one owner each and both review changes to them: `parc/core`; `parc/api/app.py` (Part A creates it with health and metrics, and Task 18 adds the race-layer routes); `web/` (Part A's map, trust panel and chat; Part B's Tasks 19 to 21); the gate (each part adds its metrics).
+
+Still to decide: who owns Part 0, and whether Part B also has a 7 December target.
 
 ---
 
