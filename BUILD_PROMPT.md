@@ -1,6 +1,6 @@
 # Parc Fermé: build prompt
 
-In an empty folder: put `PLAN.md` and `CLAUDE.md` at the top level, and `SPEC.md` and `AGENTS.md` inside `docs/`. Start Claude Code on Opus 5.5 there and paste the block below as the first message. This replaces the earlier build prompt.
+In an empty folder: put `PLAN.md` and `CLAUDE.md` at the top level, and `SPEC.md`, `AGENTS.md`, `HLD.md`, `LLD.md` and `MATHEMATICAL_MODEL.md` inside `docs/`. Start Claude Code on Opus 5.5 there and paste the block below as the first message. This replaces the earlier build prompt.
 
 ````text
 <mission>
@@ -14,6 +14,11 @@ chat and 3D interface, and leaves the final call to a person.
 The simulator produces every strategic number. The agents select, explain and stress-test. If
 the simulator is wrong, nothing built on it matters, so correctness of Phases 2 and 3 comes
 before everything else.
+
+Phase 1 includes the telemetry channel (Tasks 6a to 6d): car data and position ingest, synthetic
+telemetry with known truth, track models, leak-free real lap traces, and the calibration and
+comparison split. It is built first among the data work. Phases 7 onward come from docs/HLD.md,
+are written task by task when their turn comes, and are not part of this run.
 </mission>
 
 <source_of_truth>
@@ -21,10 +26,12 @@ Read these in full before doing anything else:
 1. CLAUDE.md        twelve invariants, commands, working rules.
 2. docs/SPEC.md     what the system must do and must not claim.
 3. docs/AGENTS.md   the agents inside the product: roles, tools, playbooks.
-4. PLAN.md          23 tasks in 7 phases with exact files, signatures and tests.
+4. PLAN.md          27 tasks (1 to 23, plus 6a to 6d) in 7 phases with exact files, signatures
+                    and tests, and the outline of Phases 7 to 11.
+5. docs/HLD.md and docs/LLD.md   the whole-system design; the newest documents.
 
-Precedence when they disagree: CLAUDE.md invariants, then PLAN.md, then docs/AGENTS.md, then
-docs/SPEC.md. If that does not settle it, stop and ask. An earlier version of this project had a
+Precedence when they disagree: CLAUDE.md invariants, then docs/HLD.md and docs/LLD.md, then
+PLAN.md, then docs/AGENTS.md, then docs/SPEC.md. If that does not settle it, stop and ask. An earlier version of this project had a
 different plan (documents, comparability, clipping); ignore anything you remember of it.
 
 Use the exact names, signatures and paths in each task's Interfaces block.
@@ -44,7 +51,8 @@ implementation were wrong in an obvious way.
 
 The lead implements these itself, because an error in them spreads everywhere: Task 3 (number
 guard), Task 8 (lap-time fit), Task 10 (race engine), Task 12 (evaluation and verdicts),
-Task 16 (playbook runner).
+Task 16 (playbook runner), Task 6c (real-lap reconstruction) and Task 6d (calibration and
+comparison split).
 
 Tasks 19 to 21 (front end) depend only on the API shapes in Task 18 and can run in parallel
 with Tasks 22 and 23.
@@ -68,7 +76,9 @@ simulator engine; it is the second implementation the engine is checked against.
 Stop at the end of each phase, run the demonstration, report, and wait.
 
 Phase 0: the guard rejecting an invented number; a read at lap 10 hiding lap 11.
-Phase 1: the synthetic snapshot's tables; gold tables built from the sample OpenF1 files.
+Phase 1: the synthetic snapshot's tables; gold tables built from the sample OpenF1 files;
+         a lapsyn lap reconstructed within its stated uncertainty, with the planted gap
+         marked invalid; a split listing a circuit on both sides raising OverlapError.
 Phase 2: fitted tyre wear and fuel effect against truth.json; parameters at lap 10 unchanged
          when later laps are scrambled.
 Phase 3: from a Python shell, a recommendation for AAA at lap 10 of Syn GP 2; the review of
@@ -89,6 +99,9 @@ H2 make tune, then make validate. A person must read the 2025 accuracy before tr
 H3 evals/cases/known_calls.yaml, written from race reports without running the system first.
 H4 A model profile in config/models.yaml, then make eval.
 H5 Confirming config/regimes.yaml against the FIA documents.
+H6 Cloning TUMFTM racetrack-database and TracingInsights 2026 into data/sources/<name>/<commit>/.
+H7 config/splits.yaml: calibration and comparison circuits per era, written before Phase 7.
+H8 make snapshot --telemetry, 2026 first; check its size and quality before other years.
 </human_inputs>
 
 <where_builders_go_wrong>
@@ -106,6 +119,9 @@ H5 Confirming config/regimes.yaml against the FIA documents.
 9. The real action in a review must be evaluated even if the candidate rules would exclude it.
 10. OpenF1 field names may differ from the plan's assumptions. Check the documentation at
     Task 6 and record differences; do not guess.
+11. Fitting and grading on the same circuit. A fit given a compare circuit, or a comparison with
+    a car version fitted on that circuit, is a bug; check_disjoint must raise.
+12. Interpolating telemetry across a sample gap, or calling a battery estimate measured.
 </where_builders_go_wrong>
 
 <references>
@@ -132,7 +148,7 @@ Say plainly what has only ever run on synthetic data.
 </reporting>
 
 <first_action>
-Read the four files. Reply with the task list as you understand it and every conflict,
+Read the six files. Reply with the task list as you understand it and every conflict,
 ambiguity or flaw you find in the plan, with a recommendation for each. Write no code until
 that reply is acknowledged. Then start Task 1.
 </first_action>

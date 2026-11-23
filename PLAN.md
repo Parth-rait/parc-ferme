@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a mini F1 strategy team of AI agents around a lap-level race simulator that recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky or lucky, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person.
+**Goal:** Build a mini F1 strategy team of AI agents around a lap-level race simulator that recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky or lucky, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person. Since `docs/HLD.md`, the same repository also grows a lap simulator, a sim-versus-real correlation engine and an energy lab, compared with real telemetry (Phases 7 to 11); the telemetry channel they read is built first, in Phase 1 (Tasks 6a to 6d).
 
-**Architecture:** Three layers. `parc/core` holds what makes any answer trustworthy and knows nothing about F1: provenance-tagged figures, the unsourced-number guard, a snapshot store that enforces a knowledge cut, the model client, and a playbook runner for agents that own tools. `parc/f1` holds the domain: OpenF1 ingest, the fitted lap-time model, the race simulator, decision evaluation, the tools and the team roster. `web/` is a React and three.js front end over a small FastAPI service. The simulator, not the language model, produces every strategic number; the agents select, explain and stress-test.
+**Architecture:** Three layers. `parc/core` holds what makes any answer trustworthy and knows nothing about F1: provenance-tagged figures, the unsourced-number guard, a snapshot store that enforces a knowledge cut, the model client, and a playbook runner for agents that own tools. `parc/f1` holds the domain: OpenF1 ingest, the fitted lap-time model, the race simulator, decision evaluation, the tools and the team roster. `web/` is a React and three.js front end over a small FastAPI service. The simulator, not the language model, produces every strategic number; the agents select, explain and stress-test. `parc/physics`, `parc/telemetry`, `parc/correlate` and `parc/energylab` are added beside them under the import rules of `docs/LLD.md` §1.
 
 **Tech Stack:** Python 3.11, uv, pydantic v2, numpy, pandas, pyarrow, FastAPI, httpx, pytest, ruff, import-linter. Front end: Node 20, Vite, React, TypeScript, three.js through `@react-three/fiber` and `@react-three/drei`, Recharts, Vitest. Models through any OpenAI-compatible endpoint. Docker Compose, GitHub Actions.
 
-**Spec:** `docs/SPEC.md`. The agent roster is `docs/AGENTS.md`.
+**Added when the phase that needs it starts, never before (`docs/HLD.md` §6):** SciPy (Phase 1, track model and projection); DuckDB, Redis with Arq, Postgres with Alembic, MLflow (Phases 7 and 8); CasADi with IPOPT (Phase 9); PyTorch, Gymnasium, Stable-Baselines3 (Phase 10); Nginx, Prometheus, Grafana, structlog, OpenTelemetry and the MCP SDK (platform track); Rust through PyO3 and maturin only if profiling shows the lap solver needs it.
+
+**Spec:** `docs/SPEC.md`. The agent roster is `docs/AGENTS.md`. Whole-system design: `docs/HLD.md` and `docs/LLD.md`.
 
 ## Global Constraints
 
@@ -17,7 +19,11 @@
 - Every simulator output is `MODELLED` with this caveat: `"Modelled by a lap-level race simulation fitted on timing data; ignores tyre temperature, damage and driver error."`
 - Every data read takes a `Cut`. Nothing after the cut is visible. Leak tests enforce this.
 - The two knowledge modes are named `ex_ante` (known at the cut) and `ex_post` (hindsight) everywhere, and every strategic figure carries its mode in its label.
-- Era discipline: tuning uses `tune_years` (2023, 2024) only; `validate_years` is 2025; `test_years` is 2026. Any tuning function raises if given a test year.
+- Era discipline: tuning uses `tune_years` (2023, 2024) only; `validate_years` is 2025; `test_years` is 2026. Any tuning function raises if given a test year. This is the race layer's rule. The lap and energy layers may fit 2026 cars on 2026 `calibrate` circuits only, never pool across the 2025/2026 boundary, and never feed race-layer tuning or the 2026 race test.
+- Telemetry obeys the same cut: every telemetry row has `event`, `session` and `lap`, and reconstructing lap N gives the same trace whatever happens after lap N (Task 6c leak test).
+- Fit and comparison never share data (lap and energy layers): fitting reads only the `calibrate` circuits of `config/splits.yaml`, grading reads only its `compare` circuits, `check_disjoint` raises `OverlapError` on any overlap, and the gate fails unless `overlap_free` is 1.0.
+- Battery state is never measured: deployment inferred from telemetry is `INFERRED`, a state-of-charge trace is `MODELLED`, each with a caveat.
+- Promoting a car version needs a person's confirmation, stored like a brief decision.
 - Model-written text (findings, rationale, flips) is checked by the number guard; one regeneration, then a template.
 - Agents own fixed tools and run once in playbook order. At most two extra tool calls per agent, one retry per model call, 30,000 tokens per brief.
 - Version one supports dry races without a red flag. Anything else returns status `unsupported` with the reason.
@@ -34,6 +40,7 @@
 3. **Question that cannot be resolved** (no event, unknown driver, lap beyond the race): status `needs_clarification` listing what is missing. Test in Task 17.
 4. **Cut very early in the race** (fewer than 8 clean laps on a compound): priors are used, a note says so, and confidence is capped at `medium`. Tests in Tasks 8 and 17.
 5. **Model fails or exceeds budget:** the brief still returns the simulator's ranked options and the top option as the recommendation, with status `degraded`. Test in Task 16.
+6. **Planted overlap:** a split listing a circuit on both sides, or a fit given a `compare` circuit, raises `OverlapError`. Test in Task 6d.
 
 ## References
 
@@ -41,6 +48,7 @@
 |---|---|
 | `br-g/openf1` | Data source and field reference. Verify field names against openf1.org at Task 6. |
 | `TUMFTM/race-simulation` | Reference design for a lap-wise race simulation with probabilistic effects (Heilmeier et al.). Read, do not copy. |
+| `TUMFTM/racetrack-database` | Track centrelines and racing lines (LGPL-3.0). A person clones a pinned copy into `data/sources/tumftm/<commit>/`; read only, never vendored. |
 | `TUMFTM/laptime-simulation`, `pzimbrod/apexsim` | Reference for the later aero and lap-simulation module. LGPL for the first: read only. |
 | `theOehrly/Fast-F1`, `TracingInsights/2026` | Alternative sources if OpenF1 is missing a session. FastF1 needs an F1TV login since v3.9. |
 | `Surya96t/fastf1-mcp` | How to shape F1 tools for a model: capped outputs, structured errors. |
@@ -60,6 +68,10 @@ parc/
     llm.py        LLM protocol, HttpLLM, ScriptedLLM, budget, audit log
     team.py       AgentSpec, Step, Playbook, run_playbook
     decisions.py  the final caller's choices
+    split.py      calibration and comparison split, disjointness check (Task 6d)
+  physics/        track.py, trace.py (Task 6c); the rest of LLD §1 from Phase 7
+  telemetry/      align.py (Task 6c); features.py, infer_energy.py later
+  correlate/, energylab/, agents/, gateway/, mcp/, jobs/, obs/, native/   later phases (LLD §1)
   f1/
     ingest/       openf1.py (fetch), gold.py (normalise), quality.py
     regimes.py    eras and rule changes
@@ -71,10 +83,11 @@ parc/
   api/app.py      HTTP API
   cli.py          snapshot, validate, tune, eval, gate
 web/              React front end
-config/           sim.yaml, models.yaml, regimes.yaml
+config/           sim.yaml, models.yaml, regimes.yaml, splits.yaml, tracks.yaml
 evals/            cases/known_calls.yaml, baseline.json, results/
-scripts/          make_fixtures.py
-tests/            mirrors parc/, plus fixtures/syn
+scripts/          make_fixtures.py, make_lap_fixtures.py
+tests/            mirrors parc/, plus fixtures/syn and fixtures/lapsyn
+deploy/           compose.yaml (Task 23); nginx, prometheus, grafana, slurm later (LLD §14)
 ```
 
 ## Phases
@@ -82,12 +95,20 @@ tests/            mirrors parc/, plus fixtures/syn
 | Phase | Tasks | Ships |
 |---|---|---|
 | 0 Foundations | 1 to 4 | Tagged figures, the guard, cut-enforcing store |
-| 1 Data | 5 to 7 | Synthetic race with known truth, OpenF1 snapshot, eras |
+| 1 Data and telemetry channel | 5 to 7, with 6a to 6d | Synthetic race with known truth, OpenF1 snapshot, eras; car data and position, synthetic telemetry, track models, real lap traces, the calibration and comparison split |
 | 2 Model | 8 to 9 | Fitted lap-time, pit-loss and safety-car models at any cut |
 | 3 Simulator | 10 to 13 | Race engine, candidate strategies, decision reviews, measured accuracy |
 | 4 Team | 14 to 18 | Agents, playbooks, briefs, final-caller decisions, API |
 | 5 Front end | 19 to 21 | Chat, charts, 3D track |
 | 6 Evaluation and ops | 22 to 23 | Known-calls evaluation, gate, CI, one-command start |
+| 7 Lap simulator and correlation (HLD phase 3) | written when the phase starts, from LLD §3, §5.1, §5.2 | Lap solver, sim-versus-real reports, attribution |
+| 8 Calibration and self-improvement (HLD 4) | written when the phase starts, from LLD §5.3 to §5.5 | Challenger fitted on `calibrate` circuits, graded on `compare` circuits, promoted only when a person confirms; missing-physics list |
+| 9 Energy lab, conventional (HLD 5) | written when the phase starts, from LLD §6 and §4 (`infer_energy`) | Rule-based and optimal-control policies; inferred deployment and modelled state of charge for 2026 cars |
+| 10 Learning (HLD 6) | written when the phase starts, from LLD §5.5, §6.2 | RL policies, robustness tests, residual learner |
+| 11 Second series (HLD 7) | written when the phase starts, from LLD §6.4 | Formula E configuration, model-only |
+| Platform, alongside | written with the phase that first needs each piece, from LLD §8 to §14 | Gateway, MCP, jobs, Postgres, observability, Nginx |
+
+From Phase 7 on, every phase fits only on the `calibrate` circuits of `config/splits.yaml` and grades only on its `compare` circuits. `check_disjoint` (Task 6d) runs at every fit and every comparison, every car version records `fitted_on`, a comparison with a version fitted on that circuit is refused, and the gate's `overlap_free` must stay 1.0.
 
 Each phase ends with working, testable software. Phases 0 to 3 need no language model at all; the simulator and reviews are usable from Python after Task 13.
 
@@ -363,6 +384,7 @@ def test_cum_time_is_running_sum(syn):
   - `track_outline` is one clean lap of the pole-sitter's location samples; `track_position` is each car's location sample nearest the moment the leader completes each lap.
   - `grid` comes from the starting-grid endpoint, with each driver's first-stint compound.
   - `era` comes from `config/sim.yaml`.
+  - Telemetry (`car_data`, per-driver `location`) and `intervals` are added by Task 6a.
 - Quality: lap times outside 50 to 300 seconds and laps with no time are dropped and counted. Fatal: a missing table or column, a session with no laps, more than 5% of race laps dropped, or `cum_time_s` not increasing within a driver.
 
 - [ ] **Step 1: Write the failing tests**
@@ -393,6 +415,242 @@ def test_non_increasing_time_is_fatal(sample_gold_scrambled):
 - [ ] **Step 3: Implement.** Before writing `fetch`, read the current endpoint documentation at openf1.org and record any field-name difference in `docs/DECISIONS.md`; adjust the sample files to match.
 - [ ] **Step 4: Run the tests.** Expected: PASS. The real snapshot is built later by a person (`make snapshot`); no test depends on it.
 - [ ] **Step 5: Commit** `feat(f1): OpenF1 ingest, gold tables and quality checks`.
+
+### Task 6a: Telemetry ingest
+
+The telemetry channel (Tasks 6a to 6d) is built first among the data work, before the race model. It produces real-side data only; nothing in it simulates.
+
+**Files:**
+- Modify: `parc/f1/ingest/openf1.py`, `parc/f1/ingest/gold.py`, `parc/f1/ingest/quality.py`, `parc/core/store.py`, `parc/cli.py`
+- Test: `tests/f1/test_telemetry_gold.py`, `tests/core/test_store.py` (partition tests added), bronze samples for two drivers over three laps of one race and one qualifying session under `tests/fixtures/openf1_sample/`
+
+**Interfaces:**
+- Produces:
+  - `fetch(year: int, out: Path, client: httpx.Client, max_per_s: float = 2.5, telemetry: bool = False) -> None`. Always adds `intervals` per driver for Race sessions. With `telemetry`, also fetches `car_data` and `location` per driver for Race and Qualifying sessions only, one JSON file per endpoint per driver per session under `out/bronze/`. Still the only network code.
+  - `to_gold` adds these tables; the telemetry tables exist only when bronze telemetry exists:
+    - `intervals(event, session, driver, lap, gap_ahead_s, gap_leader_s)`: the record nearest each lap end; a null interval stays null.
+    - `car_data(event, session, driver, lap, t_utc, t_lap_s, v_mps, throttle, brake, gear, rpm, drs)`: `throttle` in 0 to 1, `brake` boolean, `drs` raw.
+    - `location(event, session, driver, lap, t_utc, t_lap_s, x_m, y_m, z_m)`.
+  - Lap assignment: a sample belongs to lap n when lap n's start ≤ t < lap n+1's start; the last lap ends at its start plus its lap time. `t_lap_s` is seconds since the lap start. Samples outside every lap get a null `lap`; `check` drops and counts them.
+  - Units are converted to SI once, here. Before writing a conversion, read the units at openf1.org; where a unit is not stated, check it on the sample (location distance against integrated speed) and record the factor in `docs/DECISIONS.md`.
+  - `write_snapshot(root: Path, tables: dict[str, pd.DataFrame], partition_by: dict[str, list[str]] | None = None) -> None`. A table named in `partition_by` (by default `car_data` and `location`, by `event` and `session`) is written as `gold/<name>/event=<e>/session=<s>/part.parquet`; every partition file is in the manifest.
+  - `Snapshot.table` reads partitioned tables through `pyarrow.dataset` with the Task 4 visibility rule unchanged, and never opens a partition whose session started after the cut's session.
+  - `check` adds, per session and driver: median sample gap, share of samples assigned to a lap, and a location-scale check, with thresholds as constants in `quality.py` recorded in `docs/DECISIONS.md`. A failing session-driver pair is excluded from the telemetry tables and listed in a new `QualityReport.excluded: list[str]`; it is not fatal.
+  - CLI: `python -m parc.cli snapshot --years 2026 --telemetry --out data/snapshots/<name>`. Telemetry is fetched one year at a time, starting with 2026.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def test_telemetry_is_off_by_default(tmp_path):
+    t = RecordingTransport(SAMPLE_RESPONSES)          # test helper: httpx.MockTransport over the bronze samples, recording URLs
+    fetch(2026, tmp_path, httpx.Client(transport=t, base_url=OPENF1))
+    assert not any("/car_data" in u for u in t.urls)
+
+def test_telemetry_is_race_and_qualifying_only(tmp_path):
+    t = RecordingTransport(SAMPLE_RESPONSES)
+    fetch(2026, tmp_path, httpx.Client(transport=t, base_url=OPENF1), telemetry=True)
+    assert {session_of(u) for u in t.urls if "/car_data" in u} == {"R", "Q"}
+
+def test_samples_fall_inside_their_lap(sample_gold):
+    laps = sample_gold["laps"][["event", "session", "driver", "lap", "lap_time_s"]]
+    cd = sample_gold["car_data"].dropna(subset=["lap"]).merge(laps, on=["event", "session", "driver", "lap"])
+    assert (cd.t_lap_s >= 0).all() and (cd.t_lap_s < cd.lap_time_s).all()
+
+def test_samples_outside_any_lap_are_dropped_and_counted(sample_gold):
+    assert check(sample_gold).dropped["car_data"] == 2        # the sample has two samples before the race start
+
+def test_telemetry_after_the_cut_is_invisible(tiny_tel):
+    df = tiny_tel.table("car_data", Cut(event="E2", lap=10))
+    assert df[df.event == "E2"].lap.max() == 10
+
+def test_later_sessions_are_never_opened(tiny_tel, opened_paths):   # fixture records every parquet path read
+    tiny_tel.table("car_data", Cut(event="E2", lap=10))
+    assert not any("event=E3" in p for p in opened_paths)
+
+def test_gap_ahead_is_taken_nearest_the_lap_end(sample_gold):
+    g = sample_gold["intervals"]
+    assert g[(g.driver == "BBB") & (g.lap == 2)].gap_ahead_s.iloc[0] == pytest.approx(1.2)   # the sample's record nearest lap 2's end
+```
+
+- [ ] **Step 2: Run `pytest tests/f1/test_telemetry_gold.py tests/core/test_store.py -v`.** Expected: FAIL.
+- [ ] **Step 3: Implement.** Check the `car_data`, `location` and `intervals` field names and units at openf1.org first and record differences in `docs/DECISIONS.md`.
+- [ ] **Step 4: Run the tests.** Expected: PASS. The real telemetry snapshot is built later by a person; no test depends on it.
+- [ ] **Step 5: Commit** `feat(f1): telemetry ingest behind --telemetry, lap-assigned and partitioned`.
+
+### Task 6b: Synthetic telemetry with known truth
+
+**Files:**
+- Create: `scripts/make_lap_fixtures.py`, `tests/fixtures/lapsyn/` (generated, committed)
+- Modify: `tests/conftest.py` (fixtures `lapsyn`, a `Snapshot`, and `laptruth`, a dict), `Makefile` (`make fixtures` also runs this generator)
+- Test: `tests/test_lap_fixture.py`
+
+**Interfaces:**
+- Produces the `lapsyn` snapshot with the gold tables telemetry needs (`sessions`, `laps`, `intervals`, `car_data`, `location`, in the Task 5, 6 and 6a schemas), `tests/fixtures/lapsyn/truth.json`, one racing line per circuit in TUMFTM's file format under `tests/fixtures/lapsyn/sources/tumftm/syn/`, `tests/fixtures/lapsyn/tracks.yaml` (format in Task 6c) and `tests/fixtures/lapsyn/splits.yaml` (format in Task 6d).
+- Content: three toy closed circuits, `SynRing`, `SynHairpin` and `SynSweep`, each with one Qualifying session in 2026 (events `SynRing 2026`, `SynHairpin 2026`, `SynSweep 2026`, era `reg_2026`), plus `SynRing 2025` Qualifying (era `ground_effect`). Two teams (`T1`: `AAA`, `BBB`; `T2`: `CCC`, `DDD`), three flying laps per driver per session.
+- The generator is a plain, explicit point-mass lap integration written independently of `parc/physics`, `parc/telemetry` and `parc/correlate`, so the reconstruction and, later, the lap solver are checked against a second implementation: corner limit from grip and downforce, forward pass with power and drag, backward pass with braking, on a fine distance grid. Each team has known mass-normalised parameters (`p_over_m` per straight, `cda_over_m`, `cla_over_m`, `mu`, `mu_x`); 2026 cars add a planted electrical deployment per straight.
+- Sampling as OpenF1 delivers it: irregular sample times at about 3.7 Hz from a fixed, seeded gap pattern, speed rounded to whole km/h, location with small noise, `car_data` and `location` on separate clocks. Planted: one lap of `BBB` at `SynHairpin 2026` with a sample gap of about 1.2 s; one lap of `CCC` at `SynSweep 2026` with a car less than 1.0 s ahead in `intervals`.
+- `truth.json`: parameters per team and era, `deployment_kw` per era and straight, the true speed on a 2 m grid (`grid_m[circuit]`, `speed_mps[event][driver][lap]`), `planted_gap` (event, driver, lap, `s_from_m`, `s_to_m`), `traffic_lap`, and `corners[circuit]`, the corner count.
+- `splits.yaml`: era `reg_2026` calibrates `SynRing` and `SynHairpin` and compares `SynSweep`; era `ground_effect` calibrates `SynRing` and compares nothing.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def test_lap_fixture_has_all_tables(lapsyn):
+    for name in ("laps", "intervals", "car_data", "location"):
+        assert not lapsyn.table(name, Cut(event="SynSweep 2026", session="Q")).empty
+
+def test_sampling_looks_like_openf1(lapsyn):
+    cd = lapsyn.table("car_data", Cut(event="SynRing 2026", session="Q"), driver="AAA").sort_values("t_utc")
+    gaps = np.diff(cd.t_utc.values) / np.timedelta64(1, "s")
+    assert 0.2 < np.median(gaps) < 0.35 and gaps.std() > 0
+    assert np.allclose(cd.v_mps * 3.6, np.round(cd.v_mps * 3.6))
+
+def test_truth_records_what_was_planted(laptruth):
+    assert laptruth["planted_gap"]["driver"] == "BBB" and laptruth["traffic_lap"]["driver"] == "CCC"
+    assert set(laptruth["corners"]) == {"SynRing", "SynHairpin", "SynSweep"} and laptruth["deployment_kw"]["reg_2026"]
+
+def test_lap_generator_imports_no_engine():
+    tree = ast.parse(Path("scripts/make_lap_fixtures.py").read_text())
+    mods = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    mods |= {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    assert not any(m.startswith(("parc.physics", "parc.telemetry", "parc.correlate", "parc.f1.sim")) for m in mods)
+```
+
+- [ ] **Step 2: Run `pytest tests/test_lap_fixture.py -v`.** Expected: FAIL.
+- [ ] **Step 3: Implement the generator** with `numpy.random.default_rng(seed)`, run it, commit the output.
+- [ ] **Step 4: Run the tests.** Expected: PASS.
+- [ ] **Step 5: Commit** `test: synthetic telemetry with known car parameters and planted gaps`.
+
+### Task 6c: Track model and real-lap reconstruction
+
+**Files:**
+- Create: `parc/physics/__init__.py`, `parc/physics/track.py`, `parc/physics/trace.py`, `parc/telemetry/__init__.py`, `parc/telemetry/align.py`, `config/tracks.yaml`, `tests/helpers.py`
+- Modify: `.importlinter` (two `forbidden` contracts from `docs/LLD.md` §1: `parc.physics` imports nothing from the project but `parc.core`; `parc.telemetry` nothing but `parc.physics` and `parc.core`), `pyproject.toml` (add SciPy)
+- Test: `tests/physics/test_track.py`, `tests/telemetry/test_align.py`
+
+**Interfaces:**
+- Produces:
+
+```python
+# parc/physics/track.py
+class TrackError(ValueError): ...
+class Segment(BaseModel): ...            # exactly as docs/LLD.md §2.1
+class TrackModel(BaseModel): ...         # exactly as docs/LLD.md §2.1
+def from_line(circuit: str, xy_m: np.ndarray, source: str, official_length_m: float, ds_m: float = 2.0,
+              z_m: np.ndarray | None = None) -> TrackModel
+def build(circuit: str, *, sources: Path = Path("data/sources"), tracks: Path = Path("config/tracks.yaml")) -> TrackModel
+# parc/physics/trace.py
+class LapTrace(BaseModel): ...           # exactly as docs/LLD.md §2.4
+# parc/telemetry/align.py
+def reconstruct(snap: Snapshot, cut: Cut, driver: str, lap: int, track: TrackModel) -> LapTrace
+```
+
+- `from_line`: resample the closed line at `ds_m`, smooth and close it, and take signed curvature from the smoothed line. Raise `TrackError` when the closure gap is 1 m or more or the length differs from `official_length_m` by more than 1 %. Every stretch whose peak |κ| exceeds the corner threshold (a module constant recorded in `docs/DECISIONS.md`) is a corner segment; the stretches between are straights. `curvature_sigma_per_m` comes from the smoothing residual. Braking segments come later, from real braking zones.
+- `build` reads `config/tracks.yaml` (`tumftm_commit: <commit>` and `circuits: {<circuit>: {tumftm: <name>, official_length_m: <m>}}`) and the person's pinned copy under `sources/tumftm/<commit>/`; `source` is `"tumftm:<name>@<commit>"`. A venue TUMFTM lacks, or one failing the length check, is built from OpenF1 `track_outline` of a session outside the comparison side only, named in `source`. Geometry is a fixed property of the circuit; this is stated wherever it is used.
+- `reconstruct` follows `docs/LLD.md` §4 steps 1 to 6: it reads `car_data` and `location` through `snap.table(..., cut, driver=driver)`; projects location onto the line (k-d tree, then local refinement, rejecting samples more than 15 m away); cross-checks projected distance against integrated speed; resamples speed onto the grid with `valid = False` inside any gap longer than two samples, never interpolating across it; sets `v_sigma_mps` from speed rounding, sampling and alignment; and takes `lap_time_s` and sector times from the `laps` table. `origin` is `"real"`. It raises `ValueError` for a lap after `cut.lap` in the cut's session. When a later tool turns a trace into figures, sampled speeds are `MEASURED` and anything resampled or aligned is `INFERRED`.
+- `tests/helpers.py` holds `scramble_after(snap, event, lap, out, session="R") -> Snapshot`, which rewrites every row after `lap` with noise, telemetry included. Tasks 9 and 12 reuse it.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+CIRCLE = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+
+def test_circle_has_constant_curvature():
+    tr = from_line("C", np.c_[100 * np.cos(CIRCLE), 100 * np.sin(CIRCLE)], "test", 2 * np.pi * 100)
+    assert np.allclose(np.abs(tr.kappa_per_m), 0.01, rtol=0.02)
+
+def test_length_mismatch_is_refused():
+    with pytest.raises(TrackError):
+        from_line("C", np.c_[100 * np.cos(CIRCLE), 100 * np.sin(CIRCLE)], "test", 700.0)
+
+def test_corners_match_the_truth(laptruth):
+    tr = build("SynHairpin", sources=LAPSYN / "sources", tracks=LAPSYN / "tracks.yaml")
+    assert sum(s.kind == "corner" for s in tr.segments) == laptruth["corners"]["SynHairpin"]
+
+def test_reconstruction_matches_the_planted_speed(lapsyn, laptruth, ring):
+    tr = reconstruct(lapsyn, Cut(event="SynRing 2026", session="Q"), "AAA", 2, ring)
+    true_v = np.interp(tr.s_m, laptruth["grid_m"]["SynRing"], laptruth["speed_mps"]["SynRing 2026"]["AAA"]["2"])
+    ok = np.array(tr.valid)
+    err = np.abs(np.array(tr.v_mps) - true_v)[ok]
+    assert (err <= 3 * np.array(tr.v_sigma_mps)[ok]).mean() > 0.95
+
+def test_planted_gap_is_invalid_not_interpolated(lapsyn, laptruth, hairpin):
+    g = laptruth["planted_gap"]
+    tr = reconstruct(lapsyn, Cut(event=g["event"], session="Q"), g["driver"], g["lap"], hairpin)
+    s, valid = np.array(tr.s_m), np.array(tr.valid)
+    assert not valid[(s > g["s_from_m"]) & (s < g["s_to_m"])].any()
+
+def test_lap_time_comes_from_timing(lapsyn, ring):
+    cut = Cut(event="SynRing 2026", session="Q")
+    laps = lapsyn.table("laps", cut, driver="AAA")
+    assert reconstruct(lapsyn, cut, "AAA", 2, ring).lap_time_s == laps[laps.lap == 2].lap_time_s.iloc[0]
+
+def test_reconstruction_ignores_later_laps(lapsyn, ring, tmp_path):
+    cut = Cut(event="SynRing 2026", session="Q", lap=2)
+    a = reconstruct(lapsyn, cut, "AAA", 2, ring)
+    b = reconstruct(scramble_after(lapsyn, "SynRing 2026", lap=2, out=tmp_path, session="Q"), cut, "AAA", 2, ring)
+    assert a.model_dump() == b.model_dump()
+
+def test_lap_after_the_cut_is_refused(lapsyn, ring):
+    with pytest.raises(ValueError):
+        reconstruct(lapsyn, Cut(event="SynRing 2026", session="Q", lap=1), "AAA", 2, ring)
+```
+
+- [ ] **Step 2: Run `pytest tests/physics tests/telemetry -v`.** Expected: FAIL.
+- [ ] **Step 3: Implement** with NumPy and `scipy.spatial.cKDTree`.
+- [ ] **Step 4: Run `make lint && make test`.** Expected: PASS, including the new import contracts.
+- [ ] **Step 5: Commit** `feat(physics,telemetry): track model and leak-free real-lap reconstruction`.
+
+### Task 6d: Calibration and comparison split
+
+**Files:**
+- Create: `parc/core/split.py`, `config/splits.yaml`
+- Modify: `tests/test_lap_fixture.py` (one test added)
+- Test: `tests/core/test_split.py` (toy keys only)
+
+**Interfaces:**
+- Produces:
+
+```python
+class OverlapError(ValueError): ...
+class Split(BaseModel):
+    era: str; calibrate: list[str]; compare: list[str]; written_by: str; written_on: date
+def load_splits(path: Path) -> dict[str, Split]
+def check_disjoint(fit_keys: Iterable[str], compare_keys: Iterable[str]) -> None
+```
+
+- Keys are plain strings (circuit ids); `parc/core` knows nothing about F1, so callers build the keys.
+- `load_splits` reads a YAML list of `Split` entries, returns them keyed by era, and raises `OverlapError` when an era lists a key on both sides.
+- `check_disjoint` raises `OverlapError` naming every shared key, and returns nothing when the two sets are disjoint. Every fit (from Phase 7: `calibrate.fit`, residual training, any policy trained against real data) calls it with its laps' circuits against the era's `compare` list. Every comparison (`compare.gaps`, `compare_versions`) calls it with the car version's `fitted_on` against the compared circuits.
+- `config/splits.yaml`: the format documented at the top, and one empty entry per era (`calibrate: []`, `compare: []`, `written_by: ""`). A person fills it before Phase 7 starts and never edits it after results are seen; git history is the record. The builder never fills it.
+- Task 23 adds `overlap_free` to the gate.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def test_shared_key_raises_and_is_named():
+    with pytest.raises(OverlapError, match="B"):
+        check_disjoint(["A", "B"], ["B", "C"])
+
+def test_disjoint_keys_pass():
+    assert check_disjoint(["A"], ["C"]) is None
+
+def test_file_with_a_key_on_both_sides_is_rejected(tmp_path):
+    p = tmp_path / "splits.yaml"
+    p.write_text("- {era: e, calibrate: [A, B], compare: [B], written_by: t, written_on: 2026-11-23}\n")
+    with pytest.raises(OverlapError):
+        load_splits(p)
+
+def test_synthetic_split_is_disjoint():                     # added to tests/test_lap_fixture.py
+    s = load_splits(Path("tests/fixtures/lapsyn/splits.yaml"))["reg_2026"]
+    check_disjoint(s.calibrate, s.compare)
+    assert s.compare == ["SynSweep"]
+```
+
+- [ ] **Step 2: Run `pytest tests/core/test_split.py tests/test_lap_fixture.py -v`.** Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the tests.** Expected: PASS.
+- [ ] **Step 5: Commit** `feat(core): calibration and comparison split with a failing overlap check`.
 
 ### Task 7: Eras and rule changes
 
@@ -1123,6 +1381,8 @@ A review question about "lap N" means the stop made on lap N, so its cut lap is 
   - `GET /events/{event}/scene?lap=<n>` returns `{outline: [[x, y, z], ...], cars: [{driver, team, x, y, z, position, compound, tyre_age}], total_laps, status}`, read with `Cut(event, "R", lap)`.
   - `POST /ask {question, event?, driver?, lap?, decision?}` returns a `Brief` and saves it. The optional fields form the hint.
   - `GET /briefs/{run_id}` and `POST /briefs/{run_id}/decision {user, choice}`.
+  - A Postgres implementation of `DecisionStore` with the same methods arrives with the platform track (`docs/LLD.md` §12); this file store stays the test double.
+  - The other endpoints of `docs/LLD.md` §11 (tracks, laps, correlate, calibrate, energy, jobs, replay, health) are added by the phases that need them, and the brief event stream `GET /briefs/{run_id}/events` with the job service, without changing the endpoints above.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1328,17 +1588,17 @@ def test_team_checks_report_zero_unsourced_numbers(syn, cfg, regimes, scripted_t
 ### Task 23: Gate, CI and one-command start
 
 **Files:**
-- Create: `parc/gate.py`, `evals/baseline.json`, `.github/workflows/ci.yml`, `Dockerfile`, `web/Dockerfile`, `compose.yaml`, `README.md`
+- Create: `parc/gate.py`, `evals/baseline.json`, `.github/workflows/ci.yml`, `Dockerfile`, `web/Dockerfile`, `deploy/compose.yaml`, `README.md`
 - Modify: `Makefile`, `parc/cli.py` (add `gate`)
 - Test: `tests/test_gate.py`
 
 **Interfaces:**
 - Produces:
-  - `synthetic_metrics(snap, cfg, regimes, llm) -> dict` with keys `deg_error`, `fuel_error`, `replay_position_mae`, `holdout_mae`, `planted_agreement`, `leak_free` (1.0 when the Task 9 and Task 12 leak checks pass), `unsourced_numbers`.
-  - `gate(current: dict, baseline: dict) -> list[str]`: fail when an error metric rises by more than 10% of baseline plus 0.01, when `planted_agreement` or `leak_free` is below 1.0, or when `unsourced_numbers` is above 0.
+  - `synthetic_metrics(snap, cfg, regimes, llm) -> dict` with keys `deg_error`, `fuel_error`, `replay_position_mae`, `holdout_mae`, `planted_agreement`, `leak_free` (1.0 when the Task 6c, Task 9 and Task 12 leak checks pass), `overlap_free` (1.0 when `check_disjoint` raises on a planted overlap and the lapsyn split loads clean), `unsourced_numbers`.
+  - `gate(current: dict, baseline: dict) -> list[str]`: fail when an error metric rises by more than 10% of baseline plus 0.01, when `planted_agreement`, `leak_free` or `overlap_free` is below 1.0 (or missing while the baseline has it), or when `unsourced_numbers` is above 0.
   - `python -m parc.cli gate` runs the synthetic metrics with a `ScriptedLLM` and exits non-zero on failure.
   - `make` targets: `test`, `lint`, `gate`, `fixtures`, `snapshot`, `validate`, `tune`, `eval`, `web-test`, `up`.
-  - `compose.yaml`: `api` (serving the snapshot at `PARC_SNAPSHOT`, model profile from `PARC_MODEL_PROFILE`) and `web`. The model server is external and addressed by `config/models.yaml`; on macOS it runs on the host and is reached at `host.docker.internal`.
+  - `deploy/compose.yaml`, profile `laptop`: `api` (serving the snapshot at `PARC_SNAPSHOT`, model profile from `PARC_MODEL_PROFILE`) and `web`. The other services and the `cluster` profile of `docs/LLD.md` §14 are added by the phases that need them. The model server is external and addressed by `config/models.yaml`; on macOS it runs on the host and is reached at `host.docker.internal`.
   - CI: `make lint`, `make test`, `make gate`, `make web-test`. No network data, no model.
   - README: what it is, how to run it, the limits from `docs/SPEC.md`, the two knowledge modes explained, the known limit of the number guard, and the statement that CI cannot detect a worse model, which is what `make eval` on real data is for.
 
@@ -1356,6 +1616,11 @@ def test_small_change_passes():
 def test_a_leak_fails():
     base = {"planted_agreement": 1.0, "leak_free": 1.0, "unsourced_numbers": 0}
     assert gate({**base, "leak_free": 0.0}, base)
+
+def test_an_overlap_fails():
+    base = {"planted_agreement": 1.0, "leak_free": 1.0, "overlap_free": 1.0, "unsourced_numbers": 0}
+    assert gate({**base, "overlap_free": 0.0}, base)
+    assert gate({k: v for k, v in base.items() if k != "overlap_free"}, base)
 
 def test_synthetic_metrics_pass_their_own_baseline(syn, cfg, regimes, scripted_team_llm):
     m = synthetic_metrics(syn, cfg, regimes, scripted_team_llm)
@@ -1376,6 +1641,9 @@ def test_synthetic_metrics_pass_their_own_baseline(syn, cfg, regimes, scripted_t
 3. Fill `evals/cases/known_calls.yaml` from race reports, without running the system on those decisions first.
 4. Set a model profile in `config/models.yaml`; run `make eval` for 2026.
 5. Confirm the two entries in `config/regimes.yaml` against the FIA documents.
+6. Clone `TUMFTM/racetrack-database` and `TracingInsights/2026` once into `data/sources/<name>/<commit>/`, and set `tumftm_commit` and the circuits in `config/tracks.yaml`.
+7. `make snapshot` with `--telemetry --years 2026` first. Read the telemetry part of `quality_report.json` and the size on disk before fetching other years.
+8. Write `config/splits.yaml` (calibration and comparison circuits per era) before Phase 7 starts, without looking at any lap-simulator result. Never edit it after results are seen.
 
 ## Roadmap: modules on the same simulator
 
@@ -1393,5 +1661,7 @@ Each is its own plan, written when its turn comes. Each adds tools, usually an a
 | Rules and precedents | Regulations in force on a date, steward decisions, document search | Sporting Regulations Officer | Shows precedents, never rules |
 | Lap and aero simulation | Sensitivity of lap time to downforce, drag and mass on a generic car | a what-if tool; `apexsim` as engine | A generic car, not a real team's; the Inductiva wind tunnel needs its cloud service and a car shape nobody publishes |
 | Sealed deployment | Local model, egress allowlist, injection tests | `parc/core/llm.py`, ops | — |
+
+Since `docs/HLD.md`, the Energy, Lap and aero simulation, and Sealed deployment rows are superseded by Phase 9, Phase 7 and the platform track (`docs/HLD.md` §8). The rows stay as a record.
 
 Suggested order: wet running, team orders, energy, qualifying, then the rest.

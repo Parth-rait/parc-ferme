@@ -9,7 +9,7 @@ This file describes the agents inside the product. Instructions for coding agent
 - An agent works once, in the order its playbook gives. There is no back-and-forth between agents.
 - An agent sees the question, the knowledge cut, its own tool results and the findings of agents that ran before it. Nothing else.
 - An agent describes decisions and outcomes, never a person's character or ability.
-- Every simulator number is quoted with its caveat and, where the prediction engineer has reported it, the trust figure.
+- Every simulator number is quoted with its caveat and, where the prediction engineer has reported it, the trust figure. In the sim-versus-real team, the trust figure is the held-out-circuit validation status reported by the correlation analyst.
 
 ## Roles
 
@@ -74,6 +74,23 @@ Sees the recommendation, the options and the challenge, then accepts an option o
 
 After its default calls, an agent may request up to two more calls from its own tools.
 
+## Sim-versus-real team (`docs/LLD.md` §7, PLAN.md Phase 7 onward)
+
+Built on the same playbook runner and the same rules as above. The principal is the same role, with no tools.
+
+| Role | Tools | Reads | Constraints |
+|---|---|---|---|
+| Real-Race Agent (`real_race`) | `real_lap_summary`, `real_segment_speeds`, `real_braking_zones`, `inferred_deployment` | measured and inferred data only | Never quotes a model output. Inferred deployment and any battery estimate are said to be inferred, never measured. |
+| Simulation Agent (`simulation`) | `sim_lap`, `sim_energy_policy`, `sim_whatif` | model outputs only | Every figure is modelled and carries its caveat. Never quotes real telemetry. |
+| Correlation Analyst (`correlation`) | `compare_laps`, `attribute_gaps`, `validation_status`, `missing_physics` | both, through the correlation engine | The challenge is the attribution's unexplained segments and identifiability flags, not an opinion. Reports held-out-circuit accuracy first. A comparison with a car version fitted on that circuit is refused with the reason (`config/splits.yaml`). |
+
+| Playbook | When | Order |
+|---|---|---|
+| `sim_vs_real` | "Why does our simulated lap differ from the real one, and where?" | principal (intake) → real_race → simulation → correlation → principal (summary and recommendation) |
+| `energy_review` | "Where should energy be deployed, and what did the real car appear to do?" | principal → simulation (policies) → correlation (inferred real map, robustness) → principal |
+
+The person's call in this team includes confirming a car-version promotion: the promotion rule only makes a challenger eligible, and the confirmation is stored.
+
 ## Agents planned with later modules
 
 | Module | New agent | Owns |
@@ -85,3 +102,5 @@ After its default calls, an agent may request up to two more calls from its own 
 | Upgrades and economics | Technical Director | upgrade timing against points and cost cap |
 | Radio | Communications Analyst | timing and content of pit-wall calls |
 | Rules | Sporting Regulations Officer | regulations in force on a date, precedents |
+
+The Energy row is now covered by the sim-versus-real team's `energy_review` playbook (above). The row stays as a record.
