@@ -7,3 +7,10 @@ __pycache__/
 web/node_modules/
 web/dist/
 .DS_Store
+outputs/
+world/node_modules/
+world/.next/
+.ruff_cache/
+.pytest_cache/
+
+.claude/settings.local.json

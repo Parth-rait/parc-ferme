@@ -1,19 +1,41 @@
 [project]
-name = "f1"
+name = "parc-ferme"
 version = "0.1.0"
-description = "Add your description here"
+description = "Parc Fermé: a simulated 2026 F1 world, its Lab, and the bridge to real races"
 readme = "README.md"
 authors = [
     { name = "Parth Rait", email = "Parthrait2006@gmail.com" }
 ]
 requires-python = ">=3.11,<3.12"
-dependencies = [
-    "dspy>=3.5.0",
-]
+dependencies = []
+
+[project.optional-dependencies]
+# Track B (simulation) Lab. Track A adds its own extra; see docs/OWNERSHIP.md.
+lab = ["numpy>=1.26,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7"]
+optim = ["casadi>=3.6,<4"]
+dev = ["pytest>=8,<10", "ruff>=0.5,<1"]
+# Earlier local experiment; not used by any code in src/.
+experiments = ["dspy>=3.5.0"]
 
 [project.scripts]
-f1 = "f1:main"
+parc-lab = "parc.lab.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "parc"
+
+[tool.pytest.ini_options]
+addopts = "-ra --import-mode=importlib"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

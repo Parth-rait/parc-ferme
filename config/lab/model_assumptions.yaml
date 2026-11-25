@@ -1,0 +1,27 @@
+# These are model defaults/assumptions, not FIA mandates or Pirelli data.
+vehicle:
+  mass_without_fuel_kg: 724.0
+  mass_status: "regulatory lower-bound component; operating mass must include driver, nominal tyres and setup"
+  race_fuel_target_kg: 70.0
+  race_fuel_status: "model target, not a universal mandated starting load"
+
+tyre_compounds:
+  # Illustrative ordering only. Replace with a pre-registered scenario pack.
+  C1: {offset_s: 0.70, wear_s_per_lap: 0.035, wear_quad_s_per_lap2: 0.00015}
+  C2: {offset_s: 0.48, wear_s_per_lap: 0.045, wear_quad_s_per_lap2: 0.00018}
+  C3: {offset_s: 0.25, wear_s_per_lap: 0.055, wear_quad_s_per_lap2: 0.00020}
+  C4: {offset_s: 0.08, wear_s_per_lap: 0.070, wear_quad_s_per_lap2: 0.00024}
+  C5: {offset_s: 0.00, wear_s_per_lap: 0.085, wear_quad_s_per_lap2: 0.00028}
+  status: "illustrative simulated compounds; not Pirelli measurements"
+
+race:
+  pit_loss_green_s: 22.0
+  pit_loss_vsc_multiplier: 0.75
+  pit_loss_sc_multiplier: 0.55
+  vsc_lap_time_multiplier: 1.40
+  sc_lap_time_multiplier: 1.60
+  tyre_age_weight_vsc: 0.50
+  tyre_age_weight_sc: 0.30
+  fuel_weight_vsc: 0.70
+  fuel_weight_sc: 0.50
+  neutralisation_values_status: "defaults/hypotheses; calibrate to World truth, do not call measured"

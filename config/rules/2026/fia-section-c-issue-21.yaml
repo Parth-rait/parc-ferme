@@ -1,0 +1,41 @@
+# Sourced values transcribed from the project's frozen MATHEMATICAL_MODEL.md §10.
+# Verify the event-specific 2026 technical-rule issue/date before each race weekend.
+source:
+  document: "FIA 2026 Formula 1 Technical Regulations, Section C, Issue 21"
+  issue_date: "2026-10-19"
+  articles: ["C5.2.7", "C5.2.8(i)", "C5.2.8(ii)", "C5.2.8(iii)", "C5.2.9", "C5.2.10"]
+
+ers_k:
+  max_power_kw: 350.0
+  normal:
+    full_power_until_kph: 290.0
+    first_taper_end_kph: 340.0
+    first_intercept_kw: 1800.0
+    first_slope_kw_per_kph: -5.0
+    second_taper_end_kph: 345.0
+    second_intercept_kw: 6900.0
+    second_slope_kw_per_kph: -20.0
+  overtake:
+    full_power_until_kph: 337.5
+    taper_end_kph: 355.0
+    intercept_kw: 7100.0
+    slope_kw_per_kph: -20.0
+  restricted_race_sector:
+    cap_kw: 250.0
+    apply_below_kph: 310.0
+
+energy_store:
+  usable_window_mj: 4.0
+  recharge_per_lap_mj: 8.5
+  reduced_recharge_per_lap_mj: 7.0
+
+fuel_flow:
+  max_mj_per_hour: 3000.0
+  max_per_cylinder_mj_per_hour: 550.0
+  rpm_threshold: 10500.0
+  rpm_intercept_mj_per_hour: 165.0
+  rpm_slope_mj_per_hour_per_rpm: 0.27
+  partial_load_threshold_kw: -50.0
+  partial_load_floor_mj_per_hour: 380.0
+  partial_load_intercept_mj_per_hour: 869.0
+  partial_load_slope_mj_per_hour_per_kw: 9.78
