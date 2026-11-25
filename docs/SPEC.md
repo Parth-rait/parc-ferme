@@ -24,6 +24,8 @@ Strategy and race engineers at a team, and in particular smaller teams without a
    | **Sound at the time** | good call | unlucky |
    | **Poor at the time** | lucky | mistake |
 
+   When the uncertainty in the model's parameters leaves either judgement undecided, the verdict is a fifth: **too close to call** (`docs/DECISIONS.md` D07).
+
 3. **Says how far to trust itself.** Every answer carries how well the simulator reproduced past races and how well it predicted this race so far, and which assumptions would flip the recommendation.
 4. **Works as a team.** The team principal takes the question and coordinates. The race engineer reports the state of the car and tyres. The prediction engineer reports risks and model trust, then stress-tests the plan. The strategist generates and simulates options. Each agent owns its own tools and works in a fixed order.
 5. **Labels every number** as measured, inferred or modelled. The agents never produce a number themselves; a check rejects any answer containing one that did not come from a tool.

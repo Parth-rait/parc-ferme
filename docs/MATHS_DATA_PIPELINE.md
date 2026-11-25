@@ -141,7 +141,7 @@ flowchart LR
    - s_proj = arc length of the nearest point on the venue reference line.
 
    Store s_proj when a reference exists, and record the closure error |s_int(end) − L_venue| / L_venue.
-5. **Reference line (`venue_geometry`).** From TUMFTM where the venue is covered and its length agrees with an OpenF1-traced lap; otherwise from location averaged over clean laps. Coverage is 16 of 26 venues (03 D4). **Rule:** geometry is treated as a fixed property of the circuit, so it may be built from any session at that venue. This is stated in every dataset built on it, and leak checks (section 8) scramble everything except geometry.
+5. **Reference line (`venue_geometry`).** From TUMFTM where the venue is covered and its length agrees with an OpenF1-traced lap; otherwise from location averaged over clean laps. Coverage is 16 of 26 venues (03 D4). **Rule (`docs/DECISIONS.md` D11):** only published static geometry (TUMFTM boundaries and centreline, elevation, layout version) is a fixed property of the circuit and exempt from leak checks. A line averaged from location carries the sessions it was built from as its cut: it serves only later cuts, and leak checks (section 8) scramble it with everything else. This is stated in every dataset built on it.
 6. **Per-lap features** (R2): next table.
 7. **Quality checks:**
    - sample-gap distribution (median about 0.24 s expected);
@@ -156,7 +156,7 @@ flowchart LR
 
 ## 8. R2 per-lap features
 
-Each uses one lap's own samples plus geometry, so it is cut-safe by its lap key.
+Each uses one lap's own samples plus a reference line that is static geometry or has its own cut before the lap's (D11), so it is cut-safe by its lap key.
 
 | Feature | Grain | Definition | Label and caveat |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Planned datasets:
 | Dataset | Content | Depends on |
 |---|---|---|
 | `race_laps_clean` | R1 lap-level tables, 2023 to 2026 | product cache |
-| `venue_geometry` | reference lines, curvature, source and length check per venue | TUMFTM, telemetry |
+| `venue_geometry` | reference lines, curvature, source and length check per venue, and the sessions behind any line from telemetry | TUMFTM, telemetry |
 | `lap_features` | R2 corner and straight features | telemetry |
 | `laptime_decomposition` | R3 race-layer fits by event and cut, with prior influence | race_laps_clean |
 | `vehicle_parameters` | R3 mass-normalised parameters by team, event and era, with covariance | lap_features |
@@ -247,5 +247,5 @@ Each step's findings go into investigations and `MATHEMATICAL_MODEL.md`.
 
 1. Will the product's cache include `car_data` and `location` for Race and Qualifying (section 2)? Without them, steps 3 and 4 have no input.
 2. Where should the maths system's code live: `research/` at the top level, as sketched, or elsewhere? It must stay out of `parc/`.
-3. Is treating geometry as a fixed property of the circuit acceptable (section 7.5)?
+3. Decided (`docs/DECISIONS.md` D11): only published static geometry is exempt from leak checks; a line from telemetry carries its cut (section 7, item 5).
 4. Is limiting exploration to 2023–2024 acceptable (principle 5)?

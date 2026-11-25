@@ -53,7 +53,7 @@ You are investigating to understand, not to build. Do not write or change implem
 
 **H. Relationship to the project:** upstream inputs, downstream consumers, existing components that already address this, duplication risks, whether implementation is justified.
 
-**I. Findings:** established, derived, estimated, hypotheses, unknowns, remaining uncertainties. State plainly what has and has not been established. A derivation is not a validation.
+**I. Findings:** established, derived, estimated, hypotheses, unknowns, remaining uncertainties. State plainly what has and has not been established. A derivation is not a validation. "Established" means Validated (held-out) or higher, as the status labels of `docs/MATHEMATICAL_MODEL.md` define it: a prediction of something the model was not tuned on, in a test that could have failed (`docs/DECISIONS.md` D12). A derivation or a toy check goes under derived.
 
 **J. Implementation implications:** only after the above: mathematical responsibility, inputs, outputs, validation requirements. A recommendation, not permission to code.
 

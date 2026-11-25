@@ -1,6 +1,6 @@
 # Parc Fermé
 
-A mini F1 strategy team of AI agents built around a lap-level race simulator. It recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky or lucky, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person.
+A mini F1 strategy team of AI agents built around a lap-level race simulator. It recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky, lucky or too close to call, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person.
 
 Since `docs/HLD.md` and `docs/LLD.md` (2026-11-23) it is also a sim-versus-real engineering system: a lap simulator and an energy lab are compared with real telemetry, and every gap is measured and explained. The strategy team above is its race layer. The telemetry channel is built first, right after the foundations (PLAN.md Tasks 6a to 6d).
 

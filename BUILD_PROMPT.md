@@ -8,7 +8,7 @@ Build Parc Fermé as specified in PLAN.md, phase by phase, until Phases 0 to 6 a
 every gate is green. Parc Fermé is a mini F1 strategy team: AI agents (team principal, race
 engineer, strategist, prediction engineer) built around a lap-level race simulator. It recommends
 dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as
-good call, mistake, unlucky or lucky, reports how far it can be trusted, presents its work in a
+good call, mistake, unlucky, lucky or too close to call, reports how far it can be trusted, presents its work in a
 chat and 3D interface, and leaves the final call to a person.
 
 The simulator produces every strategic number. The agents select, explain and stress-test. If

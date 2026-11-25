@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a mini F1 strategy team of AI agents around a lap-level race simulator that recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky or lucky, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person. Since `docs/HLD.md`, the same repository also grows a lap simulator, a sim-versus-real correlation engine and an energy lab, compared with real telemetry (Phases 7 to 11); the telemetry channel they read is built first, in Phase 1 (Tasks 6a to 6d).
+**Goal:** Build a mini F1 strategy team of AI agents around a lap-level race simulator that recommends dry-race pit and tyre strategy using only what was known at the time, reviews past decisions as good call, mistake, unlucky, lucky or too close to call, reports how far it can be trusted, shows its work in a chat and 3D interface, and leaves the final call to a person. Since `docs/HLD.md`, the same repository also grows a lap simulator, a sim-versus-real correlation engine and an energy lab, compared with real telemetry (Phases 7 to 11); the telemetry channel they read is built first, in Phase 1 (Tasks 6a to 6d).
 
 **Architecture:** Three layers. `parc/core` holds what makes any answer trustworthy and knows nothing about F1: provenance-tagged figures, the unsourced-number guard, a snapshot store that enforces a knowledge cut, the model client, and a playbook runner for agents that own tools. `parc/f1` holds the domain: OpenF1 ingest, the fitted lap-time model, the race simulator, decision evaluation, the tools and the team roster. `web/` is a React and three.js front end over a small FastAPI service. The simulator, not the language model, produces every strategic number; the agents select, explain and stress-test. `parc/physics`, `parc/telemetry`, `parc/correlate` and `parc/energylab` are added beside them under the import rules of `docs/LLD.md` §1.
 
@@ -28,7 +28,7 @@
 - Agents own fixed tools and run once in playbook order. At most two extra tool calls per agent, one retry per model call, 30,000 tokens per brief.
 - Version one supports dry races without a red flag. Anything else returns status `unsupported` with the reason.
 - Points table: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 for positions 1 to 10. No fastest-lap point.
-- A dry race requires at least two different dry compounds (`SOFT`, `MEDIUM`, `HARD`) across the whole race.
+- A dry race requires at least two different dry compounds (`SOFT`, `MEDIUM`, `HARD`) across the whole race. The special rules listed for an event in `config/special_rules.yaml` (sets per race, laps per set, a mandatory race tyre) apply on top; the simulation never models whether such a rule will exist (`docs/DECISIONS.md` D06).
 - Tests never use the network or a live model. Fixtures are synthetic.
 - The 3D car is built from primitive shapes in code. No team logos, liveries, sponsor marks or F1 branding anywhere.
 - Text describes decisions and outcomes, never a person's character or ability.
@@ -38,7 +38,7 @@
 1. **Wet or red-flagged race:** `ask` returns status `unsupported` naming the lap where rain or the red flag was recorded, and runs no simulation. Test in Task 17.
 2. **Driver not running at the cut** (retired, or never started): tools return a note and no figures; the brief says the driver was not on track at that lap. Test in Task 15.
 3. **Question that cannot be resolved** (no event, unknown driver, lap beyond the race): status `needs_clarification` listing what is missing. Test in Task 17.
-4. **Cut very early in the race** (fewer than 8 clean laps on a compound): priors are used, a note says so, and confidence is capped at `medium`. Tests in Tasks 8 and 17.
+4. **Cut very early in the race** (prior influence above 0.5 on a tyre or fuel coefficient, usually before the first stops; D01): `priors_dominant` names it, a note says so, and confidence is capped at `medium`. Tests in Tasks 8 and 17.
 5. **Model fails or exceeds budget:** the brief still returns the simulator's ranked options and the top option as the recommendation, with status `degraded`. Test in Task 16.
 6. **Planted overlap:** a split listing a circuit on both sides, or a fit given a `compare` circuit, raises `OverlapError`. Test in Task 6d.
 
@@ -75,16 +75,16 @@ parc/
   f1/
     ingest/       openf1.py (fetch), gold.py (normalise), quality.py
     regimes.py    eras and rule changes
-    model/        laptime.py, events.py (pit loss, safety car), params.py
+    model/        laptime.py, events.py (pit loss, SC and VSC), params.py
     sim/          types.py, state.py, engine.py, candidates.py, evaluate.py
-    validate.py   replay and holdout accuracy, tuning
+    validate.py   decision scores, coverage, replay and holdout accuracy, tuning
     tools/        engineer.py, strategist.py, prediction.py
     team.py       roster, playbooks, query resolution, ask()
   api/app.py      HTTP API
   cli.py          snapshot, validate, tune, eval, gate
 web/              React front end
-config/           sim.yaml, models.yaml, regimes.yaml, splits.yaml, tracks.yaml
-evals/            cases/known_calls.yaml, baseline.json, results/
+config/           sim.yaml, models.yaml, regimes.yaml, splits.yaml, tracks.yaml, special_rules.yaml
+evals/            cases/known_calls.yaml, baseline.json, results/, METRICS.md
 scripts/          make_fixtures.py, make_lap_fixtures.py
 tests/            mirrors parc/, plus fixtures/syn and fixtures/lapsyn
 deploy/           compose.yaml (Task 23); nginx, prometheus, grafana, slurm later (LLD §14)
@@ -215,16 +215,29 @@ top_k: 12
 continuations: 5
 min_gap_s: 0.5
 overtake_delta_s: 0.8
+pass_model: null
 sc_gap_s: 0.4
-sc_lap_factor: 1.35
-sc_mean_laps_default: 4
-sc_prior: {starts: 1, laps: 40}
+vsc_lap_factor: 1.4
+sc_lap_factor: 1.6
+neutral_phase_bins: [0.2, 0.4, 0.6, 0.8, 1.0]
+neutral_mean_laps_default: {sc: 4, vsc: 2}
+neutral_prior: {starts: 1, laps: 40}
+neutral_weights: {sc: {tyre: 0.3, fuel: 0.5}, vsc: {tyre: 0.5, fuel: 0.7}}
+start_age_gamma: 1.0
 pit_loss_default_s: 22.0
+pit_stationary_s: 2.5
 pit_loss_sc_ratio: 0.55
-min_clean_laps: 8
+pit_loss_vsc_ratio: 0.7
+gap_ahead_min_s: 1.5
+residual_cut_mad: 3.5
+student_t_nu: 4
+prior_dominant_h: 0.5
+n_param_draws: 20
+p_poor: 0.8
 regret_thr_points: 1.0
 regret_thr_positions: 1.0
-prior_strength: 5.0
+regret_thr_report_points: [0.5, 1.0, 2.0]
+prior_sd: {deg_lin: 0.05, deg_quad: 0.002, offset_diff: 0.5, fuel_s_per_lap: 0.02}
 priors:
   deg_lin: {SOFT: 0.08, MEDIUM: 0.05, HARD: 0.03}
   deg_quad: {SOFT: 0.0, MEDIUM: 0.0, HARD: 0.0}
@@ -407,20 +420,21 @@ def test_tampered_file_is_rejected(tiny_root):
   - `sessions(event, session, year, venue, session_start, total_laps, era)`
   - `laps(event, session, driver, team, lap, lap_time_s, compound, tyre_age, stint, pit_in, pit_out, track_status, is_wet, position, cum_time_s)`
   - `pits(event, session, driver, lap, pit_lane_s)`
+  - `intervals(event, session, driver, lap, gap_ahead_s, gap_leader_s)` (the Task 6a schema; the leader's `gap_ahead_s` is null)
   - `status(event, session, lap, track_status)` with values `green|yellow|sc|vsc|red`
   - `weather(event, session, lap, rainfall, track_temp_c, air_temp_c)`
   - `track_outline(event, session, lap, idx, x, y, z)` (lap 0)
   - `track_position(event, session, lap, driver, x, y, z)`
   - `grid(event, session, lap, driver, team, position, compound)` (lap 0: starting order and starting tyre)
 - Content: venue `SynRing`. `Syn GP 1` (2025, 30 laps, era `ground_effect`, no safety car), `Syn GP 2` (2026, 30 laps, era `reg_2026`, no safety car) and `Syn GP 3` (2026, 30 laps, safety car on laps 20 to 22), each with `FP2` and `R`. `Syn Wet GP` (2026, last in date order) with rainfall from lap 5. The planted decisions sit in a race with no safety car so that their verdicts do not depend on one. Six drivers: `AAA`, `BBB` (team T1), `CCC`, `DDD` (T2), `EEE`, `FFF` (T3).
-- The generator is a plain, explicit lap loop written independently of `parc/f1/sim`, so engine tests compare two implementations. Lap time is `base + compound_offset + deg_lin * age + fuel * laps_remaining + noise(sd 0.15)`, with the values stored in `truth.json`.
+- The generator is a plain, explicit lap loop written independently of `parc/f1/sim`, so engine tests compare two implementations. Lap time is `base + compound_offset + deg_lin * age + fuel * laps_remaining + noise(sd 0.15)`, with the values stored in `truth.json`. On safety-car laps, tyre age and laps remaining advance by the SC weights stored in `truth.json` (D03). A stop costs `pit_lane_s - t_seg_s + out_lap_loss_s`, each stored in `truth.json` with their sum as `pit_loss_s` (D04). `intervals` comes from the cumulative times; base paces are spread so that at least 60 % of race laps have `gap_ahead_s` above 1.5 s, which the generator asserts (D02).
 - Planted decisions in `Syn GP 2`, recorded in `truth.json` under `planted`: `AAA` stops on the lap that minimises its no-traffic race time; `BBB` stops on lap 4 onto `HARD` with base pace in the top three. The generator asserts, by brute force over stop laps with its own formula, that `BBB`'s stop costs at least 8 seconds of race time against its best stop lap and at least one finishing position in a noise-free rerun.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
 def test_fixture_has_all_tables(syn):
-    for name in ("laps", "pits", "status", "weather", "track_outline", "track_position", "grid"):
+    for name in ("laps", "pits", "intervals", "status", "weather", "track_outline", "track_position", "grid"):
         assert not syn.table(name, Cut(event="Syn GP 2")).empty
 
 def test_truth_records_planted_decisions(truth):
@@ -452,6 +466,7 @@ def test_cum_time_is_running_sum(syn):
   - Driver key is the three-letter acronym. Session codes are `R, Q, FP1, FP2, FP3`. Sprint weekends keep only those sessions.
   - `compound`, `tyre_age` and `stint` come from joining stints to laps; `tyre_age = tyre_age_at_start + (lap - lap_start)`.
   - `pit_in` is true on the lap of a pit entry, `pit_out` on the following lap.
+  - `pit_lane_s` is OpenF1 `lane_duration`, the time from pit entry to pit exit; `pit_duration` is never read (`docs/DECISIONS.md` D04).
   - `track_status` per lap is the most severe status active during that lap, from race control messages (`red > sc > vsc > yellow > green`).
   - `is_wet` is true when rainfall is recorded during the lap or the compound is `INTERMEDIATE` or `WET`.
   - `cum_time_s` is lap end time minus race start; `position` is the position record nearest the lap end.
@@ -561,7 +576,7 @@ def test_gap_ahead_is_taken_nearest_the_lap_end(sample_gold):
 **Interfaces:**
 - Produces the `lapsyn` snapshot with the gold tables telemetry needs (`sessions`, `laps`, `intervals`, `car_data`, `location`, in the Task 5, 6 and 6a schemas), `tests/fixtures/lapsyn/truth.json`, one racing line per circuit in TUMFTM's file format under `tests/fixtures/lapsyn/sources/tumftm/syn/`, `tests/fixtures/lapsyn/tracks.yaml` (format in Task 6c) and `tests/fixtures/lapsyn/splits.yaml` (format in Task 6d).
 - Content: three toy closed circuits, `SynRing`, `SynHairpin` and `SynSweep`, each with one Qualifying session in 2026 (events `SynRing 2026`, `SynHairpin 2026`, `SynSweep 2026`, era `reg_2026`), plus `SynRing 2025` Qualifying (era `ground_effect`). Two teams (`T1`: `AAA`, `BBB`; `T2`: `CCC`, `DDD`), three flying laps per driver per session.
-- The generator is a plain, explicit point-mass lap integration written independently of `parc/physics`, `parc/telemetry` and `parc/correlate`, so the reconstruction and, later, the lap solver are checked against a second implementation: corner limit from grip and downforce, forward pass with power and drag, backward pass with braking, on a fine distance grid. Each team has known mass-normalised parameters (`p_over_m` per straight, `cda_over_m`, `cla_over_m`, `mu`, `mu_x`); 2026 cars add a planted electrical deployment per straight.
+- The generator is a plain, explicit point-mass lap integration written independently of `parc/physics`, `parc/telemetry` and `parc/correlate`, so the reconstruction and, later, the lap solver are checked against a second implementation: corner limit from grip and downforce; forward pass with power, drag and the traction limit with longitudinal load transfer; backward pass with braking; the friction ellipse in both passes; and, for 2026 cars, the C5.2.8 power caps (`docs/MATHEMATICAL_MODEL.md` 4.1, 4.3, 4.5; D10). It integrates on a fine distance grid. Each team has known mass-normalised parameters (`p_over_m` per straight, `cda_over_m`, `cla_over_m`, `mu`, `mu_x`, and the traction terms `h_over_l`, `rear_weight_frac`, `rear_downforce_frac`); 2026 cars add a planted electrical deployment per straight. The axle car of 4.12 is not part of this task (Roadmap).
 - Sampling as OpenF1 delivers it: irregular sample times at about 3.7 Hz from a fixed, seeded gap pattern, speed rounded to whole km/h, location with small noise, `car_data` and `location` on separate clocks. Planted: one lap of `BBB` at `SynHairpin 2026` with a sample gap of about 1.2 s; one lap of `CCC` at `SynSweep 2026` with a car less than 1.0 s ahead in `intervals`.
 - `truth.json`: parameters per team and era, `deployment_kw` per era and straight, the true speed on a 2 m grid (`grid_m[circuit]`, `speed_mps[event][driver][lap]`), `planted_gap` (event, driver, lap, `s_from_m`, `s_to_m`), `traffic_lap`, and `corners[circuit]`, the corner count.
 - `splits.yaml`: era `reg_2026` calibrates `SynRing` and `SynHairpin` and compares `SynSweep`; era `ground_effect` calibrates `SynRing` and compares nothing.
@@ -610,7 +625,7 @@ def test_lap_generator_imports_no_engine():
 class TrackError(ValueError): ...
 class Segment(BaseModel): ...            # exactly as docs/LLD.md §2.1
 class TrackModel(BaseModel): ...         # exactly as docs/LLD.md §2.1
-def from_line(circuit: str, xy_m: np.ndarray, source: str, official_length_m: float, ds_m: float = 2.0,
+def from_line(circuit: str, xy_m: np.ndarray, source: str, official_length_m: float, ds_m: float = 1.0,
               z_m: np.ndarray | None = None) -> TrackModel
 def build(circuit: str, *, sources: Path = Path("data/sources"), tracks: Path = Path("config/tracks.yaml")) -> TrackModel
 # parc/physics/trace.py
@@ -620,7 +635,7 @@ def reconstruct(snap: Snapshot, cut: Cut, driver: str, lap: int, track: TrackMod
 ```
 
 - `from_line`: resample the closed line at `ds_m`, smooth and close it, and take signed curvature from the smoothed line. Raise `TrackError` when the closure gap is 1 m or more or the length differs from `official_length_m` by more than 1 %. Every stretch whose peak |κ| exceeds the corner threshold (a module constant recorded in `docs/DECISIONS.md`) is a corner segment; the stretches between are straights. `curvature_sigma_per_m` comes from the smoothing residual. Braking segments come later, from real braking zones.
-- `build` reads `config/tracks.yaml` (`tumftm_commit: <commit>` and `circuits: {<circuit>: {tumftm: <name>, official_length_m: <m>}}`) and the person's pinned copy under `sources/tumftm/<commit>/`; `source` is `"tumftm:<name>@<commit>"`. A venue TUMFTM lacks, or one failing the length check, is built from OpenF1 `track_outline` of a session outside the comparison side only, named in `source`. Geometry is a fixed property of the circuit; this is stated wherever it is used.
+- `build` reads `config/tracks.yaml` (`tumftm_commit: <commit>` and `circuits: {<circuit>: {tumftm: <name>, official_length_m: <m>}}`) and the person's pinned copy under `sources/tumftm/<commit>/`; `source` is `"tumftm:<name>@<commit>"`. A venue TUMFTM lacks, or one failing the length check, is built from OpenF1 `track_outline` of a session outside the comparison side only, named in `source`. TUMFTM geometry is published static geometry, a fixed property of the circuit and exempt from leak checks. A track built from `track_outline` is derived from telemetry: it takes that session as its cut and serves only later cuts (D11).
 - `reconstruct` follows `docs/LLD.md` §4 steps 1 to 6: it reads `car_data` and `location` through `snap.table(..., cut, driver=driver)`; projects location onto the line (k-d tree, then local refinement, rejecting samples more than 15 m away); cross-checks projected distance against integrated speed; resamples speed onto the grid with `valid = False` inside any gap longer than two samples, never interpolating across it; sets `v_sigma_mps` from speed rounding, sampling and alignment; and takes `lap_time_s` and sector times from the `laps` table. `origin` is `"real"`. It raises `ValueError` for a lap after `cut.lap` in the cut's session. When a later tool turns a trace into figures, sampled speeds are `MEASURED` and anything resampled or aligned is `INFERRED`.
 - `tests/helpers.py` holds `scramble_after(snap, event, lap, out, session="R") -> Snapshot`, which rewrites every row after `lap` with noise, telemetry included. Tasks 9 and 12 reuse it.
 
@@ -784,58 +799,100 @@ def test_no_break_inside_a_stable_period(regimes):
 - Produces:
 
 ```python
+class PriorSd(BaseModel):                       # prior sd per parameter, in physical units (D01)
+    deg_lin: float = 0.05; deg_quad: float = 0.002; offset_diff: float = 0.5; fuel_s_per_lap: float = 0.02
 class Priors(BaseModel):
     deg_lin: dict[str, float]; deg_quad: dict[str, float]
-    compound_offset: dict[str, float]; fuel_s_per_lap: float; strength: float
+    compound_offset: dict[str, float]; fuel_s_per_lap: float; sd: PriorSd = PriorSd()
+class LapFitSettings(BaseModel):                # from config/sim.yaml
+    gap_ahead_min_s: float = 1.5; nu: float = 4.0; gamma: float = 1.0; dominant_h: float = 0.5
+    residual_cut_mad: float = 3.5
+    weights: dict[str, dict[str, float]] = {"sc": {"tyre": 0.3, "fuel": 0.5}, "vsc": {"tyre": 0.5, "fuel": 0.7}}
 class LapModel(BaseModel):
-    base_s: dict[str, float]; compound_offset_s: dict[str, float]
-    deg_lin: dict[str, float]; deg_quad: dict[str, float]
-    fuel_s_per_lap: float; noise_sd_s: float
-    n_laps_used: int; priors_dominant: list[str]     # compounds with fewer than min_clean_laps
-def clean_laps(laps: pd.DataFrame) -> pd.DataFrame
-def fit_lap_model(laps: pd.DataFrame, total_laps: int, priors: Priors, min_clean_laps: int = 8) -> LapModel
-def predict_lap(m: LapModel, driver: str, compound: str, tyre_age: int, laps_remaining: int) -> float
+    base_s: dict[str, float]; compound_offset_s: dict[str, float]            # MEDIUM is 0
+    deg_lin: dict[str, float]; deg_quad: dict[str, float]; fuel_s_per_lap: float
+    sigma_s: float; rho: float = 0.0; nu: float = 4.0                        # AR(1) residual, Student-t innovations
+    n_laps_used: int; priors_dominant: list[str]                              # from prior influence H
+    offset_identified: dict[str, bool] = {}
+    param_names: list[str] = []; cov: list[list[float]] = []                  # posterior covariance
+    residual_cut_check: dict[str, float] = {}                                 # deg_lin refitted without cut laps
+def equivalent_laps(laps: pd.DataFrame, total_laps: int, s: LapFitSettings) -> pd.DataFrame
+def clean_laps(laps: pd.DataFrame, intervals: pd.DataFrame, s: LapFitSettings) -> pd.DataFrame
+def fit_lap_model(laps: pd.DataFrame, intervals: pd.DataFrame, total_laps: int, priors: Priors,
+                  s: LapFitSettings = LapFitSettings()) -> LapModel
+def draw_models(m: LapModel, n: int, rng: np.random.Generator) -> list[LapModel]
+def predict_lap(m: LapModel, driver: str, compound: str, tyre_age: float, laps_remaining: float) -> float
 ```
 
-- A clean lap: race session, `track_status == "green"`, not wet, not `pit_in` or `pit_out`, lap greater than 1, and lap time within 107% of that driver's median.
-- The model: `lap_time = base[d] + offset[c] + deg_lin[c] * age + deg_quad[c] * age**2 + fuel * laps_remaining`.
-- The fit: ridge least squares toward the priors, `beta = solve(X.T @ X + L, X.T @ y + L @ beta0)`, where `L` is diagonal with `priors.strength` on every tyre and fuel coefficient and zero on driver bases. Fuel and wear are separately identifiable because tyre age resets at a stop while laps remaining does not. A driver with no clean laps gets the field median base. `noise_sd_s` is the residual standard deviation, floored at 0.05.
+The maths is `docs/MATHEMATICAL_MODEL.md` 3.1, 3.2 and 3.6; the decisions are D01 to D03 in `docs/DECISIONS.md`.
+
+- `equivalent_laps` adds `age_eq` and `fuel_left_eq` in green-lap equivalents (D03). A lap counts 1, or the `sc` or `vsc` weight when its `track_status` is `sc` or `vsc`; any other status counts as green. `age_eq` is `gamma` times the set's age at the stint's first lap, plus the tyre weights of the stint's earlier laps. `fuel_left_eq` is `total_laps - 1` minus the fuel weights of all earlier race laps. On an all-green race they equal `tyre_age` and `total_laps - lap`.
+- A clean lap (D02): race session, `track_status == "green"`, not wet, not `pit_in` or `pit_out`, lap greater than 1, and `gap_ahead_s` at the lap end above `gap_ahead_min_s`. The leader counts as clear; any other lap with a null gap is not clean. There is no rule on lap time.
+- The model: `lap_time = base[d] + offset[c] + deg_lin[c] * age_eq + deg_quad[c] * age_eq**2 + fuel * fuel_left_eq + eps`, with `offset["MEDIUM"] = 0` and its column dropped.
+- The fit (D01) is the row "AR(1) with Student-t innovations" of 3.1. Centre and scale every column (age in units of 10 laps). Within each run of consecutive clean laps of a stint, condition on its first lap and replace each later row by `row_t - rho * row_{t-1}`, for `y` and `X` alike. Then repeat until `rho` changes by less than 1e-4, or 50 times: weights `(nu + 1) / (nu + e**2 / sigma**2)`; a weighted ridge toward the priors with `Lambda_jj = sigma**2 / tau_j**2` (`tau` from `priors.sd`, zero on driver bases); `sigma**2 = sum(w * e**2) / n`; `rho` from a weighted regression of each residual on the one before. Wear is pooled across compounds: `deg_lin[c] = prior[c] + u + d_c`, with one shared `u` and one `d_c` per compound, each with sd `tau_k / sqrt(2)`. A driver with no clean laps gets the field median base. `sigma_s` is floored at 0.05.
+- Prior influence, on the scaled design at convergence: `H = (X'WX + Lambda)^-1 Lambda`, the derivative of each estimate with respect to each prior centre. `priors_dominant` lists each compound whose `deg_lin` has a derivative above `dominant_h` with respect to its own prior centre or to the fuel prior, and `"fuel"` when the fuel coefficient's own derivative is above it. `offset_identified[c]` is true when the derivative of `offset[c]` with respect to its own prior is below `dominant_h`.
+- `cov` is `sigma**2 (X'CX + Lambda)^-1` in physical units with `C = (nu + 1) / (nu + 3)` (P33), with `rho` and `sigma` held fixed; `param_names` labels its rows (`"deg_lin:MEDIUM"`, `"fuel"`, `"base:AAA"`, ...). `draw_models` samples models from the normal with that covariance, for the parameter draws of D07.
+- `residual_cut_check` refits without laps whose first-fit residual exceeds `residual_cut_mad * 1.4826 * MAD` and records `deg_lin` per compound. It is reported beside the fit and never used (D02).
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
+def fit_at(syn, event, priors, lap=None):
+    cut = Cut(event=event, lap=lap) if lap else Cut(event=event)
+    return fit_lap_model(syn.table("laps", cut, event=event, session="R"),
+                         syn.table("intervals", cut, event=event, session="R"), 30, priors)
+
 def test_fit_recovers_known_parameters(syn, truth, priors):
-    laps = syn.table("laps", Cut(event="Syn GP 1"), event="Syn GP 1", session="R")
-    m = fit_lap_model(laps, 30, priors)
+    m = fit_at(syn, "Syn GP 1", priors)
     assert abs(m.deg_lin["MEDIUM"] - truth["deg_lin"]["MEDIUM"]) < 0.01
     assert abs(m.fuel_s_per_lap - truth["fuel_s_per_lap"]) < 0.01
     assert abs(m.base_s["AAA"] - truth["base_s"]["AAA"]) < 0.10
 
 def test_safety_car_and_pit_laps_are_not_clean(syn):
-    laps = syn.table("laps", Cut(event="Syn GP 3"), event="Syn GP 3", session="R")
-    c = clean_laps(laps)
+    cut = Cut(event="Syn GP 3")
+    c = clean_laps(syn.table("laps", cut, event="Syn GP 3", session="R"),
+                   syn.table("intervals", cut, event="Syn GP 3", session="R"), LapFitSettings())
     assert not c.lap.isin([20, 21, 22]).any() and not (c.pit_in | c.pit_out).any()
 
-def test_few_laps_fall_back_toward_priors(syn, priors):
-    laps = syn.table("laps", Cut(event="Syn GP 1", lap=3), event="Syn GP 1", session="R")
-    m = fit_lap_model(laps, 30, priors)
-    assert "HARD" in m.priors_dominant and abs(m.deg_lin["HARD"] - priors.deg_lin["HARD"]) < 1e-6
+def test_a_lap_in_traffic_is_not_clean():
+    laps = pd.DataFrame({"session": "R", "driver": ["A", "B"], "lap": 5, "track_status": "green", "is_wet": False,
+                         "pit_in": False, "pit_out": False, "position": [1, 2], "lap_time_s": 90.0})
+    gaps = pd.DataFrame({"driver": ["A", "B"], "lap": 5, "gap_ahead_s": [None, 0.9]})
+    assert clean_laps(laps, gaps, LapFitSettings()).driver.tolist() == ["A"]
 
-def test_predict_matches_formula(priors):
+def test_safety_car_laps_count_less_tyre_and_fuel():
+    laps = pd.DataFrame({"session": "R", "driver": "A", "stint": 1, "lap": range(1, 7), "tyre_age": range(6),
+                         "track_status": ["green", "green", "sc", "sc", "green", "green"]})
+    eq = equivalent_laps(laps, 6, LapFitSettings())
+    assert eq.age_eq.tolist() == pytest.approx([0, 1, 2, 2.3, 2.6, 3.6])
+    assert eq.fuel_left_eq.tolist() == pytest.approx([5, 4, 3, 2.5, 2.0, 1.0])
+
+def test_few_laps_fall_back_toward_priors(syn, priors):
+    m = fit_at(syn, "Syn GP 1", priors, lap=3)
+    assert "HARD" in m.priors_dominant and abs(m.deg_lin["HARD"] - priors.deg_lin["HARD"]) <= priors.sd.deg_lin
+
+def test_parameter_draws_follow_the_covariance(syn, priors):
+    m = fit_at(syn, "Syn GP 1", priors)
+    i = m.param_names.index("deg_lin:MEDIUM")
+    k = [d.deg_lin["MEDIUM"] for d in draw_models(m, 2000, np.random.default_rng(0))]
+    assert np.std(k) == pytest.approx(np.sqrt(m.cov[i][i]), rel=0.1)
+
+def test_predict_matches_formula():
     m = LapModel(base_s={"A": 90.0}, compound_offset_s={"MEDIUM": 0.0}, deg_lin={"MEDIUM": 0.05},
-                 deg_quad={"MEDIUM": 0.0}, fuel_s_per_lap=0.05, noise_sd_s=0.1, n_laps_used=0, priors_dominant=[])
+                 deg_quad={"MEDIUM": 0.0}, fuel_s_per_lap=0.05, sigma_s=0.1, n_laps_used=0, priors_dominant=[])
     assert predict_lap(m, "A", "MEDIUM", 10, 20) == pytest.approx(90.0 + 0.5 + 1.0)
 ```
 
 - [ ] **Step 2: Run `pytest tests/f1/model/test_laptime.py -v`.** Expected: FAIL.
-- [ ] **Step 3: Implement** with `numpy.linalg.solve`.
+- [ ] **Step 3: Implement** with NumPy only.
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): ridge-fitted lap-time model with driver, tyre and fuel terms`.
+- [ ] **Step 5: Commit** `feat(f1): lap-time model with per-parameter priors and AR(1) Student-t residuals`.
 
 ### Task 9: Event models and parameters at a cut
 
 **Files:**
 - Create: `parc/f1/model/events.py`, `parc/f1/model/params.py`
+- Modify: `config/tracks.yaml` (per circuit: `type`, `street` or `permanent`; `pit_entry_m` and `pit_exit_m` along the line; `pit_lane_length_m`; `pit_speed_limit_kph`; each with its source. Static geometry, D11)
 - Test: `tests/f1/model/test_params.py`
 
 **Interfaces:**
@@ -843,22 +900,34 @@ def test_predict_matches_formula(priors):
 
 ```python
 class SimConfig(BaseModel): ...            # typed mirror of config/sim.yaml; load_config(path) -> SimConfig
+class Hazard(BaseModel):                   # one neutralisation state (D04)
+    p_start: list[float]                   # start probability per green lap: lap 1, then each bin of neutral_phase_bins
+    mean_laps: float
+class PassModel(BaseModel):                # logistic pass probability, tuned in Task 13 (D05)
+    a: float; b: float; difficulty: dict[str, float]      # by venue type; a missing type counts 0
+class PitBypass(BaseModel): t_seg_s: float; out_lap_loss_s: float; source: str
 class ModelParams(BaseModel):
-    lap: LapModel
-    pit_loss_s: float; pit_loss_sc_s: float
-    sc_prob_per_lap: float; sc_mean_laps: float; sc_lap_factor: float
+    lap: LapModel; lap_draws: list[LapModel] = []
+    pit_loss_s: float; pit_loss_vsc_s: float; pit_loss_sc_s: float; pit_loss_source: str
+    sc: Hazard; vsc: Hazard; vsc_lap_factor: float; sc_lap_factor: float
+    weights: dict[str, dict[str, float]]
+    pass_model: PassModel | None = None
     overtake_delta_s: float; min_gap_s: float; sc_gap_s: float
-    total_laps: int; notes: list[str]
-def estimate_pit_loss(snap: Snapshot, cut: Cut, cfg: SimConfig) -> tuple[float, str]
-def estimate_sc(snap: Snapshot, cut: Cut, cfg: SimConfig) -> tuple[float, float]
+    venue_type: str; total_laps: int; notes: list[str]
+def pit_bypass(snap: Snapshot, cut: Cut, track: TrackModel | None) -> PitBypass | None
+def estimate_pit_loss(snap: Snapshot, cut: Cut, cfg: SimConfig, bypass: PitBypass | None) -> tuple[float, float, float, str]
+def estimate_neutralisations(snap: Snapshot, cut: Cut, cfg: SimConfig) -> tuple[Hazard, Hazard]   # (sc, vsc)
 def era_priors(snap: Snapshot, cut: Cut, cfg: SimConfig, regimes) -> tuple[Priors, list[str]]
-def build_params(snap: Snapshot, cut: Cut, cfg: SimConfig, regimes) -> ModelParams
+def build_params(snap: Snapshot, cut: Cut, cfg: SimConfig, regimes, track: TrackModel | None = None) -> ModelParams
 ```
 
-- Pit loss: for each stop visible at the cut in this race, `in-lap + out-lap - 2 * that driver's median clean lap`; take the median. With fewer than three, use races at the same venue visible at the cut; with none, `pit_loss_default_s`. The string names which source was used.
-- Safety car: over visible races at the same venue, `starts` is the number of distinct safety car periods and `laps` the racing laps; probability per lap is `(starts + prior.starts) / (laps + prior.laps)`. Mean duration is the mean period length, or the default.
+The maths is `docs/MATHEMATICAL_MODEL.md` 3.3 and 3.4; the decisions are D04 and D05 in `docs/DECISIONS.md`.
+
+- `pit_bypass` (D04): from lap traces visible at the cut (Task 6c), `t_seg_s` is the median time green laps take between `pit_entry_m` and `pit_exit_m`, and `out_lap_loss_s` the median extra time out-laps take from the pit exit to the end of the lap, against green laps over the same stretch. It returns None when the snapshot has no telemetry at this venue before the cut. Its source names the sessions used, which are its cut (D11).
+- Pit loss (D04): per stop, `L = pit_lane_s - t_seg_s + out_lap_loss_s`. Sources in order: this race's stops visible at the cut (the median, with at least three); the same venue's earlier races visible at the cut; `pit_lane_length_m` at `pit_speed_limit_kph` plus `pit_stationary_s`; then `pit_loss_default_s`. Without a bypass only the default applies. Under a VSC or an SC the loss is `L - (factor - 1) * t_seg_s` with that state's lap factor (a hypothesis that analysis A5 tests), or `pit_loss_vsc_ratio * L` and `pit_loss_sc_ratio * L` without a bypass. The returned string names the source. The cross-check, in-lap + out-lap − 2 × that driver's median clean lap over this race's stops, goes into `notes` only.
+- Neutralisations (D04): SC and VSC are separate states. The phases are lap 1, then the laps up to each fraction in `neutral_phase_bins` of `total_laps`. A period starts on the first lap with its status, and exposure counts green laps only. Per phase, `p_start = (starts + w * rate) / (green_laps + w)` over visible races at this venue, with `w = neutral_prior.laps` and `rate` the same state's pooled start rate in that phase over visible races at venues of the same `type` in `config/tracks.yaml`. With no such races, `rate = neutral_prior.starts / neutral_prior.laps`; a venue with no `type` pools with every visible venue, and a note says so. `mean_laps` is the mean visible period length, else `neutral_mean_laps_default`. Red flags are not modelled: version one refuses those races.
 - Priors: medians of fitted coefficients over visible events that `poolable` allows; with fewer than two such events, the config priors with a note saying so.
-- `build_params` fits the lap model on visible laps of the cut's race plus its practice sessions, and collects every note.
+- `build_params` fits the lap model on the race's laps visible at the cut (practice laps are not clean laps, Task 8), draws `n_param_draws` models with `draw_models` seeded by `seed`, takes the bypass from `pit_bypass(snap, cut, track)`, copies the lap factors, weights and passing values from `cfg`, and collects every note, adding `"priors dominate <entry>"` for each entry of `priors_dominant`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -870,13 +939,24 @@ def test_params_do_not_depend_on_the_future(syn, cfg, regimes, tmp_path):
     b = build_params(scrambled, cut, cfg, regimes)
     assert a.model_dump() == b.model_dump()
 
-def test_pit_loss_uses_this_race_when_enough_stops(syn, cfg, truth):
-    value, source = estimate_pit_loss(syn, Cut(event="Syn GP 1"), cfg)
-    assert abs(value - truth["pit_loss_s"]) < 1.0 and "this race" in source
+def test_pit_loss_is_lane_time_minus_the_bypassed_track(syn, cfg, truth):
+    bypass = PitBypass(t_seg_s=truth["t_seg_s"], out_lap_loss_s=truth["out_lap_loss_s"], source="truth")
+    green, vsc, sc, source = estimate_pit_loss(syn, Cut(event="Syn GP 1"), cfg, bypass)
+    assert abs(green - truth["pit_loss_s"]) < 1.0 and "this race" in source
+    assert sc == pytest.approx(green - (cfg.sc_lap_factor - 1) * truth["t_seg_s"])
 
-def test_pit_loss_falls_back_to_default_with_no_history(syn, cfg):
-    value, source = estimate_pit_loss(syn, Cut(event="Syn GP 1", lap=1), cfg)
-    assert value == cfg.pit_loss_default_s and "default" in source
+def test_pit_loss_without_telemetry_is_the_default(syn, cfg):
+    green, vsc, sc, source = estimate_pit_loss(syn, Cut(event="Syn GP 1"), cfg, None)
+    assert green == cfg.pit_loss_default_s and sc == pytest.approx(cfg.pit_loss_sc_ratio * green) and "default" in source
+
+def test_pit_loss_falls_back_to_default_with_no_history(syn, cfg, truth):
+    bypass = PitBypass(t_seg_s=truth["t_seg_s"], out_lap_loss_s=truth["out_lap_loss_s"], source="truth")
+    green, _, _, source = estimate_pit_loss(syn, Cut(event="Syn GP 1", lap=1), cfg, bypass)
+    assert green == cfg.pit_loss_default_s and "default" in source
+
+def test_safety_car_and_vsc_are_separate_states(syn, cfg):
+    sc, vsc = estimate_neutralisations(syn, Cut(event="Syn Wet GP", lap=1), cfg)
+    assert sum(sc.p_start) > sum(vsc.p_start)          # Syn GP 3 had a safety car and no VSC
 
 def test_new_era_does_not_inherit_old_era_priors(syn, cfg, regimes):
     _, notes = era_priors(syn, Cut(event="Syn GP 2", lap=5), cfg, regimes)
@@ -886,7 +966,7 @@ def test_new_era_does_not_inherit_old_era_priors(syn, cfg, regimes):
 - [ ] **Step 2: Run `pytest tests/f1/model/test_params.py -v`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): pit-loss and safety-car models, leak-free parameters at a cut`.
+- [ ] **Step 5: Commit** `feat(f1): lane-time pit loss, SC and VSC by race phase, leak-free parameters at a cut`.
 
 ---
 
@@ -904,13 +984,16 @@ def test_new_era_does_not_inherit_old_era_priors(syn, cfg, regimes):
 ```python
 class Stop(BaseModel): lap: int; compound: str          # pits at the end of `lap`
 class Strategy(BaseModel): driver: str; stops: list[Stop]
-class CarState(BaseModel): driver: str; team: str; cum_time_s: float; compound: str; tyre_age: int; compounds_used: list[str]; position: int
+class CarState(BaseModel):
+    driver: str; team: str; cum_time_s: float; compound: str; tyre_age: float; compounds_used: list[str]; position: int
+    fuel_used_laps: float = 0.0; set_laps: int = 0     # tyre_age and fuel in green-lap equivalents (D03); set_laps physical, every session (D06)
 class RaceState(BaseModel): lap: int; cars: list[CarState]     # state at the end of `lap`; lap 0 is the grid
-class ScWindow(BaseModel): start_lap: int; end_lap: int
+class ScWindow(BaseModel): start_lap: int; end_lap: int; kind: Literal["sc", "vsc"] = "sc"
 class SimSettings(BaseModel):
     n_runs: int = 500; seed: int = 0
     sc: Literal["sample", "fixed", "none"] = "sample"; sc_windows: list[ScWindow] = []
     noise: bool = True
+    passing: Literal["auto", "fixed", "probability"] = "auto"     # D05
 class SimOutput:                                            # plain class holding arrays
     drivers: list[str]; positions: np.ndarray; race_time_s: np.ndarray     # both shaped (n_runs, n_cars)
 POINTS = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1)
@@ -921,15 +1004,15 @@ def actual_sc_windows(snap: Snapshot, event: str, after_lap: int = 0) -> list[Sc
 def simulate(state: RaceState, strategies: dict[str, Strategy], params: ModelParams, settings: SimSettings) -> SimOutput
 ```
 
-`state_at` excludes any driver with no lap record at the cut lap. At lap 0 it builds the state from the `grid` table: tyre age 0 and `cum_time_s = 0.25 * (position - 1)`. `actual_strategy` and `actual_sc_windows` read with a hindsight cut and are used only by `ex_post` evaluation and replay.
+`state_at` excludes any driver with no lap record at the cut lap. At lap 0 it builds the state from the `grid` table: tyre age 0 and `cum_time_s = 0.25 * (position - 1)`. At later cuts `tyre_age` and `fuel_used_laps` come from `equivalent_laps` (Task 8) and `set_laps` from the physical `tyre_age`. `actual_strategy` and `actual_sc_windows` (SC and VSC windows, each with its kind) read with a hindsight cut and are used only by `ex_post` evaluation and replay.
 
-The engine's algorithm, per lap from `state.lap + 1` to `total_laps`, vectorised across runs:
-1. Decide whether this lap is under safety car: from `sc_windows` when `fixed`; when `sample`, each run starts a period with probability `sc_prob_per_lap` if none is active, lasting `max(2, Poisson(sc_mean_laps))` laps; never when `none`.
-2. Lap time for each car: on a green lap, `predict_lap(...)` plus `noise_sd_s * N(0, 1)` when `noise` is on. On a safety car lap, every car gets `sc_lap_factor * median(base_s)` with no noise.
-3. A car with a stop on this lap adds `pit_loss_sc_s` on a safety car lap and `pit_loss_s` otherwise, then takes the new compound with tyre age 0.
-4. Add lap times to cumulative times. Then resolve traffic, walking the previous lap's order from the front: a car that would now be less than `min_gap_s` behind, or ahead of, the car that was in front of it is allowed through only if its lap time was faster by at least `overtake_delta_s`, or the car in front stopped this lap, and the lap is green. Otherwise its cumulative time is set to the front car's plus `min_gap_s`.
+The engine's algorithm, per lap from `state.lap + 1` to `total_laps`, vectorised across runs (`docs/MATHEMATICAL_MODEL.md` 3.4; D03 to D05):
+1. Decide each lap's state, green, VSC or SC: from `sc_windows` when `fixed`; when `sample`, a run with no active period starts an SC with probability `sc.p_start` for this lap's phase, else a VSC with `vsc.p_start`, lasting `max(2, Poisson(sc.mean_laps))` or `max(1, Poisson(vsc.mean_laps))` laps; never when `none`.
+2. Lap time for each car: on a green lap, `predict_lap(lap, driver, compound, tyre_age, (total_laps - 1) - fuel_used_laps)` plus, when `noise` is on, an AR(1) residual with Student-t innovations (`sigma_s`, `rho`, `nu`) restarted at each stop. On a VSC lap every car gets `vsc_lap_factor`, and on an SC lap `sc_lap_factor`, times the fastest noise-free green lap time of the field on that lap, with no noise.
+3. A car with a stop on this lap adds `pit_loss_s`, `pit_loss_vsc_s` or `pit_loss_sc_s` for the lap's state, then takes the new compound on a new set: tyre age 0 and `set_laps` 0 (version one keeps no set inventory, D06).
+4. Add lap times to cumulative times. Then resolve traffic, walking the previous lap's order from the front: a car that would now be less than `min_gap_s` behind, or ahead of, the car that was in front of it gets through only on a green lap, and only if the car in front stopped this lap or the passing rule lets it. With `passing` `probability`, or `auto` when `pass_model` is set, it gets through with probability `1 / (1 + exp(-(a + b * advantage - difficulty[venue_type])))`, where `advantage` is the front car's lap time minus its own. With `fixed`, or `auto` and no `pass_model`, it gets through only if its lap time was faster by at least `overtake_delta_s`. Otherwise its cumulative time is set to the front car's plus `min_gap_s`.
 5. On the last lap of a safety car period, close the field: in current order, each car's cumulative time becomes `min(own, car ahead + sc_gap_s)`.
-6. Tyre age increases by one for every car that did not stop.
+6. For every car that did not stop, tyre age increases by 1 on a green lap and by the `sc` or `vsc` tyre weight on a neutralised lap, and `set_laps` by 1. For every car, `fuel_used_laps` increases by 1 or by the fuel weight.
 
 Final positions rank cumulative times within each run.
 
@@ -977,17 +1060,31 @@ def test_same_seed_same_result(flat_params):
     s = SimSettings(n_runs=50, seed=7)
     assert np.array_equal(simulate(grid(["A", "B"]), no_stops("A", "B"), p, s).positions,
                           simulate(grid(["A", "B"]), no_stops("A", "B"), p, s).positions)
+
+def test_safety_car_laps_age_tyres_by_their_weight(flat_params):
+    p = flat_params(total_laps=4, base=90, deg=1.0, fuel=0.0, sc_lap_factor=1.6)     # SC tyre weight 0.3
+    out = simulate(grid(["A"], compound="MEDIUM"), {"A": Strategy(driver="A", stops=[])}, p,
+                   SimSettings(n_runs=1, sc="fixed", sc_windows=[ScWindow(start_lap=2, end_lap=3)], noise=False))
+    assert out.race_time_s[0, 0] == pytest.approx(90 + 1.6 * 91 + 1.6 * 91.3 + 91.6)
+
+def test_pass_probability_rises_with_pace_advantage(flat_params):
+    pm = PassModel(a=-2.0, b=4.0, difficulty={"permanent": 0.0})
+    def share(pace_b):
+        p = flat_params(total_laps=2, base={"A": 90.0, "B": pace_b}, pass_model=pm, min_gap=0.5)
+        out = simulate(grid(["A", "B"]), no_stops("A", "B"), p, SimSettings(n_runs=400, seed=1, sc="none", noise=False))
+        return (out.positions[:, 1] == 1).mean()
+    assert share(89.0) > share(89.6) > 0.0
 ```
 
 - [ ] **Step 2: Run `pytest tests/f1/sim/test_engine.py -v`.** Expected: FAIL.
 - [ ] **Step 3: Implement** as described. Use `numpy.random.default_rng(seed)`.
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): lap-level Monte Carlo race engine with traffic and safety cars`.
+- [ ] **Step 5: Commit** `feat(f1): lap-level Monte Carlo race engine with traffic, SC and VSC`.
 
 ### Task 11: Candidate strategies
 
 **Files:**
-- Create: `parc/f1/sim/candidates.py`
+- Create: `parc/f1/sim/candidates.py`, `config/special_rules.yaml` (its format and no entries; a person fills it, "After the build", step 6)
 - Test: `tests/f1/sim/test_candidates.py`
 
 **Interfaces:**
@@ -995,14 +1092,21 @@ def test_same_seed_same_result(flat_params):
 
 ```python
 DRY = ("SOFT", "MEDIUM", "HARD")
-def legal(car: CarState, strategy: Strategy, from_lap: int, total_laps: int, cfg: SimConfig, stops_done: int) -> bool
+class SpecialRule(BaseModel):               # one entry of config/special_rules.yaml (D06)
+    event: str; kind: Literal["min_sets", "max_laps_per_set", "mandatory_compound"]
+    value: int | list[str]; source: str; date: datetime.date
+def special_rules(event: str, path: Path = Path("config/special_rules.yaml")) -> list[SpecialRule]
+def legal(car: CarState, strategy: Strategy, from_lap: int, total_laps: int, cfg: SimConfig, stops_done: int,
+          rules: list[SpecialRule] = []) -> bool
 def isolated_time(car: CarState, strategy: Strategy, params: ModelParams, from_lap: int) -> float
 def candidates(car: CarState, params: ModelParams, from_lap: int, cfg: SimConfig, stops_done: int,
-               first: Stop | None = None, forbid_stop_on: int | None = None) -> list[Strategy]
-def isolated_best(car: CarState, params: ModelParams, from_lap: int, cfg: SimConfig, stops_done: int) -> Strategy
+               first: Stop | None = None, forbid_stop_on: int | None = None,
+               rules: list[SpecialRule] = []) -> list[Strategy]
+def isolated_best(car: CarState, params: ModelParams, from_lap: int, cfg: SimConfig, stops_done: int,
+                  rules: list[SpecialRule] = []) -> Strategy
 ```
 
-- `legal`: every stint (including the current one, counted from its real start) is at least `min_stint_laps` except a stint ending at the flag; total stops including `stops_done` do not exceed `max_stops`; across `car.compounds_used` and the strategy at least two dry compounds are used; stop laps are after `from_lap` and before the last lap.
+- `legal`: every stint (including the current one, counted from its real start) is at least `min_stint_laps` except a stint ending at the flag; total stops including `stops_done` do not exceed `max_stops`; across `car.compounds_used` and the strategy at least two dry compounds are used; stop laps are after `from_lap` and before the last lap. Each special rule of the event also holds (D06): for `min_sets`, the race uses at least that many sets, counting `stops_done + 1` plus the strategy's stops; for `max_laps_per_set`, no set runs more laps than that, the current set counted on from `car.set_laps` (every session, SC and VSC laps included) and each new set from 0, since version one keeps no set inventory; for `mandatory_compound`, the race uses at least one of the listed compounds. An event with no entry has no special rule.
 - `isolated_time`: deterministic remaining race time for one car with no traffic, no noise and no safety car.
 - `candidates`: enumerate every legal strategy with zero up to the remaining number of stops over all stop laps and dry compounds, score each with `isolated_time` using a precomputed stint-cost table (cumulative sums per compound and start lap), and return the best `cfg.top_k`. `first` forces the first stop; `forbid_stop_on` excludes a stop on that lap. Used to build the options for a decision.
 
@@ -1014,6 +1118,15 @@ def test_one_compound_race_is_illegal(car_on_medium, cfg):
 
 def test_short_stint_is_illegal(car_on_medium, cfg):
     assert not legal(car_on_medium, Strategy(driver="A", stops=[Stop(lap=2, compound="HARD")]), 0, 30, cfg, 0)
+
+def test_special_rules_are_applied(car_on_medium, cfg):
+    two_stops = Strategy(driver="A", stops=[Stop(lap=10, compound="HARD"), Stop(lap=20, compound="HARD")])
+    one_stop = Strategy(driver="A", stops=[Stop(lap=15, compound="HARD")])
+    rule = lambda kind, value: [SpecialRule(event="E", kind=kind, value=value, source="test", date=date(2025, 1, 1))]
+    assert legal(car_on_medium, two_stops, 0, 30, cfg, 0, rule("min_sets", 3))
+    assert not legal(car_on_medium, one_stop, 0, 30, cfg, 0, rule("min_sets", 3))
+    assert not legal(car_on_medium, one_stop, 0, 30, cfg, 0, rule("max_laps_per_set", 12))
+    assert not legal(car_on_medium, one_stop, 0, 30, cfg, 0, rule("mandatory_compound", ["SOFT"]))
 
 def test_isolated_best_matches_brute_force(truth_params, cfg, truth):
     car = fresh_car("AAA", "MEDIUM")
@@ -1034,7 +1147,7 @@ def test_forced_first_stop_is_respected(truth_params, cfg):
 - [ ] **Step 2: Run `pytest tests/f1/sim/test_candidates.py -v`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): legal strategy enumeration and isolated optimum`.
+- [ ] **Step 5: Commit** `feat(f1): legal strategy enumeration with special event rules, and isolated optimum`.
 
 ### Task 12: Recommendations and decision reviews
 
@@ -1047,21 +1160,22 @@ def test_forced_first_stop_is_respected(truth_params, cfg):
 
 ```python
 Mode = Literal["ex_ante", "ex_post"]
-Verdict = Literal["good_call", "mistake", "unlucky", "lucky"]
+Verdict = Literal["good_call", "mistake", "unlucky", "lucky", "too_close"]
 class StrategyValue(BaseModel):
     label: str; strategy: Strategy; mode: Mode
     exp_points: float; exp_position: float; p_points: float; position_hist: list[float]
 class DecisionReview(BaseModel):
     event: str; driver: str; cut_lap: int; actual_label: str
     ex_ante: list[StrategyValue]; ex_post: list[StrategyValue]
-    regret_points: dict[Mode, float]; regret_positions: dict[Mode, float]
-    verdict: Verdict; notes: list[str]
+    regret_points: dict[Mode, list[float]]; regret_positions: dict[Mode, list[float]]   # one per parameter draw
+    p_poor: dict[Mode, float]; verdict: Verdict; verdict_by_threshold: dict[float, Verdict]; notes: list[str]
 def label(first: Stop | None, cut_lap: int) -> str            # "pit L18 for HARD" or "stay out past L18"
 def evaluate(state: RaceState, driver: str, options: list[Strategy], rivals: dict[str, Strategy],
              params: ModelParams, settings: SimSettings, mode: Mode) -> list[StrategyValue]
 def action_values(snap: Snapshot, cut: Cut, driver: str, mode: Mode, cfg: SimConfig, regimes) -> list[StrategyValue]
 def recommend(snap: Snapshot, cut: Cut, driver: str, cfg: SimConfig, regimes) -> list[StrategyValue]
-def classify(regret_points: dict[Mode, float], regret_positions: dict[Mode, float], cfg: SimConfig) -> Verdict
+def classify(regret_points: dict[Mode, list[float]], regret_positions: dict[Mode, list[float]], cfg: SimConfig,
+             thr_points: float | None = None) -> Verdict
 def decision_points(snap: Snapshot, event: str, driver: str) -> list[int]
 def review_decision(snap: Snapshot, event: str, driver: str, cut_lap: int, cfg: SimConfig, regimes) -> DecisionReview
 def review_race(snap: Snapshot, event: str, driver: str, cfg: SimConfig, regimes) -> list[DecisionReview]
@@ -1069,28 +1183,30 @@ def review_race(snap: Snapshot, event: str, driver: str, cfg: SimConfig, regimes
 
 How the pieces fit:
 - **Actions at a cut lap L:** "pit on L+1 for compound c" for each dry compound that keeps the race legal, and "stay out past L+1". For each action take the `cfg.continuations` best candidates consistent with it (`first=` or `forbid_stop_on=`). In a review, the action the team actually took is always included, even when the minimum-stint rule would have excluded it from the candidates.
-- **`action_values`** simulates every continuation of every action and keeps, per action, the continuation with the highest expected points (ties broken by lower expected position). One `StrategyValue` per action.
+- **`action_values`** simulates every continuation of every action for each parameter draw in `params.lap_draws` (D07), with common random numbers: the same seeds for every action within a draw. Values average over draws and runs. It keeps, per action, the continuation with the highest expected points (ties broken by lower expected position). One `StrategyValue` per action. Legality uses `special_rules(event)` (D06).
   - `ex_ante`: parameters from `build_params` at the cut; rivals follow `isolated_best` from their own state; safety cars are sampled.
   - `ex_post`: parameters from a hindsight cut on the same event; rivals follow `actual_strategy`; safety car windows are the real ones after L.
 - **`recommend`** is `action_values(..., "ex_ante")` sorted best first.
-- **Regret** in a mode is the best action's value minus the actual action's value: points regret uses expected points, positions regret uses expected position (actual minus best). Both are at least zero.
-- **`classify`:** a mode is "poor" when points regret is at least `regret_thr_points` or positions regret is at least `regret_thr_positions`. Sound at the time and fine in hindsight is `good_call`; poor and costly is `mistake`; sound but costly is `unlucky`; poor but fine is `lucky`.
+- **Regret** in a mode is the best action's value minus the actual action's value: points regret uses expected points, positions regret uses expected position (actual minus best). Both are at least zero. For `classify`, regret is also computed within each draw, against that draw's best action; a tool reports the mean over draws.
+- **`classify`** (D07): in each mode, P(poor) is the share of draws whose points regret is at least the threshold (`regret_thr_points` unless `thr_points` is given) or whose positions regret is at least `regret_thr_positions`. A mode is poor when P(poor) ≥ `p_poor` and sound when P(poor) ≤ 1 − `p_poor`. Sound at the time and fine in hindsight is `good_call`; poor and costly is `mistake`; sound but costly is `unlucky`; poor but fine is `lucky`; if either mode is neither, `too_close`. `verdict_by_threshold` repeats this at each of `regret_thr_report_points`.
 - **`decision_points`:** the lap before each of the driver's stops, plus the first lap of each safety car period during which the driver did not stop.
 - Every `StrategyValue` becomes `MODELLED` figures with `SIM_CAVEAT` when a tool reports it (Task 15).
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-def test_classify_covers_all_four_quadrants(cfg):
-    z, big = {"ex_ante": 0.0, "ex_post": 0.0}, 3.0
+def test_classify_covers_all_five_verdicts(cfg):
+    zero, big, mixed = [0.0] * 10, [3.0] * 10, [0.0] * 5 + [3.0] * 5
+    z = {"ex_ante": zero, "ex_post": zero}
     assert classify(z, z, cfg) == "good_call"
     assert classify({"ex_ante": big, "ex_post": big}, z, cfg) == "mistake"
-    assert classify({"ex_ante": 0.0, "ex_post": big}, z, cfg) == "unlucky"
-    assert classify({"ex_ante": big, "ex_post": 0.0}, z, cfg) == "lucky"
+    assert classify({"ex_ante": zero, "ex_post": big}, z, cfg) == "unlucky"
+    assert classify({"ex_ante": big, "ex_post": zero}, z, cfg) == "lucky"
+    assert classify({"ex_ante": mixed, "ex_post": zero}, z, cfg) == "too_close"
 
 def test_positions_regret_alone_can_make_a_decision_poor(cfg):
-    z = {"ex_ante": 0.0, "ex_post": 0.0}
-    assert classify(z, {"ex_ante": 2.0, "ex_post": 2.0}, cfg) == "mistake"
+    z = {"ex_ante": [0.0] * 10, "ex_post": [0.0] * 10}
+    assert classify(z, {"ex_ante": [2.0] * 10, "ex_post": [2.0] * 10}, cfg) == "mistake"
 
 def test_planted_early_stop_is_a_mistake(syn, cfg, regimes):
     r = review_decision(syn, "Syn GP 2", "BBB", 3, cfg, regimes)
@@ -1116,12 +1232,12 @@ def test_values_carry_their_mode(syn, cfg, regimes):
 - [ ] **Step 2: Run `pytest tests/f1/sim/test_evaluate.py -v`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): ex-ante recommendations and four-way decision reviews`.
+- [ ] **Step 5: Commit** `feat(f1): ex-ante recommendations and five-way decision reviews`.
 
 ### Task 13: Measured accuracy and tuning
 
 **Files:**
-- Create: `parc/f1/validate.py`
+- Create: `parc/f1/validate.py`, `evals/METRICS.md`
 - Modify: `parc/cli.py` (add `validate` and `tune`)
 - Test: `tests/f1/test_validate.py`
 
@@ -1132,6 +1248,11 @@ def test_values_carry_their_mode(syn, cfg, regimes):
 class ReplayReport(BaseModel): event: str; n_cars: int; time_mae_s: float; position_mae: float; spearman: float
 def replay(snap: Snapshot, event: str, cfg: SimConfig, regimes) -> ReplayReport
 def holdout_mae(snap: Snapshot, event: str, cut_lap: int, cfg: SimConfig, regimes) -> float
+class DecisionScore(BaseModel):
+    event: str; driver: str; cut_lap: int; stop_lap_regret_s: float; stint_error_s: float; stint_crps_s: float
+def crps(samples: np.ndarray, y: float) -> float
+def decision_scores(snap: Snapshot, event: str, cfg: SimConfig, regimes) -> list[DecisionScore]
+def coverage(snap: Snapshot, event: str, cfg: SimConfig, regimes, level: float = 0.9) -> dict[str, float]
 def supported(snap: Snapshot, event: str) -> tuple[bool, str]
 def validate_years(snap: Snapshot, years: list[int], cfg: SimConfig, regimes) -> pd.DataFrame
 def tune(snap: Snapshot, years: list[int], cfg: SimConfig, regimes, grid: dict[str, list[float]]) -> dict[str, float]
@@ -1139,9 +1260,14 @@ def tune(snap: Snapshot, years: list[int], cfg: SimConfig, regimes, grid: dict[s
 
 - `replay`: hindsight parameters, every driver's actual strategy, real safety car windows, 200 runs; compare mean simulated race time and position with the real result for classified finishers.
 - `holdout_mae`: parameters built at the cut; mean absolute error between predicted and real clean lap times after the cut, each driver on their real compound and tyre age.
+- `decision_scores` (D08): at each decision point of each driver (Task 12), with parameters built at the cut. `stop_lap_regret_s` is the hindsight isolated race time of the recommended strategy minus that of the hindsight-best one. `stint_error_s` and `stint_crps_s` are the error and CRPS of the predicted time over the rest of the real stint, from `lap_draws` and the residual model, against the real time.
+- `crps`: the sample form, mean |X − y| − ½ mean |X − X′| over all pairs, a sample with itself included.
+- `coverage`: the share of held-out clean laps after each decision point, and of classified finishing positions in `replay`, inside nominal `level` predictive intervals.
+- `validate_years` reports, in this order: stop-lap regret, rest-of-stint error and CRPS, coverage, replay, then lap MAE.
+- The project's own metrics of simulation against reality are added here as they are defined. Each is written into `evals/METRICS.md` with its definition and fixed on `tune_years` before it is computed on a validate or test year (D08).
 - `supported`: false when any race lap is wet or red-flagged, with a reason naming the first such lap, for example `"wet running from lap 5"`.
-- `tune`: grid search over `overtake_delta_s` and `min_gap_s` minimising mean `position_mae` from `replay`. Raises `ValueError` if any year is in `cfg.test_years` or `cfg.validate_years`.
-- CLI: `python -m parc.cli validate --years 2025` writes `evals/results/validation_<years>.json`; `python -m parc.cli tune` uses `cfg.tune_years` and rewrites the two values in `config/sim.yaml`.
+- `tune`: grid search minimising mean `position_mae` from `replay`, over `overtake_delta_s` and `min_gap_s` for the fixed rule and over the pass model's `a`, `b` and `difficulty` by venue type (D05). Raises `ValueError` if any year is in `cfg.test_years` or `cfg.validate_years`.
+- CLI: `python -m parc.cli validate --years 2025` writes `evals/results/validation_<years>.json`; `python -m parc.cli tune` uses `cfg.tune_years` and rewrites those values, `pass_model` included, in `config/sim.yaml`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1157,6 +1283,12 @@ def test_wet_race_is_unsupported(syn):
     ok, why = supported(syn, "Syn Wet GP")
     assert not ok and "wet" in why
 
+def test_crps_of_a_point_forecast_is_its_error():
+    assert crps(np.array([2.0]), 5.0) == pytest.approx(3.0) and crps(np.array([0.0, 2.0]), 1.0) == pytest.approx(0.5)
+
+def test_intervals_cover_the_synthetic_race(syn, cfg, regimes):
+    assert 0.8 <= coverage(syn, "Syn GP 1", cfg, regimes)["lap_time"] <= 0.97
+
 def test_tuning_refuses_the_test_year(syn, cfg, regimes):
     with pytest.raises(ValueError):
         tune(syn, [2026], cfg, regimes, {"overtake_delta_s": [0.8], "min_gap_s": [0.5]})
@@ -1165,7 +1297,7 @@ def test_tuning_refuses_the_test_year(syn, cfg, regimes):
 - [ ] **Step 2: Run `pytest tests/f1/test_validate.py -v`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(f1): replay and holdout accuracy, era-safe tuning`.
+- [ ] **Step 5: Commit** `feat(f1): decision scores, coverage, replay and holdout accuracy, era-safe tuning`.
 
 ---
 
@@ -1254,7 +1386,7 @@ def test_scripted_llm_returns_what_the_responder_gives():
 | prediction | `model_trust` (no args) | lap-time error on this race so far, measured by fitting at an earlier lap and predicting up to the cut (MEASURED); mean position error replaying earlier visible races (MEASURED) | MEASURED |
 | prediction | `sensitivity` | `data`: for each scenario, the top option and whether it changed | MODELLED |
 
-- `data` keys the team runner and the front end rely on: `strategy_options` gives `labels` (best first), `options` (label, stops, expected points, expected position, chance of points, position histogram), `current_compound`, `cut_lap` and `total_laps`; `review` gives `verdict`, `actual_label`, `ex_ante`, `ex_post`, `regret_points` and `regret_positions`; `race_review` gives `decisions` (a list of the same); `sensitivity` gives `scenarios` (name, top option, `changed`).
+- `data` keys the team runner and the front end rely on: `strategy_options` gives `labels` (best first), `options` (label, stops, expected points, expected position, chance of points, position histogram), `current_compound`, `cut_lap` and `total_laps`; `review` gives `verdict`, `actual_label`, `ex_ante`, `ex_post`, `regret_points` and `regret_positions` (means over draws), `p_poor` and `verdict_by_threshold`; `race_review` gives `decisions` (a list of the same); `sensitivity` gives `scenarios` (name, top option, `changed`).
 - `sensitivity` scenarios: tyre wear coefficients multiplied by 1.25 and by 0.75; pit loss plus and minus 2 seconds; safety car `none`; a safety car fixed on the next two laps. It reruns `action_values` with modified parameters and reports the scenarios whose top option differs.
 - `model_trust` at cut lap L fits at lap `max(3, L // 2)` and scores laps up to L. With fewer than 6 laps it returns a note instead.
 - Every strategic figure label ends with its mode, for example `expected points, pit L18 for HARD (ex_ante)`.
@@ -1539,10 +1671,10 @@ test("team trace shows agents in order with templated marker", () => {
 **Interfaces:**
 - Consumes the `data` payloads from `strategist.strategy_options`, `strategist.review`, `strategist.race_review` and `prediction.sensitivity`.
 - Produces:
-  - `strategy.ts`: `toStints(option, currentCompound, cutLap, totalLaps): {compound, from, to}[]` and `quadrant(regretAnte: number, regretPost: number, thr: number): Verdict`.
+  - `strategy.ts`: `toStints(option, currentCompound, cutLap, totalLaps): {compound, from, to}[]` and `quadrant(pPoorAnte: number, pPoorPost: number, pPoor: number): Verdict`, the backend's `classify` rule on the two P(poor) values (D07).
   - `StrategyTimeline`: one horizontal bar per option, split into stints coloured by compound (soft red, medium yellow, hard light grey, each also labelled by letter so colour is not the only cue), with the cut lap marked.
   - `OutcomeChart`: finishing-position distribution for the selected option, with expected points and chance of points beside it, each tagged modelled.
-  - `VerdictQuadrant`: a two-by-two chart, regret at the time against regret in hindsight, one point per decision, quadrants labelled good call, lucky, unlucky, mistake.
+  - `VerdictQuadrant`: a two-by-two chart, P(poor) at the time against P(poor) in hindsight, one point per decision, quadrants labelled good call, lucky, unlucky, mistake, and the band where either value lies between `1 − pPoor` and `pPoor` labelled too close to call.
   - `SensitivityTable`: scenario, top option, changed or not.
   - Every chart has a one-line caption carrying the simulator caveat.
 
@@ -1555,10 +1687,11 @@ test("stints cover cut to flag without gaps", () => {
 });
 
 test("quadrant matches the backend rule", () => {
-  expect(quadrant(0, 0, 1)).toBe("good_call");
-  expect(quadrant(3, 3, 1)).toBe("mistake");
-  expect(quadrant(0, 3, 1)).toBe("unlucky");
-  expect(quadrant(3, 0, 1)).toBe("lucky");
+  expect(quadrant(0, 0, 0.8)).toBe("good_call");
+  expect(quadrant(1, 1, 0.8)).toBe("mistake");
+  expect(quadrant(0, 1, 0.8)).toBe("unlucky");
+  expect(quadrant(1, 0, 0.8)).toBe("lucky");
+  expect(quadrant(0.5, 0, 0.8)).toBe("too_close");
 });
 ```
 
@@ -1626,12 +1759,12 @@ test("team colours are stable and distinct", () => {
 ```python
 class KnownCall(BaseModel): id: str; event: str; driver: str; stop_lap: int; consensus: Literal["sound", "poor"]; source: str
 def load_cases(path: Path) -> list[KnownCall]
-def score_known_calls(snap, cases, cfg, regimes) -> dict      # agreement, confusion, per_era, skipped
+def score_known_calls(snap, cases, cfg, regimes) -> dict      # agreement, confusion, per_era, too_close, skipped
 def team_checks(snap, questions: list[str], llm, cfg, regimes) -> dict   # unsourced_numbers, templated_rate, choice_is_top_rate, degraded_rate
 def run_eval(snap, llm, cfg, regimes, cases_path: Path, years: list[int]) -> dict
 ```
 
-- A review agrees with the consensus when `sound` meets `good_call` or `unlucky`, and `poor` meets `mistake` or `lucky`: the consensus is about the decision, not the outcome.
+- A review agrees with the consensus when `sound` meets `good_call` or `unlucky`, and `poor` meets `mistake` or `lucky`: the consensus is about the decision, not the outcome. A `too_close` review is counted under `too_close` and left out of agreement (D07).
 - `per_era` splits agreement by era, and 2026 further into before and after 1 May 2026.
 - Unsupported races are listed under `skipped` with the reason, never silently dropped.
 - `run_eval` returns `{validation: {...per year from validate_years...}, known_calls: {...}, team: {...}, snapshot_id, model}` and the CLI writes it to `evals/results/<model>_<date>.json`.
@@ -1715,9 +1848,10 @@ def test_synthetic_metrics_pass_their_own_baseline(syn, cfg, regimes, scripted_t
 3. Fill `evals/cases/known_calls.yaml` from race reports, without running the system on those decisions first.
 4. Set a model profile in `config/models.yaml`; run `make eval` for 2026.
 5. Confirm the two entries in `config/regimes.yaml` against the FIA documents.
-6. Clone `TUMFTM/racetrack-database` and `TracingInsights/2026` once into `data/sources/<name>/<commit>/`, and set `tumftm_commit` and the circuits in `config/tracks.yaml`.
-7. `make snapshot` with `--telemetry --years 2026` first. Read the telemetry part of `quality_report.json` and the size on disk before fetching other years.
-8. Write `config/splits.yaml` (calibration and comparison circuits per era) before Phase 7 starts, without looking at any lap-simulator result. Never edit it after results are seen.
+6. Fill `config/special_rules.yaml` from the FIA documents: Monaco 2025, Qatar 2023 and 2025, and each 2026 event's mandatory race tyres, each with its source and date (D06).
+7. Clone `TUMFTM/racetrack-database` and `TracingInsights/2026` once into `data/sources/<name>/<commit>/`, and set `tumftm_commit` and the circuits in `config/tracks.yaml`, with each circuit's type and pit-lane entries (Task 9).
+8. `make snapshot` with `--telemetry --years 2026` first. Read the telemetry part of `quality_report.json` and the size on disk before fetching other years.
+9. Write `config/splits.yaml` (calibration and comparison circuits per era) before Phase 7 starts, without looking at any lap-simulator result. Never edit it after results are seen.
 
 ## Roadmap: modules on the same simulator
 
@@ -1737,5 +1871,7 @@ Each is its own plan, written when its turn comes. Each adds tools, usually an a
 | Sealed deployment | Local model, egress allowlist, injection tests | `parc/core/llm.py`, ops | — |
 
 Since `docs/HLD.md`, the Energy, Lap and aero simulation, and Sealed deployment rows are superseded by Phase 9, Phase 7 and the platform track (`docs/HLD.md` §8). The rows stay as a record.
+
+Deferred from version one by `docs/DECISIONS.md`: the tyre-model competition of `docs/MATHEMATICAL_MODEL.md` 3.9 (D08), the axle car of 4.12 as a test world (D10), the per-weekend tyre-set inventory (D06), and fitting the SC and VSC tyre and fuel weights on 2023–24 stints (D03).
 
 Suggested order: wet running, team orders, energy, qualifying, then the rest.

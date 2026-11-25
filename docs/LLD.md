@@ -76,7 +76,7 @@ class Segment(BaseModel):
 
 class TrackModel(BaseModel):     # arrays stored as lists in JSON, numpy in memory
     circuit: str; source: str    # "tumftm:Suzuka" etc.
-    ds_m: float                  # grid spacing, default 2.0
+    ds_m: float                  # grid spacing, default 1.0 (the lap solver's step, D09)
     s_m: list[float]             # distance along the racing line
     kappa_per_m: list[float]     # signed curvature
     elevation_m: list[float]
@@ -177,19 +177,21 @@ class CorrelationReport(BaseModel):
 
 `lapsim.solve(track, car, energy_cfg, policy, conditions, energy0) -> LapTrace`
 
-Algorithm (MM §5), on the distance grid:
+Algorithm (MM §4.1, §4.5, §5; `docs/DECISIONS.md` D09), on the distance grid at Δs = 1 m:
 
-1. Corner limit per point: `v_max(s)` from `v²κ ≤ μ(g + ½ρ(C_L A/m)v²)`; infinite where curvature is below the aero term.
-2. Forward pass: `v[i+1]² = v[i]² + 2 a_x(v[i], s[i]) Δs`, capped by `v_max`. `a_x` uses effective power for the segment, drag for the active aero mode, rolling resistance and gradient. Power available = engine map + electrical deploy chosen by the policy, limited by `EnergyConfig` and by state of charge.
-3. Backward pass from the lap end: `v[i]² = v[i+1]² + 2 a_b(v[i+1]) Δs`, with braking harvest credited to energy up to `max_harvest_kw`.
+1. Corner limit per point: `v_max(s)` from `v²κ ≤ μ(g + κ_L v²)`, with `κ_L = ½ρ(C_L A/m)`; infinite where curvature is below the aero term.
+2. Forward pass, Heun's method in v²: predictor `w = v[i]² + 2 a_x(v[i], s[i]) Δs`, corrector `v[i+1]² = v[i]² + (a_x(v[i], s[i]) + a_x(√w, s[i+1])) Δs`, capped by `v_max`. `a_x = min(P_w/(m v), u_max) − κ_D v_air² − C_rr g − g sin θ` (MM §4.1). `P_w` is the effective power for the segment: engine map plus the electrical deploy chosen by the policy, limited by `EnergyConfig`, the C5.2.8 caps and state of charge. `u_max` is the rear-axle traction limit with longitudinal load transfer, scaled by the friction ellipse `e = √(1 − (v²κ / (μ(g + κ_L v²)))²)`. The code asserts `1 − μ_x e h/ℓ > 0` and evaluates `P_w/(m v)` only above a small speed floor.
+3. Backward pass from the lap end, Heun's method likewise, with `a_b(v)` the tyre braking force from the smaller of the front and rear axle limits at brake balance β (a prior, MM §4.5), each axle with its own ellipse factor, plus drag, rolling resistance and gradient. Braking harvest is credited to energy up to `max_harvest_kw`.
 4. Speed is the minimum of the three envelopes; repeat passes 2 and 3 until the energy trajectory converges (at most 5 iterations; usually 2).
 5. Time per step `2Δs/(v_i + v_{i+1})`; sector and lap times by summation.
 6. Aero mode: straight mode on straight segments, corner mode elsewhere (configurable per circuit).
 7. Starting speed: flying lap, iterate until start and end speed match within 0.1 m/s.
 
-Properties enforced by tests: energy never negative and never above the usable window; lap harvest and deploy within limits; halving Δs changes lap time by less than 0.05 %; time reversibility of the braking envelope on a symmetric test track.
+The solver uses exactly the estimator's equations (MM §5), so the forward and inverse models cannot disagree.
 
-Performance target: one lap at Δs = 2 m under 20 ms in NumPy. If profiling misses it, port passes 2 and 3 to `parc/native` (Rust, PyO3), keeping the Python version as the reference implementation and a test that both agree to 1e-9.
+Properties enforced by tests: energy never negative and never above the usable window; lap harvest and deploy within limits; halving Δs changes lap time by less than 0.05 %; time reversibility of the braking envelope on a symmetric test track; acceleration out of a slow corner never exceeds what rear-axle grip allows.
+
+Performance target: one lap at Δs = 1 m under 80 ms in NumPy (the earlier 20 ms at 2 m with one evaluation per step, scaled for twice the points and two evaluations per step). If profiling misses it, port passes 2 and 3 to `parc/native` (Rust, PyO3), keeping the Python version as the reference implementation and a test that both agree to 1e-9.
 
 ### 3.2 Sensitivity
 
