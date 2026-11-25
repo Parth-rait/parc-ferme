@@ -1,452 +1,676 @@
-# Parc Fermé: low-level design
+# Parc Fermé — Low-Level Design (LLD)
 
-Version 1, 2026-11-23. Implements `docs/HLD.md`. Equations referenced as MM §n are in `docs/MATHEMATICAL_MODEL.md`. The race layer (`parc/core`, `parc/f1`) is specified task by task in `PLAN.md` and is not repeated here; this document defines everything added around it and how it connects.
+**Version:** 2.0  
+**Date:** 25 November 2026  
+**Status:** Implementation contract for Track B (decisions D13 to D40). Replaces LLD v1, kept at [`archive/LLD-v1-2026-11-25.md`](archive/LLD-v1-2026-11-25.md); section 19 says which of its parts still feed later phases.
+**Companion specifications:** [`HLD.md`](HLD.md) for the design, [`WORLD_OVERVIEW.md`](WORLD_OVERVIEW.md) for the World's subsystems, [`WORLD_MODEL.md`](WORLD_MODEL.md) for its source-traced physics, [`LAB_MATHEMATICS.md`](LAB_MATHEMATICS.md) for the Lab's mathematics, and [`OWNERSHIP.md`](OWNERSHIP.md) for what each track owns.
 
-## 1. Repository layout
+## 1. Design rules
 
-```
-parc/
-  core/            unchanged from PLAN.md: types, render (guard), store, llm, team, decisions, split (PLAN.md Task 6d)
-  f1/              unchanged from PLAN.md: ingest, regimes, model, sim, validate, tools, team, evals
-  physics/         domain-agnostic physics; never imports parc.f1
-    track.py         TrackModel: distance grid, curvature, elevation, sectors, segments
-    trace.py         LapTrace, shared by lapsim (sim side) and telemetry (real side)
-    car.py           CarParams (mass-normalised), CarState
-    aero.py          drag and downforce per aero mode
-    powertrain.py    engine power map and electrical machine limits
-    energy.py        EnergyConfig, EnergyState, energy bookkeeping and limits
-    lapsim.py        quasi-steady-state lap solver
-    sensitivity.py   Jacobian of speed and time with respect to parameters
-  telemetry/       real-side lap reconstruction (reads the snapshot, writes nothing)
-    align.py         samples to distance grid, gap masks, uncertainty
-    features.py      segment features: apex speeds, straight-line acceleration, braking zones
-    infer_energy.py  inferred deployment map from the real car
-  correlate/       the self-evaluating simulator
-    compare.py       sim-versus-real gaps per metre and per segment
-    attribute.py     gaps to parameter changes, identifiability checks
-    calibrate.py     fitting a challenger car version
-    validate.py      held-out and cross-circuit tests, champion and challenger
-    residual.py      grey-box neural correction
-  energylab/       energy deployment test environment
-    env.py           Gymnasium environment over lapsim
-    policies.py      rule-based policies
-    ocp.py           optimal control: CasADi collocation and dynamic programming
-    rl.py            Stable-Baselines3 training and loading
-    compare.py       policy comparison and segment attribution
-    robustness.py    perturbation sweeps
-  agents/          sim-versus-real team: roster, playbooks, tool registry (uses parc.core.team)
-  gateway/         LLM gateway service
-  mcp/             MCP server exposing read-only tools
-  jobs/            queue, workers, job records
-  api/             FastAPI app: routes, schemas, SSE
-  obs/             metrics, logging, tracing helpers
-  native/          optional Rust crate (PyO3) for the lap solver hot loop
-config/
-  series/          f1_2026.yaml, fe_gen3.yaml
-  regimes.yaml     dated rule changes (PLAN.md)
-  sim.yaml         race layer settings (PLAN.md)
-  physics.yaml     priors and bounds for car parameters
-  splits.yaml      calibration and comparison circuits per era; written by a person before any calibration
-  tracks.yaml      official lap length and TUMFTM name per circuit
-  models.yaml      LLM profiles
-  gateway.yaml     budgets, routing, allowlist
-deploy/
-  compose.yaml     profiles: laptop, cluster
-  nginx/nginx.conf
-  prometheus/prometheus.yml
-  grafana/dashboards/*.json
-  slurm/*.sbatch
-web/               React front end
-tests/             mirrors parc/, plus fixtures/syn and fixtures/lapsyn
+- The World is the only transient vehicle-physics implementation.
+- The Lab works on World-exported data/surfaces and may use only reduced-order surrogates for search.
+- All engines enter and leave through the run orchestrator and versioned contracts.
+- World and Lab communicate through files/process contracts, not cross-language imports.
+- The shared schema is the language-neutral source of truth. TypeScript and Pydantic types are generated or validated from it.
+- SI units are used internally. Every field is unit-bearing in its name or schema metadata.
+- No configuration or result is overwritten after it has been referenced by a run.
+
+## 2. Repository structure
+
+```text
+.
+├── CLAUDE.md                        # rules shared by both tracks
+├── PLAN.md                          # Track B (Parth): W0 to W9
+├── BUILD_PROMPT.md                  # Track B build prompt
+├── PLAN_TRACK_A.md                  # Track A (Neeti): added and kept by her
+├── BUILD_PROMPT_TRACK_A.md          # Track A build prompt, kept verbatim
+├── pyproject.toml, uv.lock          # one Python 3.11 project; one optional extra per track
+├── Makefile                         # lab-*, architecture; Track A adds its own targets
+├── config/
+│   ├── rules/2026/fia-section-c-issue-21.yaml   # dated 2026 rule values (Track B, D27)
+│   ├── lab/model_assumptions.yaml               # labelled assumptions, never data
+│   └── vehicle/ events/ tracks/ drivers/ simulation/   # added from W0 to W4
+├── contracts/jsonschema/v1/         # canonical cross-runtime schemas (W1)
+├── src/parc/
+│   ├── lab/                         # Track B Lab: rules, powertrain, envelope, qss, ideal_driver,
+│   │                                #   free_trajectory, energy_ocp, pace, race, track, contracts, cli
+│   ├── runs/                        # Track B, W0: SimulationRequest, SimulationRun, registry, artifacts
+│   ├── world/                       # Track B, W0 and W1: World adapter and export validation
+│   ├── bridge/                      # Track B, W9: publication adapter, calibration, StrategyBackend
+│   └── ...                          # Track A packages, named in PLAN_TRACK_A.md (e.g. strategy/protocol.py)
+├── world/                           # Track B: LibreCorsa fork at 70b4bf7 from W0; a README until then
+├── web/                             # React front end (archived PLAN Tasks 19 and 20; W8)
+├── docs/                            # map in docs/README.md
+├── scripts/verify_architecture.py   # document and ownership invariants
+├── data/                            # never committed
+└── tests/
+    ├── lab/                         # Track B Lab tests
+    └── ...                          # Track A tests
 ```
 
-Import rules (import-linter): `core` imports nothing project-specific; `physics` imports only `core`; `telemetry`, `correlate`, `energylab` import `physics` and `core`; only `f1` and `agents` may import series-specific code; `api` imports everything; nothing imports `api`.
+The Lab modules are flat today. They split into subpackages (envelope, qss, optimal_control, pace, strategy, calibration) only when one module grows past one concern. A new top-level name under `src/parc/` is claimed in `docs/OWNERSHIP.md` before it is created, so the two tracks never write the same package.
 
-## 2. Core data types
+## 3. Dependency direction and process topology
 
-All are pydantic models unless marked. Units in names where ambiguous.
+```mermaid
+flowchart LR
+  UI[UI / Agents] --> API[FastAPI]
+  API --> ORCH[Run Coordinator]
+  ORCH --> PORTS[Engine Ports]
+  PORTS --> WA[World Adapter]
+  PORTS --> LA[Lab Adapter]
+  WA --> WPROC[Node 22 World subprocess]
+  LA --> PY[Python Lab worker]
+  WPROC --> ART[Artifact Store]
+  PY --> ART
+  ORCH --> REPO[Run Repository]
+  ART --> REPO
+  CFG[Immutable Config Registry] --> WPROC
+  CFG --> PY
+  REAL[Published telemetry artifacts] --> CAL[Calibration / Compare]
+  ART --> CAL
+```
 
-### 2.1 Track
+Allowed imports:
+
+- `parc.core` (shared types; Track A builds them first, D36) imports no other `parc` package.
+- `parc.lab` imports only `parc.core` and its own modules. It never imports `world/` or a Track A package.
+- `parc.runs` imports engine protocols, the run repository and configuration interfaces; never World physics or solver internals.
+- `parc.world` reads World files and starts the allowlisted headless command; it imports no TypeScript.
+- `parc.bridge` imports `parc.lab`, `parc.runs` and Track A's `StrategyBackend` protocol module only. It reads Track A's published bundle, never Track A's internals.
+- Track A packages never import `parc.lab`, `parc.runs`, `parc.world` or `parc.bridge`. They reach Track B only through `StrategyBackend`, at run time.
+- `world/` imports no Python. It reads canonical JSON/YAML configuration and emits contract files.
+- The API and agents depend on interfaces, never on engine internals.
+
+The Python Lab and the TypeScript World run as separate processes. In development the adapter uses a local subprocess and filesystem exchange; a network boundary is unnecessary until the World must run remotely. The front end is React: the strategy cockpit in `web/` and the World's own viewer. Whether they become one application is decided at W8 (D34); neither ever contains a second physics renderer.
+
+## 4. Runtime contracts
+
+### 4.1 Canonical identifiers
+
+- `run_id`: UUIDv7 or ULID; sortable and globally unique.
+- `attempt_id`: unique execution attempt within a run request.
+- `scenario_id`: immutable exogenous event/noise scenario identifier.
+- `world_commit`: full Git SHA, not an abbreviated branch reference.
+- `config_hash`: SHA-256 over canonical serialisation, not YAML text formatting.
+- `schema_version`: semantic major/minor contract version.
+- `track_id`, `car_id`, `ruleset_id`, `compound_id`, `driver_style_id`: stable domain identifiers, never display labels.
+
+### 4.2 SimulationRequest
+
+Canonical request fields:
+
+```yaml
+schema_version: "1.0"
+request_id: "..."
+run_kind: "world_race | lab_qss | lab_ocp | lab_strategy_search | calibration | comparison"
+engine: "world_full_physics | lab_qss | lab_ocp | lab_race_surrogate"
+fidelity: "full_physics | reduced_optimisation | reduced_monte_carlo"
+created_at_utc: "..."
+parent_run_id: null
+cut:                         # required for any ex-ante decision
+  mode: "ex_ante | ex_post | not_applicable"
+  event_id: "..."
+  session_id: "..."
+  lap_number: 38
+configuration:
+  car_config_hash: "sha256:..."
+  compound_config_hash: "sha256:..."
+  rules_config_hash: "sha256:..."
+  track_config_hash: "sha256:..."
+  driver_style_config_hash: "sha256:..."
+inputs:
+  world_export_refs: []
+  model_bundle_ref: null
+  scenario_bundle_ref: null
+execution:
+  seed: 20261125
+  replicate_count: 1
+  max_runtime_s: 900
+  resource_profile: "local_cpu"
+  output_profile: "summary | race | traces | full"
+solver:
+  name: null
+  version: null
+  options: {}
+```
+
+Validation rules:
+
+- engine and run_kind combinations must be enumerated; arbitrary commands are forbidden;
+- all referenced configs and inputs must exist and their hashes must match;
+- `ex_ante` requires a complete cut and forbids any input record later than it;
+- world runs require a world commit and track/config hashes;
+- lab surrogate runs require a compatible model bundle and declared seed/circuit split;
+- OCP runs require a compatible World g-g-v artifact and explicit solver settings;
+- unsupported conditions return `UNSUPPORTED` with a reason, not a partial fabricated result.
+
+### 4.3 SimulationRun and manifest
+
+A run record has lifecycle metadata; result artifacts are immutable.
+
+```yaml
+run_id: "..."
+request_hash: "sha256:..."
+status: "QUEUED | VALIDATING | RUNNING | EXPORTING | VERIFYING | COMPLETED | FAILED | REJECTED | CANCELLED"
+engine: "world_full_physics"
+fidelity: "full_physics"
+origin: "world"
+engine_version: "..."
+source_commit: "..."
+world_commit: "..."
+config_hashes: {}
+input_artifacts: []
+seed: 20261125
+rng:
+  algorithm: "engine-specific-name"
+  streams: ["neutralisations", "driver_errors", "traffic", "weather"]
+solver: {}
+started_at_utc: "..."
+completed_at_utc: "..."
+resources:
+  wall_time_s: 0.0
+  cpu_time_s: 0.0
+  peak_memory_bytes: 0
+outputs: []
+validation_report_ref: "..."
+warnings: []
+provenance:
+  level: "MODELLED"
+  origin: "world"
+  caveat: "Generated by the Parc Fermé full-physics simulated World; modelled scenario, not real-car telemetry."  # D28
+```
+
+The request hash is built from canonical request content plus immutable input/config hashes. An idempotency key can map an identical request to an existing run only when the caller explicitly asks for reuse. Default behaviour creates a distinct run record, even if the cached computation is reused.
+
+Status transitions are one-way and validated. `COMPLETED` is reachable only after all expected outputs are present, hashed, schema-validated and rule-checked. `FAILED` preserves logs and partial artifacts under a separate incomplete namespace.
+
+### 4.4 Engine protocols
+
+Conceptual Python ports:
 
 ```python
-class Segment(BaseModel):
-    id: str                      # "T1", "S1-2" (straight between T1 and T2)
-    kind: Literal["corner", "straight", "braking"]
-    s_start_m: float; s_end_m: float
-
-class TrackModel(BaseModel):     # arrays stored as lists in JSON, numpy in memory
-    circuit: str; source: str    # "tumftm:Suzuka" etc.
-    ds_m: float                  # grid spacing, default 1.0 (the lap solver's step, D09)
-    s_m: list[float]             # distance along the racing line
-    kappa_per_m: list[float]     # signed curvature
-    elevation_m: list[float]
-    sectors_m: tuple[float, float]   # sector 1 and 2 end distances
-    segments: list[Segment]
-    length_m: float
-    curvature_sigma_per_m: list[float]   # curvature uncertainty (MM §4.7)
+class SimulationEngine(Protocol):
+    engine_id: str
+    supported_run_kinds: set[str]
+    def validate(self, request: SimulationRequest) -> ValidationReport: ...
+    def execute(self, request: SimulationRequest, run_dir: Path) -> EngineResult: ...
+    def collect(self, run_dir: Path) -> list[ArtifactRef]: ...
 ```
 
-Built by `track.build(circuit) -> TrackModel` from the TUMFTM racing line, resampled at `ds_m`, smoothed, closed, and checked: closure gap under 1 m; length within 1 % of the official lap length (config); every corner with peak |κ| above a threshold becomes a corner segment; braking segments from the median of real braking zones once telemetry exists.
+`WorldEngineAdapter` starts an allowlisted Node command with a timeout, memory/CPU limits and a temporary run directory. It passes a `world_run_request.json`, captures stdout/stderr as structured logs, checks exit code and expected files, then validates the World export.
 
-The TUMFTM line is read from a person's pinned copy in `data/sources/tumftm/<commit>/`. The geometry itself is in `track.from_line(circuit, xy_m, source, official_length_m, ds_m)`, so tests can pass a synthetic line. Where TUMFTM lacks a venue or fails the length check, the line is built from OpenF1 location of sessions outside the comparison side only, and those sessions are listed in `source`.
+`LabEngineAdapter` dispatches to a deterministic Python callable/worker. It never shells out to arbitrary user-provided code. Both adapters return the same outer `EngineResult` metadata with engine-specific artifacts.
 
-### 2.2 Car
+### 4.5 World control-plan contract
 
-```python
-class AeroMode(StrEnum): CORNER; STRAIGHT
-
-class CarParams(BaseModel):
-    version: str                         # registry id, e.g. "MCL@suzuka-2026-q:v3"
-    p_over_m_w_per_kg: dict[str, float]  # effective power per straight segment id, plus "default"
-    cda_over_m: dict[AeroMode, float]    # m²/kg
-    cla_over_m: float                    # m²/kg, corner mode
-    mu: float                            # mechanical grip, per circuit
-    mu_x: float                          # braking grip
-    crr: float = 0.012
-    mass_kg: float | None = None         # external constraint only, provenance required
-    covariance: list[list[float]] | None
-    param_order: list[str]               # order of covariance rows
-    unidentified: list[str] = []         # parameters reported, not fitted
-    provenance: Provenance               # MODELLED for priors, INFERRED after calibration
-    source: str                          # "prior:physics.yaml" | "calibration:<run_id>"
-    fitted_on: list[str] = []            # circuits this version was fitted on; check_disjoint against every comparison
+```yaml
+schema_version: "1.0"
+plan_id: "..."
+world_compatibility:
+  world_commit: "..."
+  car_config_hash: "..."
+  rules_config_hash: "..."
+  track_config_hash: "..."
+  ggv_export_hash: "..."
+driver_id: "SIM_DRIVER_01"
+objective: "minimum_lap_time | minimum_stint_time | tyre_saving | energy_saving | attack | defend"
+reference_line_ref: "..."
+speed_targets_ref: "..."
+energy_schedule_ref: "..."
+pit_plan:
+  stops:
+    - lap_number: 18
+      compound: "C3"
+      tyre_set_id: "SIM_DRIVER_01-C3-SET-02"
+constraints:
+  max_tracking_error_m: null
+  max_speed_error_mps: null
+solver:
+  status: "Solve_Succeeded"
+  primal_residual: 0.0
+  dual_residual: 0.0
 ```
 
-### 2.3 Energy
+The World validates compatibility, inventory, rule legality and physical bounds before execution. A compatible plan must match exact hashes. No implicit rescaling, tyre substitution or pit-lap shift is allowed.
 
-```python
-class EnergyConfig(BaseModel):           # loaded from config/series/*.yaml, each limit cited
-    series: Literal["f1_2026", "fe_gen3"]
-    max_deploy_kw: float; max_harvest_kw: float
-    store_usable_mj: float               # usable state-of-charge window
-    lap_harvest_limit_mj: float | None   # per-lap recharge limit where the rules set one
-    lap_deploy_limit_mj: float | None
-    superclip_max_kw: float | None       # full-throttle harvesting limit
-    engine: Literal["ice_plus_electric", "electric_only"]
-    effective_from: date; source: str    # regulation document and article
-    efficiency: dict[str, float]         # charge, discharge, machine; documented assumptions
+## 5. World export contracts
 
-class EnergyState(BaseModel): soc_mj: float; lap_harvested_mj: float; lap_deployed_mj: float
+### 5.1 File set
 
-class EnergyPolicy(Protocol):
-    name: str
-    def action(self, obs: "EnergyObs") -> float: ...   # in [-1, 1]: -1 full harvest, +1 full deploy
+A full `WorldRaceExport` contains a manifest plus separately stored tables:
+
+- `manifest.json` — schema, commit, configs, track, event, seed, timestep, provenance;
+- `laps.parquet` — one row per driver/lap;
+- `pits.parquet` — pit entry/exit, stationary duration, compound/set transition and calculated loss;
+- `race_control.parquet` — yellow/VSC/SC/red/chequered transitions and reasons;
+- `intervals.parquet` — position and gap snapshots;
+- `grid.parquet` — all starters and grid positions;
+- `weather.parquet` — configured/observed environmental state for the run;
+- `traces/` — high-rate or downsampled time-series partitions;
+- `ggv.json` or `ggv.npz` — speed, lateral fraction, max lateral acceleration and longitudinal envelopes;
+- `validation.json` — invariants and schema results.
+
+Do not put millions of high-rate samples in the relational metadata database. Metadata lives in the registry; arrays live in Parquet/NPZ artifacts.
+
+### 5.2 Required lap columns
+
+`race_id`, `driver_id`, `lap_number`, `lap_time_s`, `sector_1_s`, `sector_2_s`, `sector_3_s`, `compound_id`, `tyre_set_id`, `tyre_age_laps`, `fuel_mass_kg`, `energy_start_mj`, `energy_end_mj`, `position`, `track_state`, `pit_in`, `pit_out`, `damage_state_hash`, `weather_state_id`.
+
+Optional fields are nullable with documented missingness; required fields are never replaced by 0 when unknown.
+
+### 5.3 Required trace columns
+
+`race_id`, `driver_id`, `sample_index`, `elapsed_time_s`, `lap_number`, `distance_m`, `speed_mps`, `x_m`, `y_m`, `z_m`, `yaw_rad`, `roll_rad`, `pitch_rad`, `longitudinal_accel_mps2`, `lateral_accel_mps2`, `vertical_accel_mps2`, `throttle_fraction`, `brake_fraction`, `steering_input`, `gear`, `engine_rpm`, `ers_deploy_kw`, `ers_harvest_kw`, `energy_store_mj`, tyre temperatures by zone, tyre pressure, tyre wear, wheel loads, suspension travel and aero mode where exported.
+
+The high-rate World trace is primary. Any 3.7 Hz / whole-km/h OpenF1-shaped resampling is a separate derived artifact with its own transform version and provenance. Never downsample the only stored copy.
+
+### 5.4 g-g-v envelope
+
+For each track/car/compound/temperature/setup context, export:
+
+- ordered speed knots `speed_mps`;
+- lateral fraction knots `lateral_fraction` in [0,1];
+- `lateral_max_mps2` per speed;
+- `drive_ax_mps2[speed, lateral_fraction]`;
+- `brake_ax_mps2[speed, lateral_fraction]`;
+- source World commit and config/context hashes;
+- extraction method, test protocol and uncertainty/coverage note.
+
+Required properties: finite values, strictly increasing speed knots, strictly increasing lateral fractions, shape consistency, non-negative capacities, no unexplained increase in drive/brake authority with greater lateral demand, and a valid maximum lateral envelope. A single context-free g-g-v table must not be reused across different tyre state, wetness, aero mode or setup unless the exporter explicitly states that it is a conservative envelope.
+
+### 5.5 World–Lab conventions
+
+A World number and a Lab number are compared only when they measure the same thing (D42). These conventions are part of the export contract: written at W1 from the pinned source, carried as `conventions_version` in every export manifest, and tested on both sides (section 15.3). Where the World's source does something else, that is recorded and the Lab follows it, by a decision. Until W1 the Lab uses these defaults:
+
+| Item | Lab default until W1 |
+|---|---|
+| Units | SI in both engines; kW and MJ only in named fields; km/h only where a rule is written in km/h (the C5.2.8 curves), converted in one place |
+| Distance | metres along the reference line from the timing line, reset at each crossing; one lap's distance equals the track pack's length |
+| Laps and stops | a stop on lap N enters the pit lane on lap N (the in-lap); stint k ends on lap N and stint k + 1 starts on lap N + 1 (the out-lap) on the new set |
+| Pit loss | charged once per stop, under the race-control state at pit entry, measured against the same-scenario bypass (section 8.4) |
+| Race-control state of a lap | one state per lap in the Lab; how a lap with a change of state is labelled is decided at W1 from the World's race-control log |
+| Energy accounting | per step, as in section 7.3; a lap's deployment and recharge are sums of its steps, never a separate per-segment estimate |
+| Resets | per lap: the recharge count, over a lap as C5.2.10 defines it (checked at W2); per stint: tyre set and age; per race: fuel mass and the store's starting energy, both configured |
+| Tyre age | laps on the set, including laps run before this race; green-lap equivalents (D03) are a Lab quantity and never replace the World's count |
+
+The first test of these is the one-lap Lab–World agreement that closes W2 (D43).
+
+## 6. Rules and config design
+
+Rules are executable data, not constants embedded in a controller. Each entry contains:
+
+```yaml
+rule_id: "C5.2.8.normal"
+article: "C5.2.8(i)"
+source_title: "FIA 2026 F1 Regulations — Section C Technical"
+source_issue: "21"
+source_date: "2026-10-19"
+effective_from: "2026-01-01"
+effective_to: null
+scope: "race"
+conditions: {}
+value: {}
+status: "SOURCED | ASSUMED | OPEN"
+notes: []
 ```
 
-Constants that depend on regulations live only in `config/series/*.yaml` with `source` and `effective_from`. Two files per change date if a rule changes mid-season (the Miami 2026 package is one such date).
+A ruleset may not be promoted if any safety-critical `OPEN` value is required by the requested run. An assumption is allowed only where the relevant system supports assumptions and the run/report explicitly carries it.
 
-### 2.4 Laps and comparisons
+### 6.1 Required 2026 power-unit rules
 
-```python
-class LapTrace(BaseModel):
-    origin: Literal["real", "sim"]; circuit: str; ds_m: float
-    s_m: list[float]; v_mps: list[float]
-    v_sigma_mps: list[float]             # real: sampling and alignment uncertainty; sim: from parameter covariance
-    valid: list[bool]                    # real: False inside sample gaps beyond the gap rule
-    throttle: list[float] | None; brake: list[bool] | None
-    power_kw: list[float] | None         # sim only
-    soc_mj: list[float] | None           # sim only
-    lap_time_s: float; sector_times_s: tuple[float, float, float]
-    meta: dict                           # session key, driver, lap, car version, policy, snapshot id
+Use the project's latest supplied mathematics source as the current reference; independently verify all values against the dated FIA PDF before production freeze.
 
-class SegmentGap(BaseModel):
-    segment_id: str; kind: str
-    dt_s: float; dt_sigma_s: float       # sim minus real time through the segment
-    dv_min_mps: float | None             # corners: apex speed gap
-    dv_exit_mps: float | None            # straights: end speed gap
-    significant: bool                    # |dt| > 2 sigma
+Normal ERS-K cap, with speed `v_kph`:
 
-class Attribution(BaseModel):
-    delta_theta: dict[str, float]        # parameter changes that best explain the gaps
-    delta_sigma: dict[str, float]
-    explained_fraction: float            # share of gap variance explained
-    unexplained_segments: list[str]      # candidates for missing physics
-    identifiability: dict[str, Literal["identified", "weak", "unidentified"]]
-    correlations: dict[str, float]       # strongest parameter correlations, "a|b": r
+\[
+P_{K,N}(v)=\begin{cases}
+350,&v<290\\
+1800-5v,&290\le v<340\\
+6900-20v,&340\le v<345\\
+0,&v\ge345
+\end{cases}
+\]
 
-class CorrelationReport(BaseModel):
-    run_id: str; real: LapTrace; sim: LapTrace
-    gaps: list[SegmentGap]; attribution: Attribution
-    figures: list[Figure]                # for agents and UI; every number tagged
-    notes: list[str]
+Overtake cap:
+
+\[
+P_{K,O}(v)=\begin{cases}
+350,&v<337.5\\
+7100-20v,&337.5\le v<355\\
+0,&v\ge355
+\end{cases}
+\]
+
+The specified restricted race-sector cap is applied as the regulation defines it; the current maths file records 250 kW below 310 km/h and the normal taper above. Store the sector scope as sourced event/sector configuration, not as a generic global switch.
+
+Other constraints to implement from the dated rules bundle:
+
+- ERS-K maximum power 350 kW DC and MGU-K torque limit 500 Nm;
+- energy store usable window 4 MJ;
+- recharge ceiling 8.5 MJ/lap, reduced to 7 MJ where the rule/event says so; qualifying-specific and low-grip SC exceptions need exact sourced interpretation;
+- fuel-energy flow limits, including RPM and partial-load conditions;
+- mass minima and session-specific differences, plus nominal tyre mass treatment;
+- pit-lane speeds and event exceptions;
+- standard dry tyre allocation and mandatory compound use;
+- event-specific special rules and effective dates.
+
+Do not encode the illustrative 70 kg race fuel target as an FIA rule. It is a scenario parameter, sourced/configured or labelled assumed.
+
+## 7. Lab implementation contracts
+
+### 7.1 QSS solver
+
+Track distance `s` is the independent variable. The solver uses World-exported g-g-v capacities and track curvature. The state is squared speed `w=v²`:
+
+\[
+\frac{dw}{ds}=2a_x(v,a_y,s).
+\]
+
+At every sample:
+
+1. compute lateral demand from `a_y=v²κ`;
+2. cap speed by the World maximum-lateral envelope;
+3. perform a forward drive pass using World `drive_ax`;
+4. perform a backward brake pass using World `brake_ax`;
+5. iterate until the cyclic start/end condition converges;
+6. integrate segment time using \(\Delta t_i=2\Delta s_i/(v_i+v_{i+1})\).
+
+Use Heun/RK2 integration in squared speed; document mesh spacing and convergence (as of 25 November the code solves the implicit trapezoidal step for each segment's end speed by bisection instead; W0's hygiene task makes code and documents agree, D44). A closed lap must have finite, positive speeds and no envelope violation.
+
+### 7.2 Ideal-driver OCP
+
+Use CasADi with IPOPT for direct transcription. Initial stage: 2D free-trajectory quasi-steady optimal control. Optimisation variables include path/line coordinate, speed, throttle/brake or longitudinal acceleration, steering/curvature representation and energy deployment. Constraints include track boundaries, curvature, g-g-v limits, powertrain rules, rate limits and continuity.
+
+Objective is minimum elapsed time, with style-specific objective/constraints:
+
+- qualifying: minimum lap time, fresh tyres and allowed energy use;
+- race pace: minimum stint time with tyre-state consequences and energy balance;
+- tyre saving: minimum time subject to wear/slip-power constraints;
+- energy saving: minimum time with harvest target and lift/coast freedom;
+- attack: gap closure and Overtake eligibility within legal constraints;
+- defend: position/line constraints in defined zones.
+
+IPOPT local optimality is not global optimality. Run multiple initialisations, mesh refinement and post-solve feasibility checks. An ideal lap is accepted only after World execution tracks the reference and the resulting lap time is within a tolerance fixed by a convergence/controller-tracking study.
+
+### 7.3 Energy optimisation
+
+Energy state `E_mj` is bounded by the 4 MJ usable window. For a step `dt_s`:
+
+\[
+E_{k+1}=E_k+\frac{(P_{harvest,kW}-P_{deploy,kW})dt_s}{1000}.
+\]
+
+Deployment is bounded by the speed/mode/sector rule cap, machine power, available energy and torque constraints. Harvest is bounded by machine limits, available store room, per-lap recharge allowance and applicable braking/engine conditions. Solver decisions use sensitivities measured through World perturbation runs (`seconds_saved_per_MJ` by segment); the OCP must not invent these sensitivities.
+
+### 7.4 Reduced pace and strategy model
+
+The frozen reference baseline for lap pace is:
+
+\[
+t_{d,c,a,r}=b_d+o_c+k_ca+q_ca^2+fr+\epsilon.
+\]
+
+Within a single green stint, tyre age and fuel remaining are collinear; only a wear/fuel combination is identified. Stops, compound variation or priors are required. The model must report prior dominance and uncertainty.
+
+Use distinct model roles:
+
+- `WorldPaceResponse`: measured from controlled World perturbations;
+- `LabPaceModel`: fitted reduced lap/stint surrogate;
+- `LabRaceModel`: vectorised full-field scenario evaluator.
+
+The race evaluator models full driver/tyre inventory, pit loss, SC/VSC, traffic/passing/dirty air, stochastic driver errors and penalties to the level supported by World exports. Any unsupported condition returns an explicit status.
+
+### 7.5 Monte Carlo comparison
+
+For candidates A and B on the same scenarios, use paired outcomes:
+
+\[
+D_r = Outcome_{A,r}-Outcome_{B,r},\qquad SE(\bar D)=sd(D_r)/\sqrt N.
+\]
+
+Use common random numbers per replicate for neutralisations, traffic and other exogenous stochastic events. Keep random streams named and independent. Report distribution, expected points/time, probability best, regret, confidence/credible interval and Monte Carlo standard error. Do not force a ranking when the paired difference is not distinguishable.
+
+## 8. Race-weekend systems in World
+
+### 8.1 Grid and entrants
+
+- 22 cars / 11 teams for the target 2026 field.
+- Grid generation and starting state are separate from AI count limits.
+- Validate unique driver IDs, team IDs, grid positions, car configs and strategy assignments.
+- Audit all inherited array bounds, collision broad-phase, UI assumptions, serialization and headless runner capacities before increasing the inherited 11-car cap.
+
+### 8.2 Fuel and mass
+
+- Fuel mass is an explicit race state; car total mass changes as fuel burns.
+- Fuel flow follows the effective ruleset and selected engine model.
+- Starting fuel is a scenario parameter satisfying the configured race distance/strategy; it is not hardcoded from the illustrative 70 kg target.
+- Record mass and fuel at each lap boundary and expose them to the Lab.
+
+### 8.3 Tyre inventory and allocation
+
+Every driver owns explicit tyre set IDs with compound, usage history, starting age, wear, temperature and availability. For standard dry events use the configured allocation (2 hard, 3 medium, 8 soft; maximum 13 dry sets used) only after verifying exact sporting-article scope. Special events override through dated event rules.
+
+Candidate generation consumes actual set IDs, not abstract infinite compounds. The Lab must reject a candidate that cannot be executed with inventory or mandatory compound rules. World legality is final.
+
+### 8.4 Pit stops
+
+World pit stop includes pit entry, speed-limited lane, stationary service, tyre set change, release gap and pit exit. Pit loss is measured against a same-scenario bypass trajectory, not equated to lane duration. SC/VSC modify pit loss according to the simulated race state.
+
+### 8.5 Race control
+
+Implement finite-state transitions for `GREEN`, `YELLOW`, `VSC`, `SC`, `RED` (red remains unsupported in v1), `RESTART` and `CHEQUERED`. SC bunches field; VSC enforces delta; transitions, restart order and pit permissions are deterministic under the event config and seed.
+
+Stochastic incidents, driver errors and neutralisation starts are explicit seeded event processes. Ideal no-error drivers without neutralisation are useful as a deterministic baseline, but stochastic settings remain enabled for strategy use-cases.
+
+## 9. Circuit pipeline
+
+Track pack includes:
+
+- centreline, left/right boundary and widths;
+- elevation/banking where sourced; missing values explicitly zero/flat with caveat;
+- kerbs/runoff as labelled modelled geometry;
+- pit lane, entry/exit, pit speed limit;
+- sector boundaries, speed traps and DRS/active-aero-relevant zones where the simulation needs them;
+- coordinate frames, direction, lap closure and geometry source/licence.
+
+Generator starts from a pinned permitted geometry source (TUMFTM racetrack-database as proposed). A changed or stale circuit layout must fail the official-length check. Each generated track produces `track_data.json`, collider mesh and a validation report. Monaco is not included until an independently usable geometry/asset source is established.
+
+## 10. Persistence and artifacts
+
+### 10.1 Local layout
+
+```text
+runs/<run_id>/
+  request.json
+  manifest.json
+  events.ndjson
+  logs/stdout.log
+  logs/stderr.log
+  inputs/<content-hash>/...
+  outputs/manifest.json
+  outputs/laps.parquet
+  outputs/pits.parquet
+  outputs/race_control.parquet
+  outputs/intervals.parquet
+  outputs/grid.parquet
+  outputs/traces/part-*.parquet
+  outputs/ggv.json
+  outputs/summary.json
+  validation/report.json
 ```
 
-## 3. Physics and lap simulator
+### 10.2 Storage responsibilities
 
-### 3.1 Lap solver
+- Run repository stores metadata, status, parent/child links and artifact index.
+- Artifact store stores immutable content-addressed files.
+- Local development: filesystem + SQLite.
+- Multi-user deployment: PostgreSQL metadata + S3-compatible artifact store.
+- DuckDB reads Parquet for analytics/scorecards. It is not the transactional run registry.
 
-`lapsim.solve(track, car, energy_cfg, policy, conditions, energy0) -> LapTrace`
+All artifact writes use temporary paths and atomic rename/commit. Hash verification runs before a completed status is published.
 
-Algorithm (MM §4.1, §4.5, §5; `docs/DECISIONS.md` D09), on the distance grid at Δs = 1 m:
+## 11. API and agent tool surface
 
-1. Corner limit per point: `v_max(s)` from `v²κ ≤ μ(g + κ_L v²)`, with `κ_L = ½ρ(C_L A/m)`; infinite where curvature is below the aero term.
-2. Forward pass, Heun's method in v²: predictor `w = v[i]² + 2 a_x(v[i], s[i]) Δs`, corrector `v[i+1]² = v[i]² + (a_x(v[i], s[i]) + a_x(√w, s[i+1])) Δs`, capped by `v_max`. `a_x = min(P_w/(m v), u_max) − κ_D v_air² − C_rr g − g sin θ` (MM §4.1). `P_w` is the effective power for the segment: engine map plus the electrical deploy chosen by the policy, limited by `EnergyConfig`, the C5.2.8 caps and state of charge. `u_max` is the rear-axle traction limit with longitudinal load transfer, scaled by the friction ellipse `e = √(1 − (v²κ / (μ(g + κ_L v²)))²)`. The code asserts `1 − μ_x e h/ℓ > 0` and evaluates `P_w/(m v)` only above a small speed floor.
-3. Backward pass from the lap end, Heun's method likewise, with `a_b(v)` the tyre braking force from the smaller of the front and rear axle limits at brake balance β (a prior, MM §4.5), each axle with its own ellipse factor, plus drag, rolling resistance and gradient. Braking harvest is credited to energy up to `max_harvest_kw`.
-4. Speed is the minimum of the three envelopes; repeat passes 2 and 3 until the energy trajectory converges (at most 5 iterations; usually 2).
-5. Time per step `2Δs/(v_i + v_{i+1})`; sector and lap times by summation.
-6. Aero mode: straight mode on straight segments, corner mode elsewhere (configurable per circuit).
-7. Starting speed: flying lap, iterate until start and end speed match within 0.1 m/s.
+Minimum API:
 
-The solver uses exactly the estimator's equations (MM §5), so the forward and inverse models cannot disagree.
-
-Properties enforced by tests: energy never negative and never above the usable window; lap harvest and deploy within limits; halving Δs changes lap time by less than 0.05 %; time reversibility of the braking envelope on a symmetric test track; acceleration out of a slow corner never exceeds what rear-axle grip allows.
-
-Performance target: one lap at Δs = 1 m under 80 ms in NumPy (the earlier 20 ms at 2 m with one evaluation per step, scaled for twice the points and two evaluations per step). If profiling misses it, port passes 2 and 3 to `parc/native` (Rust, PyO3), keeping the Python version as the reference implementation and a test that both agree to 1e-9.
-
-### 3.2 Sensitivity
-
-`sensitivity.jacobian(track, car, ...) -> (J_v: array[N, P], J_t: array[S, P])` by central finite differences on the mass-normalised parameters, relative step 1e-3. Used by attribution, uncertainty propagation and what-ifs.
-
-## 4. Real-side reconstruction
-
-`telemetry.align.reconstruct(snapshot, cut, driver, lap, track) -> LapTrace` (every read takes a `Cut`; a lap after the cut is refused)
-
-1. Read `car_data` and `location` for the lap through the snapshot (cut-filtered, partition-filtered).
-2. Project each position sample onto the racing line: nearest point by k-d tree, then local refinement; reject samples more than 15 m from the line.
-3. Distance for each speed sample: interpolate position-derived distance in time; cross-check against integrated speed and use the integral where they disagree by more than 2 %.
-4. Resample speed onto the grid. Inside a gap longer than 2 samples (about 0.55 s), mark `valid = False`; never interpolate across it.
-5. `v_sigma`: sampling uncertainty from MM §4.6 (larger near corner minima), plus alignment uncertainty.
-6. Lap time from the timing data, not from the trace.
-
-`telemetry.infer_energy.deployment_map(real, sim_without_deploy) -> list[(segment_id, inferred_power_kw, sigma)]`: on straights, the power the real trace implies (from acceleration and the fitted drag) minus the model's engine-only power. Always `INFERRED`, with the caveat from MM §4.3.
-
-Battery estimate for a real 2026 car: the inferred deployment map above (`INFERRED`), plus a state-of-charge trace from running the energy model along the real lap with that deployment (`MODELLED`, caveat: the car's real battery state is not public). Neither is ever labelled measured.
-
-## 5. Correlation engine
-
-### 5.1 Compare
-
-`compare.gaps(real, sim, track) -> list[SegmentGap]`, using only `valid` points. Segment time gaps from integrating `1/v` over each segment in both traces; uncertainty from both traces' sigmas. It calls `check_disjoint(car.fitted_on, [circuit])` and refuses, with `OverlapError`, a sim trace from a car version fitted on this circuit.
-
-### 5.2 Attribute
-
-Linearised weighted least squares for parameter changes:
-
-```
-minimise  || W^½ (Δv_obs − J_v Δθ) ||²  +  Δθᵀ Λ Δθ
-```
-
-- `Δv_obs` is sim minus real on valid points; `W` from `v_sigma`; `Λ` from parameter priors.
-- Identifiability: eigen-decomposition of `J_vᵀ W J_v`; parameters dominated by eigenvalues below a threshold are `unidentified`; pairwise correlations from the inverse.
-- Explained fraction and unexplained segments from residuals after the fit. A segment whose residual exceeds 2 sigma after the fit is a **missing-physics** candidate.
-
-Attribution answers "which parameter changes would explain this gap"; calibration (5.3) actually refits.
-
-### 5.3 Calibrate
-
-`calibrate.fit(laps: list[(LapTrace real, circuit)], prior: CarParams, cfg) -> CarParams (challenger)`
-
-- Nonlinear least squares (`scipy.optimize.least_squares`, trust-region reflective, bounds from `physics.yaml`) over mass-normalised parameters, using the lap solver inside the residual.
-- Laps: qualifying, clean (no car within 1.0 s ahead, green flag, dry), both team-mates.
-- Grip `μ` per circuit; power per straight per circuit; drag per mode and downforce shared across circuits (these are the transfer hypotheses under test).
-- Covariance from the Jacobian at the optimum; bootstrap over laps as a check.
-- Laps come only from the `calibrate` circuits of `config/splits.yaml`; `fit` calls `check_disjoint` and raises on any `compare` circuit. The challenger records its circuits in `fitted_on`.
-
-### 5.4 Validate, champion and challenger
-
-`validate.compare_versions(champion, challenger, holdout_laps) -> ValidationResult` with lap-time error, segment time error, speed-trace RMSE, interval coverage, per circuit.
-
-Promotion rule: the challenger replaces the champion only if (a) its held-out segment-time error is lower by more than the paired standard error, (b) no identified parameter crosses its bounds, and (c) interval coverage on held-out laps is between 80 % and 98 % for nominal 95 % intervals. Otherwise it is stored as rejected with the reason. All versions live in MLflow; the champion pointer lives in Postgres.
-
-Holdout laps come only from the `compare` circuits; `compare_versions` calls `check_disjoint(challenger.fitted_on, holdout circuits)` first. A challenger that passes the rule is eligible, not promoted: a person confirms the promotion, and `car_versions` records who and when.
-
-Missing-physics register: segments and conditions where the challenger improves training circuits but not held-out ones, accumulated across runs.
-
-### 5.5 Residual learner (deep learning)
-
-Grey-box model: `v(s) = v_physics(s; θ) + g_φ(features(s))`.
-
-- `g_φ`: a small MLP (3 layers, 64 units) over local features: curvature and its derivative ahead and behind, speed from physics, segment kind, gradient, aero mode, distance to the next braking zone.
-- Trained on residuals from training circuits after calibration, with weight decay and a penalty keeping corrections small.
-- Accepted only if it improves held-out circuits under the same promotion rule. Its output is `MODELLED` with the caveat "learned correction, not physics".
-- It never changes `θ`, so identified parameters stay interpretable.
-
-## 6. Energy lab
-
-### 6.1 Environment
-
-`energylab.env.EnergyEnv(gymnasium.Env)`:
-
-- Step: one segment slice of `step_m` (default 50 m) along the lap.
-- Observation `EnergyObs` (vector, normalised): speed, state of charge, lap energy harvested and deployed so far, distance to the end of the lap, curvature profile of the next 500 m (10 samples), current aero mode, segment kind.
-- Action: one continuous value in [−1, 1] (harvest to deploy), mapped to power within the limits; illegal actions are clipped and the clipping is reported in `info`.
-- Reward: minus the time taken by the slice; terminal penalty proportional to violation of end-of-lap charge target (charge-neutral by default, configurable for qualifying).
-- Episodes: one flying lap, or N laps for race stints. Seeds control perturbations.
-- Internally the environment advances the lap solver slice by slice, so policies and the solver share one physics.
-
-### 6.2 Policies
-
-| Policy | Where | What |
+| Method | Route | Purpose |
 |---|---|---|
-| `RuleLongestStraights` | `policies.py` | Deploy on straights in order of length until the budget is used; harvest under braking |
-| `RuleProportional` | `policies.py` | Deploy proportional to expected time gain per joule on each straight |
-| `DPOptimal` | `ocp.py` | Dynamic programming over a state-of-charge grid (200 levels) and segments; exact for the discretised model |
-| `CollocationOptimal` | `ocp.py` | CasADi direct collocation on the distance grid with IPOPT; continuous, used to check DP |
-| `PPOPolicy`, `SACPolicy` | `rl.py` | Stable-Baselines3, vectorised environments, fixed seeds, trained on the cluster |
+| `POST` | `/v1/runs` | Validate and submit a run request |
+| `GET` | `/v1/runs/{run_id}` | Read status and manifest |
+| `GET` | `/v1/runs/{run_id}/artifacts` | List artifact refs/hashes |
+| `GET` | `/v1/runs/{run_id}/artifacts/{artifact_id}` | Retrieve/download one artifact |
+| `POST` | `/v1/runs/{run_id}/replay` | Create a replay child run from the exact manifest |
+| `POST` | `/v1/runs/{run_id}/compare` | Compare compatible run outputs |
+| `POST` | `/v1/strategies/search` | Start Lab Monte Carlo candidate search |
+| `POST` | `/v1/strategies/replay` | Queue top candidates for World replay |
+| `GET` | `/v1/configurations/{config_hash}` | Inspect immutable config and provenance |
+| `POST` | `/v1/calibrations` | Start a calibration job on approved training split |
+| `POST` | `/v1/calibrations/{id}/promote` | Human-approved config promotion only |
 
-### 6.3 Comparison and explanation
+Agent tools should be wrappers over these routes:
 
-`compare.run(circuit, car, cfg, policies, perturbations) -> EnergyComparison`
+- `run_world_race(request)`;
+- `run_lab_qss(request)`;
+- `solve_ideal_driver(request)`;
+- `optimise_energy(request)`;
+- `search_strategy(request)`;
+- `replay_candidates(request)`;
+- `compare_runs(request)`;
+- `inspect_run(run_id)`;
+- `investigate_sim_real_gap(request)`.
 
-- Per policy: lap time, energy deployed and harvested, final state of charge, constraint violations.
-- Per segment, for each pair of policies: time difference, energy spent difference, time gained per megajoule. The explanation of "where the gain comes from" is this table, sorted by contribution, plus speed and charge traces overlaid.
-- Robustness (`robustness.py`): grid of perturbations (grip ±5 %, drag ±5 %, headwind on the main straight, starting charge ±10 %). Optimal-control policies are computed on the nominal model and run on the perturbed one; RL runs as trained. Report the degradation of each.
-- Claims allowed: "on this model car, policy X is Y s faster at circuit Z, gained mainly at segments A and B". Not allowed: anything about a real team's deployment, except through the inferred real map (section 4), labelled inferred.
+Tool outputs are bounded and typed. An agent cannot supply arbitrary shell commands, edit configs, bypass cuts or promote a calibration.
 
-### 6.4 Series configurations
+## 12. Telemetry publication boundary (producer-managed)
 
-`config/series/f1_2026.yaml` and `f1_2026_from_miami.yaml` carry the F1 limits with dates and sources. `fe_gen3.yaml` carries Formula E limits from published specifications, `engine: electric_only`, race-level energy allocation as a multi-lap constraint. Formula E circuits are built from TUMFTM tracks where available; there is no Formula E telemetry, so Formula E results are model-only and the UI says so.
+The telemetry workstream is not part of this implementation plan. Its only required interface to this system is a published immutable artifact bundle with:
 
-## 7. Agents
+- `publication_id` and semantic version;
+- producer commit/version and generation timestamp;
+- source/session manifest and quality report;
+- typed event/session/lap/circuit IDs;
+- `Cut` and `ex_ante`/`ex_post` definitions where relevant;
+- published track and lap-trace artifacts plus provenance/uncertainty;
+- frozen calibration/comparison circuit IDs and their split hash;
+- versioned deployment estimates and their RQ/identifiability status if supplied.
 
-Built on `parc.core.team` (PLAN.md Task 16). New roster in `parc/agents/roster.py`:
+Track B's bridge reads this bundle through a consumer adapter (`TelemetryPublicationAdapter`, W9). It does not fetch raw OpenF1, reconstruct laps, or change the producer's models. Missing publications produce a dependency status, not a duplicated implementation.
 
-| Role | Tools | Reads |
-|---|---|---|
-| `principal` | none | findings only |
-| `real_race` | `real_lap_summary`, `real_segment_speeds`, `real_braking_zones`, `inferred_deployment` | measured and inferred data only |
-| `simulation` | `sim_lap`, `sim_energy_policy`, `sim_whatif` | model outputs only |
-| `correlation` | `compare_laps`, `attribute_gaps`, `validation_status`, `missing_physics` | both, through the correlation engine |
-| existing strategy roster | as in `docs/AGENTS.md` | unchanged |
+Track A also defines `StrategyBackend` (`src/parc/strategy/protocol.py`, frozen when Track A's task A2 merges). Track B implements it in `src/parc/bridge/` at W9, over the Lab and, for finalists, the World, so Track A's what-if engine and decision auditor can call Parc Fermé simulations. Track B never edits the protocol; a change is a reviewed interface change by both owners (D38).
 
-Playbooks:
+## 13. Calibration and sim-versus-real bridge
 
-| Playbook | Order |
+Calibration is a Track B consumer system built after the World/Lab core. It operates only on published artifacts.
+
+- Split is circuit-disjoint and pre-registered before fitting.
+- Rule eras are separated; do not pool across incompatible technical/power-unit eras.
+- Fit model parameters, not arbitrary source-code patches.
+- Every parameter estimate reports identifiability, posterior/interval and prior influence.
+- Calibration creates a new candidate config hash; it never mutates a historical config.
+- A person approves promotion.
+- Comparison circuit outputs are written to an immutable scorecard. If these circuits are later used for tuning, they are no longer held-out.
+- Gap attribution identifies which mechanism is missing/underpowered; it never treats residual error as an automatic instruction to overfit.
+
+## 14. Failure semantics
+
+| Failure | Required behaviour |
 |---|---|
-| `sim_vs_real` | principal → real_race → simulation → correlation → principal |
-| `energy_review` | principal → simulation (policies) → correlation (inferred real map, robustness) → principal |
-| existing four | unchanged |
+| Config/hash mismatch | Reject before execution |
+| Missing required rule | Reject as `UNSUPPORTED_RULE_CONFIGURATION` |
+| Illegal tyre inventory or pit plan | Reject plan with exact reason |
+| OCP infeasible | Preserve solver report; no candidate called optimal |
+| World process timeout/crash | `FAILED`; preserve logs/partial artifacts; never mark completed |
+| Invalid export schema/units | Quarantine artifact and fail run validation |
+| Lab/World ranking disagreement | Return both rankings, paired stats and model-warning finding |
+| No telemetry publication | Part 2 reports dependency missing; Part 1 remains runnable |
+| Wet or red-flagged event when unsupported | `UNSUPPORTED` with event/lap and reason |
+| Calibration/comparison overlap | Hard fail before fitting/scoring |
 
-Rules as in `docs/AGENTS.md`: one pass, own tools only, numbers by placeholder, guard on all model text. The correlation agent's challenge is the attribution's unexplained segments and identifiability flags, not an opinion.
+## 15. Test architecture
 
-## 8. LLM gateway
+### 15.1 Python
 
-Service `parc/gateway`, OpenAI-compatible `POST /v1/chat/completions` with headers `X-Run-Id`, `X-Agent`.
+- `pytest` unit and integration tests;
+- `Hypothesis` property tests for rule breakpoints, battery energy, envelope interpolation, track geometry and strategy legality;
+- `ruff` lint/format;
+- `mypy` or `pyright` strict checking at package boundaries;
+- frozen synthetic fixtures generated independently of the solver;
+- deterministic seeds and explicit numerical tolerances.
 
-- Routing (`config/gateway.yaml`): role to model profile, for example `principal: hpc-large`, others `local-small`; frontier profiles only if listed.
-- Budget per run (tokens and cost), checked before each call.
-- Cache: key = sha256(model, schema, messages); `mode: replay` serves only from cache (tests, CI, offline evaluation).
-- Audit: hash-chained JSON lines, file-locked appends; prompt hashes only.
-- Allowlist of upstream hosts; everything else is refused.
-- Metrics: tokens, cost, latency, cache hits, refusals, per agent and model.
+### 15.2 TypeScript World
 
-## 9. Jobs
+- preserve the upstream `npm run verify` suite on every patch;
+- run type checks, unit/invariant tests, headless fixtures and 22-car integration tests;
+- run fixed-step determinism checks independent of render frame rate;
+- keep a recorded, seeded baseline fixture for every major subsystem extension.
 
-`parc/jobs`: Arq workers on Redis.
+### 15.3 Cross-runtime contracts
 
-| Job kind | Input | Output | Typical place |
-|---|---|---|---|
-| `sim_race` | cut, driver | strategy values | laptop |
-| `sim_lap` | circuit, car version, policy | LapTrace | laptop |
-| `correlate` | session, driver, lap, car version | CorrelationReport | laptop |
-| `calibrate` | team, training and held-out circuits | challenger CarParams, ValidationResult | cluster for multi-circuit |
-| `energy_compare` | circuit, car, policies, perturbations | EnergyComparison | laptop |
-| `energy_train` | series, circuit, algorithm, seeds | policy artefact | cluster, Slurm |
-| `residual_train` | calibration run | residual model | cluster |
+- JSON Schema validation on both sides;
+- generated TS/Python model drift check in CI;
+- World export parsed by Pydantic tests;
+- Lab plan parsed/validated by World tests;
+- reject mixed commits/config hashes and missing units;
+- the conventions of section 5.5, on one shared fixture;
+- verify parent run and artifact hashes.
 
-Job record in Postgres (`jobs` table). Progress events on stream `jobs:{id}`. Cluster jobs are submitted as Slurm scripts from `deploy/slurm/`, write artefacts to MLflow, and report status back through the same table.
+### 15.4 Physics/solver gates
 
-## 10. Event streams
+1. Invariants and rules.
+2. Analytic oracles (skidpad, straight acceleration/braking, battery conservation, one-stop closed form).
+3. Metamorphic tests (more power/grip does not worsen unconstrained ideal lap; increased mass does not improve an otherwise identical ideal lap; lower usable energy cannot permit greater deployment).
+4. Numerical convergence (halve step size / refine mesh; results converge within a frozen tolerance).
+5. Cross-solver agreement (QSS/OCP candidate vs World execution).
+6. Held-out World seeds/circuits for Lab models.
+7. Public plausibility bands as sanity checks only, never validation.
 
-`EventBus` protocol with `publish(stream, event)` and `subscribe(stream, from_id)`; implementation `RedisStreamsBus`.
+## 16. Numerical and physical acceptance criteria
 
-| Stream | Events |
+- All internal units SI; power may use kW in named fields, energy MJ, but conversion occurs explicitly.
+- Fixed-step integration is independent of display frame rate.
+- Energy conservation residual below a configured numerical tolerance, with no SoC/window/recharge violations.
+- No ERS deployment above any active cap at any step.
+- No impossible tyre/vehicle state (negative wear, nonphysical pressure/temp, invalid loads) outside configured guards.
+- Track closes and official length error is <=1% for first supported generated circuits.
+- 22 unique entrants complete a full-distance dry race with no array/UI truncation.
+- World QSS/OCP line tracking acceptance threshold is frozen after a pre-registered controller/mesh convergence study. Do not invent a tolerance before measuring controller error.
+- Lab candidate ranking/regret is evaluated on held-out World seeds; the top-ranked strategy is not accepted solely because the fast model prefers it.
+
+## 17. Observability and performance
+
+Each run emits structured events for validation, queue/start/end, engine process, step/lap progress, export, schema validation and artifact commit. Record wall time, CPU time, peak memory, throughput, per-lap runtime and artifact size.
+
+W0 benchmarks:
+
+- one-car and 22-car full-distance race;
+- 1, 10 and 100 runs if practical;
+- median/p90 runtime, races/minute, memory and output size;
+- same-seed repeatability;
+- cost of trace profiles (`summary`, `race`, `traces`, `full`).
+
+Use the measurements to bound top-K World reruns, not to weaken physical modelling pre-emptively. Queue infrastructure is added only when a measurable concurrency requirement appears.
+
+## 18. Open implementation items that must be closed
+
+- Exact upstream race command and input interface at commit `70b4bf7`.
+- Full 22-car field assumptions across all World modules.
+- Whether the inherited World can accept external line/speed/energy targets directly or needs a narrow reference-control hook.
+- G-g-v exporter context dimensions (compound, tyre temperature, aero, setup, wet/dry).
+- Exact event scope and legal handling of 2026 energy recharge reductions/exceptions.
+- Asset licence compatibility with intended distribution (checked for the code and the 2026 car on 25 November, `docs/WORLD_INTEGRATION.md` and D41: RISE Motordrome keeps the World non-commercial).
+- UI relationship between the strategy cockpit and inherited World viewer.
+- Numeric tracking tolerance after W0/W5 convergence studies.
+
+## 19. Carried from LLD v1
+
+[LLD v1](archive/LLD-v1-2026-11-25.md) is superseded, but four of its sections are the starting specification for later phases, re-specified when each phase starts:
+
+| LLD v1 section | Used by |
 |---|---|
-| `jobs:{id}` | queued, started, progress (percent, message), finished, failed |
-| `brief:{run_id}` | agent_step_started, agent_step_finished (role, figures ids, finding), recommendation |
-| `replay:{session_key}` | lap_completed, pit, race_control, position_snapshot, at chosen replay speed |
+| 5 Correlation engine (compare, attribute, calibrate, validate, residual learner) | W9 |
+| 6 Energy lab (environment, policies, comparison, series configurations) | W7, and RL after it |
+| 7 Agents | W8 |
+| 8 LLM gateway | W8 |
 
-The API turns streams into server-sent events for the browser. Replay events carry `replay: true`.
-
-## 11. API
-
-All under `/api`. Errors use one envelope: `{status, code, message, details}` with `status` in `ok | degraded | needs_clarification | unsupported | error`.
-
-| Method and path | Purpose |
-|---|---|
-| `POST /ask` | Question to the team; returns a `Brief` (PLAN.md Task 18); with the job service it also returns `run_id`, streamed at `GET /briefs/{run_id}/events` |
-| `GET /briefs/{run_id}`, `POST /briefs/{run_id}/decision` | Brief and recorded decision (PLAN.md) |
-| `GET /events`, `GET /events/{event}/drivers`, `GET /events/{event}/scene` | Catalogue and scene (PLAN.md Task 18) |
-| `GET /tracks/{circuit}` | TrackModel for the 3D view and charts |
-| `POST /laps/real` | Reconstructed real LapTrace |
-| `POST /laps/sim` | Job: simulated LapTrace |
-| `POST /correlate` | Job: CorrelationReport |
-| `POST /calibrate` | Job: challenger and validation |
-| `GET /cars/{team}/versions` | Champion, challengers, rejected, with metrics |
-| `POST /energy/compare` | Job: EnergyComparison |
-| `POST /energy/train` | Job: RL training (cluster profile only) |
-| `GET /jobs/{id}`, `GET /jobs/{id}/events` | Job status and progress |
-| `POST /replay/{session_key}` | Start a replay stream |
-| `GET /healthz`, `GET /readyz`, `GET /metrics` | Liveness, readiness (database, Redis, snapshot, gateway), Prometheus |
-
-## 12. Storage
-
-Files: `data/raw/<source>/...` (as downloaded), `data/sources/<name>/<commit>/` (TUMFTM and TracingInsights, cloned once by a person), `data/snapshots/<id>/gold/...` (parquet, partitioned by event and session; manifest with hashes), `data/tracks/<circuit>.json`, `mlruns/` (MLflow).
-
-Postgres tables:
-
-| Table | Key columns |
-|---|---|
-| `runs` | run_id, kind, created_at, snapshot_id, git_sha, config_hash, model_profile, image_digest, status |
-| `briefs` | run_id, question, query, status, answer, payload (jsonb) |
-| `decisions` | run_id, user_ref (minimal), choice, decided_at |
-| `car_versions` | version, team, circuit_scope, mlflow_run, role (`champion`/`challenger`/`rejected`), reason, confirmed_by, confirmed_at |
-| `missing_physics` | id, segment_kind, condition, evidence_run_ids, first_seen, count |
-| `jobs` | id, kind, input (jsonb), status, progress, result_ref, error, started_at, finished_at |
-| `energy_policies` | id, series, circuit, algorithm, seed, mlflow_run, metrics (jsonb) |
-
-Migrations with Alembic.
-
-## 13. Observability
-
-Prometheus metrics (prefix `parc_`):
-
-| Metric | Type | Labels |
-|---|---|---|
-| `brief_latency_seconds` | histogram | playbook, stage (`tools`, `llm`, `sim`) |
-| `llm_tokens_total`, `llm_cost_inr_total` | counter | agent, model |
-| `guard_rejections_total` | counter | agent |
-| `jobs_total`, `job_duration_seconds` | counter, histogram | kind, status |
-| `queue_depth` | gauge | queue |
-| `lapsim_solve_seconds` | histogram | circuit |
-| `calibration_holdout_error_seconds` | gauge | team, circuit |
-| `champion_version_info` | gauge | team, version |
-
-Grafana dashboards: service health, cost and latency per brief, job queue, model quality (held-out error over time, a drift signal when a new snapshot's error rises beyond the champion's interval).
-
-Logs: structlog JSON with `trace_id`, `run_id`, `job_id`. OpenTelemetry trace ids propagate from Nginx through API, agents, gateway and jobs.
-
-## 14. Deployment
-
-`deploy/compose.yaml`, profile `laptop`:
-
-| Service | Image | Notes |
-|---|---|---|
-| `nginx` | nginx | ports 80 and 443; `/` web, `/api` api; `proxy_buffering off` for SSE paths |
-| `web` | built static files served by nginx | — |
-| `api` | project image | internal network only |
-| `worker` | project image | 2 replicas |
-| `gateway` | project image | only service on the egress network; reaches Ollama at `host.docker.internal` on macOS |
-| `mcp` | project image | not exposed through nginx by default |
-| `redis`, `postgres` | official | volumes |
-| `prometheus`, `grafana` | official | grafana on an internal port |
-
-Profile `cluster` adds GPU workers and a vLLM service; heavy jobs go through `deploy/slurm/`. Memory budget on the 8 GB laptop: about 2.5 GB for the stack without models; the local model runs on the host.
-
-## 15. Testing
-
-| Layer | Tests |
-|---|---|
-| Physics | Closed-form cases (constant-radius corner speed, drag-limited top speed), energy bounds, grid convergence, Rust and Python solvers agree |
-| Telemetry | Gap rule never interpolates across gaps; projection on a synthetic track; distance cross-check; reconstruction of lap N unchanged when later laps are scrambled |
-| Split | A circuit on both sides of `splits.yaml`, a fit given a `compare` circuit, or a comparison with a version fitted on that circuit raises `OverlapError`; gate metric `overlap_free` |
-| Correlation | Synthetic ground truth: traces from known parameters by an independent generator, downsampled to 3.7 Hz with noise; calibration recovers parameters within intervals; coverage of intervals |
-| Correlation, game | LibreCorsa headless laps (known parameters) as a richer world; effective parameters stay within stated tolerance |
-| Validation | Promotion rule rejects a challenger that only fits training circuits (planted case) |
-| Residual learner | Rejected when it fails held-out circuits (planted case) |
-| Energy lab | DP and collocation agree within tolerance; RL is reproducible with a seed; no policy violates limits; comparison sums of segment gains equal lap-time differences |
-| Agents | Number guard on every role; read-only tool sets; playbook order; replay-mode gateway |
-| API | Status envelope for bad input, budget exhaustion, model outage; health and readiness |
-| Gate | Synthetic metrics against `evals/baseline.json`; fails on any regression, leak, or unsourced number |
-
-CI runs everything except cluster jobs and live model calls, with the gateway in replay mode.
+Its sections 2 to 4 (point-mass types, the lap solver on them, real-lap reconstruction) are replaced: the Lab's solver runs on the World's g-g-v envelope (section 7.1, D14), and reconstruction of real laps is Track A's.

@@ -74,9 +74,9 @@ Sees the recommendation, the options and the challenge, then accepts an option o
 
 After its default calls, an agent may request up to two more calls from its own tools.
 
-## Sim-versus-real team (`docs/LLD.md` §7, PLAN.md Phase 7 onward)
+## Sim-versus-real team (archived LLD v1 §7; Track B, PLAN.md W9)
 
-Built on the same playbook runner and the same rules as above. The principal is the same role, with no tools.
+Built on the same playbook runner and the same rules as above. The principal is the same role, with no tools. The real side's figures come only from Track A's publication (`docs/OWNERSHIP.md`); Track B never re-derives them.
 
 | Role | Tools | Reads | Constraints |
 |---|---|---|---|
@@ -90,6 +90,14 @@ Built on the same playbook runner and the same rules as above. The principal is 
 | `energy_review` | "Where should energy be deployed, and what did the real car appear to do?" | principal → simulation (policies) → correlation (inferred real map, robustness) → principal |
 
 The person's call in this team includes confirming a car-version promotion: the promotion rule only makes a challenger eligible, and the confirmation is stored.
+
+## Part 1: the team on World races (Track B, PLAN.md W8)
+
+In Part 1 the strategy team and the Simulation Agent run on races from the World, Part 1's simulated 2026 world, with the same roles, tools, playbooks and rules. Three things change:
+
+- Every figure from a World race is modelled and carries the World caveat; a Lab figure carries the Lab caveat of its engine (D28). That includes the race engineer's figures read from World race tables; nothing from the World is called measured.
+- An agent may run headless World races through its own tools, as the strategist runs the simulator. Agents stay read-only and never change the car sheet, the rules or the circuits.
+- World drivers are fictional. A style or skill setting is never described as a real driver's.
 
 ## Agents planned with later modules
 

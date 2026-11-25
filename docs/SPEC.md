@@ -4,6 +4,8 @@ A mini F1 strategy team made of AI agents, built around a race simulator, with a
 
 Since `docs/HLD.md` (2026-11-23) this strategy team is the race layer of a wider sim-versus-real system: a lap simulator and an energy lab compared with real telemetry. Those layers are specified in `docs/HLD.md` and `docs/LLD.md`; this file covers the race layer.
 
+Since `docs/SIMULATION_ARCHITECTURE.md` (2026-11-25, `docs/DECISIONS.md` D13), the race layer is first fitted and graded on races from the World, a simulated 2026 world forked from LibreCorsa. There the counterfactual race can be run, so regret is exact. Every figure from the World is modelled, never measured. Real races follow in Part 2 (Track B's W9, over Track A's publication), and the World is the 3D view (D19). Track A's own replay, what-if and auditor product is specified in `PLAN_TRACK_A.md`, not here.
+
 ## Intent
 
 A race team has to make strategy decisions with incomplete information: one stop or two, pit now or stay out, react to a safety car or not. Afterwards it has to work out which of its decisions were wrong and which were sound but unlucky. Parc Fermé does both. You ask it a question in plain language. A team of agents (team principal, race engineer, strategist, prediction engineer) works the problem with tools, shows its reasoning with charts and a 3D view of the track, and recommends an option. A person accepts or rejects it.
@@ -49,7 +51,7 @@ A was chosen because the simulator is what makes the agents more than role-play,
 
 ## Non-goals for version one
 
-Wet and mixed races, qualifying, sprint races, team orders, upgrade timing, energy management, radio, economics, rules and precedents, aerodynamic simulation. Each is a planned module; see the roadmap in PLAN.md.
+Wet and mixed races, qualifying, sprint races, team orders, upgrade timing, energy management, radio, economics, rules and precedents, aerodynamic simulation. Each is a planned module; see the roadmap in `docs/archive/PLAN-2026-11-25.md`.
 
 Lap simulation and energy deployment are no longer non-goals of the project: they are built as later phases (`docs/HLD.md` §8), outside the race layer's version one. Qualifying laps are used there as data; qualifying strategy stays a non-goal.
 
@@ -72,8 +74,8 @@ Lap simulation and energy deployment are no longer non-goals of the project: the
 
 ## Data
 
-OpenF1 for sessions, laps, stints, pit stops, positions, intervals, race control, weather and car location, plus car data and per-driver location for Race and Qualifying (opt-in, one year at a time), fetched once into a frozen, hashed snapshot. TUMFTM track lines and TracingInsights 2026 come from pinned copies a person clones once. The running system does not use the network for data.
+OpenF1 for sessions, laps, stints, pit stops, positions, intervals, race control, weather and car location, plus car data and per-driver location for Race and Qualifying (opt-in, one year at a time), fetched once into a frozen, hashed snapshot. TUMFTM track lines and TracingInsights 2026 come from pinned copies a person clones once. In Part 1, races and traces also come from the World, labelled modelled and never pooled with OpenF1 data. The running system does not use the network for data.
 
 ## What the builder decides
 
-Private helper names, internal data structures, chart styling within the layout described in PLAN.md, and anything the plan marks as a default.
+Private helper names, internal data structures, chart styling within the layout described in PLAN.md (W8) and the archived Tasks 19 and 20, and anything the plan marks as a default.

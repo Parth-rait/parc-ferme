@@ -71,6 +71,187 @@ Only published static geometry (boundaries, centreline, elevation, layout versio
 
 In investigations, "established" means Validated (held-out) or higher, as the status labels of `docs/MATHEMATICAL_MODEL.md` define it. A derivation or a toy check is filed as derived.
 
+## 2026-11-25: Part 1 simulation architecture
+
+Decided by Parth from the document "Parc Fermé simulation architecture (Part 1)" (25 November 2026), now `docs/SIMULATION_ARCHITECTURE.md`; its reasons and sources are there. Two choices were made when it was merged: the fork lives in `world/` in this repository, and CLAUDE.md invariant 12 allows the World's generic car body. Neeti's Part A and `docs/MATHEMATICAL_MODEL.md` are unchanged.
+
+| ID | Subject | Changed |
+|---|---|---|
+| D13 | The World: a LibreCorsa fork | docs/HLD.md 1, 3, 5, 6, 8, 9; docs/LLD.md 1, 3.3; PLAN.md Architecture, Tech Stack, Global Constraints, References, File Structure, Phases, Part B1, After the build; CLAUDE.md; BUILD_PROMPT.md; docs/SPEC.md; docs/AGENTS.md; docs/README.md; docs/RESEARCH_REGISTRY.md |
+| D14 | The Lab: ideal driver, styles and reduced models | docs/HLD.md 6, 9; docs/LLD.md 3.1, 3.3; PLAN.md Tech Stack, Part B1; CLAUDE.md; docs/RESEARCH_REGISTRY.md |
+| D15 | The 2026 car in the World | docs/LLD.md 3.3; PLAN.md Part B1 |
+| D16 | Circuits for the World | docs/LLD.md 3.3; PLAN.md Part B1 |
+| D17 | Race weekend and strategy in the World | docs/LLD.md 3.3; PLAN.md Part B1 |
+| D18 | Tests and splits without telemetry | docs/LLD.md 3.3, 15; PLAN.md Global Constraints, Part B1; CLAUDE.md; docs/AGENTS.md |
+| D19 | The World is the 3D view | CLAUDE.md invariant 12; PLAN.md Global Constraints, Phase 5, Task 21; docs/HLD.md 6; BUILD_PROMPT.md |
+| D20 | Hooks for Part 2 and the build order | PLAN.md Phases, Part B1, Part B2; docs/HLD.md 8; docs/LLD.md 3.3 |
+
+### D13 The World: a LibreCorsa fork
+
+Part 1's simulated 2026 world, the World, is a fork of LibreCorsa at `70b4bf7` (MIT), kept in `world/` with its licence, and never merged with newer upstream code (AGPL-3.0 since 15 November 2026). It carries only RISE Motordrome (CC BY-NC-SA 4.0) and the 2026 prototype body (CC BY 4.0, Qvist Designs), taken from the commit with their notices. Parc Fermé's changes sit in a few new modules (race weekend, rules, exports, strategy hook), and LibreCorsa's `npm run verify` stays green on every change. The World is the test world, not a second race simulator: the Lab's race engine (PLAN.md Tasks 10 to 13) stays the only race simulator, and in Part 1 the World plays the part real races play in Part 2 and has the last word. Every World number is `MODELLED` and never evidence about real cars. HLD §1's "not a racing game" now allows a playable World. The World's physics gets its own specification, `docs/WORLD_MODEL.md`, written from the fork's code; `docs/MATHEMATICAL_MODEL.md` stays frozen as the reference for the Lab's reduced models and the checks on the World.
+
+### D14 The Lab: ideal driver, styles and reduced models
+
+The ideal driver is the solution of a minimum-lap-time optimal-control problem, and a driving style (qualifying, race pace, tyre saving, energy saving, attack, defend) is the same problem with a different objective or constraint, never a lap-time offset. It is built in three stages, each used only once the one before works: free-trajectory quasi-steady optimal control on the World's g-g-v envelope (2D, then 3D once circuits carry elevation); tyre-thermal and multi-lap optimal control; transient optimal control only if a consistency test needs it. The stack is CasADi with IPOPT, and a solution is called optimal only once the World drives it and its time matches. The Lab writes the racing line and speed targets into each circuit's `track_data.json`; a World driver's skill, reaction time and errors are how closely it tracks them. PLAN.md B1.1 moves: the lap solver of D09 runs on the World's g-g-v envelope, and the point mass and axle car of `docs/MATHEMATICAL_MODEL.md` section 4 are the Lab's reduced models, fitted to the World and checked against it. Transient physics exists only in the World; the Lab never keeps a tyre model of its own. D09 stands.
+
+### D15 The 2026 car in the World
+
+The World's 2026 car is corrected from section 10 of `docs/MATHEMATICAL_MODEL.md`, in order: the C5.2.8 ERS-K caps (normal, Overtake, race-sector); recharge per lap (C5.2.10); fuel as energy flow (C5.2.3 to C5.2.5) with a race load near 70 kg; mass (C4.1); five dry compounds C1 to C5, three nominated per event (plausible values, not Pirelli data); wear tuned so stint lengths and the soft-versus-hard gap fall inside public ranges, a target fixed before any strategy result is seen; and the deployment and harvest schedule from the Lab's optimal-control solution per circuit and style. Each correction lands with a test that fails without it. Rule values live only in the shared rule file `config/series/f1_2026*.yaml` (PLAN.md Part 0), placeholders marked unconfirmed until Part A2 fills it. No CFD, new tyre model or new suspension without a failing test that the World's models cannot pass.
+
+### D16 Circuits for the World
+
+F1 circuits come from our own track generator, fed by the pinned TUMFTM clone, and keep TUMFTM's licence notice; LibreCorsa's other venues are not ours to use. Elevation comes from Part A's published track models (A4), built only from sessions outside the comparison side, else flat with a note; banking is zero and kerbs and run-off are placed by rule, both stated; pit lane, sectors and speed traps are published static geometry. The generator writes `track_data.json` and a collider mesh. A circuit is used only once its line closes, its length is within 1 % of the official length and the World's AI completes a clean lap. First set: RISE Motordrome, Monza, Silverstone, Spa-Francorchamps, Catalunya, Red Bull Ring; Monaco waits for a source we can use.
+
+### D17 Race weekend and strategy in the World
+
+The World gains a full grid and race distance with falling fuel mass; a pit lane (80 km/h, 60 at Monaco, a stationary time, a tyre change); tyre sets per driver (2 hard, 3 medium, 8 soft, at most 13 dry sets used), the two-compound rule and D06's special event rules; SC and VSC as race-control states; and an AI car per strategy plan from the Lab, re-planned at a neutralisation. Safety cars, incidents and style-dependent errors stay on by default; races are dry and red flags stay out (CLAUDE.md invariant 10). D01 to D12 apply unchanged, on World data in Part 1: D03's safety-car weights are checked against known truth, D04's pit loss is measured exactly, D05's pass model is tuned on World races with the fixed rule as fallback, and D08's stop-lap regret is exact because the World replays the same seed with the other strategy. The search runs on two levels: the Lab's Monte Carlo ranks strategies on the fitted model, the top few are re-run in the World over several seeds, and a disagreement in order is reported as the fitted model being wrong for that race.
+
+### D18 Tests and splits without telemetry
+
+Part 1 is tested by five kinds of test, each able to fail: invariants and rules, analytic oracles, metamorphic tests, cross-solver tests and plausibility bands. Public figures are plausibility bands only, never fitted and never called validation. Physics needs no split. Anything fitted on World races names its split of seeds and circuits before fitting, checks it with `check_disjoint`, and uses nothing it is scored on; tuning knobs such as wear rates are frozen before any strategy is scored. A World snapshot records `origin: world`; every figure from it is `MODELLED` with the World caveat; it is never pooled with OpenF1 data; and nothing fitted or tuned on it tunes or chooses anything on real data. The era rule, the circuit split and D11 apply from the first real lap; every read still takes a `Cut`, on World data too, and the leak tests run on every change.
+
+### D19 The World is the 3D view
+
+PLAN.md Task 21 is replaced: the World is the 3D view, because two renderers of one race would drift apart. Tasks 19 and 20 are built as written; how `web/` shows the World is set at W8. CLAUDE.md invariant 12 now allows the generic 2026 prototype body (CC BY 4.0, Qvist Designs, credited) in the World. Still no team logos, liveries, sponsor marks or F1 branding, and LibreCorsa's livery folders are not carried.
+
+### D20 Hooks for Part 2 and the build order
+
+Part 1 builds five hooks so Part 2 needs no rewrite: one race-table schema (the World writes Task 5 and Task 6 tables); one trace format (`car_data`- and `location`-shaped, about 3.7 Hz, whole km/h, given to Part A to test its estimator, never to tune it); one car sheet that Part 2's calibration edits before re-running the World; the `MEASURED`, `INFERRED` and `MODELLED` labels; and the real-data split rules switching on with the first real lap. Part B1 is built in milestones W0 to W8, each closed by a gate that could fail (PLAN.md Part B1); the Part 1 core is done at W6. Part 2 (B2) starts once W6 is done and Part A has published A4, A5 and A6. The first measurement, at W0, is full-physics races per minute run headless.
+
+## 2026-11-25: one platform, two tracks
+
+Decided by Parth from the architecture pack of 25 November (HLD v2, LLD v2 and the executable Lab foundation) and Track A's build prompt. D21 to D34 come from the pack, D33 and D34 amended; D35 to D40 answer Track A's H1 questions and divide the work. Scope: Track B is Parth's simulation; Both binds both tracks.
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D21 | One platform, two fidelities | Track B | docs/HLD.md 2; docs/LLD.md 3, 4; PLAN.md; replaces D13's "only race simulator" sentence |
+| D22 | PLAN.md is Track B only | Both | PLAN.md; docs/archive/; docs/TRACEABILITY.md |
+| D23 | Tyre-set inventory in Track B's strategy search | Track B | changes D06 for Track B only; PLAN.md W3, W6 |
+| D24 | One run record for every engine | Track B | docs/LLD.md 4; PLAN.md W0 |
+| D25 | Versioned definitions and cross-language schemas | Track B | docs/LLD.md 2, 4, 6; PLAN.md W0, W1 |
+| D26 | No transient physics in Python | Track B | docs/HLD.md 2; PLAN.md W6, W7 |
+| D27 | Track B owns the 2026 rules bundle | Track B | config/rules/2026/; replaces D15's "until Part A2 fills it" |
+| D28 | A caveat per origin | Both | CLAUDE.md invariant 6; docs/HLD.md 2.3 |
+| D29 | The World's physics specification is a gated deliverable | Track B | docs/WORLD_MODEL.md; PLAN.md W1, W2 |
+| D30 | A 22-car field is a system-level test | Track B | PLAN.md W3 |
+| D31 | Ideal-driver tolerances fixed by a registered study | Track B | PLAN.md W5 |
+| D32 | Local-first infrastructure | Track B | docs/HLD.md 8; docs/LLD.md 10 |
+| D33 | Runtimes | Both | pyproject.toml; docs/HLD.md 8 |
+| D34 | Front end | Track B | docs/HLD.md 8; docs/LLD.md 3; PLAN.md W8 |
+| D35 | One package rooted at `src/parc/` | Both | pyproject.toml; src/parc/; CLAUDE.md layout |
+| D36 | Shared types built once | Both | PLAN.md W0; docs/OWNERSHIP.md |
+| D37 | Five provenance labels | Both | CLAUDE.md invariant 1 |
+| D38 | `StrategyBackend` is the runtime meeting point | Both | PLAN.md W9; docs/LLD.md 12 |
+| D39 | Track A's version one has no 2026 energy | Both | docs/OWNERSHIP.md |
+| D40 | Each track keeps its own plan and build prompt | Both | BUILD_PROMPT_TRACK_A.md; BUILD_PROMPT.md; docs/archive/; docs/OWNERSHIP.md |
+
+### D21 One platform, two fidelities
+
+Parc Fermé has one simulation platform (one request and run record, one registry, one artifact store) with two execution fidelities: the full-physics World, and the Lab's reduced-order engines (quasi-steady solver, optimal control, race surrogate). World runs are authoritative for outcomes inside the simulated world. Lab runs optimise and rank, never silently replace a World outcome, and their finalists are replayed in the World. The archived plan's race engine (Tasks 10 to 13) is the Lab race surrogate. This replaces D13's sentence that the Lab's race engine stays the only race simulator, and HLD v1 decisions 5 and 10.
+
+### D22 PLAN.md is Track B only
+
+Root `PLAN.md` holds Track B's work only: the World and its extensions, the Lab, shared simulation contracts, run orchestration and storage, the simulation API, agents and front end, and the bridge. Track A's tasks are not copied, edited or sequenced in it; Track A keeps `PLAN_TRACK_A.md`. The previous shared plan is archived verbatim at `docs/archive/PLAN-2026-11-25.md`, and the W phases reuse its task interfaces and tests where `docs/TRACEABILITY.md` says so. Track B reaches Track A only through its versioned publication and `StrategyBackend` (D38); Part 1 runs without either. Where D16 and D20 name Part A tasks (A2, A4, A5, A6), they now mean Track A's versioned publication, whichever task of `PLAN_TRACK_A.md` produces it; D20's start condition for Part 2 is W9's dependency on that publication.
+
+### D23 Tyre-set inventory in Track B's strategy search
+
+In Track B, strategy candidates receive each driver's actual tyre sets and the event's allocation and mandatory-compound rules. The World validates legality last. An unavailable set makes a candidate illegal and is never substituted. This changes D06 for Track B's World and Lab only; Track A's baseline backend on real races follows D06 as decided, because real tyre inventories are not public.
+
+### D24 One run record for every engine
+
+World, quasi-steady, optimal-control, strategy, calibration and comparison runs share one lifecycle and manifest (`SimulationRequest`, `SimulationRun`; `docs/LLD.md` section 4). Engine outputs are separate artifacts. Completed inputs, manifests and results are immutable and content-hashed; a retry or replay is a new attempt or child run.
+
+### D25 Versioned definitions and cross-language schemas
+
+Car, tyre, rule, event, track and driver-style definitions and run schemas are versioned data with canonical hashes. JSON Schema is the cross-language source; the TypeScript and Python models are generated from it or checked against it in CI. No physics or rule value is a constant in code.
+
+### D26 No transient physics in Python
+
+The Lab may fit reduced surrogates from World experiments (g-g-v response surfaces, tyre temperature and wear transitions), but never keeps its own transient tyre, suspension, rigid-body or aero model. Adding one needs a reproducible test showing the World cannot provide the response or export.
+
+### D27 Track B owns the 2026 rules bundle
+
+Track B maintains the dated 2026 rules bundle in `config/rules/2026/` directly from the FIA documents and event overrides, without waiting for Track A. Track A keeps its own rule files for the seasons it covers. The rule-file format is a shared interface reviewed by both. This replaces D15's statement that placeholders stay until Part A2 fills the file.
+
+### D28 A caveat per origin
+
+World: `MODELLED`, origin `world`, caveat "Generated by the Parc Fermé full-physics simulated World; modelled scenario, not real-car telemetry." Lab quasi-steady and optimal control: `MODELLED`, with a caveat naming the reduced envelope and optimisation assumptions. Lab race surrogate: `MODELLED`, origin `lab_surrogate`, caveat "Fast reduced-order strategy estimate; finalist strategies require full-physics World replay." Real measurements: `MEASURED`. Estimates from measurements: `INFERRED`, with method, uncertainty and identifiability. The old universal caveat ("ignores tyre temperature, damage and driver error") no longer applies to World runs.
+
+### D29 The World's physics specification is a gated deliverable
+
+`docs/WORLD_MODEL.md` is completed from the pinned source at W1 and W2. Until every equation, state variable, update order, unit, clamp, parameter source and test is traced to code, it stays marked incomplete.
+
+### D30 A 22-car field is a system-level test
+
+A 22-car field is done only when grid creation, arrays, racecraft, collision broad-phase, exports, standings, front end and the headless runner pass a 22-car full-distance integration test.
+
+### D31 Ideal-driver tolerances fixed by a registered study
+
+W5's acceptance tolerances come from a convergence and controller-tracking study registered before the candidate result is seen. Mesh convergence, lateral path error, speed error and lap-time gap are reported separately.
+
+### D32 Local-first infrastructure
+
+One API process, process-isolated engines, filesystem artifacts and SQLite metadata. PostgreSQL, object storage and a durable queue are added only when measured concurrency, durability or team access needs them. DuckDB is for analytics, never for run metadata.
+
+### D33 Runtimes
+
+The repository pins Python 3.11 for both tracks (`.python-version`, `pyproject.toml`); the Lab code is also tested on 3.13, and an upgrade is a joint decision. The World uses Node 22 as the source-compatibility pin for `70b4bf7`; a newer LTS is adopted only after the World's suites pass on it. Dependencies are locked in `uv.lock` and change through CI. This amends the pack's Python 3.13 baseline.
+
+### D34 Front end
+
+The front end stays React: the strategy cockpit in `web/` (archived PLAN Tasks 19 and 20) and the World's inherited viewer. Whether they become one browser application is decided at W8. No second physics renderer is built (D19), and `web/` moves off Node 20 to a supported LTS. This amends the pack's decision to make the World's Next.js app the only application now.
+
+### D35 One package rooted at `src/parc/`
+
+One Python package, `parc`, rooted at `src/parc/` (Track A's H1). Track B owns `parc.lab` and, from their phases, `parc.runs`, `parc.world` and `parc.bridge`; Track A owns the packages `PLAN_TRACK_A.md` names. A new top-level name under `src/parc/` is claimed in `docs/OWNERSHIP.md` before it is created. The Lab foundation moved from `parcferme` to `parc.lab`. The project is named `parc-ferme`, with one optional dependency extra per track; the earlier `dspy` experiment is an optional extra.
+
+### D36 Shared types built once
+
+Shared types (`Cut`, provenance labels, figures) are built once, by Track A in its first task, and adopted by Track B at W0. Until then Track B's Lab keeps its local contract models and never forks the shared ones. Changing a shared type is a reviewed interface change by both owners.
+
+### D37 Five provenance labels
+
+Provenance has five labels: `MEASURED`, `INFERRED`, `MODELLED`, `CITED` (a value taken from a named source, such as an FIA document) and `ASSUMED` (a chosen input with no source). CLAUDE.md invariant 1 lists them (Track A's H1).
+
+### D38 `StrategyBackend` is the runtime meeting point
+
+Track A's `StrategyBackend` (`src/parc/strategy/protocol.py`) is frozen when Track A's task A2 merges. It is the one runtime meeting point between the tracks: Track A's what-if engine and decision auditor call it, Track A ships its own baseline backend, and Track B implements a second backend over the Lab and the World at W9. Neither track changes the protocol alone.
+
+### D39 Track A's version one has no 2026 energy
+
+Track A's version one covers real races up to 2025 and leaves 2026 energy out (Track A's H1). The 2026 car, rules and energy live in Track B's World and Lab. If Track A later covers 2026 energy, it reads the same 2026 rules bundle (D27).
+
+### D40 Each track keeps its own plan and build prompt
+
+Track B: `PLAN.md` and `BUILD_PROMPT.md`. Track A: `PLAN_TRACK_A.md` and `BUILD_PROMPT_TRACK_A.md`, the prompt stored verbatim as Neeti wrote it. Superseded documents (the shared plan, the old build prompt, HLD v1 and LLD v1) are archived verbatim in `docs/archive/`. `docs/OWNERSHIP.md` divides the work and lists what is still open between the tracks.
+
+## 2026-11-25: review of the Track B foundation
+
+Decided by Parth from an external review of the foundation, after each point was checked the same day against the code, the pinned upstream commit and its asset credits (`docs/IMPLEMENTATION_STATUS.md`, `docs/WORLD_INTEGRATION.md`). Scope: Track B.
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D41 | How the fork is brought in, and which of the car's assets it carries | Track B | PLAN.md W0; docs/WORLD_INTEGRATION.md; docs/LLD.md 18; CLAUDE.md data rules; BUILD_PROMPT.md; docs/RESEARCH_REGISTRY.md |
+| D42 | World–Lab conventions are part of the export contract | Track B | docs/LLD.md 5.5, 15.3; PLAN.md W1; BUILD_PROMPT.md |
+| D43 | The base layer closes on a one-lap Lab–World agreement | Track B | PLAN.md W2, 7; BUILD_PROMPT.md |
+| D44 | W0 starts with Lab hygiene | Track B | PLAN.md 5, W0, W5; docs/IMPLEMENTATION_STATUS.md; docs/LAB_MATHEMATICS.md 6, 7; docs/LLD.md 7.1 |
+
+### D41 How the fork is brought in, and which of the car's assets it carries
+
+`world/` is a plain snapshot of `70b4bf7fb42e410c91782687f49af1bb3ae0161b`, not a GitHub fork, submodule or subtree that tracks upstream. `world/UPSTREAM.md` records its URL, SHA, date, `LICENSE` hash, the paths left out and every modified inherited file; `world/ASSETS.md` lists each carried asset with its source, creator, licence, commercial status, changes and attribution. Of the 2026 car, only the body (Qvist Designs) and its AM26 steering wheel (DeX), both CC BY 4.0, are carried; its liveries, its ported sound and the Pirelli tyre art LibreCorsa hosts are not. While RISE Motordrome (CC BY-NC-SA 4.0) is carried, the World is non-commercial. This adds to D13 and replaces nothing in it.
+
+### D42 World–Lab conventions are part of the export contract
+
+Units, distance, which lap carries a stop, pit-loss timing, race-control state per lap, energy accounting and what resets when are written at W1 from the pinned source as a versioned part of the export contract (`docs/LLD.md` 5.5) and tested on both sides. Until then the Lab follows that section's defaults: a stop on lap N enters the pit lane on lap N and is charged under the race-control state at pit entry.
+
+### D43 The base layer closes on a one-lap Lab–World agreement
+
+W0 to W2 are the base layer. It closes when one pinned car, rules version and World lap on RISE Motordrome are set against the Lab's prediction of the same lap: the conventions checks (energy-ledger replay, lap distance) agree to numerical tolerance, and the model gap in lap time, speed profile and energy state, and the runtime, are reported. PLAN.md section 7 holds the full definition. W5 starts only after the base layer's validation report names its commits, configurations and known limitations.
+
+### D44 W0 starts with Lab hygiene
+
+Before W0's World work, the Lab defects found on 25 November are fixed: pit loss under the state of the lap the car pits on; a one-stop search that skips only illegal plans, with reasons, and raises on any other error; a charge-sustaining end condition for the deployment optimiser; a grid-convergence test. The quasi-steady integrator is settled in the same task: either the code follows D09 (explicit Heun at 1 m), or a new decision replaces D09's integrator with the implicit trapezoidal step the code uses, once the halving test has been run on it. Speeding the solver up waits until a phase needs many solves (PLAN.md section 10).
+
 ## Build log
 
 One line per entry: date, task, choice.
