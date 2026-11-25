@@ -1,7 +1,5 @@
 """Investigation 02, part 2. Illustrative values only."""
 import numpy as np
-import importlib.util, sys, os
-spec = importlib.util.spec_from_file_location("inv02", os.path.join(os.path.dirname(__file__), "inv02.py"))
 
 COMP = ["S", "M", "H"]
 

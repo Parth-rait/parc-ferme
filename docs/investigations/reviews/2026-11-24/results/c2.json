@@ -1,0 +1,95 @@
+{
+ "one_stop": [],
+ "one_stop_max_abs_err_laps": {
+  "spec_formula": 0.83,
+  "with_discrete_correction": 0.5
+ },
+ "one_stop_note": "do = o2 - o1; discrete optimum = ceil((k2 T + do - k2 - (k1 - k2) a0)/(k1 + k2)); the age convention a0 moves s* by -(k1-k2) a0/(k1+k2)",
+ "n_stops": [
+  {
+   "T": 57,
+   "k": 0.06,
+   "L": 22,
+   "n_bruteforce": 1,
+   "n_continuous": 1.1
+  },
+  {
+   "T": 57,
+   "k": 0.1,
+   "L": 22,
+   "n_bruteforce": 2,
+   "n_continuous": 1.72
+  },
+  {
+   "T": 57,
+   "k": 0.15,
+   "L": 20,
+   "n_bruteforce": 3,
+   "n_continuous": 2.49
+  },
+  {
+   "T": 70,
+   "k": 0.08,
+   "L": 18,
+   "n_bruteforce": 2,
+   "n_continuous": 2.3
+  },
+  {
+   "T": 44,
+   "k": 0.12,
+   "L": 21,
+   "n_bruteforce": 1,
+   "n_continuous": 1.35
+  },
+  {
+   "T": 57,
+   "k": 0.06,
+   "L": 12.100000000000001,
+   "n_bruteforce": 2,
+   "n_continuous": 1.84
+  }
+ ],
+ "sc_window": {
+  "s_star": 26,
+  "pit_under_sc_if_lap_in": [
+   13,
+   39
+  ],
+  "half_width_exact_laps": 13.0,
+  "half_width_formula_laps": 13.42,
+  "spec_claim_stint_count_factor": 1.348
+ },
+ "sc_extra_stop": {
+  "laps_where_two_stop_beats_one_stop_with_sc": []
+ },
+ "sc_scan": [
+  {
+   "k_mean": 0.055,
+   "green_best": 1,
+   "n_cont_green": 1.02,
+   "n_cont_if_all_stops_discounted": 1.72,
+   "sc_laps_where_two_stop_wins": "0 of 54"
+  },
+  {
+   "k_mean": 0.07,
+   "green_best": 1,
+   "n_cont_green": 1.27,
+   "n_cont_if_all_stops_discounted": 2.07,
+   "sc_laps_where_two_stop_wins": "17 of 54 (laps 12-47)"
+  },
+  {
+   "k_mean": 0.085,
+   "green_best": 1,
+   "n_cont_green": 1.51,
+   "n_cont_if_all_stops_discounted": 2.38,
+   "sc_laps_where_two_stop_wins": "30 of 54 (laps 9-49)"
+  },
+  {
+   "k_mean": 0.1,
+   "green_best": 2,
+   "n_cont_green": 1.72,
+   "n_cont_if_all_stops_discounted": 2.66,
+   "sc_laps_where_two_stop_wins": "48 of 54 (laps 2-55)"
+  }
+ ]
+}

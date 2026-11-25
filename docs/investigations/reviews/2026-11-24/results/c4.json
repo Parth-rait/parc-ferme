@@ -1,0 +1,26 @@
+{
+ "reference_data": {
+  "mu_g_intercept_ms2": 20.29,
+  "implied_mu": 2.069,
+  "slope_mu_kL_per_m": 0.0037,
+  "linear_rms_ms2": 0.91,
+  "v4_term_sign": "convex (aero load grows faster than v^2: ride height)"
+ },
+ "simulator": {
+  "mu_g_intercept_ms2": 18.25,
+  "implied_mu": 1.86,
+  "slope_mu_kL_per_m": 0.005273,
+  "linear_rms_ms2": 1.16,
+  "v4_term_sign": "concave (load sensitivity)"
+ },
+ "load_sensitivity_librecorsa_tyre": {
+  "mu_at_static_load": 2.065,
+  "mu_at_300kmh_load": 1.595,
+  "fitted_mu": 2.234,
+  "true_kL": 0.004364,
+  "fitted_kL": 0.002788,
+  "LD_true": 4.688,
+  "LD_from_telemetry_formula": 2.995,
+  "LD_bias_pct": -36.1
+ }
+}

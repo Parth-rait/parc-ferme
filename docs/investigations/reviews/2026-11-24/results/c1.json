@@ -1,0 +1,66 @@
+{
+ "A_full_dummies": {
+  "cols": 30,
+  "rank": 29,
+  "smallest_sv": 8.359188120954449e-15,
+  "cond": 1.9010200240619328e+18
+ },
+ "A_null_vector_nonzero": {
+  "b0": -1.0,
+  "b1": -1.0,
+  "b2": -1.0,
+  "b3": -1.0,
+  "b4": -1.0,
+  "b5": -1.0,
+  "b6": -1.0,
+  "b7": -1.0,
+  "b8": -1.0,
+  "b9": -1.0,
+  "b10": -1.0,
+  "b11": -1.0,
+  "b12": -1.0,
+  "b13": -1.0,
+  "b14": -1.0,
+  "b15": -1.0,
+  "b16": -1.0,
+  "b17": -1.0,
+  "b18": -1.0,
+  "b19": -1.0,
+  "o_SOFT": 1.0,
+  "o_MEDIUM": 1.0,
+  "o_HARD": 1.0
+ },
+ "B_with_linear_track_evolution": {
+  "cols": 31,
+  "rank": 29
+ },
+ "C_pre_stop_cut_lap12": {
+  "cols": 27,
+  "rank": 24,
+  "o_SOFT-o_MEDIUM estimable": false,
+  "k_MEDIUM estimable": false,
+  "k_MEDIUM - f estimable": true
+ },
+ "C_full_race": {
+  "o_HARD-o_MEDIUM estimable": true,
+  "k_MEDIUM estimable": true,
+  "o_HARD alone estimable": false
+ },
+ "D_task8_ridge": {
+  "offsets_unpenalised": {
+   "cond(XtX+L)": 3.2622780376718556e+18,
+   "o_HARD-o_MEDIUM": 0.526182320195872,
+   "o_MEDIUM_level": 96.24556525559419,
+   "pred_rmse_vs_truth": 0.024700482756204897
+  },
+  "offsets_penalised": {
+   "cond(XtX+L)": 1527761842.1308558,
+   "o_HARD-o_MEDIUM": 0.5303094190267292,
+   "o_MEDIUM_level": 0.06831047272864615,
+   "pred_rmse_vs_truth": 0.024089621426427434
+  }
+ },
+ "D_truth": {
+  "o_HARD-o_MEDIUM": 0.5
+ }
+}

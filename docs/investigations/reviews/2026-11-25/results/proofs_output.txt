@@ -1,0 +1,60 @@
+PASS P1 k*a+f*r == (k-f)*a + f*(a+r)
+PASS P2 (b+d)+(o-d) == b+o
+PASS P3 C(s+1)-C(s) == o1-o2 + k1(a0+s) - k2(a0+T-s-1)
+PASS P3 threshold == (k2 T + do - k2 - (k1-k2) a0)/(k1+k2)
+PASS P3 second difference == k1+k2 (convex)
+PASS P3 continuous s* == threshold + 1/2 == MM 3.8 corrected formula
+PASS P4 C(s*+D)-C(s*) == (k1+k2) D^2/2
+PASS P5 SC window equivalence (Z3: negation unsat)
+PASS P6 discrete-sum wear == kT^2/(2(n+1)) - kT/2
+PASS P6 n*+1 == T*sqrt(k/(2 L_pit))
+PASS P7 d fhat/d f0 == tk^2/(n tf^2 + tk^2)
+PASS P8 cusp mean bias == (dt/2) a_a a_b/(a_a+a_b)
+PASS P8 cusp max bias == dt a_a a_b/(a_a+a_b)
+PASS P8 smooth mean bias == vdd dt^2/24, max vdd dt^2/8
+PASS P9 renewal-weighted bias == (E[G^2]/E[G])/2 * H
+PASS P9 E[G^2]/E[G] >= E[G] (so the mean gap understates)
+PASS P10 (c1/kD)(g/c0) == kL/kD
+PASS P11 d a_y/d v^2 == kappa_L * (mu + Fz dmu/dFz)
+PASS P12 P/m, CdA/m, ClA/m drift by the same factor m0/m1
+PASS P12 L/D and P/CdA are mass-free
+PASS P13 a_x,LT == mu_x(g w_r + kL r_a v^2)/(1 - mu_x h/l)
+PASS P13 load-transfer limit > MM 4.1 limit whenever 0 < mu h/l < 1 (Z3)
+PASS P14 slope independent of start fuel
+PASS P14 burn-rate error changes slope by -s*db
+PASS P15 Prais-Winsten P'P == Sigma^-1 (Sigma in innovation-variance units)
+PASS P16 moment balance m a_y h = (Fo-Fi) t/2
+PASS P17 dt == 2 ds/(v_i + v_i+1) under constant acceleration
+PASS P18 sum Fz^2 == F^2/2 (1 + (2 mu h/t)^2)
+PASS P19 proportional increments -> rank 2 (collinear)
+PASS P19 an SC lap with omega/phi != 1 -> rank 3 (separable)
+PASS P19 MM counting (all increments 1) -> rank 2
+PASS P20 E[lambda | e] == (nu+1)/(nu + e^2/s2)
+PASS P21 ideal balance: total braking grip == mu(g + kL v^2)
+PASS P22 front-limited b == mu(g wf + kLf v^2)/(beta - mu h/l)
+PASS P22 rear-limited b == mu(g wr + kLr v^2)/(1 - beta + mu h/l)
+PASS P22 at the ideal beta both limits equal mu(g + kL v^2)
+PASS P23 kappa_L(m) == kappa_L(m_ref) m_ref/m
+PASS P24 recorded sample >= v_min - q (Z3)
+PASS P24 a recorded minimum below the true one is possible (Z3: sat)
+PASS P25 9.78(-50) + 869 == 380 (continuity)
+PASS P25 crossing with 3000 MJ/h at P_e = 217.9 kW
+PASS P26 f(T - lap) == -f(lap - 1) + f(T - 1)
+PASS P27 rear transfer == ((Fx - Frr) h + FD (hD - h))/l
+PASS P27 at constant speed on the flat, drag at CG height: transfer == FD h / l, not 0 (m a_net h / l = 0)
+PASS P28 traction limit == mu e (A - crr g h/l + kD v^2 (hD-h)/l)/(1 - mu e h/l)
+PASS P29 Var(t_nu with scale^2 s2) == nu/(nu-2) s2
+PASS P30 cumulant sums: sum rho^2j = 1/(1-rho^2), sum rho^4j = 1/(1-rho^4)
+PASS P30 stationary excess kurtosis == innovation excess * (1-rho^2)/(1+rho^2)
+PASS P30 the factor is < 1 for 0 < rho < 1, so the laws differ (Z3)
+PASS P31 sum Fz^2 == (Ff^2+Fr^2)/2 + 2(dF^2+dR^2)
+PASS P31 ratio reduces to 1 + (2 mu h/t)^2 at Ff = Fr, dF = dR = mu h F/(2t)
+PASS P31 an unequal axle split changes it (Ff = 0.45F, Fr = 0.55F, no transfer: ratio 1.01, not 1)
+PASS P32 front-limited b == mu e_f (g w_f + kLf v^2 + crr g h/l + kD v^2 (h-hD)/l)/(beta - mu e_f h/l)
+PASS P32 rear-limited b == mu e_r (g w_r + kLr v^2 - crr g h/l - kD v^2 (h-hD)/l)/(1 - beta + mu e_r h/l)
+PASS P32 reduces to P22 at e = 1, crr = 0, hD = h
+PASS P24b truncation: recorded sample >= v_min - 2q (Z3)
+PASS P33 Student-t location information == (nu+1)/((nu+3) sigma^2) at nu = 4 and 7
+PASS P34 all-green: rank [1, lap, u] == 2; one SC lap at phi = 1/2: rank 3
+
+58/58 passed

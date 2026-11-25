@@ -1,0 +1,196 @@
+{
+ "A_solver_convergence": {
+  "euler": {
+   "lap_s": {
+    "8": 53.691,
+    "4": 53.1257,
+    "2": 52.6742,
+    "1": 52.5351,
+    "0.5": 52.482,
+    "0.25": 52.4681,
+    "0.125": 52.4661,
+    "0.0625": 52.4595
+   },
+   "change_per_halving_s": [
+    0.5654,
+    0.4515,
+    0.1391,
+    0.053,
+    0.0139,
+    0.002,
+    0.0066
+   ],
+   "observed_order": [
+    0.32,
+    1.7,
+    1.39,
+    1.93,
+    2.8,
+    -1.73
+   ]
+  },
+  "heun": {
+   "lap_s": {
+    "8": 52.9433,
+    "4": 52.7431,
+    "2": 52.5021,
+    "1": 52.4521,
+    "0.5": 52.4416,
+    "0.25": 52.4482,
+    "0.125": 52.4562,
+    "0.0625": 52.4546
+   },
+   "change_per_halving_s": [
+    0.2003,
+    0.241,
+    0.05,
+    0.0105,
+    -0.0066,
+    -0.008,
+    0.0017
+   ],
+   "observed_order": [
+    -0.27,
+    2.27,
+    2.25,
+    0.68,
+    -0.29,
+    2.27
+   ]
+  },
+  "track_length_m": {
+   "8": 3760,
+   "1": 3757,
+   "0.125": 3757.25
+  },
+  "note": "Order 2 would show as 2.0 throughout. The min() clamps and the ellipse square root make the equations non-smooth, so the order collapses below about 0.5 m and the two schemes settle about 0.005 s apart. Track length also changes with step size."
+ },
+ "B_longitudinal_load_transfer": {
+  "S0_no_traction_limit_s": 51.097,
+  "MM_traction_and_ellipse_s": 52.442,
+  "h=0.25 m": {
+   "traction_factor": 1.153,
+   "lap_s": 52.149,
+   "change_s": -0.293
+  },
+  "h=0.3 m": {
+   "traction_factor": 1.189,
+   "lap_s": 52.095,
+   "change_s": -0.347
+  },
+  "h=0.35 m": {
+   "traction_factor": 1.227,
+   "lap_s": 52.042,
+   "change_s": -0.4
+  }
+ },
+ "C_S3b_split": {
+  "sampling_loss_in_Part1_script_%": 2.8,
+  "sampling_loss_over_sample_phase_%": [
+   0.0,
+   4.4
+  ],
+  "rows": [
+   {
+    "window": 5,
+    "order": 2,
+    "Part1_reported_%": 3.8,
+    "filter_only_%": 1.1
+   },
+   {
+    "window": 7,
+    "order": 2,
+    "Part1_reported_%": 12.2,
+    "filter_only_%": 9.7
+   },
+   {
+    "window": 9,
+    "order": 2,
+    "Part1_reported_%": 26.3,
+    "filter_only_%": 24.2
+   },
+   {
+    "window": 7,
+    "order": 3,
+    "Part1_reported_%": 12.2,
+    "filter_only_%": 9.7
+   }
+  ]
+ },
+ "D_averaged_line_apex_scatter": {
+  "bump_sd=8 m, apex_sd=2 m": {
+   "peak_curvature_ratio": 0.989,
+   "apex_speed_overprediction_%": 0.6
+  },
+  "bump_sd=8 m, apex_sd=4 m": {
+   "peak_curvature_ratio": 0.953,
+   "apex_speed_overprediction_%": 2.4
+  },
+  "bump_sd=15 m, apex_sd=2 m": {
+   "peak_curvature_ratio": 0.996,
+   "apex_speed_overprediction_%": 0.2
+  },
+  "bump_sd=15 m, apex_sd=4 m": {
+   "peak_curvature_ratio": 0.984,
+   "apex_speed_overprediction_%": 0.8
+  },
+  "bump_sd=30 m, apex_sd=2 m": {
+   "peak_curvature_ratio": 0.999,
+   "apex_speed_overprediction_%": 0.0
+  },
+  "bump_sd=30 m, apex_sd=4 m": {
+   "peak_curvature_ratio": 0.997,
+   "apex_speed_overprediction_%": 0.2
+  }
+ },
+ "E_load_sensitivity_identifiability": {
+  "constant_mu: sd(kappa_L)/kappa_L": 0.017,
+  "linear mu(Fz): corr(mu1, kappa_L)": 0.646,
+  "linear: sd(kappa_L)/kappa_L": 0.045,
+  "power law: corr(n, kappa_L)": -0.984,
+  "power law: sd(kappa_L)/kappa_L": 0.11,
+  "linear + downforce faster than v^2: corr(mu1, beta)": 0.994,
+  "linear + downforce faster than v^2: sd(mu1) on true 0.12": 0.054
+ },
+ "F_quantisation": {
+  "1.5 g": {
+   "per_sample_sd_g": 0.0426,
+   "5s_fit_sd_g": 0.0012
+  },
+  "0.05 g": {
+   "per_sample_sd_g": 0.0525,
+   "5s_fit_sd_g": 0.0014
+  },
+  "white_noise_formula_g": 0.0428,
+  "1%_grade_g": 0.01
+ },
+ "G_race_layer": {
+  "T=57,k=0.15,L=20": {
+   "n_star_continuous": 2.491,
+   "best_integer_stints": 3,
+   "cost_by_stops_s": {
+    "0": 239.4,
+    "1": 137.6,
+    "2": 116.95,
+    "3": 116.7,
+    "4": 124.55
+   }
+  },
+  "T=70,k=0.08,L=18": {
+   "n_star_continuous": 2.3,
+   "best_integer_stints": 2,
+   "cost_by_stops_s": {
+    "0": 193.2,
+    "1": 113.2,
+    "2": 98.56,
+    "3": 100.24,
+    "4": 108.4
+   }
+  },
+  "P(at least one SC in 57 laps), p=0.025": 0.7638,
+  "Prais-Winsten prior inflation 1/(1-rho^2) at rho 0.5, 0.7": [
+   1.333,
+   1.961
+  ]
+ }
+}

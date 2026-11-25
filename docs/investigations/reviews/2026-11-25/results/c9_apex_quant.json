@@ -1,0 +1,35 @@
+{
+ "half_km/h_m/s": 0.1389,
+ "cusp": {
+  "sampling_bias_mean_m/s": 1.4038,
+  "sampling_bias_min_m/s": 0.0,
+  "total_error_mean_m/s": 1.4039,
+  "total_error_min_m/s": -0.1342,
+  "P(recorded min < true min)": 0.014
+ },
+ "smooth": {
+  "sampling_bias_mean_m/s": 0.1529,
+  "sampling_bias_min_m/s": 0.0,
+  "total_error_mean_m/s": 0.1525,
+  "total_error_min_m/s": -0.1387,
+  "P(recorded min < true min)": 0.232
+ },
+ "cusp_if_truncated": {
+  "sampling_bias_mean_m/s": 1.4029,
+  "sampling_bias_min_m/s": 0.0,
+  "total_error_mean_m/s": 1.2637,
+  "total_error_min_m/s": -0.2728,
+  "P(recorded min < true min)": 0.056
+ },
+ "smooth_if_truncated": {
+  "sampling_bias_mean_m/s": 0.1526,
+  "sampling_bias_min_m/s": 0.0,
+  "total_error_mean_m/s": 0.0137,
+  "total_error_min_m/s": -0.2776,
+  "P(recorded min < true min)": 0.613
+ },
+ "gap_model": {
+  "gamma_shape": 7.706,
+  "gamma_scale_s": 0.034
+ }
+}

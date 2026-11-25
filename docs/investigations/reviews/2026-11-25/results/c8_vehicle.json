@@ -1,0 +1,83 @@
+{
+ "E1_cornering_line": {
+  "equal tyre loads": {
+   "mu_hat": 2.177,
+   "kappa_L_hat_e-3": 2.67,
+   "kappa_L_true_e-3": 4.166,
+   "kappa_L_bias_%": -35.9,
+   "L/D_hat": 3.0,
+   "L/D_true": 4.69
+  },
+  "with lateral load transfer": {
+   "mu_hat": 2.089,
+   "kappa_L_hat_e-3": 2.588,
+   "kappa_L_true_e-3": 4.166,
+   "kappa_L_bias_%": -37.9,
+   "L/D_hat": 2.91,
+   "L/D_true": 4.69
+  },
+  "MM 4.4 fix, per-tyre mu1": {
+   "mu1": 0.2187,
+   "kappa_L_hat_e-3": 3.565,
+   "kappa_L_bias_%": -14.4,
+   "rms_fit_m/s2": 0.414
+  },
+  "MM 4.4 fix, mu1 x P18 factor": {
+   "mu1": 0.3248,
+   "kappa_L_hat_e-3": 4.14,
+   "kappa_L_bias_%": -0.6,
+   "rms_fit_m/s2": 0.54
+  },
+  "MM 4.4 fix, mu1 x per-wheel ratio R(v)": {
+   "mu1": [
+    0.2898,
+    0.3349
+   ],
+   "kappa_L_hat_e-3": 4.265,
+   "kappa_L_bias_%": 2.4,
+   "rms_fit_m/s2": 0.128
+  },
+  "P18_factor_used": 1.485,
+  "per_wheel_R_range_at_these_corners": [
+   1.325,
+   1.531
+  ]
+ },
+ "E2_lap_time_s": {
+  "axle_car_full": 53.105,
+  "no_lateral_load_transfer": 52.301,
+  "no_longitudinal_load_transfer": 53.281,
+  "fixed_brake_balance_0.58": 53.178,
+  "point_mass_mu=2.059_(static-load grip)": 51.14,
+  "axle_car_ay_max_g": {
+   "20": 2.171,
+   "40": 2.987,
+   "60": 4.194,
+   "80": 5.539
+  }
+ },
+ "E3_mass": {
+  "axle_car_s_per_kg": 0.0147,
+  "scaled_point_mass_s_per_kg": 0.0099,
+  "per_kg_point_mass_s_per_kg": 0.0,
+  "toy_lap_s": 53.11,
+  "rule_of_thumb_scaled_to_this_lap_s_per_kg": 0.0177,
+  "note": "rule of thumb 0.03 s/kg on a 90 s lap, scaled by lap time; a cross-check of order only"
+ },
+ "E4_per_wheel_multiplier": {
+  "prior_grid": "h 0.25-0.35 m, t 1.50-1.60 m, roll split front 0.45-0.65, weight front 0.42-0.48",
+  "R_at_90kmh": [
+   1.345,
+   1.73
+  ],
+  "R_at_180kmh": [
+   1.297,
+   1.629
+  ],
+  "R_at_288kmh": [
+   1.217,
+   1.486
+  ],
+  "equal-load P18 value at mu 1.8, h 0.30, t 1.55": 1.485
+ }
+}

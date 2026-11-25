@@ -1,0 +1,75 @@
+{
+ "lap_time_s": {
+  "S0_spec": 51.094,
+  "S1_traction": 52.048,
+  "S2_traction_ellipse": 52.535
+ },
+ "S0_minus_S2_s": -1.441,
+ "exit_of_slowest_corner": {
+  "vmin_kmh": 62.4,
+  "speed_100m_after_kmh": {
+   "S0": 193.2,
+   "S1": 160.7,
+   "S2": 156.6
+  }
+ },
+ "S0_accel_5m_after_apex_g": 5.07,
+ "traction_limit_there_g": 1.12,
+ "convergence_vs_ref": [
+  {
+   "ds_m": 8,
+   "euler_err_s": 1.2348,
+   "heun_err_s": 0.4871
+  },
+  {
+   "ds_m": 4,
+   "euler_err_s": 0.6695,
+   "heun_err_s": 0.2869
+  },
+  {
+   "ds_m": 2,
+   "euler_err_s": 0.218,
+   "heun_err_s": 0.0459
+  },
+  {
+   "ds_m": 1,
+   "euler_err_s": 0.0788,
+   "heun_err_s": -0.0041
+  },
+  {
+   "ds_m": 0.5,
+   "euler_err_s": 0.0258,
+   "heun_err_s": -0.0146
+  }
+ ],
+ "top_speed_kmh_x_mode": {
+  "constant_750kW": 381.1,
+  "FIA_C5.2.8_normal": 336.4,
+  "FIA_C5.2.8_overtake": 346.7,
+  "LibreCorsa_LC26_normal": 334.6,
+  "LibreCorsa_LC26_overtake": 346.5
+ },
+ "ers_cap_kw_at": {
+  "300": {
+   "FIA": 300,
+   "LibreCorsa_LC26": 296.2
+  },
+  "320": {
+   "FIA": 200,
+   "LibreCorsa_LC26": 188.5
+  },
+  "340": {
+   "FIA": 100,
+   "LibreCorsa_LC26": 80.8
+  },
+  "345": {
+   "FIA": 0.0,
+   "LibreCorsa_LC26": 53.8
+  },
+  "350": {
+   "FIA": 0.0,
+   "LibreCorsa_LC26": 26.9
+  }
+ },
+ "lap_time_FIA_vs_LibreCorsa_taper_s": 0.09
+}

@@ -1,0 +1,14 @@
+{
+ "kappa_L_bias_%_range_over_priors": [
+  -6.3,
+  7.8
+ ],
+ "kappa_L_bias_%_at_central_priors": 2.4,
+ "bias_%_of_best_fitting_prior": 3.8,
+ "best_rms": 0.053,
+ "rms_range": [
+  0.053,
+  0.314
+ ],
+ "n_prior_combinations": 81
+}

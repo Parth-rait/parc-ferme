@@ -1,0 +1,7 @@
+{
+ "no_longitudinal_transfer_s": 53.281,
+ "traction_only_transfer_s": 53.048,
+ "full_transfer_s": 53.105,
+ "traction_gain_s": -0.234,
+ "braking_cost_s": 0.058
+}
