@@ -1,0 +1,119 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(pytest*)",
+      "Bash(uv run pytest*)",
+      "Bash(ruff*)",
+      "Bash(uv run ruff*)",
+      "Bash(make lab-test*)",
+      "Bash(make lab-lint*)",
+      "Bash(make lab-demo*)",
+      "Bash(make lab-verify*)",
+      "Bash(make architecture*)",
+      "Bash(make lint*)",
+      "Bash(make test*)"
+    ],
+    "ask": [
+      "Read(~/Downloads/**)",
+      "Read(~/Documents/**)",
+      "Read(~/Desktop/**)",
+      "Read(/*)",
+      "Read(/**)",
+      "Edit(CLAUDE.md)",
+      "Write(CLAUDE.md)",
+      "Edit(pyproject.toml)",
+      "Write(pyproject.toml)",
+      "Edit(uv.lock)",
+      "Write(uv.lock)",
+      "Edit(Makefile)",
+      "Write(Makefile)",
+      "Edit(.gitignore)",
+      "Write(.gitignore)",
+      "Edit(src/parc/__init__.py)",
+      "Write(src/parc/__init__.py)",
+      "Edit(src/parc/core/**)",
+      "Write(src/parc/core/**)",
+      "Edit(src/parc/strategy/protocol.py)",
+      "Write(src/parc/strategy/protocol.py)",
+      "Edit(docs/DECISIONS.md)",
+      "Write(docs/DECISIONS.md)",
+      "Edit(docs/OWNERSHIP.md)",
+      "Write(docs/OWNERSHIP.md)",
+      "Edit(world/UPSTREAM.md)",
+      "Write(world/UPSTREAM.md)",
+      "Edit(world/ASSETS.md)",
+      "Write(world/ASSETS.md)"
+    ],
+    "deny": [
+      "Read(.env*)",
+      "Edit(.env*)",
+      "Write(.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Write(~/.ssh/**)",
+      "Edit(~/Downloads/**)",
+      "Write(~/Downloads/**)",
+      "Edit(~/Documents/**)",
+      "Write(~/Documents/**)",
+      "Edit(~/Desktop/**)",
+      "Write(~/Desktop/**)",
+      "Bash(rm -rf *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(sudo *)",
+      "Bash(curl * | sh*)",
+      "Bash(curl * | bash*)",
+      "Edit(docs/MATHEMATICAL_MODEL.md)",
+      "Write(docs/MATHEMATICAL_MODEL.md)",
+      "Edit(docs/archive/**)",
+      "Write(docs/archive/**)",
+      "Edit(evals/baseline.json)",
+      "Write(evals/baseline.json)",
+      "Edit(evals/cases/known_calls.yaml)",
+      "Write(evals/cases/known_calls.yaml)",
+      "Edit(config/splits.yaml)",
+      "Write(config/splits.yaml)",
+      "Edit(data/**)",
+      "Write(data/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run ruff format --quiet src/ tests/ 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "make architecture"
+          }
+        ]
+      }
+    ]
+  }
+}
