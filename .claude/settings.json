@@ -42,7 +42,13 @@
       "Edit(world/UPSTREAM.md)",
       "Write(world/UPSTREAM.md)",
       "Edit(world/ASSETS.md)",
-      "Write(world/ASSETS.md)"
+      "Write(world/ASSETS.md)",
+      "Edit(config/events/**)",
+      "Write(config/events/**)",
+      "Edit(config/gate.yaml)",
+      "Write(config/gate.yaml)",
+      "Edit(docs/FREEZE.md)",
+      "Write(docs/FREEZE.md)"
     ],
     "deny": [
       "Read(.env*)",
@@ -51,6 +57,9 @@
       "Read(**/*.pem)",
       "Read(**/*.key)",
       "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -r -f *)",
+      "Bash(rm --recursive*)",
       "Bash(git push --force*)",
       "Bash(git push -f *)",
       "Bash(sudo *)",
@@ -67,7 +76,18 @@
       "Edit(config/splits.yaml)",
       "Write(config/splits.yaml)",
       "Edit(data/**)",
-      "Write(data/**)"
+      "Write(data/**)",
+      "Read(data/**/2025*/**)",
+      "Edit(eval/rag_golden.jsonl)",
+      "Write(eval/rag_golden.jsonl)",
+      "Edit(eval/qa_cases.jsonl)",
+      "Write(eval/qa_cases.jsonl)",
+      "Edit(eval/decision_expectations.yaml)",
+      "Write(eval/decision_expectations.yaml)",
+      "Edit(eval/redteam.jsonl)",
+      "Write(eval/redteam.jsonl)",
+      "Edit(config/events/approvals.log)",
+      "Write(config/events/approvals.log)"
     ]
   },
   "hooks": {
@@ -82,23 +102,12 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run ruff format --quiet src/ tests/ 2>/dev/null || true"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "make architecture"
+            "command": "make architecture || exit 1"
           }
         ]
       }

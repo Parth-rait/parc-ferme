@@ -10,7 +10,13 @@ The repository owner's rules, enforced for every agent and subagent in this repo
   ASK    any write to a Markdown file, PLAN.md, BUILD_PROMPT*.md, CLAUDE.md, docs/**, .claude/**
          or .git/**, by any tool, including shell redirection, sed -i, cp, mv, tee, python.
   DENY   Edit/Write on anything under .git/.
-  ALLOW  everything else, and everything outside the repository (scratch files in /tmp).
+  DENY   rm, write tools (cp, mv, tee, ...), permission changes, sed -i and output redirection
+         that target a path outside the repository, except the OS temp directory.
+  ASK    other shell commands that name a path outside the repository (except temp).
+  ALLOW  everything else inside the repository, and scratch files in the temp directory.
+
+Not covered: key=value or --flag=path arguments (dd of=...), paths written inside interpreter
+code (python -c, scripts), and the PowerShell tool. Those can still write outside the repository.
 
 "ask" shows the owner a permission prompt. An agent that is refused or asked must say exactly what
 it wants to change and why, then wait. This is a guardrail against mistakes and over-eager agents,
@@ -25,9 +31,11 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2]).resolve()
+TEMP_DIRS = [Path(tempfile.gettempdir()).resolve()]
 
 SKIP_PARTS = {".venv", "node_modules", ".pytest_cache", ".ruff_cache", "__pycache__"}
 GIT_DENY = {
@@ -81,6 +89,12 @@ def resolve(token: str, cwd: str) -> Path | None:
     t = os.path.expanduser(token.strip("'\""))
     if "$" in t or "`" in t:
         return Path(cwd).resolve()  # unresolvable: treat as the working directory
+    if os.name == "nt":  # Git Bash paths on Windows: /c/Users -> C:/Users, /tmp -> the real temp dir
+        m = re.match(r"^/([a-zA-Z])(/|$)(.*)", t)
+        if m:
+            t = f"{m.group(1).upper()}:/{m.group(3)}"
+        elif t == "/tmp" or t.startswith("/tmp/"):
+            t = tempfile.gettempdir() + t[4:]
     base = Path(t) if os.path.isabs(t) else Path(cwd) / t
     try:
         return Path(os.path.normpath(base))
@@ -92,6 +106,14 @@ def inside(p: Path) -> bool:
     try:
         p.resolve().relative_to(REPO)
         return True
+    except Exception:
+        return False
+
+
+def is_temp(p: Path) -> bool:
+    try:
+        rp = p.resolve()
+        return any(rp == t or t in rp.parents for t in TEMP_DIRS)
     except Exception:
         return False
 
@@ -175,6 +197,14 @@ def analyze_segment(seg: str, cwd: str, depth: int = 0) -> list[tuple[str, str]]
     args = [t for t in tokens[1:] if not t.startswith("-")]
     paths = [resolve(a, cwd) for a in args]
 
+    outside_paths = [(a, p) for a, p in zip(args, paths) if p is not None and not inside(p) and not is_temp(p)]
+    if outside_paths:
+        names = ", ".join(a for a, _ in outside_paths)
+        if cmd in DELETE_CMDS | WRITE_TOOLS | PERM_TOOLS or (cmd == "sed" and any(t.startswith("-i") or t == "--in-place" for t in tokens[1:])):
+            res.append(("deny", f"{cmd} modifying paths outside the repository ({names}) is not allowed."))
+        elif cmd not in {"git"}:
+            res.append(("ask", f"{cmd} accesses path(s) outside the repository ({names}). Owner permission is required."))
+
     if cmd == "git":
         res += analyze_git(tokens, cwd)
         return res
@@ -220,8 +250,11 @@ def analyze(cmd: str, cwd: str, depth: int = 0) -> list[tuple[str, str]]:
         target = m.group(1)
         if target in {"/dev/null", "/dev/stderr", "/dev/stdout"} or target.startswith("&"):
             continue
-        if protected(resolve(target, cwd)):
+        tp = resolve(target, cwd)
+        if protected(tp):
             res.append(("ask", f"Redirecting output into {target} needs the owner's permission."))
+        elif tp is not None and not inside(tp) and not is_temp(tp):
+            res.append(("deny", f"Redirecting output outside the repository ({target}) is not allowed."))
     for seg in re.split(r"&&|\|\||;|\||\n", text):
         res += analyze_segment(seg, cwd, depth)
     # Interpreter snippets inside heredocs or quotes: check the whole text once
