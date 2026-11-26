@@ -252,6 +252,23 @@ W0 to W2 are the base layer. It closes when one pinned car, rules version and Wo
 
 Before W0's World work, the Lab defects found on 25 November are fixed: pit loss under the state of the lap the car pits on; a one-stop search that skips only illegal plans, with reasons, and raises on any other error; a charge-sustaining end condition for the deployment optimiser; a grid-convergence test. The quasi-steady integrator is settled in the same task: either the code follows D09 (explicit Heun at 1 m), or a new decision replaces D09's integrator with the implicit trapezoidal step the code uses, once the halving test has been run on it. Speeding the solver up waits until a phase needs many solves (PLAN.md section 10).
 
+## 2026-11-26: Track A scope
+
+Decided by Neeti. D45 changes a shared invariant (CLAUDE.md invariant 5), so Parth confirms it; until he does, Track A chooses nothing on 2022.
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D45 | Seasons 2022 to 2025, and 2022 as a tuning year | Shared (CLAUDE.md invariant 5) | CLAUDE.md invariant 5 and data rules; PLAN_TRACK_A.md Data and eras, Signed metrics, A2b, A7, Human inputs; BUILD_PROMPT_TRACK_A.md |
+| D46 | Track A's dashboard is React, in `ui/` | Track A | PLAN_TRACK_A.md Tech stack, File structure, Make targets, A5, A7; CLAUDE.md layout; docs/OWNERSHIP.md; BUILD_PROMPT_TRACK_A.md |
+
+### D45 Seasons 2022 to 2025, and 2022 as a tuning year
+
+Track A supports every eligible dry Grand Prix of 2022 to 2025, read from FastF1 caches. 2022 is the first season of the current car rules, so 2022 to 2025 is one rule era. Tuning and every other choice use 2022 to 2024; every eligible 2025 race is the holdout, run once after `docs/FREEZE.md` exists; 2026 stays untouched. This replaces "Tuning uses 2023 and 2024 only" in CLAUDE.md invariant 5, which followed from OpenF1 starting in 2023.
+
+### D46 Track A's dashboard is React, in `ui/`
+
+Track A's Pit Wall Replay dashboard is a React application built with Vite and TypeScript in `ui/`, replacing Streamlit. `web/` stays Track B's cockpit; neither track builds in the other's folder, and nothing in `src/` imports either.
+
 ## Build log
 
 One line per entry: date, task, choice.
