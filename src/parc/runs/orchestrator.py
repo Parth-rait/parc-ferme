@@ -75,7 +75,7 @@ def _report(
     checks: list[dict],
     problems: list[str],
 ) -> dict[str, Any]:
-    return {
+    document = {
         "schema_version": REPORT_SCHEMA_VERSION,
         "engine_id": engine.engine_id,
         "validator_id": engine.validator_id,
@@ -85,6 +85,11 @@ def _report(
         "checks": checks,
         "problems": problems,
     }
+    # An engine may name the hash of its validator's code, so a report says which build judged the run
+    code_hash = getattr(engine, "validator_code_sha256", None)
+    if code_hash is not None:
+        document["validator_code_sha256"] = code_hash
+    return document
 
 
 def _staged_logs(staging: Path) -> dict[str, bytes]:

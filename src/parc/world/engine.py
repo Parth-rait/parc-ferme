@@ -23,8 +23,10 @@ Run layout (the same relative paths in staging and in the store)::
 
 from __future__ import annotations
 
+import hashlib
 import json
 import platform
+import shutil
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
@@ -57,6 +59,14 @@ OPTION_KEYS = ("track", "car", "laps", "cars", "damage")
 STAGING_TOKEN = "<staging>"
 
 
+REPORT_RELPATH = "validation/report.json"
+MANIFEST_NAME = "MANIFEST.sha256"
+INSTALLED_LOCK = "node_modules/.package-lock.json"
+PARC_SCRIPTS_DIR = "scripts/parc"
+MAX_NAMED = 10
+_LOCK_FIELDS = ("name", "version", "integrity")
+
+
 class _Runner(Protocol):
     def run(
         self, command_id: str, args: Mapping[str, Any], run_dir: Path, timeout_s: float
@@ -77,10 +87,107 @@ def _sha(path: Path) -> str:
     return content_hash(path.read_bytes())
 
 
+# -- the executed tree: what is about to run is what the manifest and lock say ---------------------
+def _file_sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def manifest_problems(world_dir: Path) -> list[str]:
+    """Re-hash every file in ``MANIFEST.sha256`` (``<sha256>  <relpath>``); one message naming up to 10."""
+    world = Path(world_dir)
+    try:
+        lines = (world / MANIFEST_NAME).read_text().splitlines()
+    except OSError as exc:
+        return [f"World manifest {MANIFEST_NAME} unreadable: {exc}"]
+    bad: list[str] = []
+    total = 0
+    for line in lines:
+        if not line.strip():
+            continue
+        total += 1
+        digest, sep, rel = line.partition("  ")
+        target = (world / rel).resolve()
+        if not sep or not rel or not target.is_relative_to(world.resolve()):
+            bad.append(f"{rel or line!r} (malformed manifest line)")
+        elif not target.is_file():
+            bad.append(f"{rel} (missing)")
+        elif _file_sha(target) != digest:
+            bad.append(f"{rel} (changed)")
+    if not bad:
+        return []
+    return [
+        f"World tree differs from {MANIFEST_NAME}: {len(bad)} of {total} file(s) missing or "
+        f"changed; first {min(len(bad), MAX_NAMED)}: " + ", ".join(bad[:MAX_NAMED])
+    ]
+
+
+def _packages(path: Path) -> dict[str, Any]:
+    packages = json.loads(path.read_bytes()).get("packages")
+    if not isinstance(packages, dict):
+        raise ValueError("no 'packages' mapping")
+    return packages
+
+
+def dependency_problems(world_dir: Path) -> list[str]:
+    """The installed tree (npm's own ``node_modules/.package-lock.json``) must match ``package-lock.json``."""
+    world = Path(world_dir)
+    installed_path = world / INSTALLED_LOCK
+    if not installed_path.is_file():
+        return [f"dependencies not installed: {INSTALLED_LOCK} is missing (run npm ci in world/)"]
+    try:
+        installed = _packages(installed_path)
+        locked = _packages(world / "package-lock.json")
+    except (OSError, ValueError) as exc:
+        return [f"dependency records unreadable: {exc}"]
+    bad: list[str] = []
+    for key, entry in sorted(installed.items()):
+        want = locked.get(key)
+        if not isinstance(want, dict) or not isinstance(entry, dict):
+            bad.append(f"{key} (installed but not in package-lock.json)")
+            continue
+        diffs = [f for f in _LOCK_FIELDS if entry.get(f) != want.get(f)]
+        if diffs:
+            bad.append(f"{key} ({'/'.join(diffs)} differs)")
+    if not bad:
+        return []
+    return [
+        f"installed node_modules differs from package-lock.json: {len(bad)} package(s); "
+        f"first {min(len(bad), MAX_NAMED)}: " + ", ".join(bad[:MAX_NAMED])
+    ]
+
+
+def executed_tree_problems(world_dir: Path) -> list[str]:
+    return [*manifest_problems(world_dir), *dependency_problems(world_dir)]
+
+
+def parc_scripts_sha256(world_dir: Path) -> str:
+    """Deterministic hash over ``scripts/parc/``: sorted relative paths and file bytes.
+
+    Parc's own World files are not in the upstream manifest, so this is how a run records them."""
+    root = Path(world_dir) / PARC_SCRIPTS_DIR
+    h = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = path.relative_to(root).as_posix().encode()
+        data = path.read_bytes()
+        h.update(len(rel).to_bytes(8, "big") + rel + len(data).to_bytes(8, "big") + data)
+    return "sha256:" + h.hexdigest()
+
+
 class WorldRaceEngine:
     engine_id = ENGINE_ID
     validator_id = V.VALIDATOR_ID
     validator_version = V.VALIDATOR_VERSION
+
+    def current_validator_sha256(self) -> str:
+        return V.validator_code_sha256()
+
+    @property
+    def validator_code_sha256(self) -> str:
+        return self.current_validator_sha256()
 
     def __init__(self, adapter: _Runner | None = None, world_dir: Path = WORLD_DIR) -> None:
         self._world_dir = Path(world_dir)
@@ -124,6 +231,10 @@ class WorldRaceEngine:
                 problems.append(f"solver.options.laps must be an int in 1..{MAX_LAPS}")
             if not _is_int(options["cars"], MIN_CARS, MAX_CARS):
                 problems.append(f"solver.options.cars must be an int in {MIN_CARS}..{MAX_CARS}")
+        if (
+            not problems
+        ):  # the full re-hash is the slow part; only worth doing for a runnable request
+            problems.extend(executed_tree_problems(self._world_dir))
         return problems
 
     def execute(self, request: SimulationRequest, run_dir: Path) -> EngineResult:
@@ -149,14 +260,41 @@ class WorldRaceEngine:
         commit = request.world_commit or ""
         _, checks = V.validate_race_file(run_dir / RACE_RELPATH, expected, commit)
         _, audit_checks = V.validate_audit_file(run_dir / AUDIT_RELPATH, expected, commit)
-        checks = [*checks, *audit_checks, self._provenance_check(run_dir, commit)]
+        build = self.verify_run_dir(run_dir)
+        checks = [
+            *checks,
+            *audit_checks,
+            self._provenance_check(run_dir, commit),
+            V.make_check("validator_build_matches", not build, "; ".join(build)),
+        ]
         return all(c["ok"] for c in checks), checks
+
+    def verify_run_dir(self, run_dir: Path) -> list[str]:
+        """Problems with the validation report's claim of who judged the run (none if no report yet).
+
+        A report whose recorded validator hash differs from this build's is an error, not a warning: the
+        report says the run passed checks that are no longer the checks in the code."""
+        report_path = Path(run_dir) / REPORT_RELPATH
+        if not report_path.is_file():
+            return []
+        try:
+            recorded = json.loads(report_path.read_bytes()).get("validator_code_sha256")
+        except (OSError, ValueError, AttributeError) as exc:
+            return [f"validation report unreadable: {exc!r}"]
+        current = self.current_validator_sha256()
+        if recorded != current:
+            return [
+                f"validated by a different validator build: report records {recorded!r}, "
+                f"this code is {current!r}"
+            ]
+        return []
 
     # -- provenance ------------------------------------------------------------------------
     def _write_provenance(
         self, request: SimulationRequest, run_dir: Path, result: WorldRunResult
     ) -> None:
         node = result.argv[0]
+        node_binary = Path(shutil.which(node) or node).resolve()
         node_version = subprocess.run(
             [node, "--version"], capture_output=True, text=True, timeout=30, check=True, shell=False
         ).stdout.strip()
@@ -172,6 +310,9 @@ class WorldRaceEngine:
                 "adapter_argv": [a.replace(staging, STAGING_TOKEN) for a in result.argv],
                 "node_executable": node,
                 "node_version": node_version,
+                "node_binary_sha256": "sha256:" + _file_sha(node_binary),
+                "parc_scripts_sha256": parc_scripts_sha256(self._world_dir),
+                "installed_dependencies_sha256": _sha(self._world_dir / INSTALLED_LOCK),
                 "world_commit": self.pinned_commit(),
                 "world_manifest_sha256": _sha(self._world_dir / "MANIFEST.sha256"),
                 "world_package_lock_sha256": _sha(self._world_dir / "package-lock.json"),

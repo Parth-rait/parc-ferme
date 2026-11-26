@@ -8,6 +8,7 @@ arguments: nothing here reads a clock or the environment.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections.abc import Mapping
@@ -25,6 +26,12 @@ INPUT_KEYS = ("track", "car", "laps", "cars", "seed", "damage")
 _UNSEEDED = ("math_random_other", "system_clock_reads", "monotonic_clock_reads", "crypto_calls")
 
 Check = dict[str, Any]
+
+
+def validator_code_sha256() -> str:
+    """sha256 of this module's own bytes: all the validator's check logic is here (it imports nothing
+    from ``parc``). Recorded in every run's validation report so a later reader can tell which build judged it."""
+    return "sha256:" + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 def make_check(name: str, ok: bool, detail: str = "") -> Check:
@@ -108,6 +115,19 @@ def validate_race_output(
     )
 
     codes = [c.get("code") for c in cars]
+    duplicates = sorted({str(c) for c in codes if codes.count(c) > 1})
+    checks.append(
+        make_check("unique_car_codes", not duplicates, f"duplicate car code(s) {duplicates}")
+    )
+    effective = inputs.get("cars")
+    order_len = len(doc["final_order"]) if isinstance(doc.get("final_order"), list) else None
+    checks.append(
+        make_check(
+            "result_count",
+            type(effective) is int and len(cars) == effective and order_len == effective,
+            f"{len(cars)} car results, {order_len} in final_order, the race used {effective!r} cars",
+        )
+    )
     order = doc.get("final_order")
     permutation = (
         isinstance(order, list)

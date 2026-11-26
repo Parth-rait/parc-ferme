@@ -16,14 +16,14 @@ A run is started by a person or an agent through the same control plane. It is s
 
 The World is a fork of LibreCorsa at commit `70b4bf7` (MIT), kept in `world/` and never merged with newer upstream code, which has been AGPL-3.0 since 15 November 2026 (D13). It is TypeScript on Node 22. As described by its authors, and to be verified line by line against the pinned source at W1 (D29), it steps a 6-degree-of-freedom car at 500 Hz with thermal tyres (slip, load, tread and carcass temperature, pressure, wear), ride-height-sensitive aero with active modes and dirty air, suspension, brakes, a differential, a powertrain with an MGU-K and battery, AI drivers and racecraft. It is playable.
 
-What it lacks, and Track B adds: the 2026 rules (W2), a 22-car field over full race distance with pit stops, tyre sets, the safety car and the VSC (W3), F1 circuits (W4), and a driver that follows an optimal line, speed and energy schedule from the Lab (W5).
+What it lacks, and Track B adds: the 2026 rules (W2), a 12-car field (D45) over full race distance with pit stops, tyre sets, the safety car and the VSC (W3), F1 circuits (W4), and a driver that follows an optimal line, speed and energy schedule from the Lab (W5).
 
 ```text
                   config/: dated 2026 rules, car, compounds, event, track, driver styles (hashed)
                                  |                                   |
    World (world/, TypeScript) ---+                                   +--- Lab (src/parc/lab, Python)
    500 Hz full physics, race control         -- exports -->          g-g-v envelope, traces, race tables
-   22 cars, pits, tyre sets, SC/VSC          <-- plans ---           ideal line and speed, energy schedule,
+   12 cars, pits, tyre sets, SC/VSC          <-- plans ---           ideal line and speed, energy schedule,
    validates every plan; rejects illegal ones                         legal pit and compound plan
                                  |                                   |
                   run platform (src/parc/runs): one SimulationRequest and SimulationRun for every engine,
@@ -95,7 +95,7 @@ The phases below are Track B's only build order. Each is written task by task wh
 - Create `src/parc/runs/` (`SimulationRequest`, `SimulationRun`, engine protocols, a local run store with atomic content-hashed artifacts and SQLite metadata) and `src/parc/world/`, and claim them in `docs/OWNERSHIP.md`. The JSON Schema location is `contracts/jsonschema/v1/`.
 - Implement a thin `WorldEngineAdapter` that starts only an allowlisted headless command and captures logs and results. It rewrites no physics.
 - Run one deterministic race through the orchestrator and persist its full manifest and output.
-- Benchmark one car and the inherited maximum: runtime, memory, trace volume, deterministic replay, and full-physics races per minute. The 22-car benchmark waits for W3.
+- Benchmark one car and the inherited maximum: runtime, memory, trace volume, deterministic replay, and full-physics races per minute. The full-distance 12-car benchmark waits for W3.
 
 **Tests first**
 
@@ -111,7 +111,7 @@ The phases below are Track B's only build order. Each is written task by task wh
 - a headless World run makes no network request;
 - artifact writes are atomic and content hashes verify.
 
-**Exit gate.** One pinned headless race is reproducible and stored; the inherited verification stays green; throughput is measured. No claim of 22-car readiness. The Lab hygiene task is merged, and `world/UPSTREAM.md` and `world/ASSETS.md` match the tree.
+**Exit gate.** One pinned headless race is reproducible and stored; the inherited verification stays green; throughput is measured. No claim of full-distance readiness. The Lab hygiene task is merged, and `world/UPSTREAM.md` and `world/ASSETS.md` match the tree.
 
 ### W1: World source audit, export contract and physics provenance
 
@@ -161,11 +161,11 @@ The phases below are Track B's only build order. Each is written task by task wh
 
 **Exit gate.** A full World race completes with zero power-unit or rule violations. An open FIA interpretation blocks only the affected mode or event and is labelled `OPEN`; it is never guessed. The one-lap agreement report is written and its conventions checks pass.
 
-### W3: full race weekend and a 22-car World
+### W3: full race weekend and a 12-car World
 
 **Build**
 
-- Raise the inherited field limit to 22 only after auditing every dependent array, the collision broad-phase, racecraft, the viewer and the serializers (D30).
+- Keep the field at 12 (D45); any later increase first audits every dependent array, the collision broad-phase, racecraft, the viewer and the serializers (D30).
 - Add full race distance, grid and starting order, fuel state, the pit lane, pit speed control, stationary tyre service, release and rejoin, and measured pit loss.
 - Add per-driver tyre-set inventory and usage state, with the standard allocation and event rules configured from their sources (D17).
 - Candidates receive each driver's actual set IDs and the mandatory-compound rules; the World validates legality last (D23).
@@ -175,15 +175,15 @@ The phases below are Track B's only build order. Each is written task by task wh
 
 **Tests first**
 
-- 22 unique drivers and grid positions survive from start to finish in the outputs and the viewer;
+- 12 unique drivers and grid positions survive from start to finish in the outputs and the viewer;
 - no driver uses an unavailable or over-allocated tyre set;
 - two-compound and mandatory-compound legality;
 - pit-lane speed and pit-loss decomposition;
 - safety-car and VSC enter, hold, exit and restart transitions;
 - the same seed gives the same event sequence;
-- a full-distance 22-car dry race with pit stops passes a race-control audit.
+- a full-distance 12-car dry race with pit stops passes a race-control audit.
 
-**Exit gate.** A 22-car full-distance dry race with legal pit stops runs headless and writes complete exports; the race-control state machine is covered by tests.
+**Exit gate.** A 12-car full-distance dry race with legal pit stops runs headless and writes complete exports; the race-control state machine is covered by tests.
 
 ### W4: F1 track packs and geometry pipeline
 
@@ -351,7 +351,7 @@ Every change that touches the World or the Lab runs the relevant set:
 7. configuration and licence audit where assets or rules change;
 8. `make architecture` for any change to documents, ownership or package layout.
 
-The release gate is a 22-car dry race with legal pit stops, complete exports, a deterministic same-seed replay and zero rule violations.
+The release gate is a 12-car dry race with legal pit stops, complete exports, a deterministic same-seed replay and zero rule violations.
 
 ## 9. Archived tasks reused by each phase
 

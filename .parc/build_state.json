@@ -8,7 +8,11 @@
     "field_size": "12 cars, confirmed by owner 2026-11-26. PLAN.md W3/release gates still say 22: decision record text shown to owner, awaiting yes to write.",
     "agpl_librecorsa": "owner 2026-11-26: newer AGPL LibreCorsa may be read to learn and ideate; our own code only, no code blocks copied",
     "hpc": "owner 2026-11-26: HPC at W6 only for now; Slurm; details at W3",
-    "pace": "owner 2026-11-26: build continuously through to W3; owner commits and accepts each phase"
+    "pace": "owner 2026-11-26: build continuously through to W3; owner commits and accepts each phase",
+    "plan_md_12_car_edits": "owner approved 2026-11-26 the exact PLAN.md 22->12 table; applied (10 edits). PLAN now cites D45, which DECISIONS.md does not have yet: asked owner",
+    "world_notices": "owner approved 2026-11-26: world/UPSTREAM.md and world/ASSETS.md written from drafts; LICENSE sha matches; 20/20 public files have rows",
+    "sound_suites_H11": "owner 2026-11-26: leave for now",
+    "gate_report_location": ".parc/gates/W0.json (owner approved)"
   },
   "preflight": {
     "hook_live_proof": "UNPROVEN: the probe was blocked by the auto-mode classifier; owner should open /hooks or restart and ask for a re-test",
@@ -97,7 +101,7 @@
       "id": "W0-d",
       "title": "Interface map into docs/WORLD_INTEGRATION.md (Markdown: owner approval needed)",
       "tier": 2,
-      "status": "drafted, awaiting owner approval (Markdown)",
+      "status": "map still a draft (docs/ placement not approved); UPSTREAM.md and ASSETS.md placed in world/ with owner approval",
       "draft": "scratchpad drafts/WORLD_INTERFACE_MAP.md (271 lines); lead checked 5 citations, all correct"
     },
     {
@@ -170,7 +174,19 @@
       "id": "W0-i",
       "title": "W0 safety checks: executed-tree and dependency verification, validator code hash, duplicate-id and count checks",
       "tier": 2,
-      "status": "in progress (builder D, Sonnet medium)"
+      "status": "done, verified by lead, awaiting owner commit",
+      "changed": [
+        "src/parc/world/engine.py",
+        "src/parc/world/validate.py",
+        "src/parc/runs/orchestrator.py",
+        "src/parc/runs/store.py",
+        "tests/world/test_safety.py (new, 22 tests)"
+      ],
+      "evidence": "lead re-run: 310 passed; ruff clean; 50 files formatted; world manifest 682 OK; builder e2e race hash dcad55fe unchanged; 4 planted faults caught, control passed; tree check 0.05-0.16 s per run",
+      "open_for_owner": [
+        "engine.py check logic is not part of the validator hash",
+        "verify_completed engine check is optional (extra_check)"
+      ]
     }
   ],
   "choices_logged": [
@@ -209,5 +225,6 @@
     "red_flag": "UNSUPPORTED",
     "rule_values": "only from dated FIA text with article, person-verified at W2; ChatGPT specifics are pointers only",
     "status": "proposal, awaiting owner"
-  }
+  },
+  "observed_2026-11-26": "architecture check 'BUILD_PROMPT_TRACK_A.md is byte-identical' now FAILS: that file, PLAN_TRACK_A.md (new) and .claude/settings.json changed at 15:48 by someone other than the agents; untouched by us; reported to owner"
 }

@@ -361,12 +361,20 @@ class RunStore:
                 problems.append(f"{relpath}: content does not match the manifest")
         return problems
 
-    def verify_completed(self, run_id: str) -> list[str]:
-        """Re-hash a COMPLETED run's artifacts against its manifest; return mismatches."""
+    def verify_completed(
+        self, run_id: str, extra_check: Callable[[Path], list[str]] | None = None
+    ) -> list[str]:
+        """Re-hash a COMPLETED run's artifacts against its manifest; return mismatches.
+
+        ``extra_check`` (the engine's own, e.g. whether the same validator build still stands behind the
+        run's report) takes the run directory and returns more problems."""
         current = self.status(run_id)
         if current is not RunStatus.COMPLETED:
             raise IllegalTransition(f"run {run_id} is {current.value}, not COMPLETED")
-        return self._check_manifest(run_id)
+        problems = self._check_manifest(run_id)
+        if extra_check is not None:
+            problems = [*problems, *extra_check(self.run_dir(run_id))]
+        return problems
 
     def reconcile(self, validator: Callable[[Path], bool] | None = None) -> dict[str, RunStatus]:
         """Repair runs left in VERIFYING after a crash between manifest write and status update.
