@@ -1,0 +1,213 @@
+{
+  "phase": "W0",
+  "updated": "2026-11-26",
+  "owner_rules": "BUILD_PROMPT.md <owner_rules>: no git writes, ask before any git/delete/markdown change, owner commits and accepts",
+  "owner_decisions": {
+    "libracorsa_pin": "70b4bf7fb42e410c91782687f49af1bb3ae0161b (owner confirmed 2026-11-25; owner handles legal)",
+    "licence_review": "owner and mentor",
+    "field_size": "12 cars, confirmed by owner 2026-11-26. PLAN.md W3/release gates still say 22: decision record text shown to owner, awaiting yes to write.",
+    "agpl_librecorsa": "owner 2026-11-26: newer AGPL LibreCorsa may be read to learn and ideate; our own code only, no code blocks copied",
+    "hpc": "owner 2026-11-26: HPC at W6 only for now; Slurm; details at W3",
+    "pace": "owner 2026-11-26: build continuously through to W3; owner commits and accepts each phase"
+  },
+  "preflight": {
+    "hook_live_proof": "UNPROVEN: the probe was blocked by the auto-mode classifier; owner should open /hooks or restart and ask for a re-test",
+    "baseline_commit_H0": "NOT VERIFIED by the agent (no git access in this repo); work so far mixes with the uncommitted baseline",
+    "libracorsa_pin_verified": "70b4bf7 is the direct parent of the AGPL switch 59956f5 and carries the MIT LICENSE (verified in a scratch clone)"
+  },
+  "tasks": [
+    {
+      "id": "W0-b2",
+      "title": "Fix known Lab defects, test first",
+      "tier": 2,
+      "status": "done, awaiting owner review",
+      "evidence": "make lab-lint + pytest: 55 passed (46 old + 9 new in tests/lab/test_lab_defects.py), ruff clean, demo runs",
+      "changed": [
+        "src/parc/lab/race.py",
+        "src/parc/lab/energy_ocp.py",
+        "tests/lab/test_lab_defects.py"
+      ],
+      "fixed": [
+        "pit loss uses the stop-lap state",
+        "IllegalStrategyError replaces blanket except ValueError in search_one_stop",
+        "Stint.start_age_eq (used sets)",
+        "energy OCP terminal SoC defaults to cyclic"
+      ],
+      "still_open": [
+        "QSS docs say 1 m Heun but code is an implicit trapezoid (Markdown fix needs owner)",
+        "backward-pass monotonicity unproven",
+        "QSS speed ~3 ms/m (pure Python)"
+      ],
+      "followup_2026-11-26": "convergence test tightened from 1e-3 to PLAN's 5e-4 (measured 4.55e-4 at 240 to 480 segments)"
+    },
+    {
+      "id": "W0-a",
+      "title": "Make targets cover every Track B package",
+      "tier": 2,
+      "status": "done, awaiting owner review",
+      "changed": [
+        "Makefile"
+      ]
+    },
+    {
+      "id": "W0-c1",
+      "title": "Vendor pinned LibreCorsa snapshot into world/",
+      "tier": 2,
+      "status": "done, awaiting owner review",
+      "evidence": "682 files, world/MANIFEST.sha256, world/UPSTREAM.json (provenance + baseline); world/README.md untouched; no upstream README/docs. Added after real runs showed they were needed: public/ai, public/sw.js, public/sky, public/audio, public/basis",
+      "open_for_owner": [
+        "H11: wet-tyre CC BY-NC-SA curves in src/lib/sim/wet-tyres.ts kept unchanged",
+        "upstream licence/credit Markdown files were vendored verbatim (CREDITS.md, 3x LICENSE.md)"
+      ]
+    },
+    {
+      "id": "W0-c2",
+      "title": "npm ci and record npm run verify baseline",
+      "tier": 2,
+      "status": "done, awaiting owner review (H11 open for 2 suites)",
+      "evidence": {
+        "npm_ci": "125 packages in 37 s with --ignore-scripts; tsx, tsc, next work",
+        "verify_baseline": "89 suites run individually (the runner stops at the first failure): 87 pass, 2 fail. verify-driver-laps excluded (slow, as upstream)",
+        "verify_failures_need_H11": [
+          "verify-bank-layers",
+          "verify-car-sounds: both read engine-sound packs (public/cars/f12026/audio, public/lc26/audio) whose author upstream does not name; excluded from the snapshot"
+        ],
+        "verify_sim": "74 checks pass, 0 fail (core physics suite)",
+        "headless_race": "rwanda_official_short, f12026-car, 2 laps, 3 cars, seed 1, --no-learn: 204.3 s simulated in 35-38 s (5.4-5.8x real time)",
+        "determinism_probe": "two identical runs gave identical result tables (wall time differs); printed at ms precision, NOT yet a canonical state hash (W0-g)"
+      }
+    },
+    {
+      "id": "W0-b",
+      "title": "Remove rule/model values from Lab code (D25)",
+      "tier": 1,
+      "status": "done, awaiting owner review (Tier 1: written by Sonnet 5.5 inline; no second-model review yet)",
+      "evidence": "make lab-verify exit 0: 73 passed (55 old + 18 new in tests/lab/test_config_values.py), ruff clean, demo, 22/22 architecture; 17 of 18 new tests were seen failing first",
+      "changed": [
+        "src/parc/lab/{rules,powertrain,energy_ocp,race,cli}.py",
+        "src/parc/lab/assumptions.py (new)",
+        "config/lab/model_assumptions.yaml",
+        "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml (new, CITED secondary)",
+        "tests/lab/{conftest,test_rules,test_powertrain,test_energy_ocp,test_pace_race,test_lab_defects}.py (call sites only; expected values unchanged)",
+        "tests/lab/test_config_values.py (new)"
+      ],
+      "behaviour_change": "demo now uses config assumptions: best one-stop is C2 then C3, stop lap 30, mean 5511.4 s (was C3 then C2, lap 27, 5433.5 s)"
+    },
+    {
+      "id": "W0-d",
+      "title": "Interface map into docs/WORLD_INTEGRATION.md (Markdown: owner approval needed)",
+      "tier": 2,
+      "status": "drafted, awaiting owner approval (Markdown)",
+      "draft": "scratchpad drafts/WORLD_INTERFACE_MAP.md (271 lines); lead checked 5 citations, all correct"
+    },
+    {
+      "id": "W0-e",
+      "title": "src/parc/runs: request, run, status machine, registry, atomic hashed writes",
+      "tier": 1,
+      "status": "done, awaiting owner review",
+      "built_by": "Sonnet (medium), lead-reviewed",
+      "evidence": "52 passed; lead mutation test: 6/6 seeded faults caught; lead found transition() could reach COMPLETED with no artifacts, fixed test-first",
+      "open_for_owner": [
+        "allowed run_kind/engine/fidelity table (9 rows) is the builder's reading of LLD 4.2",
+        "_atomic_write unlinks its own half-written temp file on failure",
+        "reconcile() completes a crashed run from its manifest without re-running the semantic validator (manifest is only written after the validator passed); integration step will name the validator in the manifest"
+      ],
+      "round2_2026-11-26": "after external review: deep-frozen request, request.json bytes are the source of truth (load_request rechecks), schema and canonicalisation versions hashed, directory fsync, manifest written before COMPLETED, reconcile() on open, per-run flock, verify_completed(); 64 passed; lead mutation test 4/4 caught, control passed"
+    },
+    {
+      "id": "W0-f",
+      "title": "WorldEngineAdapter command allowlist",
+      "tier": 1,
+      "status": "done, awaiting owner review",
+      "built_by": "Sonnet (medium), lead-reviewed",
+      "evidence": "40 passed incl. real 1-lap race and a no-network trap (fetch, net, http(s), dns) on a real race; lead mutation test: 5/5 faults caught, no-op control passed",
+      "notes": [
+        "laps capped at 100 (resource guard), seed <= 2^31-1, all six args required",
+        "WebSocket global not trapped"
+      ],
+      "round2_2026-11-26": "race_canonical command (adapter picks output paths), WebSocket trapped; 51 passed, 1 skipped until race-canonical gains --audit-out"
+    },
+    {
+      "id": "W0-g",
+      "title": "Parc module in world/ writing canonical JSON for the determinism hash",
+      "tier": 1,
+      "status": "done, awaiting owner review",
+      "built_by": "Sonnet (high), lead-reviewed",
+      "evidence": "world/scripts/parc/verify-race-canonical.ts passes; lead reproduced seed 1 twice = sha256:45c567c9..., seed 2 = sha256:7f7b78a2...; 682 inherited files unchanged; tsc clean; sim and fixed-tick suites pass",
+      "determinism_audit": "47 sources: 2 seeded, 21 not reached, 24 harmless, 0 unseeded-reached; three.js generateUUID uses Math.random (1560 calls) but no code reads uuids and two different Math.random streams give the same hash",
+      "notes": [
+        "no pit-stop tracking in the headless race (listed as not_tracked)",
+        "entropy_probe counts are inside the hashed JSON",
+        "world/tsconfig.tsbuildinfo created by a tsc run (gitignored), left for owner"
+      ],
+      "integration_2026-11-26": "orchestrator.run_request + WorldRaceEngine + race validator; real 1-lap 2-car race stored COMPLETED, verify_completed clean, race.json dcad55fe... reproduced, second request same request_hash; lead mutation test 5/5 caught. Builder disclosed it deleted its own just-created engine.py.bak (rule slip)"
+    },
+    {
+      "id": "W0-h",
+      "title": "Benchmark 1 car and 12 cars",
+      "tier": 2,
+      "status": "done, awaiting owner review",
+      "preliminary_2026-11-26": {
+        "machine": "Apple M2, 8 cores, 8 GB; one race at a time",
+        "command": "race:headless rwanda_official_short f12026-car --laps 2 --seed 1 --no-learn",
+        "1_car": "13.3 s and 12.9 s wall, peak RSS about 252 MB",
+        "12_cars": "160.1 s and 157.8 s wall (1.4x real time), peak RSS 238-254 MB",
+        "repeatability": "printed results identical across the two runs of each; not a state hash"
+      },
+      "evidence": {
+        "method": "11 runs through run_request + WorldRaceEngine into a scratch RunStore, one at a time; rwanda_official_short, f12026-car, 2 laps, damage off, seeds 1-5",
+        "1_car": "median 13.6 s per 2-lap race; 14.8x real time; 4.4 races/min",
+        "12_cars": "median 161.8 s; 1.38x real time; 0.37 races/min",
+        "car_laps_per_minute": "8.8 (1 car) and 8.9 (12 cars): cost is linear in car-laps",
+        "peak_rss": "about 294-310 MB",
+        "stored_run_size": "7-14 KB",
+        "store_overhead": "about 0.1 s per run",
+        "projection_50_laps": "about 5.6 min (1 car), about 67 min (12 cars) per race on one core; projection, not measured",
+        "repeat": "1-car seed-1 race.json identical on repeat"
+      }
+    },
+    {
+      "id": "W0-i",
+      "title": "W0 safety checks: executed-tree and dependency verification, validator code hash, duplicate-id and count checks",
+      "tier": 2,
+      "status": "in progress (builder D, Sonnet medium)"
+    }
+  ],
+  "choices_logged": [
+    "Used world/UPSTREAM.json and MANIFEST.sha256 (not Markdown) for provenance so no Markdown was created without approval",
+    "Excluded public audio/liveries/press/branding and scripts asset sources from the snapshot; re-add only if a verify suite needs them",
+    "public/ai (f1-2026.json, gt3.json) is a hard import of src/lib/sim/ai-tuning-data.ts, so it was added back to the snapshot",
+    "npm ci run with --ignore-scripts (3 dependency packages declare install scripts); tsx, tsc and next work without them",
+    "npm run verify stops at the first failing suite, so the baseline was taken by running each suite by name; 3 missing-file failures were fixed by vendoring public/audio, public/basis, public/sw.js, public/sky (all project-owned or three.js copies)"
+  ],
+  "next": [
+    "owner: review and commit W0 (a, b, b2, c1, c2, e, f, g, h); approve UPSTREAM.md, ASSETS.md and the interface map drafts into world/ and docs/; decide H11 (2 sound suites)",
+    "owner decisions listed in each task's open_for_owner",
+    "then the W0 gate on a clean tree (commit SHA + hashes), then W1"
+  ],
+  "baselines": [
+    {
+      "id": "mech-v0",
+      "path": "web/baseline/mech-v0",
+      "status": "stored as the first simplistic mechanical baseline (viewer plus its own model); origin ASSUMED; math specs and rationale are in its BASELINE.json",
+      "wire_later": "W8: read stored run traces; owner decides when to retire the local model (deleting needs owner permission)",
+      "owner_choice": "viewer-only baseline; math not documented in project docs by owner's request"
+    }
+  ],
+  "verify_2026-11-26": {
+    "world_suites": "89 run individually: 87 pass, 2 fail (bank-layers, car-sounds: absent audio manifests)",
+    "world_manifest": "682 files match"
+  },
+  "owner_input_2026-11-26": "build the listed tasks first; owner will change model later; HPC server available for GPU environments",
+  "independent_check_2026-11-26": "Haiku RNG inventory agrees: seed reaches AiOpponentField via seededRng; Math.random fallbacks not hit when a seed is passed",
+  "last_gate_check_2026-11-26": "make lab-verify: 288 passed, ruff clean, 22/22 architecture; world manifest 682 OK",
+  "converged_design_W3_2026-11-26": {
+    "source": "own new World modules from dated FIA Section B config + narrow feature-flagged hooks in ai-opponents.ts and race-incidents.ts; TUMFTM ideas only; no AGPL LibreCorsa; Lab stays surrogate",
+    "order": "W0 close -> W1 -> W2 -> W3.1 event framework + VSC -> W3.2 abstract pit + tyre sets -> W3.3 SC -> W4 real pit geometry",
+    "abstract_pit": "labelled spatial discontinuity; actual pit time = configured + recorded merge hold; lap counted once; never rejoins ahead of a car ahead in race progress; time-headway merge gap ahead and behind; physics frozen in transit; one identified tyre set fitted at service",
+    "vsc_sc": "internal speed-constraint arbiter inside AiOpponentField.update/planTraffic (outside speed hook clamps at 0.8..1.05)",
+    "red_flag": "UNSUPPORTED",
+    "rule_values": "only from dated FIA text with article, person-verified at W2; ChatGPT specifics are pointers only",
+    "status": "proposal, awaiting owner"
+  }
+}

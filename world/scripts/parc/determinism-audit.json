@@ -1,0 +1,550 @@
+{
+  "schema_version": "parc.determinism-audit/1",
+  "world_commit": "70b4bf7fb42e410c91782687f49af1bb3ae0161b",
+  "subject": "The headless race path of scripts/parc/race-canonical.ts (the same field loop as scripts/race-headless.ts), learning forced off, spectate on, --damage off|reduced|full.",
+  "method": [
+    "grep for Math.random, Date.now, performance.now, new Date, crypto, setTimeout, setInterval, requestAnimationFrame, hrtime, process.env, localStorage, navigator, window over the import closure of scripts/race-headless.ts (89 files, found by following import/export/require specifiers; type-only imports excluded) and for Map, Set, WeakMap, Object.keys/values/entries and for-in over the same closure.",
+    "scripts/parc/determinism-probe.ts wraps Math.random, Date.now, new Date(), performance.now and crypto at run time and counts calls while the modules load and during the race; race-canonical writes the counts (module load and during the race, with the number of three.js generateUUID calls) to its own audit file (--audit-out, printed as audit-sha256), never into the race JSON.",
+    "verify-race-canonical.ts runs the race under another Math.random stream (PARC_PROBE_RANDOM) and with the settle memo off (PARC_PROBE_SETTLE_MEMO=off) and requires the same hash each time. verify-uuid-independence.ts widens the Math.random case: seeds 1, 2 and 3 on rwanda_official_short with 2 cars, seed 1 on rwanda_official with 2 cars, and 12 cars on rwanda_official_short, each run once normally and once with an injected stream, with identical race hashes and audit hashes required."
+  ],
+  "entries": [
+    {
+      "id": "math_random.field_seed_fallback",
+      "kind": "Math.random",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 740,
+      "match": "this.seed = (options.seed ?? Math.floor(Math.random() * 2 ** 31)) >>> 0;",
+      "feeds": "The seed of every random stream in the field (grid order, start hold, per-car pace, mistakes, damage).",
+      "reached_headless_learning_off": "No. The ?? fallback is taken only when options.seed is undefined; race-canonical always passes a validated integer 0..2^32-1.",
+      "how_seeded_or_why_harmless": "Not reached: the seed is always given, and the seed is recorded in the output inputs.",
+      "status": "not_reached"
+    },
+    {
+      "id": "math_random.fieldcar_rng_default",
+      "kind": "Math.random",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 956,
+      "match": "rng: Math.random,",
+      "feeds": "FieldCar.rng, read by newLap (lap pace, brake error, mistakes), aiControlTraits and launchReactionS.",
+      "reached_headless_learning_off": "Assigned, never drawn from: startRace replaces it for every AI car (ai-opponents.ts line of `car.rng = seededRng(this.seed ^ hashString(car.code))`) before the first draw; the only car that keeps Math.random is the player entry, which a spectate:true field does not have.",
+      "how_seeded_or_why_harmless": "Seeded per car: mulberry32 of seed XOR hash of the driver code. Probe: 0 Math.random draws from outside three.js in a race.",
+      "status": "seeded"
+    },
+    {
+      "id": "math_random.car_damage_default",
+      "kind": "Math.random",
+      "file": "src/lib/sim/car-damage.ts",
+      "line": 113,
+      "match": "public rng: () => number = Math.random",
+      "feeds": "CarDamage's dice: toe direction and puncture chance after contacts and wall hits.",
+      "reached_headless_learning_off": "Constructor default only. Every CarDamage in the field is built with a seeded rng (ai-opponents.ts new CarDamage(..., seededRng(...))) and startRace re-seeds it per race.",
+      "how_seeded_or_why_harmless": "Seeded: seededRng(hashString(code) XOR const) at construction, seededRng((seed + raceCount * 0x9e37) XOR hashString(code) XOR const) at startRace. With --damage off no draw is made at all.",
+      "status": "seeded"
+    },
+    {
+      "id": "math_random.three_generateUUID",
+      "kind": "Math.random",
+      "file": "node_modules/three/build/three.core.js",
+      "line": 2313,
+      "match": "const d0 = Math.random() * 0xffffffff | 0;",
+      "feeds": "Object3D.uuid, BufferGeometry.uuid, Material.uuid and the like (three.js names every object it creates). Four Math.random calls per uuid, lines 2313 to 2316 of three.core.js.",
+      "reached_headless_learning_off": "YES, and unseeded. The probe counts 1560 Math.random calls (390 generateUUID calls) during a 1-lap 2-car race and 80 (20 calls) while the modules load, all of them from generateUUID (math_random_other is 0). The counts are in the audit file of each run.",
+      "how_seeded_or_why_harmless": "Harmless, with evidence rather than assumption: (1) no file of the race import closure reads .uuid (grep over the 89 closure files finds none), so the strings are labels only; (2) verify-race-canonical and verify-uuid-independence run the race with an injected Math.random stream (PARC_PROBE_RANDOM) in five cases (3 seeds, a second track, 12 cars) and require the same hash as with the real Math.random; (3) the audit file of each run counts the generateUUID calls. Not patched, as it is third-party code.",
+      "status": "harmless_reason",
+      "unseeded_but_reached": true
+    },
+    {
+      "id": "clock.race_headless_start",
+      "kind": "Date.now",
+      "file": "scripts/race-headless.ts",
+      "line": 122,
+      "match": "const started = Date.now();",
+      "feeds": "race-headless prints \"simulated X s in Y s (Z x real time)\"; Y is the only consumer.",
+      "reached_headless_learning_off": "Yes in race-headless.ts; no in race-canonical.ts, which does not import it and keeps no wall time.",
+      "how_seeded_or_why_harmless": "Harmless: wall time is only printed, never read by the simulation. This is why race-headless stdout cannot be hashed; race-canonical writes none of it.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "clock.race_headless_end",
+      "kind": "Date.now",
+      "file": "scripts/race-headless.ts",
+      "line": 131,
+      "match": "wallS: (Date.now() - started) / 1000",
+      "feeds": "RaceRun.wallS, printed only.",
+      "reached_headless_learning_off": "Yes in race-headless.ts; no in race-canonical.ts.",
+      "how_seeded_or_why_harmless": "Harmless: output-only, see clock.race_headless_start.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "clock.tsx_loader",
+      "kind": "Date.now (tooling)",
+      "file": "node_modules/tsx/dist/register-B1c7OH6V.cjs",
+      "line": 19,
+      "match": "getTime",
+      "feeds": "tsx's transform cache (87 Date.now reads while the modules load, none after).",
+      "reached_headless_learning_off": "Yes, at module load, from the TypeScript loader, not from the simulation.",
+      "how_seeded_or_why_harmless": "Harmless: tooling that decides how the TypeScript is compiled and cached, not what the race computes. Counted by the probe as system_clock_reads at load; 0 during the race.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "clock.webhid_nowms",
+      "kind": "performance.now / Date.now",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 59,
+      "match": "const nowMs = () => (typeof performance !== \"undefined\" ? performance.now() : Date.now());",
+      "feeds": "DualSense (WebHID) controller timing.",
+      "reached_headless_learning_off": "No. The module is in the import closure but nowMs is called only from controller methods, which need a browser with a paired controller.",
+      "how_seeded_or_why_harmless": "Not reached; probe shows 0 monotonic-clock reads in the race.",
+      "status": "not_reached"
+    },
+    {
+      "id": "timer.webhid_timeout_promise",
+      "kind": "setTimeout",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 67,
+      "match": "const t = setTimeout(() => reject(new Error(\"timed out\")), ms);",
+      "feeds": "DualSense open/transfer timeout.",
+      "reached_headless_learning_off": "No (browser WebHID only).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "timer.webhid_keepalive",
+      "kind": "setInterval",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 246,
+      "match": "this.keepaliveTimer = setInterval(() => this.flush(), KEEPALIVE_MS);",
+      "feeds": "DualSense output keepalive.",
+      "reached_headless_learning_off": "No (browser WebHID only).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "timer.webhid_watchdog",
+      "kind": "setTimeout",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 311,
+      "match": "this.watchdog = moving ? setTimeout(() => this.quiet(), WATCHDOG_MS) : null;",
+      "feeds": "DualSense motion watchdog.",
+      "reached_headless_learning_off": "No (browser WebHID only).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "timer.webhid_test_timer",
+      "kind": "setTimeout",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 332,
+      "match": "this.testTimer = setTimeout(() => run(i + 1), step.ms);",
+      "feeds": "DualSense self-test sequence.",
+      "reached_headless_learning_off": "No (browser WebHID only).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "timer.webhid_flush_timer",
+      "kind": "setTimeout",
+      "file": "src/lib/input/webhid-dualsense.ts",
+      "line": 369,
+      "match": "this.flushTimer = setTimeout(() => {",
+      "feeds": "DualSense output flush.",
+      "reached_headless_learning_off": "No (browser WebHID only).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.lc26_engine_url",
+      "kind": "window.location / URL",
+      "file": "src/lib/cars/lc26-engine.ts",
+      "line": 19,
+      "match": "const params = new URLSearchParams(window.location.search);",
+      "feeds": "Which LC26 engine (rigid or classic) a browser session uses.",
+      "reached_headless_learning_off": "No in Node: line `if (typeof window === \"undefined\") return true;` returns first, and race-headless/race-canonical never call setLc26OnRigidBody.",
+      "how_seeded_or_why_harmless": "Not reached. The value actually used (lc26_on_rigid_body) is written to the output inputs, so a change of engine would change the hash visibly.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.lc26_engine_storage",
+      "kind": "localStorage",
+      "file": "src/lib/cars/lc26-engine.ts",
+      "line": 23,
+      "match": "return (localStorage.getItem(STORAGE_KEY) ??",
+      "feeds": "Same choice, from a saved browser setting.",
+      "reached_headless_learning_off": "No in Node (same early return).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.ai_learning_load",
+      "kind": "localStorage",
+      "file": "src/lib/sim/ai-learning.ts",
+      "line": 185,
+      "match": "const raw = globalThis.localStorage?.getItem(storageKey(trackId, classId, code));",
+      "feeds": "What a class learnt on a circuit in earlier sessions.",
+      "reached_headless_learning_off": "No. Called only when persistLearning is true (default false; neither runner passes it) and learning is on; learning is forced off.",
+      "how_seeded_or_why_harmless": "Not reached. Node 22 has no localStorage global unless started with --experimental-webstorage, and the call would be skipped anyway.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.ai_learning_save",
+      "kind": "localStorage",
+      "file": "src/lib/sim/ai-learning.ts",
+      "line": 200,
+      "match": "globalThis.localStorage?.setItem(",
+      "feeds": "Saves what a class learnt.",
+      "reached_headless_learning_off": "No (persistLearning false, learning off).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.car_setup_read",
+      "kind": "localStorage",
+      "file": "src/lib/sim/car-setup.ts",
+      "line": 235,
+      "match": "window.localStorage.getItem(key(v)) ?? (v === \"lc26\"",
+      "feeds": "Saved garage setups and presets in a browser.",
+      "reached_headless_learning_off": "No. loadChassisSetup and loadGaragePresets have no caller in the import closure; in Node `window` is undefined and their try/catch returns defaults.",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.car_setup_write_chassis",
+      "kind": "localStorage",
+      "file": "src/lib/sim/car-setup.ts",
+      "line": 248,
+      "match": "window.localStorage.setItem(chassisKey(vehicle), JSON.stringify(setup));",
+      "feeds": "Saves a garage setup.",
+      "reached_headless_learning_off": "No (no caller in the closure).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.car_setup_write_presets",
+      "kind": "localStorage",
+      "file": "src/lib/sim/car-setup.ts",
+      "line": 290,
+      "match": "window.localStorage.setItem(presetsKey(vehicle), JSON.stringify(presets.slice(0, 24)));",
+      "feeds": "Saves garage presets.",
+      "reached_headless_learning_off": "No (no caller in the closure).",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.gamepads",
+      "kind": "navigator.getGamepads",
+      "file": "src/lib/input/device-input.ts",
+      "line": 254,
+      "match": "const pads: PadLike[] = navigator.getGamepads()",
+      "feeds": "Which controllers are plugged in.",
+      "reached_headless_learning_off": "No. Called from the browser input layer; Node 22 defines navigator but not getGamepads, and line 253 returns [] first.",
+      "how_seeded_or_why_harmless": "Not reached.",
+      "status": "not_reached"
+    },
+    {
+      "id": "env.vehicle_models_for",
+      "kind": "Object.values",
+      "file": "src/lib/cars/vehicle-models.ts",
+      "line": 177,
+      "match": "return Object.values(VEHICLE_MODELS)",
+      "feeds": "Which models an online room admits (UI listing).",
+      "reached_headless_learning_off": "No: not called by the headless race.",
+      "how_seeded_or_why_harmless": "Not reached. (Object.values order is insertion order of the registry anyway.)",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.settle_memo_map",
+      "kind": "Map",
+      "file": "src/lib/sim/f12026-car/settle-memo.ts",
+      "line": 46,
+      "match": "const memo = new Map<string, Entry>();",
+      "feeds": "Reuse of the 1.8 s settle of a car placed in a state identical (bit for bit) to one settled earlier in the process.",
+      "reached_headless_learning_off": "Yes: 2 hits and 3 misses in the 1-lap 2-car run (settleMemoStats).",
+      "how_seeded_or_why_harmless": "Harmless: a pure-function cache keyed by the whole car state, so a hit copies what the settle would have computed. Its content depends on the order of earlier placements in the process, which is fixed for the same arguments. Evidence: PARC_PROBE_SETTLE_MEMO=off (the module's own exported setSettleMemoEnabled(false)) gives the same hash.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.settle_memo_evict_scan",
+      "kind": "Map iteration",
+      "file": "src/lib/sim/f12026-car/settle-memo.ts",
+      "line": 344,
+      "match": "for (const [k, e] of memo) {",
+      "feeds": "Which entry is evicted when 32 are held.",
+      "reached_headless_learning_off": "No in the races run here: the scan runs only while the memo holds more than MAX_ENTRIES = 32 settles, and it held 3 after the 2-car run and 6 after a 5-car run (about one entry per car placed, so a 12-car field stays under 32).",
+      "how_seeded_or_why_harmless": "Not reached. If it were, Map iteration is insertion order (placement order) and eviction only decides whether a later settle is recomputed or copied, which gives the same state.",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.settle_memo_for_in",
+      "kind": "object keys",
+      "file": "src/lib/sim/f12026-car/settle-memo.ts",
+      "line": 232,
+      "match": "for (const k in rec) {",
+      "feeds": "The order in which a car-state object is walked to build its hash.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: for-in follows insertion order for string keys, set by fixed constructors; the walk only builds a hash.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.field_progress_map",
+      "kind": "Map iteration",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 2276,
+      "match": "for (const c of this.cars) progress.set(c, this.progressOf(c));",
+      "feeds": "The list given to raceOrder in status() (the running order for the HUD). Read through [...progress.values()] on the line after.",
+      "reached_headless_learning_off": "No. status() has no caller in the headless path: the loop calls update(), and report() builds its running order from an array in this.cars order.",
+      "how_seeded_or_why_harmless": "Not reached. If it were, the Map is filled in roster order and raceOrder sorts by progress with a stable sort.",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.field_byid_map",
+      "kind": "Map lookup",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 2278,
+      "match": "const byId = new Map(this.cars.map((c) => [c.id, c]));",
+      "feeds": "Maps ids back to cars in status().",
+      "reached_headless_learning_off": "No (status() is not called headless).",
+      "how_seeded_or_why_harmless": "Not reached; lookup only anyway.",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.field_contact_at",
+      "kind": "Map",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 701,
+      "match": "private readonly contactAt = new Map<number, number>();",
+      "feeds": "When a pair of cars last touched (a touch is counted once).",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: get, set and clear only; never iterated.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.field_class_lines",
+      "kind": "Map",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 852,
+      "match": "private readonly classLines = new Map<string, Float64Array>();",
+      "feeds": "Racing line per class, built on first use.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: get/set by id only.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.field_class_bounds",
+      "kind": "Map",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 1711,
+      "match": "private readonly classBounds = new Map<string, { lo: Float64Array; hi: Float64Array }>();",
+      "feeds": "Lateral bounds per class.",
+      "reached_headless_learning_off": "Only with the local planner (off by default).",
+      "how_seeded_or_why_harmless": "Harmless: get/set by id only.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.field_lc26_bases",
+      "kind": "WeakMap/Map",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 277,
+      "match": "const lc26Bases = new WeakMap<BuiltTrackData, Map<string, { base: Float64Array; env: Float32Array }>>();",
+      "feeds": "Per-track cache of the LC26 base speed profile.",
+      "reached_headless_learning_off": "Yes with --car lc26.",
+      "how_seeded_or_why_harmless": "Harmless: a cache read by key; its value is a pure function of the track and car.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.field_grid_sort",
+      "kind": "sort",
+      "file": "src/lib/sim/ai-opponents.ts",
+      "line": 1097,
+      "match": "ai.sort((a, b) => (quali.get(b) as number) - (quali.get(a) as number));",
+      "feeds": "Grid order.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: numeric comparator on pace (gridOrder \"pace\": no scatter), and Array.prototype.sort is stable (ES2019), so equal paces keep roster order.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.race_incidents_penalties",
+      "kind": "Map",
+      "file": "src/lib/sim/race-incidents.ts",
+      "line": 82,
+      "match": "public readonly penaltiesS = new Map<string, number>();",
+      "feeds": "Time penalties by driver code.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: get/set/clear only.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.race_incidents_caution",
+      "kind": "Map",
+      "file": "src/lib/sim/race-incidents.ts",
+      "line": 84,
+      "match": "public readonly cautionUntilS = new Map<string, number>();",
+      "feeds": "Per-driver caution timers after a contact.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: get/set/clear only.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.race_incidents_pairs",
+      "kind": "Map",
+      "file": "src/lib/sim/race-incidents.ts",
+      "line": 89,
+      "match": "private readonly pairAt = new Map<string, number>();",
+      "feeds": "When a pair last touched.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: get/set/clear only.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.contact_guard_pairs",
+      "kind": "Map",
+      "file": "src/lib/sim/contact-guard.ts",
+      "line": 138,
+      "match": "private readonly pairs = new Map<string, PairGuard>();",
+      "feeds": "Per-peer contact guard (multiplayer).",
+      "reached_headless_learning_off": "No: the guard is used for remote peers; the headless field has none.",
+      "how_seeded_or_why_harmless": "Not reached; get/set only anyway.",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.tuning_turn_ranges",
+      "kind": "Map",
+      "file": "src/lib/sim/ai-tuning.ts",
+      "line": 316,
+      "match": "const out = new Map<number, { fromM: number; toM: number }>();",
+      "feeds": "The corner list the AI learns and brakes for.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: built by walking samples in index order.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.tuning_turn_ranges_sorted",
+      "kind": "Map iteration",
+      "file": "src/lib/sim/ai-tuning.ts",
+      "line": 355,
+      "match": "const ranges = [...turnRanges(track).entries()].sort((a, b) => a[1].fromM - b[1].fromM);",
+      "feeds": "The corner sections.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: sorted explicitly by distance (distinct fromM per turn).",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.tuning_vehicle_entries",
+      "kind": "object keys",
+      "file": "src/lib/sim/ai-tuning.ts",
+      "line": 147,
+      "match": "for (const [id, v] of Object.entries(r.vehicles as Record<string, unknown>).slice(0, 16))",
+      "feeds": "Per-vehicle tuning parameters read from public/ai/*.json.",
+      "reached_headless_learning_off": "Yes, at module load.",
+      "how_seeded_or_why_harmless": "Harmless: the JSON files are fixed; entries are stored by id and looked up by id; the slice(0, 16) only matters past 16 vehicles.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.tuning_data_entries",
+      "kind": "object keys",
+      "file": "src/lib/sim/ai-tuning-data.ts",
+      "line": 18,
+      "match": "Object.entries(RAW).map(([k, v]) => [k, sanitizeTuningFile(v)] as [string, AiTuningFile])",
+      "feeds": "The tuning library by class id.",
+      "reached_headless_learning_off": "Yes, at module load.",
+      "how_seeded_or_why_harmless": "Harmless: built into a keyed record from fixed JSON.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.skill_lerp_keys",
+      "kind": "object keys",
+      "file": "src/lib/sim/ai-tuning.ts",
+      "line": 262,
+      "match": "for (const k of Object.keys(a) as (keyof AiSkillModifiers)[]) out[k] = a[k] + (b[k] - a[k]) * u;",
+      "feeds": "The skill modifiers.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: each key is computed independently of the others.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.local_planner_set",
+      "kind": "Set iteration",
+      "file": "src/lib/sim/ai/local-planner.ts",
+      "line": 139,
+      "match": "const ends = new Set<number>(",
+      "feeds": "Candidate end offsets of the local planner (iterated at `for (const endD of ends)`).",
+      "reached_headless_learning_off": "No: localPlanner defaults to false and neither runner turns it on.",
+      "how_seeded_or_why_harmless": "Not reached. If it were, Set iteration is insertion order from a fixed car order.",
+      "status": "not_reached"
+    },
+    {
+      "id": "order.drawn_surfaces_moved",
+      "kind": "Map iteration",
+      "file": "src/lib/sim/drawn-surfaces.ts",
+      "line": 647,
+      "match": "for (const [fromKind, pieces] of moved) {",
+      "feeds": "Which drawn road pieces change surface kind when the track mesh is loaded.",
+      "reached_headless_learning_off": "Yes, once, when the GLB is processed.",
+      "how_seeded_or_why_harmless": "Harmless: the Map is filled by looping over the mesh in file order; the same GLB gives the same order.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.collider_seen_set",
+      "kind": "Set",
+      "file": "src/lib/sim/f12026-car/TrackColliderQuery.ts",
+      "line": 1517,
+      "match": "const seen = new Set<string>();",
+      "feeds": "De-duplication of wall segments while building colliders.",
+      "reached_headless_learning_off": "Yes, once.",
+      "how_seeded_or_why_harmless": "Harmless: membership test only; segments are appended in mesh order.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.track_surface_keys",
+      "kind": "object keys",
+      "file": "src/lib/sim/track-surfaces.ts",
+      "line": 84,
+      "match": "for (const kind of Object.keys(DEFAULT_SURFACE_TABLE) as TrackSurfaceKind[]) {",
+      "feeds": "Per-surface grip table.",
+      "reached_headless_learning_off": "Yes, at load.",
+      "how_seeded_or_why_harmless": "Harmless: each kind is processed independently.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.car_setup_limit_keys",
+      "kind": "object keys",
+      "file": "src/lib/sim/car-setup.ts",
+      "line": 201,
+      "match": "for (const k of Object.keys(CHASSIS_LIMITS) as (keyof ChassisSetup)[]) {",
+      "feeds": "Clamping of a chassis setup.",
+      "reached_headless_learning_off": "Yes, when a car is built.",
+      "how_seeded_or_why_harmless": "Harmless: each key is clamped independently.",
+      "status": "harmless_reason"
+    },
+    {
+      "id": "order.track_data_sets",
+      "kind": "Set/Map",
+      "file": "src/lib/track-data.ts",
+      "line": 230,
+      "match": "let LEFT_HAND_TURNS = new Set(",
+      "feeds": "Turn direction and names from the track metadata.",
+      "reached_headless_learning_off": "Yes.",
+      "how_seeded_or_why_harmless": "Harmless: built from fixed metadata, used by lookup.",
+      "status": "harmless_reason"
+    }
+  ],
+  "caveats": [
+    "Same platform and Node version only: Math.sin, cos, exp, log and pow come from the V8 build, and the physics sums floats in a fixed order, so a hash is claimed only for the same Node, OS and CPU family. Cross-platform equality is not claimed.",
+    "Nothing in the closure reads process.env, fetches, or opens a socket; NEXT_PUBLIC_HOSTED_CONTENT is not read by any closure file (src/lib/hosted-content.ts is not imported). The verify script sets it to 0 for its child runs regardless.",
+    "Reads of files: public/tracks/<id>/track_data.json, the track GLB (via scripts/lib/glb-geometry.ts), public/ai/*.json and UPSTREAM.json. Their bytes are inherited and listed in MANIFEST.sha256; a changed track file would change the hash, which is the intended behaviour.",
+    "three.js Object3D.id is a module-global counter, so ids depend on creation order, which is fixed for the same arguments; no closure file sorts or keys by it.",
+    "Test-only environment switches in the Parc Fermé scripts: PARC_ENTROPY_TRACE, PARC_ENTROPY_TRACE_LIMIT, PARC_PROBE_RANDOM, PARC_PROBE_SETTLE_MEMO. None is recorded in the race JSON or the run audit file; all are for verification.",
+    "A source is called UNSEEDED_REACHED if it is reached in a headless run with learning off and nothing seeds it. None is found. The nearest case, three.js generateUUID, is unseeded and reached but is classed harmless_reason, with the evidence listed in its entry; the lead may prefer to count it as UNSEEDED_REACHED, flagged unseeded_but_reached."
+  ],
+  "summary": {
+    "counts_by_status": {
+      "harmless_reason": 24,
+      "not_reached": 21,
+      "seeded": 2
+    },
+    "unseeded_reached": [],
+    "unseeded_but_reached_harmless": [
+      "math_random.three_generateUUID"
+    ],
+    "total": 47
+  }
+}

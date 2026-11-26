@@ -1,0 +1,15 @@
+# Dry-tyre limits of the 2026 Sporting Regulations, as the reduced Lab race model uses them.
+# Transcribed from docs/MATHEMATICAL_MODEL.md sections 2 and 10, NOT checked against the FIA text.
+# W2 audits every value against the document.
+source:
+  document: "FIA 2026 Formula 1 Sporting Regulations, Section B, Issue 09"
+  issue_date: "2026-10-01"
+  articles: ["B6.2.4", "B6.3.4", "B6.3.6"]
+
+status: "CITED from a secondary source (the project's maths document); verify against FIA text at W2"
+
+dry_tyres:
+  maximum_dry_sets: 13
+  # Simplification: B6.3.6 also requires a mandatory race specification when the FIA names only
+  # one. That is not modelled yet (W3).
+  require_two_dry_compounds: true

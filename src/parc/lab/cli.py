@@ -8,12 +8,12 @@ from pathlib import Path
 
 import numpy as np
 
+from parc.lab.assumptions import load_lab_assumptions
 from parc.lab.energy_ocp import solve_deployment_ocp
 from parc.lab.envelope import GGVEnvelope
-from parc.lab.pace import CompoundPace, PaceModel
 from parc.lab.qss import TrackLine, solve_qss
-from parc.lab.race import RaceParameters, search_one_stop
-from parc.lab.rules import RuleSet
+from parc.lab.race import search_one_stop
+from parc.lab.rules import RuleSet, load_dry_tyre_rules
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -83,30 +83,24 @@ def run_demo() -> dict[str, object]:
         rules=rules,
     )
 
-    pace = PaceModel(
-        base_lap_s=90.0,
-        fuel_s_per_lap=0.018,
-        compounds={
-            "C1": CompoundPace(0.55, 0.026, 0.00010),
-            "C2": CompoundPace(0.28, 0.040, 0.00013),
-            "C3": CompoundPace(0.00, 0.058, 0.00018),
-        },
+    assumptions = load_lab_assumptions(ROOT / "config" / "lab" / "model_assumptions.yaml")
+    tyre_rules = load_dry_tyre_rules(
+        ROOT / "config" / "rules" / "2026" / "fia-section-b-issue-09-dry-tyres.yaml"
     )
-    race_parameters = RaceParameters(total_laps=57)
     ranked = search_one_stop(
-        pace,
-        race_parameters,
+        assumptions.pace,
+        assumptions.race_parameters(total_laps=57, tyre_rules=tyre_rules),
         compounds=("C1", "C2", "C3"),
+        neutralisation=assumptions.neutralisation,
         scenarios=64,
         seed=20261125,
-        p_sc_start_per_green_lap=0.012,
-        p_vsc_start_per_green_lap=0.018,
         inventory={"C1": 2, "C2": 3, "C3": 8},
     )
     best = ranked[0]
     result: dict[str, object] = {
         "status": "SYNTHETIC_DEMO_ONLY",
         "world_commit": "not-connected",
+        "assumption_status": {**assumptions.status, "tyre_rules": tyre_rules.status},
         "qss": {
             "track_length_m": qss.track_length_m,
             "lap_time_s": qss.lap_time_s,

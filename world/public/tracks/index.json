@@ -1,0 +1,552 @@
+[
+  {
+    "id": "rwanda_official_short",
+    "name": "RISE Motordrome",
+    "layout": "Short layout",
+    "country": "Rwanda",
+    "city": "Bugesera",
+    "lengthM": 5340,
+    "turns": 14,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/rwanda_official_short/track_data.json",
+    "quality": "original"
+  },
+  {
+    "id": "rwanda_official",
+    "name": "RISE Motordrome",
+    "layout": "Grand Prix layout",
+    "country": "Rwanda",
+    "city": "Bugesera",
+    "lengthM": 5895,
+    "turns": 17,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/rwanda_official/track_data.json",
+    "quality": "original"
+  },
+  {
+    "id": "chang",
+    "name": "Chang International Circuit",
+    "layout": "Grand Prix layout",
+    "country": "Thailand",
+    "city": "Buriram",
+    "lengthM": 4571.07,
+    "turns": 10,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/chang/track_data.json",
+    "credit": {
+      "title": "Chang International Circuit",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/chang-international-circuit.20997/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/chang-international-circuit.20997/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "okayama",
+    "name": "Okayama International Circuit",
+    "layout": "Grand Prix layout",
+    "country": "Japan",
+    "city": "Mimasaka, Okayama",
+    "lengthM": 3710.41,
+    "turns": 12,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/okayama/track_data.json",
+    "credit": {
+      "title": "Okayama International Circuit",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "okayama_piper",
+    "name": "Okayama International Circuit",
+    "layout": "Piper course",
+    "country": "Japan",
+    "city": "Mimasaka, Okayama",
+    "lengthM": 1966.13,
+    "turns": 7,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/okayama_piper/track_data.json",
+    "credit": {
+      "title": "Okayama International Circuit",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "okayama_drift",
+    "name": "Okayama International Circuit",
+    "layout": "Formula Drift layout",
+    "country": "Japan",
+    "city": "Mimasaka, Okayama",
+    "lengthM": 1965.44,
+    "turns": 7,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/okayama_drift/track_data.json",
+    "credit": {
+      "title": "Okayama International Circuit",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/okayama-international-circuit.15846/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "spielberg",
+    "name": "Red Bull Ring",
+    "layout": "Grand Prix layout",
+    "country": "Austria",
+    "city": "Spielberg, Styria",
+    "lengthM": 4314.25,
+    "turns": 8,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/spielberg/track_data.json",
+    "credit": {
+      "title": "Spielberg (Red Bull Ring)",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/spielberg.6437/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/spielberg.6437/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "spielberg_south",
+    "name": "Red Bull Ring",
+    "layout": "South course",
+    "country": "Austria",
+    "city": "Spielberg, Styria",
+    "lengthM": 2335.8,
+    "turns": 6,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/spielberg_south/track_data.json",
+    "credit": {
+      "title": "Spielberg (Red Bull Ring)",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/spielberg.6437/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/spielberg.6437/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "spielberg_inner",
+    "name": "Red Bull Ring",
+    "layout": "Inner skill course",
+    "country": "Austria",
+    "city": "Spielberg, Styria",
+    "lengthM": 931.91,
+    "turns": 13,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/spielberg_inner/track_data.json",
+    "credit": {
+      "title": "Spielberg (Red Bull Ring)",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/spielberg.6437/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/spielberg.6437/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "monaco",
+    "name": "Circuit de Monaco",
+    "layout": "Grand Prix layout",
+    "country": "Monaco",
+    "city": "Monte Carlo",
+    "lengthM": 3309.26,
+    "turns": 17,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/monaco/track_data.json",
+    "credit": {
+      "title": "Monaco",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/monaco.3340/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/monaco.3340/"
+    },
+    "type": "street",
+    "quality": "sim"
+  },
+  {
+    "id": "dunsfold",
+    "name": "Dunsfold Aerodrome",
+    "layout": "Full lap",
+    "country": "United Kingdom",
+    "city": "Dunsfold, Surrey",
+    "lengthM": 2879.85,
+    "turns": 9,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/dunsfold/track_data.json",
+    "credit": {
+      "title": "Dunsfold Aerodrome",
+      "author": "ACU",
+      "url": "https://assettocorsa.club/",
+      "short": null,
+      "license": "AC conversion v1.01, 2015",
+      "licenseUrl": "https://assettocorsa.club/",
+      "note": "A conversion of the Dunsfold Aerodrome model from Forza Motorsport 4 (Turn 10 Studios)."
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "istanbul_park",
+    "name": "Istanbul Park",
+    "layout": "Grand Prix layout",
+    "country": "Turkey",
+    "city": "Tuzla, Istanbul",
+    "lengthM": 5318.57,
+    "turns": 14,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/istanbul_park/track_data.json",
+    "credit": {
+      "title": "Intercity Istanbul Park",
+      "author": "Enver Bozkaya (SRTR)",
+      "authorUrl": "https://www.enverbozkaya.com/",
+      "url": "http://www.simracerstr.net/forum/viewtopic.php?t=903",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "http://www.simracerstr.net/forum/viewtopic.php?t=903"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "oschersleben",
+    "name": "Motorsport Arena Oschersleben",
+    "layout": "Grand Prix layout",
+    "country": "Germany",
+    "city": "Oschersleben, Saxony-Anhalt",
+    "lengthM": 3686.26,
+    "turns": 14,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/oschersleben/track_data.json",
+    "credit": {
+      "title": "Oschersleben",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/oschersleben.4549/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/oschersleben.4549/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "grobnik",
+    "name": "Automotodrom Grobnik",
+    "layout": "Full circuit",
+    "country": "Croatia",
+    "city": "Rijeka",
+    "lengthM": 4166.78,
+    "turns": 15,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/grobnik/track_data.json",
+    "credit": {
+      "title": "Automotodrom Grobnik",
+      "author": "Mitja Bonca",
+      "url": "https://www.overtake.gg/downloads/automotodrom-grobnik.4835/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/automotodrom-grobnik.4835/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "barbagallo",
+    "name": "Barbagallo Raceway",
+    "layout": "Long circuit",
+    "country": "Australia",
+    "city": "Wanneroo, Western Australia",
+    "lengthM": 2393.72,
+    "turns": 7,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/barbagallo/track_data.json",
+    "credit": {
+      "title": "Barbagallo Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/barbagallo-raceway.4407/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/barbagallo-raceway.4407/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir",
+    "name": "Virginia International Raceway",
+    "layout": "Full course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 5251.48,
+    "turns": 17,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "le_mans_82",
+    "name": "Circuit de la Sarthe 1982",
+    "layout": "Full circuit",
+    "country": "France",
+    "city": "Le Mans",
+    "lengthM": 13646.33,
+    "turns": 17,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/le_mans_82/track_data.json",
+    "credit": {
+      "title": "Le Mans 1982",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/le-mans-1982.52192/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/le-mans-1982.52192/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "sachsenring",
+    "name": "Sachsenring",
+    "layout": "Grand Prix layout",
+    "country": "Germany",
+    "city": "Hohenstein-Ernstthal, Saxony",
+    "lengthM": 3655.88,
+    "turns": 11,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/sachsenring/track_data.json",
+    "credit": {
+      "title": "Sachsenring 2022",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/sachsenring-2022.41511/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/sachsenring-2022.41511/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "sachsenring_short",
+    "name": "Sachsenring",
+    "layout": "Short course",
+    "country": "Germany",
+    "city": "Hohenstein-Ernstthal, Saxony",
+    "lengthM": 1520.29,
+    "turns": 3,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/sachsenring_short/track_data.json",
+    "credit": {
+      "title": "Sachsenring 2022",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/sachsenring-2022.41511/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/sachsenring-2022.41511/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "norisring",
+    "name": "Norisring",
+    "layout": "Street circuit",
+    "country": "Germany",
+    "city": "Nuremberg, Bavaria",
+    "lengthM": 2157.33,
+    "turns": 6,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/norisring/track_data.json",
+    "credit": {
+      "title": "Norisring 2009",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/norisring-2009.27646/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/norisring-2009.27646/"
+    },
+    "type": "street",
+    "quality": "sim"
+  },
+  {
+    "id": "borgloh",
+    "name": "Borgloh",
+    "layout": "Osnabrück hill climb",
+    "country": "Germany",
+    "city": "Borgloh, Lower Saxony",
+    "lengthM": 2016.84,
+    "turns": 10,
+    "direction": "uphill",
+    "dataUrl": "/tracks/borgloh/track_data.json",
+    "credit": {
+      "title": "Borgloh 2024",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/borgloh-2024.18393/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/borgloh-2024.18393/"
+    },
+    "type": "hillclimb",
+    "quality": "sim"
+  },
+  {
+    "id": "goodwood",
+    "name": "Goodwood",
+    "layout": "Festival of Speed hill climb",
+    "country": "United Kingdom",
+    "city": "Chichester, West Sussex",
+    "lengthM": 1888.07,
+    "turns": 6,
+    "direction": "uphill",
+    "dataUrl": "/tracks/goodwood/track_data.json",
+    "credit": {
+      "title": "Goodwood Festival of Speed 2017",
+      "author": "gunnar333",
+      "url": "https://www.overtake.gg/downloads/goodwood-festival-of-speed-2017.26839/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/goodwood-festival-of-speed-2017.26839/"
+    },
+    "type": "hillclimb",
+    "quality": "sim"
+  },
+  {
+    "id": "vir_north",
+    "name": "Virginia International Raceway",
+    "layout": "North course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 3659.61,
+    "turns": 17,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir_north/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir_south",
+    "name": "Virginia International Raceway",
+    "layout": "South course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 2610.3,
+    "turns": 8,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir_south/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir_grand_east",
+    "name": "Virginia International Raceway",
+    "layout": "Grand East course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 6456.36,
+    "turns": 26,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir_grand_east/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir_grand_west",
+    "name": "Virginia International Raceway",
+    "layout": "Grand West course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 6635.02,
+    "turns": 28,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir_grand_west/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir_patriot",
+    "name": "Virginia International Raceway",
+    "layout": "Patriot course",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 1571.08,
+    "turns": 13,
+    "direction": "anticlockwise",
+    "dataUrl": "/tracks/vir_patriot/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  },
+  {
+    "id": "vir_patriot_reverse",
+    "name": "Virginia International Raceway",
+    "layout": "Patriot course reversed",
+    "country": "United States",
+    "city": "Alton, Virginia",
+    "lengthM": 1571.38,
+    "turns": 13,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/vir_patriot_reverse/track_data.json",
+    "credit": {
+      "title": "Virginia International Raceway",
+      "author": "dazzyb2k3",
+      "url": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/",
+      "short": null,
+      "license": "Used with permission",
+      "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
+    },
+    "quality": "sim"
+  }
+]

@@ -1,5 +1,8 @@
 # These are model defaults/assumptions, not FIA mandates or Pirelli data.
+# parc.lab.assumptions reads every section below except `vehicle`. A missing, misspelt or
+# unlabelled entry is an error; the code holds no fallback value.
 vehicle:
+  # Not read by any code yet.
   mass_without_fuel_kg: 724.0
   mass_status: "regulatory lower-bound component; operating mass must include driver, nominal tyres and setup"
   race_fuel_target_kg: 70.0
@@ -12,7 +15,12 @@ tyre_compounds:
   C3: {offset_s: 0.25, wear_s_per_lap: 0.055, wear_quad_s_per_lap2: 0.00020}
   C4: {offset_s: 0.08, wear_s_per_lap: 0.070, wear_quad_s_per_lap2: 0.00024}
   C5: {offset_s: 0.00, wear_s_per_lap: 0.085, wear_quad_s_per_lap2: 0.00028}
-  status: "illustrative simulated compounds; not Pirelli measurements"
+  status: "ASSUMED: illustrative simulated compounds; not Pirelli measurements"
+
+pace:
+  base_lap_s: 90.0
+  fuel_s_per_lap: 0.018
+  status: "ASSUMED: synthetic demonstration pace, carried over from the demo code"
 
 race:
   pit_loss_green_s: 22.0
@@ -24,4 +32,11 @@ race:
   tyre_age_weight_sc: 0.30
   fuel_weight_vsc: 0.70
   fuel_weight_sc: 0.50
-  neutralisation_values_status: "defaults/hypotheses; calibrate to World truth, do not call measured"
+  status: "ASSUMED: hypotheses; calibrate to World truth, do not call measured"
+
+neutralisation:
+  p_sc_start_per_green_lap: 0.015
+  p_vsc_start_per_green_lap: 0.020
+  mean_sc_laps: 4.0
+  mean_vsc_laps: 2.0
+  status: "ASSUMED: hypotheses; calibrate to World truth, do not call measured"

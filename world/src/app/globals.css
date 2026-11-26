@@ -1,0 +1,829 @@
+@import "tailwindcss";
+@import "./palette.css";
+
+/*
+ * Design tokens (docs/DESIGN.md §2-§5). Every colour, radius, shadow and easing a component uses comes from here:
+ * `bg-lc-volt`, `text-lc-fog`, `border-lc-line`, `rounded-lc-card`, `shadow-lc-sheet`, `ease-lc`.
+ * No hex value belongs in a component.
+ */
+@theme {
+  /* Brand and focus */
+  --color-lc-volt: #ccff00; /* the cursor, the main action, the player */
+  --color-lc-volt-hi: #d9ff33; /* volt under the pointer */
+  --color-lc-volt-dim: #99bf00; /* volt pressed */
+
+  /* Meaning */
+  --color-lc-crimson: #ff2a3c; /* losing time, invalid, braking, alerts, destructive */
+  --color-lc-cyan: #00e5ff; /* information, an open panel, ERS and aero */
+  --color-lc-purple: #b845ff; /* overall fastest */
+  --color-lc-green: #00e676; /* personal best, gaining time, success */
+  --color-lc-amber: #ffb300; /* caution, warnings */
+  --color-lc-pink: #ff6b8a; /* third sector on maps */
+  /* Text in a soft badge: crimson and purple a quarter of the way to chalk, so they hold 4.5:1 on a 12 % fill */
+  --color-lc-crimson-hi: #fc5d6c;
+  --color-lc-purple-hi: #c772fe;
+
+  /* Colour-blind palettes only (palette.css): the pairs that stay apart without red against green */
+  --color-lc-azure: #4da6ff;
+  --color-lc-tangerine: #ff8a1f;
+  --color-lc-lemon: #f2e24a;
+  --color-lc-copper: #d98162; /* best, apart from caution, the player's volt and information in red-green vision */
+
+  /* Surfaces, darkest first */
+  --color-lc-well: #050608; /* inset wells inside a card: inputs, stat tiles */
+  --color-lc-void: #08090d; /* the canvas, ink on volt */
+  --color-lc-carbon: #11131a; /* panels and cards */
+  --color-lc-titanium: #1b1f2b; /* raised wells, slider track, an off switch */
+  --color-lc-line: #262b3d; /* hairlines inside a sheet, a chosen pill */
+  --color-lc-keyline: #3a4157; /* key caps, prompt outlines, hairline under the pointer */
+
+  /* Text, dimmest first */
+  --color-lc-dim: #5b6275; /* placeholders, disabled text */
+  --color-lc-slate: #8e96aa; /* labels, secondary text */
+  --color-lc-fog: #c5cbd8; /* body copy on dark sheets */
+  --color-lc-chalk: #f5f7fa; /* primary text */
+
+  /* Shape */
+  --radius-lc-sheet: 28px; /* a sheet over the scene */
+  --radius-lc-card: 24px; /* a card inside a sheet */
+  --radius-lc-tile: 18px; /* choice tiles, content cards, rail entries, cards nested in a card */
+  --radius-lc-row: 14px; /* setting rows, inputs */
+  --radius-lc-nub: 10px; /* small tiles inside a row or a HUD panel */
+
+  /* Depth: one shadow per level, hairline or shadow but not both for the same edge */
+  --shadow-lc-pop: 0 12px 32px rgba(0, 0, 0, 0.5); /* popovers, toasts, HUD panels */
+  --shadow-lc-sheet: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-lc-focus: 0 0 0 5px rgba(204, 255, 0, 0.12); /* the cursor's halo */
+
+  /* Motion: 200 ms on this curve for every state change */
+  --ease-lc: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Faces, set on <html> by next/font (layout.tsx) */
+@theme inline {
+  /* Semantic colours (palette.css): `text-lc-gain`, `bg-lc-loss/15`, `border-lc-best` */
+  --color-lc-gain: var(--lc-sem-gain);
+  --color-lc-loss: var(--lc-sem-loss);
+  --color-lc-best: var(--lc-sem-best);
+  /* The same meanings as text on their own 12 % fill (soft badges) */
+  --color-lc-best-ink: var(--lc-sem-best-ink);
+  --color-lc-loss-ink: var(--lc-sem-loss-ink);
+  --color-lc-caution: var(--lc-sem-caution);
+  --color-lc-info: var(--lc-sem-info);
+  --color-lc-cold: var(--lc-sem-cold);
+  --color-lc-ideal: var(--lc-sem-ideal);
+  --color-lc-hot: var(--lc-sem-hot);
+  --font-lc-display: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+  --font-lc-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-lc-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Stacking order of the fixed layers: `z-(--z-lc-menu)` */
+:root {
+  --z-lc-hud: 10;
+  --z-lc-touch: 20;
+  --z-lc-toast: 30;
+  --z-lc-overlay: 40; /* seat panel, replay bar */
+  --z-lc-menu: 50; /* title menu, pause menu, setup */
+  --z-lc-results: 60; /* race results, podium */
+  --z-lc-loading: 70;
+  --z-lc-notice: 80; /* errors that must sit over everything */
+}
+
+/* Phones, tablets and short laptop windows, where the full-size menu layouts run off the bottom */
+@custom-variant compact (@media not all and (min-width: 64rem) and (min-height: 48rem));
+/* Landscape phones and other very short viewports */
+@custom-variant short (@media (max-height: 32rem));
+/* Phones either way up (narrow or short viewports): the compact sizes, as dense as a mobile racer's menus and HUD */
+@custom-variant phone {
+  @media (max-width: 40rem) {
+    @slot;
+  }
+  @media (max-height: 32rem) {
+    @slot;
+  }
+}
+
+/*
+ * Big-screen UI scale (src/lib/ui-zoom.ts). Menus and HUD are drawn for a 1080p-class window; a 1440p or 4K one at
+ * 100 % OS scaling gets them bigger instead of shrinking into its corners. Both sides must clear a step, so a 21:9
+ * or 32:9 screen scales by its height. Inside a zoomed root, vw / vh resolve before the zoom: keep them inside
+ * clamp() / min() with a px cap.
+ */
+:root {
+  --lc-ui-zoom: 1;
+}
+@media (min-width: 2200px) and (min-height: 1300px) {
+  :root {
+    --lc-ui-zoom: 1.25;
+  }
+}
+@media (min-width: 2700px) and (min-height: 1600px) {
+  :root {
+    --lc-ui-zoom: 1.5;
+  }
+}
+@media (min-width: 3400px) and (min-height: 1900px) {
+  :root {
+    --lc-ui-zoom: 2;
+  }
+}
+/* --lc-ui-scale is the player's own multiplier (Settings > Display > Interface), set on <html> by ui-prefs.ts */
+.lc-ui-zoom {
+  zoom: calc(var(--lc-ui-zoom) * var(--lc-ui-scale, 1));
+}
+
+/*
+ * Safe area. The page runs under the notch, Dynamic Island and home indicator (viewportFit "cover", layout.tsx).
+ * A fixed layer with this class covers only the part of the screen nothing sits over, so whatever is anchored
+ * inside it clears them on its own. Anything that must reach the true edge (a vignette, a letterbox) goes outside it.
+ */
+.lc-safe-frame {
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---- LibreCorsa Brand & Telemetry Palette ---- */
+  --lc-volt: #ccff00;          /* Primary Brand: Endurance Pro-Class Acid Volt */
+  --lc-volt-dim: #99bf00;      /* Pressed / Secondary Volt */
+  --lc-crimson: #ff2a3c;       /* Secondary Brand: Monza Rosso / Braking Zone */
+  --lc-cyan: #00e5ff;          /* Engineering / Aero X-Mode / WebRTC Telemetry */
+  --lc-void: #08090d;          /* Deepest Asphalt Canvas */
+  --lc-carbon: #11131a;        /* Primary Autoclave Carbon Panel */
+  --lc-titanium: #1b1f2b;      /* Elevated Surface / Card Well */
+  --lc-border: #262b3d;        /* Precision Chassis Hairline */
+  --lc-slate: #8e96aa;         /* Alcantara Muted Telemetry Label */
+  --lc-fog: #c5cbd8;           /* Body copy and secondary text on dark sheets */
+  --lc-keyline: #3a4157;       /* Key-cap and prompt outlines */
+  --lc-white: #f5f7fa;         /* Pitboard High-Contrast White */
+
+  /* ---- Racing Line shape & motion ---- */
+  --lc-r-sheet: 26px;          /* Rounded sheets over the live 3D scene */
+  --lc-r-card: 18px;           /* Cards, choice tiles, menu entries */
+  --lc-ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* Focus moves, 220 ms */
+
+  /* ---- Semantic Motorsport Telemetry ---- */
+  --lc-sector-purple: #b845ff; /* Overall Fastest Sector */
+  --lc-sector-green: #00e676;  /* Personal Best / Full Throttle */
+  --lc-sector-amber: #ffb300;  /* Caution / Lift & Coast */
+
+  /* Legacy aliases kept for backwards compatibility */
+  --f1-red: #ff2a3c;
+  --f1-carbon: #11131a;
+  --f1-carbon-deep: #08090d;
+  --f1-purple: #b845ff;
+  --f1-green: #00e676;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #08090d;
+  color: #f5f7fa;
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.f1-panel {
+  background: linear-gradient(165deg, rgba(17, 19, 26, 0.94) 0%, rgba(8, 9, 13, 0.97) 100%);
+  border: 1px solid #262b3d;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+}
+
+.f1-corner-tr {
+  border-top: 2px solid #ccff00;
+  border-right: 2px solid #ccff00;
+  border-top-right-radius: 10px;
+}
+
+.f1-clip-card {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+/* ---- LibreCorsa In-Race Telemetry HUD ---- */
+.hud-panel {
+  background: linear-gradient(165deg, rgba(17, 19, 26, 0.88) 0%, rgba(8, 9, 13, 0.93) 100%);
+  border: 1px solid rgba(38, 43, 61, 0.95);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.hud-num {
+  font-family: var(--font-chakra), sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.hud-label {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8e96aa;
+}
+
+.hud-slant {
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.hud-text-shadow {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes hud-fade-out {
+  0%,
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+    visibility: hidden;
+  }
+}
+
+.hud-fade-out {
+  animation: hud-fade-out 2s ease-out forwards;
+}
+/* Reduced motion: the same fade without the grow (still an animation, so its end still fires: the start lights wait on
+   it) */
+@keyframes hud-fade-out-still {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-fade-out {
+    animation-name: hud-fade-out-still;
+  }
+}
+
+/* ---- Menu focus: a controller or the keyboard always sees where it is ----
+   In the base layer so components that paint their own focus (rail items, tabs) override it */
+@layer base {
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--lc-volt);
+    outline-offset: 2px;
+  }
+  :where(html[data-input="pad"]) :where(button, a, input, select, textarea, summary, [tabindex]):focus {
+    outline: 2px solid var(--lc-volt);
+    outline-offset: 2px;
+    box-shadow:
+      0 0 0 5px rgba(204, 255, 0, 0.14),
+      0 0 22px rgba(204, 255, 0, 0.28);
+  }
+  /* Toggles and sliders hide their input inside a label: ring the whole row */
+  :where(label):has(:where(input):focus-visible),
+  :where(html[data-input="pad"]) :where(label):has(:where(input):focus) {
+    outline: 2px solid var(--lc-volt);
+    outline-offset: 1px;
+    border-radius: 14px;
+    background-color: rgba(204, 255, 0, 0.06);
+  }
+  :where(label) :where(input[type="range"]):focus-visible,
+  :where(html[data-input="pad"]) :where(label) :where(input[type="range"]):focus {
+    outline: none;
+    box-shadow: none;
+  }
+  input[type="range"] {
+    accent-color: var(--lc-volt);
+  }
+
+  /* The browser's own surfaces, themed from the palette: selection, the text caret, scrollbars in menus */
+  ::selection {
+    background-color: var(--color-lc-volt);
+    color: var(--color-lc-void);
+  }
+  :where(input, textarea, [contenteditable="true"]) {
+    caret-color: var(--color-lc-volt);
+  }
+  :root {
+    /* Inherited by every scroll box; a `[scrollbar-width:none]` utility still hides one */
+    scrollbar-color: var(--color-lc-keyline) transparent;
+  }
+  :where(*) {
+    scrollbar-width: thin;
+  }
+  /* Safari, which ignores scrollbar-color */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-color: var(--color-lc-keyline);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-lc-slate);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* Safari before 18.2 ignores scrollbar-width and draws the bar styled above: a box hidden with the
+     `[scrollbar-width:none]` utility hides it here too, and the phone: form only where that variant applies */
+  [class~="[scrollbar-width:none]"]::-webkit-scrollbar {
+    display: none;
+  }
+  @media (max-width: 40rem), (max-height: 32rem) {
+    [class~="phone:[scrollbar-width:none]"]::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+@layer components {
+  /* ---- Racing Line foundations ----
+     Display: Chakra Petch 700 italic, uppercase. UI text: Geist. Label: Geist Mono 600, tracked. Data: Geist Mono 700. */
+  .lc-disp {
+    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+    font-weight: 700;
+    font-style: italic;
+    text-transform: uppercase;
+    line-height: 0.95;
+  }
+
+  .lc-title {
+    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+    font-weight: 700;
+    font-style: italic;
+    text-transform: uppercase;
+  }
+
+  .lc-lbl {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8e96aa;
+  }
+
+  /* The name of a field, above it: sentence case, never tracked caps (that would read as an eyebrow) */
+  .lc-field-label {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--color-lc-fog);
+  }
+
+  .lc-data {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Type roles (UI standard §2). Fixed px; phones step the two display headings down ---- */
+  .lc-h1,
+  .lc-h2,
+  .lc-h3 {
+    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+    font-weight: 700;
+    font-style: italic;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .lc-h1 {
+    font-size: 44px;
+    line-height: 0.95;
+  }
+  .lc-h2 {
+    font-size: 34px;
+    line-height: 1;
+  }
+  .lc-h3 {
+    font-size: 18px;
+    line-height: 1.1;
+    color: var(--color-lc-chalk);
+  }
+  @media (max-width: 40rem), (max-height: 32rem) {
+    .lc-h1 {
+      font-size: 28px;
+    }
+    .lc-h2 {
+      font-size: 24px;
+    }
+  }
+  .lc-row-label {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.25;
+    color: var(--color-lc-chalk);
+  }
+  .lc-body {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--color-lc-fog);
+  }
+  .lc-hint {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-lc-slate);
+  }
+  .lc-chip-text {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .lc-mono {
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .lc-hud-lbl {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-weight: 700;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-lc-slate);
+  }
+
+  /*
+   * Setting rows (src/components/ui/SettingRow.tsx): the whole row takes the cursor ring when its control has the
+   * focus (a controller always, the keyboard when focus is visible), or when the kit forces it with data-cursor.
+   * Controls that paint no cursor of their own (switch, slider, stepper) mark themselves data-row-quiet and lose
+   * their own ring inside the row; pills keep their volt fill so the option under the cursor still shows.
+   * A tile draws its own ring (data-own-ring), so a row of tiles does not ring a second time around it.
+   */
+  .lc-row-ring:has(:focus-visible):not(:has([data-own-ring]:focus-visible)),
+  :where(html[data-input="pad"]) .lc-row-ring:has(:focus):not(:has([data-own-ring]:focus)),
+  .lc-row-ring[data-cursor] {
+    outline: 2px solid var(--color-lc-volt);
+    outline-offset: 1px;
+    background-color: color-mix(in srgb, var(--color-lc-volt) 6%, transparent);
+  }
+  .lc-row-ring [data-row-quiet]:focus,
+  .lc-row-ring [data-row-quiet]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Three-dot pulse in a loading button; the dots stand still under reduced motion */
+  @keyframes lc-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.3;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+  .lc-dot {
+    animation: lc-dot 1.1s ease-in-out infinite;
+  }
+  .lc-dot:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .lc-dot:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  /* Skeleton blocks: a slow opacity pulse */
+  @keyframes lc-skeleton {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+  .lc-skeleton {
+    animation: lc-skeleton 1.8s ease-in-out infinite;
+  }
+  /* Toasts rise into place */
+  @keyframes lc-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .lc-toast-in {
+    animation: lc-toast-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-dot,
+    .lc-skeleton,
+    .lc-toast-in {
+      animation: none;
+    }
+    .lc-dot {
+      opacity: 0.7;
+    }
+  }
+
+  /* Frosted sheet floating over the live scene */
+  .lc-glass {
+    background: rgba(14, 16, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow:
+      0 30px 80px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Opaque sheet (menus over a dimmed scene, cards inside a sheet use .lc-card) */
+  .lc-sheet {
+    background: rgba(17, 19, 26, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: var(--lc-r-sheet);
+  }
+
+  .lc-card {
+    background: #11131a;
+    border: 1px solid #262b3d;
+    border-radius: var(--lc-r-card);
+  }
+
+  .lc-row {
+    transition: background-color 220ms var(--lc-ease);
+  }
+  .lc-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  /* Range sliders: volt fill drawn by the component (--lc-fill), round pitboard thumb with a volt ring */
+  .lc-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin: 0;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, #ccff00 0 var(--lc-fill, 50%), #1b1f2b var(--lc-fill, 50%) 100%);
+  }
+  .lc-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f5f7fa;
+    border: 4px solid #ccff00;
+    box-shadow: 0 0 0 5px rgba(204, 255, 0, 0.14);
+  }
+  .lc-range::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #f5f7fa;
+    border: 4px solid #ccff00;
+  }
+  .lc-range:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  @keyframes lc-breathe {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes lc-flow {
+    to {
+      stroke-dashoffset: -80;
+    }
+  }
+  @keyframes lc-ping {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(2.8);
+      opacity: 0;
+    }
+  }
+  @keyframes lc-drift {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  .lc-breathe {
+    animation: lc-breathe 1.8s ease-in-out infinite;
+  }
+  .lc-flow {
+    animation: lc-flow 2.4s linear infinite;
+  }
+  .lc-ping {
+    animation: lc-ping 1.6s ease-out infinite;
+  }
+  .lc-drift {
+    animation: lc-drift 7s ease-in-out infinite;
+  }
+  /* Track-limits / warning pill: a crimson halo pulses out from the edge */
+  @keyframes lc-alert {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 0 rgba(255, 42, 60, 0.55),
+        0 12px 34px rgba(255, 42, 60, 0.35);
+    }
+    50% {
+      box-shadow:
+        0 0 0 10px rgba(255, 42, 60, 0),
+        0 12px 34px rgba(255, 42, 60, 0.35);
+    }
+  }
+  /* Waiting for an input (binding capture, calibration): a volt halo */
+  @keyframes lc-listen {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(204, 255, 0, 0.5);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgba(204, 255, 0, 0);
+    }
+  }
+  /* Flags */
+  @keyframes lc-wave {
+    0%,
+    100% {
+      transform: translateY(0) skewY(0);
+    }
+    50% {
+      transform: translateY(-6px) skewY(-2deg);
+    }
+  }
+  /* Lights-out ripple */
+  @keyframes lc-ripple {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  /* Rev lights at the limiter */
+  @keyframes lc-rev {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.6;
+    }
+  }
+  /* Off-track edge vignette */
+  @keyframes lc-vign {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .lc-alert {
+    animation: lc-alert 1.4s ease-out infinite;
+  }
+  .lc-listen {
+    animation: lc-listen 1.4s ease-out infinite;
+  }
+  .lc-wave {
+    animation: lc-wave 4s ease-in-out infinite;
+  }
+  .lc-ripple {
+    animation: lc-ripple 1.6s ease-out infinite;
+  }
+  .lc-rev {
+    animation: lc-rev 0.25s steps(2) infinite;
+  }
+  .lc-vign {
+    animation: lc-vign 1.8s ease-in-out infinite;
+  }
+  /* TC / ABS intervention zone on the pedal bars: a pulse like an ABS pump, held to 2.5 a second (nothing in the
+     game flashes more than three times a second) */
+  .lc-cut {
+    animation: lc-rev 0.4s steps(2) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-breathe,
+    .lc-flow,
+    .lc-ping,
+    .lc-drift,
+    .lc-alert,
+    .lc-listen,
+    .lc-wave,
+    .lc-ripple,
+    .lc-rev,
+    .lc-cut,
+    .lc-vign {
+      animation: none;
+    }
+  }
+}
+
+@keyframes lc-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lc-panel-in {
+  animation: lc-panel-in 180ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-panel-in {
+    animation: none;
+  }
+}
+
+/*
+ * iOS and iPadOS WebKit (the only engines with -webkit-touch-callout). There a tab is closed once it passes its memory
+ * limit (#110), and the full-screen menus' layers are held at the screen's 3x resolution, so the menus keep fewer.
+ * - The pause menu under Settings is not drawn (.lc-menu-covered): about 70 MB of layers with Settings open, in the
+ *   iOS simulator. Hidden, not removed, it keeps its tab, scroll and focus for when Settings closes.
+ * - Panels do not slide in, and nothing in the full-screen menus (.lc-menu-screen: pause, Settings) has a transition.
+ *   A part that animated or ran a transition as the menu opened kept a layer of its own afterwards: about 45 MB with
+ *   the pause menu open and 60 MB with Settings open, in the iOS simulator.
+ */
+@supports (-webkit-touch-callout: none) {
+  .lc-menu-covered {
+    visibility: hidden;
+  }
+  .lc-panel-in {
+    animation: none;
+  }
+  .lc-menu-screen *,
+  .lc-menu-screen *::before,
+  .lc-menu-screen *::after {
+    transition: none;
+  }
+}
+
+/* Bars that grow up from their base: lap summary corner bars (grow), race podium steps (rise) */
+@keyframes lc-grow {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes lc-rise {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.lc-grow {
+  transform-origin: bottom;
+  animation: lc-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.lc-rise {
+  transform-origin: bottom;
+  animation: lc-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-grow,
+  .lc-rise {
+    animation: none;
+  }
+}

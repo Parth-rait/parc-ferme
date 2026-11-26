@@ -12,47 +12,47 @@ import yaml
 
 @dataclass(frozen=True)
 class ERSCurve:
-    max_power_kw: float = 350.0
-    normal_full_until_kph: float = 290.0
-    normal_first_end_kph: float = 340.0
-    normal_first_intercept_kw: float = 1800.0
-    normal_first_slope: float = -5.0
-    normal_second_end_kph: float = 345.0
-    normal_second_intercept_kw: float = 6900.0
-    normal_second_slope: float = -20.0
-    overtake_full_until_kph: float = 337.5
-    overtake_end_kph: float = 355.0
-    overtake_intercept_kw: float = 7100.0
-    overtake_slope: float = -20.0
-    restricted_sector_cap_kw: float = 250.0
-    restricted_sector_apply_below_kph: float = 310.0
+    max_power_kw: float
+    normal_full_until_kph: float
+    normal_first_end_kph: float
+    normal_first_intercept_kw: float
+    normal_first_slope: float
+    normal_second_end_kph: float
+    normal_second_intercept_kw: float
+    normal_second_slope: float
+    overtake_full_until_kph: float
+    overtake_end_kph: float
+    overtake_intercept_kw: float
+    overtake_slope: float
+    restricted_sector_cap_kw: float
+    restricted_sector_apply_below_kph: float
 
 
 @dataclass(frozen=True)
 class EnergyRules:
-    usable_window_mj: float = 4.0
-    recharge_per_lap_mj: float = 8.5
-    reduced_recharge_per_lap_mj: float | None = 7.0
+    usable_window_mj: float
+    recharge_per_lap_mj: float
+    reduced_recharge_per_lap_mj: float | None
 
 
 @dataclass(frozen=True)
 class FuelFlowRules:
-    maximum_mj_per_hour: float = 3000.0
-    maximum_per_cylinder_mj_per_hour: float = 550.0
-    rpm_threshold: float = 10500.0
-    rpm_intercept_mj_per_hour: float = 165.0
-    rpm_slope_mj_per_hour_per_rpm: float = 0.27
-    partial_load_threshold_kw: float = -50.0
-    partial_load_floor_mj_per_hour: float = 380.0
-    partial_load_intercept_mj_per_hour: float = 869.0
-    partial_load_slope_mj_per_hour_per_kw: float = 9.78
+    maximum_mj_per_hour: float
+    maximum_per_cylinder_mj_per_hour: float
+    rpm_threshold: float
+    rpm_intercept_mj_per_hour: float
+    rpm_slope_mj_per_hour_per_rpm: float
+    partial_load_threshold_kw: float
+    partial_load_floor_mj_per_hour: float
+    partial_load_intercept_mj_per_hour: float
+    partial_load_slope_mj_per_hour_per_kw: float
 
 
 @dataclass(frozen=True)
 class RuleSet:
-    ers: ERSCurve = ERSCurve()
-    energy: EnergyRules = EnergyRules()
-    fuel_flow: FuelFlowRules = FuelFlowRules()
+    ers: ERSCurve
+    energy: EnergyRules
+    fuel_flow: FuelFlowRules
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> RuleSet:
@@ -119,6 +119,23 @@ class RuleSet:
         return replace(self, energy=replace(self.energy, recharge_per_lap_mj=reduced))
 
 
+@dataclass(frozen=True)
+class DryTyreRules:
+    maximum_dry_sets: int
+    require_two_dry_compounds: bool
+    status: str
+
+
+def load_dry_tyre_rules(path: str | Path) -> DryTyreRules:
+    raw: dict[str, Any] = yaml.safe_load(Path(path).read_text())
+    tyres = raw["dry_tyres"]
+    return DryTyreRules(
+        maximum_dry_sets=int(tyres["maximum_dry_sets"]),
+        require_two_dry_compounds=bool(tyres["require_two_dry_compounds"]),
+        status=str(raw["status"]),
+    )
+
+
 def _normal_ers_cap(speed_kph: float, curve: ERSCurve) -> float:
     if speed_kph < curve.normal_full_until_kph:
         return curve.max_power_kw
@@ -134,7 +151,7 @@ def ers_k_cap_kw(
     *,
     overtake: bool = False,
     restricted_race_sector: bool = False,
-    rules: RuleSet | None = None,
+    rules: RuleSet,
 ) -> float:
     """Return the maximum permitted MGU-K deployment power at this speed.
 
@@ -144,7 +161,7 @@ def ers_k_cap_kw(
     """
     if not math.isfinite(speed_kph) or speed_kph < 0:
         raise ValueError("speed_kph must be finite and non-negative")
-    curve = (rules or RuleSet()).ers
+    curve = rules.ers
 
     if overtake:
         if speed_kph < curve.overtake_full_until_kph:
@@ -170,8 +187,8 @@ def fuel_flow_cap_mj_per_hour(
     rpm: float,
     engine_power_kw: float,
     *,
-    cylinders: int = 6,
-    rules: RuleSet | None = None,
+    cylinders: int,
+    rules: RuleSet,
 ) -> float:
     """Return the C5.2.3–C5.2.5 fuel-energy-flow ceiling in MJ/h.
 
@@ -182,7 +199,7 @@ def fuel_flow_cap_mj_per_hour(
         raise ValueError("rpm and engine_power_kw must be finite")
     if rpm < 0 or cylinders <= 0:
         raise ValueError("rpm must be non-negative and cylinders positive")
-    cfg = (rules or RuleSet()).fuel_flow
+    cfg = rules.fuel_flow
     caps = [cfg.maximum_mj_per_hour, cfg.maximum_per_cylinder_mj_per_hour * cylinders]
     if rpm < cfg.rpm_threshold:
         caps.append(cfg.rpm_slope_mj_per_hour_per_rpm * rpm + cfg.rpm_intercept_mj_per_hour)

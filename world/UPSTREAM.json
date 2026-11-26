@@ -1,0 +1,78 @@
+{
+  "name": "LibreCorsa",
+  "url": "https://github.com/KhazP/librecorsa",
+  "pinned_sha": "70b4bf7fb42e410c91782687f49af1bb3ae0161b",
+  "pinned_tree": "4b4fb30a6fa977159ebadaa29649ae8870bd1d42",
+  "pinned_commit_date": "2026-11-15T15:15:30+03:00",
+  "license_at_pinned_sha": "MIT (Copyright (c) 2026 KhazP)",
+  "license_file_sha256": "9cd9d2689f1e611318bb0aa0e1715cf4236aada0a1c047b81c1ec3e54228289f",
+  "relicense_commit": {
+    "sha": "59956f5f45aff41654d14464e289ad7758bc10af",
+    "date": "2026-11-15T15:25:14+03:00",
+    "title": "chore(license): switch the code from MIT to AGPL-3.0",
+    "parent_is_pinned_sha": true,
+    "note": "Never take code from this commit or later (AGPL-3.0-or-later)."
+  },
+  "licence_decision": "Owner confirmed on 2026-11-25, with the owner's mentor, that the pinned commit is used as MIT; the owner handles all legal review.",
+  "fetched_on": "2026-11-25",
+  "fetched_with": "git clone --filter=blob:none --no-checkout, then git archive of the paths below",
+  "included_paths": [
+    "src",
+    "scripts",
+    "cloudflare",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "next.config.ts",
+    "postcss.config.mjs",
+    "wrangler.jsonc",
+    "LICENSE",
+    "CREDITS.md",
+    ".gitignore",
+    "public/tracks",
+    "public/cars/f12026/model",
+    "public/ai",
+    "public/sw.js",
+    "public/sky/blue-noise-128.bin",
+    "public/audio",
+    "public/basis"
+  ],
+  "excluded_paths": [
+    "docs",
+    ".github",
+    "README.md and other upstream Markdown except the licence and credit notices",
+    "public/lc26",
+    "public/press",
+    "public/home",
+    "public/branding",
+    "public/cars/f12026/audio (author not named)",
+    "public/cars/f12026/liveries (unlicensed livery)",
+    "scripts/rwanda-official/assets",
+    "scripts/cars/sources",
+    "tool READMEs under scripts/ and cloudflare/"
+  ],
+  "asset_licences_kept_as_found": {
+    "public/tracks/rwanda_official*": "CC BY-NC-SA 4.0 (non-commercial, share-alike); notice in each LICENSE.md",
+    "public/tracks/rwanda_official/scenery/foliage.glb": "CC BY 4.0",
+    "public/cars/f12026/model/f12026.glb": "CC BY 4.0, Qvist Designs; see CREDITS.md",
+    "public/audio/*.wav": "the project's own synthesised fallback samples (MIT), per CREDITS.md"
+  },
+  "open_for_owner": [
+    "src/lib/sim/wet-tyres.ts transcribes CC BY-NC-SA tyre curves (see CREDITS.md); kept unchanged, owner decides (H11)",
+    "src/app/opengraph-image.jpg and twitter-image.jpg are upstream site images; not used by the World"
+  ],
+  "modifications": [],
+  "files_vendored": 682,
+  "manifest_file": "MANIFEST.sha256",
+  "manifest_sha256": "216ba4f7a693da1746dc468be2cb3458acdc54736d0f8306ef3424644379ea07",
+  "known_baseline": {
+    "verify_suites_run": 89,
+    "verify_excluded": [
+      "verify-driver-laps (slow, upstream also excludes it)"
+    ],
+    "expected_failures_until_H11": [
+      "verify-bank-layers and verify-car-sounds read the excluded engine-sound packs (author not named upstream)"
+    ],
+    "recorded_on": "2026-11-25"
+  }
+}

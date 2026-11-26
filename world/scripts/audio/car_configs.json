@@ -1,0 +1,366 @@
+{
+  "f12026": {
+    "outDir": "public/cars/f12026/audio",
+    "limiterRpm": 12500,
+    "sourceDescription": "F1 2026 Sound Pack - Aston Martin 2026",
+    "intBank": "F1 2026 Sound Pack/aston/f1_2026.bank",
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 4000, "rootRpm": 4000, "sample": "idle#8" },
+          { "rpm": 6000, "rootRpm": 7377, "sample": "onlowthr#85" },
+          { "rpm": 7800, "rootRpm": 7709, "sample": "mid#47" },
+          { "rpm": 10200, "rootRpm": 10279, "sample": "upsh2#66" },
+          { "rpm": 12500, "rootRpm": 11533, "sample": "ihgh#87" }
+        ],
+        "off": [
+          { "rpm": 4000, "rootRpm": 4000, "sample": "idle#8" },
+          { "rpm": 6400, "rootRpm": 9332, "sample": "midoff#70" },
+          { "rpm": 8600, "rootRpm": 10303, "sample": "decellow2#29" },
+          { "rpm": 10600, "rootRpm": 11631, "sample": "decellow1#103" },
+          { "rpm": 12500, "rootRpm": 11800, "sample": "decel1#54" }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 4000, "rootRpm": 4000, "sample": "ide ext#21" },
+          { "rpm": 6000, "rootRpm": 6133, "sample": "onlow#99" },
+          { "rpm": 7900, "rootRpm": 7902, "sample": "on#15" },
+          { "rpm": 9800, "rootRpm": 9654, "sample": "midf#33" },
+          { "rpm": 12500, "rootRpm": 11869, "sample": "upshf#72" }
+        ],
+        "off": [
+          { "rpm": 4000, "rootRpm": 4000, "sample": "ide ext#21" },
+          { "rpm": 6200, "rootRpm": 8976, "sample": "decelfarlow#35" },
+          { "rpm": 8500, "rootRpm": 9075, "sample": "decellow#25" },
+          { "rpm": 10600, "rootRpm": 10894, "sample": "decellowf#75" },
+          { "rpm": 12500, "rootRpm": 11505, "sample": "decel#61" }
+        ]
+      }
+    },
+    "turbo": [
+      { "layer": "on", "boost": 1.6, "sample": "turbo#94", "rms": 0.085 },
+      { "layer": "off", "boost": 1.6, "sample": "turbo#94", "rms": 0.06 }
+    ],
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 156, "sample": "trans3#64", "rms": 0.11 },
+      { "layer": "off", "drivetrainSpeed": 177, "sample": "deceltransmid#102", "rms": 0.085 }
+    ],
+    "skid": {
+      "int": "Skid#71",
+      "ext": "skid_ext_mono#86"
+    },
+    "tractionControl": "traction_control#1",
+    "oneshots": {
+      "backfire_int": ["500_backfire3", "500_backfire4", "500_backfire5", "500_backfire6", "500_backfire7"],
+      "backfire_ext": ["backfireEXT_1", "backfireEXT_3", "backfireEXT_5", "backfireEXT_7", "backfireEXT_9"]
+    },
+    "shiftFallbackSample": "backfireEXT_1",
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.1, 0.25], [0.25, 0.55], [0.5, 0.82], [0.75, 0.94], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.1, 0.28], [0.25, 0.58], [0.5, 0.84], [0.75, 0.95], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 8500, "crackleMinRpm": 9000, "downshiftPopChance": 0.55 },
+    "limiterRetriggerS": 0.85
+  },
+  "bmw-m4-gt3": {
+    "outDir": "public/cars/bmw-m4-gt3/audio",
+    "limiterRpm": 7000,
+    "sourceDescription": "BMW M4 GT3 Sound Mod by corsamode - content/cars/urd_bayro_gt3/sfx/urd_bayro_gt3.bank",
+    "intBank": "m4gt3/content/cars/urd_bayro_gt3/sfx/urd_bayro_gt3.bank",
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 1500, "rootRpm": 2050, "sample": "GTRGT3_Idle#66" },
+          { "rpm": 2500, "rootRpm": 2500, "sample": "M4GT3_L6#20" },
+          { "rpm": 3320, "rootRpm": 3320, "sample": "M4GT3_L5#75" },
+          { "rpm": 4000, "rootRpm": 3770, "sample": "M4GT3_L4#71" },
+          { "rpm": 4800, "rootRpm": 4450, "sample": "M4GT3_L3#12" },
+          { "rpm": 5800, "rootRpm": 5640, "sample": "M4GT3_L2#37" },
+          { "rpm": 7000, "rootRpm": 6630, "sample": "M4GT3_L1#73" }
+        ],
+        "off": [
+          { "rpm": 1500, "rootRpm": 2050, "sample": "GTRGT3_Idle#66" },
+          { "rpm": 2800, "rootRpm": 2960, "sample": "M4GT3_C4#18" },
+          { "rpm": 3740, "rootRpm": 3740, "sample": "M4GT3_C3#39" },
+          { "rpm": 4730, "rootRpm": 4730, "sample": "M4GT3_C2#16" },
+          { "rpm": 5800, "rootRpm": 5690, "sample": "M4GT3_C1#30" },
+          { "rpm": 7000, "rootRpm": 6810, "sample": "M4GT3_LimC#28" }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 1500, "rootRpm": 1520, "sample": "M4GT3Ex_Idle#51" },
+          { "rpm": 2620, "rootRpm": 2620, "sample": "M4GT3Ex_L5#63" },
+          { "rpm": 3650, "rootRpm": 3770, "sample": "M4GT3Ex_L4#65" },
+          { "rpm": 4650, "rootRpm": 4450, "sample": "M4GT3Ex_L3#54" },
+          { "rpm": 5750, "rootRpm": 5640, "sample": "M4GT3Ex_L2#21" },
+          { "rpm": 7000, "rootRpm": 6630, "sample": "M4GT3Ex_L1#56" }
+        ],
+        "off": [
+          { "rpm": 1500, "rootRpm": 1520, "sample": "M4GT3Ex_Idle#51" },
+          { "rpm": 2720, "rootRpm": 2720, "sample": "M4GT3Ex_C4#41" },
+          { "rpm": 3740, "rootRpm": 3740, "sample": "M4GT3Ex_C3#17" },
+          { "rpm": 4730, "rootRpm": 4730, "sample": "M4GT3Ex_C2#3" },
+          { "rpm": 5800, "rootRpm": 5680, "sample": "M4GT3Ex_C1#61" },
+          { "rpm": 7000, "rootRpm": 6630, "sample": "M4GT3_RLim#55" }
+        ]
+      }
+    },
+    "turbo": [
+      { "layer": "on", "boost": 1.5, "sample": "M4GT3 F Turbo#6", "rms": 0.09 },
+      { "layer": "off", "boost": 1.5, "sample": "M4GT3_Turbo Mid#64", "rms": 0.065 }
+    ],
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 160, "sample": "M4GT3_4th#31", "rms": 0.11 },
+      { "layer": "off", "drivetrainSpeed": 160, "sample": "Bentley_Gear C3#68", "rms": 0.085 }
+    ],
+    "skid": {
+      "int": "Tyres drift e36#1",
+      "ext": "Tyres External"
+    },
+    "tractionControl": "M4GT3_TC#43",
+    "oneshots": {
+      "gear_up": ["M4GT3_Up 1", "M4GT3_Up 9", "M4GT3_Up 10", "M4GT3Ex_L2 Up 3"],
+      "gear_down": ["M4GT3 FC1 Down", "M4GT3Ex_Blip 1", "M4GT3Ex_Blip 2", "M4GT3Ex_Blip 3"],
+      "shift_cut": ["M4GT3_Up 5", "M4GT3_Up 8"],
+      "backfire_int": ["M4GT3_OT 1", "M4GT3_OT 2", "GTRGT3_OT High", "GTRGT3_OT Mid"],
+      "backfire_ext": ["M4GT3Ex_OT 3", "M4GT3Ex_OT 4", "M4GT3Ex_OT 5"],
+      "blowoff": ["Turbobov", "Turbobov IN"]
+    },
+    "limiterFallbackSample": "M4GT3_LimC#28",
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.1, 0.25], [0.25, 0.55], [0.5, 0.8], [0.75, 0.94], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.1, 0.28], [0.25, 0.58], [0.5, 0.82], [0.75, 0.95], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 4200, "crackleMinRpm": 4600, "downshiftPopChance": 0.65 },
+    "limiterRetriggerS": 0.85
+  },
+  "liana": {
+    "outDir": "public/cars/liana/audio",
+    "limiterRpm": 7000,
+    "sourceDescription": "Suzuki Liana (Top Gear) for Assetto Corsa, author unknown - content/cars/suzuki_liana/sfx/suzuki_liana.bank",
+    "intBank": "librecorsa-src/suzuki_liana/suzuki_liana/sfx/suzuki_liana.bank",
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 900, "rootRpm": 1000, "sample": "fwd_idle {fcb9f1ed-6511-45ad-8450-cf1e32977d02}#35" },
+          { "rpm": 3300, "rootRpm": 3300, "sample": "fwd_onload_6000 {303fd7ed-14f5-4e19-802a-3feded10a29f}#0" }
+        ],
+        "off": [
+          { "rpm": 900, "rootRpm": 1000, "sample": "fwd_idle {fcb9f1ed-6511-45ad-8450-cf1e32977d02}#35" },
+          { "rpm": 4500, "rootRpm": 4500, "sample": "fwd_offlow {c59b7cf3-b1cc-4256-8639-4295d3856d18}#34" }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 900, "rootRpm": 1000, "sample": "fwd_idle {fcb9f1ed-6511-45ad-8450-cf1e32977d02}#35" },
+          { "rpm": 3300, "rootRpm": 3300, "sample": "fwd_onload_6000 {303fd7ed-14f5-4e19-802a-3feded10a29f}#0" }
+        ],
+        "off": [
+          { "rpm": 900, "rootRpm": 1000, "sample": "fwd_idle {fcb9f1ed-6511-45ad-8450-cf1e32977d02}#35" },
+          { "rpm": 4500, "rootRpm": 4500, "sample": "fwd_offlow {c59b7cf3-b1cc-4256-8639-4295d3856d18}#34" }
+        ]
+      }
+    },
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 160, "sample": "transmission {041f08f4-b4dc-4246-bfbb-8e011fa4e817}#9", "rms": 0.03 },
+      { "layer": "off", "drivetrainSpeed": 160, "sample": "transmission {041f08f4-b4dc-4246-bfbb-8e011fa4e817}#9", "rms": 0.022 }
+    ],
+    "skid": { "int": "Skid {8e97e90c-34c2-476f-a910-3f33d0e134f4} {f2e8192e-a441-4301-be64-ea80fa25dd0a}#11", "ext": "Skid {8e97e90c-34c2-476f-a910-3f33d0e134f4} {f2e8192e-a441-4301-be64-ea80fa25dd0a}#11" },
+    "tractionControl": "traction_control {26587186-27be-4ae6-b408-03264bbd1299}#30",
+    "oneshots": {
+      "gear_up": ["int_gearup {c39127d1-2613-4d0f-8dfa-03e162de8a15}#16", "ext_gearup2 {0f6442af-aa1c-4c67-978e-fbef5b82e61f}#38"],
+      "gear_down": ["int_geardown {9777a2f1-9e7c-4ae4-b40e-f515ec715746}#23", "ext_shift_down2 {5cca0be8-85a7-4801-9d39-71b8d7df42a9}#42"],
+      "backfire_ext": ["ext_backfire2 {9025e94a-22d1-4669-a5ce-9c338b2f4190}#17"]
+    },
+    "limiterFallbackSample": "limiter {dfa68263-ba38-4f33-a51d-3a9274273ee5}#18",
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.1, 0.25], [0.25, 0.55], [0.5, 0.8], [0.75, 0.94], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.1, 0.28], [0.25, 0.58], [0.5, 0.82], [0.75, 0.95], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 99999, "crackleMinRpm": 99999, "downshiftPopChance": 0 },
+    "shift": { "style": "manual", "clutchS": 0.25 },
+    "limiterRetriggerS": 0.85
+  },
+  "mtr-496r": {
+    "outDir": "public/cars/mtr-496r/audio",
+    "limiterRpm": 10000,
+    "sourceDescription": "MTRacing 496R v0.9 for Assetto Corsa by munyuturbo - content/cars/mt_mtr_496r/sfx/mt_mtr_496r.bank",
+    "intBank": "librecorsa-src/mt_mtr_496r/mt_mtr_496r/sfx/mt_mtr_496r.bank",
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 2000, "rootRpm": 2000, "sample": "496hd_int_engine_2008_on#25" },
+          { "rpm": 3000, "rootRpm": 3000, "sample": "496hd_int_engine_3020_on#5" },
+          { "rpm": 4000, "rootRpm": 4000, "sample": "496hd_int_engine_4019_on#44" },
+          { "rpm": 5000, "rootRpm": 5000, "sample": "496hd_int_engine_5035_on#16" },
+          { "rpm": 6000, "rootRpm": 6000, "sample": "496hd_int_engine_6020_on#61" },
+          { "rpm": 10000, "rootRpm": 7000, "sample": "496hd_int_engine_6998_on#31" }
+        ],
+        "off": [
+          { "rpm": 2200, "rootRpm": 2200, "sample": "496hd_engine_idol_int#12", "rms": 0.16 },
+          { "rpm": 3000, "rootRpm": 3000, "sample": "496_int_engine_3003_on#60", "rms": 0.11 },
+          { "rpm": 4000, "rootRpm": 4000, "sample": "496_int_engine_4001_on#1", "rms": 0.1 },
+          { "rpm": 5000, "rootRpm": 5000, "sample": "496_int_engine_4993_on#43", "rms": 0.1 },
+          { "rpm": 10000, "rootRpm": 6000, "sample": "496_int_engine_6012_on#62", "rms": 0.1 }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 2000, "rootRpm": 2000, "sample": "496_ext_engine_2000_on#29" },
+          { "rpm": 2500, "rootRpm": 2500, "sample": "496_ext_engine_2505_on#30" },
+          { "rpm": 3000, "rootRpm": 3000, "sample": "496_ext_engine_3003_on_2#45" },
+          { "rpm": 3500, "rootRpm": 3500, "sample": "496_ext_engine_3498_on#32" },
+          { "rpm": 4500, "rootRpm": 4500, "sample": "496_ext_engine_4509_on#0" },
+          { "rpm": 5500, "rootRpm": 5500, "sample": "496_ext_engine_5511_on_2#17" },
+          { "rpm": 6000, "rootRpm": 6000, "sample": "496_ext_engine_6012_on_2#56" },
+          { "rpm": 7500, "rootRpm": 7500, "sample": "496_ext_engine_7529_on_2#20" },
+          { "rpm": 10000, "rootRpm": 8000, "sample": "496_ext_engine_8002_on_3#18" }
+        ],
+        "off": [
+          { "rpm": 2200, "rootRpm": 2200, "sample": "496_engine_idol_ext#42", "rms": 0.16 },
+          { "rpm": 2500, "rootRpm": 2500, "sample": "496_ext_engine_2505_on#30", "rms": 0.15 },
+          { "rpm": 3500, "rootRpm": 3500, "sample": "496_ext_engine_3498_on#32", "rms": 0.12 },
+          { "rpm": 10000, "rootRpm": 4500, "sample": "496_ext_engine_4509_on#0", "rms": 0.055 }
+        ]
+      }
+    },
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 160, "sample": "919_tr_whine_low_3#47", "rms": 0.05 },
+      { "layer": "off", "drivetrainSpeed": 160, "sample": "919_tr_whine_verlow_2#53", "rms": 0.04 }
+    ],
+    "skid": { "int": "Skid#15", "ext": "skid_ext_mono#13" },
+    "tractionControl": "traction_control#48",
+    "oneshots": {
+      "gear_up": ["496_gearup#41"],
+      "gear_down": ["496_geardown#6"],
+      "shift_cut": ["496_ext_p_engine_6519#4", "496_ext_p_engine_7005#7", "496_ext_p_engine_7529#59"],
+      "backfire_int": ["500_backfire3#14", "500_backfire4#54", "500_backfire5#27", "500_backfire6#39", "500_backfire7#21"],
+      "backfire_ext": ["backfireEXT_1#33", "backfireEXT_2#57", "backfireEXT_3#36", "backfireEXT_4#51", "backfireEXT_5#35", "backfireEXT_6#49", "backfireEXT_7#34", "backfireEXT_8#23", "backfireEXT_9#26"]
+    },
+    "limiterFallbackSample": "500_limiter#52",
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.2, 0.04], [0.3, 0.2], [0.4, 0.66], [0.47, 0.88], [0.6, 0.96], [0.85, 1.0], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.1, 0.08], [0.2, 0.2], [0.3, 0.45], [0.4, 0.73], [0.52, 0.91], [0.7, 0.98], [0.9, 1.0], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 6000, "crackleMinRpm": 6500, "downshiftPopChance": 0.65 },
+    "limiterRetriggerS": 0.85
+  },
+  "nissan-r33-jgtc": {
+    "outDir": "public/cars/nissan-r33-jgtc/audio",
+    "limiterRpm": 7000,
+    "sourceDescription": "Nissan Skyline GT-R BCNR33 JGTC for Assetto Corsa by Greg_ST - content/cars/nissan_skyline_bcnr33_jgtc/sfx/nissan_skyline_bcnr33_jgtc.bank",
+    "intBank": "librecorsa-src/nissan_skyline_bcnr33_jgtc_src/content/cars/nissan_skyline_bcnr33_jgtc/sfx/nissan_skyline_bcnr33_jgtc.bank",
+    "rawPcm16": true,
+    "resampleRange": [0.4, 1.65],
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 1200, "sample": "avr_500_idle_interior_1_extra_layers_motor_front_WIDE_lessVerb123123#13" },
+          { "rpm": 3200, "rootRpm": 8000, "sample": "avr_500_upshift_interior_extra_layers_noShift#8" }
+        ],
+        "off": [
+          { "rpm": 1200, "sample": "avr_500_idle_interior_1_extra_layers_motor_front_WIDE_lessVerb123123#13" },
+          { "rpm": 3200, "rootRpm": 8000, "sample": "avr_500_downshift_interior_extra_layers_noShift1#11" }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 1200, "sample": "avr_500_idle_exterior_1_extra_layers_12312313#7" },
+          { "rpm": 3200, "rootRpm": 7500, "sample": "avr_500_upshift_exterior_extra_layers_NEW_punch_noShift1#10" }
+        ],
+        "off": [
+          { "rpm": 1200, "sample": "avr_500_idle_exterior_1_extra_layers_12312313#7" },
+          { "rpm": 3200, "rootRpm": 7500, "sample": "avr_500_downshift_exterior_1_extra_layers_NEWPunch_NoShift1#3" }
+        ]
+      }
+    },
+    "turbo": [
+      { "layer": "on", "boost": 1.0, "sample": "turbo#46" },
+      { "layer": "off", "boost": 1.0, "sample": "turbo#46" }
+    ],
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 172, "sample": "trans on#2", "rms": 0.05 },
+      { "layer": "off", "drivetrainSpeed": 172, "sample": "trans on#2", "rms": 0.035 }
+    ],
+    "skid": { "int": "Skid#24", "ext": "skid_ext_mono#20" },
+    "tractionControl": "traction_control#39",
+    "oneshots": {
+      "backfire_int": ["backfire#21", "backfire1#32", "backfire2#40", "backfire3#23"],
+      "backfire_ext": ["backfirePop_01#44", "backfirePop_03#43", "backfirePop_05#30", "backfirePop_07#45", "backfirePop_09#31", "backfirePop_11#19", "backfirePop_13#47", "backfirePop_15#29", "backfirePop_18#16"]
+    },
+    "shiftFallbackSample": "backfire#21",
+    "limiterRootRpm": 8000,
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.2, 0.04], [0.3, 0.21], [0.4, 0.66], [0.47, 0.88], [0.6, 0.96], [0.85, 1.0], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.2, 0.02], [0.3, 0.06], [0.4, 0.19], [0.47, 0.4], [0.5, 0.52], [0.6, 0.82], [0.7, 0.95], [0.8, 0.98], [0.9, 0.99], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 5500, "crackleMinRpm": 6000, "downshiftPopChance": 0.5 },
+    "limiterRetriggerS": 0.85
+  },
+  "nissan-r32-jtcc": {
+    "outDir": "public/cars/nissan-r32-jtcc/audio",
+    "limiterRpm": 8000,
+    "sourceDescription": "Nissan Skyline GT-R R32 JTCC for Assetto Corsa by Greg_ST - content/cars/nissan_r32_jtcc/sfx/nissan_r32_jtcc.bank",
+    "intBank": "librecorsa-src/nissan_r32_jtcc_src/content/cars/nissan_r32_jtcc/sfx/nissan_r32_jtcc.bank",
+    "rawPcm16": true,
+    "resampleRange": [0.58, 1.9],
+    "engine": {
+      "int": {
+        "on": [
+          { "rpm": 2100, "rootRpm": 2000, "sample": "r32_int_off_low#5" },
+          { "rpm": 3100, "rootRpm": 2300, "sample": "r32_int_on_2300#36" },
+          { "rpm": 5200, "rootRpm": 5700, "sample": "r32_int_on_mid#38" },
+          { "rpm": 8000, "rootRpm": 6500, "sample": "r32_int_on_high#46" }
+        ],
+        "off": [
+          { "rpm": 2100, "rootRpm": 2000, "sample": "r32_int_off_low#5" },
+          { "rpm": 4600, "rootRpm": 5200, "sample": "r32_int_off_mid#17" },
+          { "rpm": 5700, "rootRpm": 6000, "sample": "r32_int_off_midhigh#27" },
+          { "rpm": 8000, "rootRpm": 7000, "sample": "r32_int_off_high#47" }
+        ]
+      },
+      "ext": {
+        "on": [
+          { "rpm": 2100, "rootRpm": 2200, "sample": "r32_ext_rear_idle#43" },
+          { "rpm": 3100, "rootRpm": 2200, "sample": "r32_ext_front_on_low#23" },
+          { "rpm": 4700, "rootRpm": 3900, "sample": "r32_ext_rear_on_mid#3" },
+          { "rpm": 8000, "rootRpm": 5600, "sample": "r32_ext_rear_on_high#31" }
+        ],
+        "off": [
+          { "rpm": 2100, "rootRpm": 2200, "sample": "r32_ext_rear_idle#43" },
+          { "rpm": 3000, "rootRpm": 3000, "sample": "r32_ext_rear_off_low#21" },
+          { "rpm": 4700, "rootRpm": 3700, "sample": "r32_ext_rear_off_mid#14" },
+          { "rpm": 8000, "rootRpm": 4300, "sample": "r32_ext_rear_off_high#18" }
+        ]
+      }
+    },
+    "turbo": [
+      { "layer": "on", "boost": 0.34, "sample": "962c_turbo#34" },
+      { "layer": "on", "boost": 0.25, "sample": "962c_turbo_low2#22" },
+      { "layer": "off", "boost": 0.34, "sample": "962c_turbo#34" },
+      { "layer": "off", "boost": 0.25, "sample": "962c_turbo_low2#22" }
+    ],
+    "transmission": [
+      { "layer": "on", "drivetrainSpeed": 175, "pitchRatio": 0.5833, "sample": "tranny_p_max mono#0", "rms": 0.05 },
+      { "layer": "off", "drivetrainSpeed": 175, "pitchRatio": 0.5833, "sample": "tranny_p_max mono#0", "rms": 0.035 }
+    ],
+    "skid": { "int": "Skid#11", "ext": "skid_ext_mono#7" },
+    "tractionControl": "traction_control#37",
+    "oneshots": {
+      "gear_up": ["r32_int_gear_shift#40", "gearupEXT#49"],
+      "gear_down": ["r32_int_gear_shift#40", "geardnEXT#42"],
+      "backfire_int": ["500_backfire3#10", "500_backfire4#44", "500_backfire5#19", "500_backfire7#12"],
+      "backfire_ext": ["backfireEXT_1#24", "backfireEXT_2#45", "backfireEXT_3#30", "backfireEXT_4#41", "backfireEXT_5#29", "backfireEXT_6#39", "backfireEXT_7#26", "backfireEXT_9#16"]
+    },
+    "shiftFallbackSample": "backfireEXT_2#45",
+    "limiterFallbackSample": "r32_int_on_limit#28",
+    "throttleCurve": {
+      "ext": [[0.0, 0.0], [0.2, 0.04], [0.3, 0.21], [0.4, 0.66], [0.47, 0.88], [0.6, 0.96], [0.85, 1.0], [1.0, 1.0]],
+      "int": [[0.0, 0.0], [0.2, 0.02], [0.3, 0.07], [0.4, 0.22], [0.47, 0.45], [0.5, 0.57], [0.6, 0.85], [0.7, 0.95], [0.8, 0.99], [1.0, 1.0]]
+    },
+    "lift": { "popMinRpm": 5500, "crackleMinRpm": 6000, "downshiftPopChance": 0.5 },
+    "limiterRetriggerS": 0.85
+  }
+}

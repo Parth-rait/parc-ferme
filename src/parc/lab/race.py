@@ -18,11 +18,16 @@ from parc.lab.pace import PaceModel
 TrackState = Literal["green", "vsc", "sc"]
 
 
+class IllegalStrategyError(ValueError):
+    """A candidate plan breaks a sporting or inventory rule. Anything else is a defect, not a rejection."""
+
+
 @dataclass(frozen=True)
 class Stint:
     compound: str
     start_lap: int
     end_lap: int
+    start_age_eq: float = 0.0  # green-lap-equivalent age of the set when this stint starts (D03)
 
 
 @dataclass(frozen=True)
@@ -34,35 +39,39 @@ class Strategy:
         total_laps: int,
         *,
         inventory: dict[str, int] | None = None,
-        require_two_compounds: bool = True,
-        maximum_sets: int = 13,
+        maximum_sets: int,
+        require_two_compounds: bool,
     ) -> None:
         if total_laps < 1 or maximum_sets < 1:
-            raise ValueError("total_laps and maximum_sets must be positive")
+            raise IllegalStrategyError("total_laps and maximum_sets must be positive")
         if not self.stints:
-            raise ValueError("strategy must contain at least one stint")
+            raise IllegalStrategyError("strategy must contain at least one stint")
         if self.stints[0].start_lap != 1 or self.stints[-1].end_lap != total_laps:
-            raise ValueError("stints must cover lap 1 through total_laps")
+            raise IllegalStrategyError("stints must cover lap 1 through total_laps")
         for i, stint in enumerate(self.stints):
             if not stint.compound.strip():
-                raise ValueError("stint compound cannot be blank")
+                raise IllegalStrategyError("stint compound cannot be blank")
             if stint.start_lap < 1 or stint.end_lap < stint.start_lap:
-                raise ValueError("invalid stint lap bounds")
+                raise IllegalStrategyError("invalid stint lap bounds")
+            if not math.isfinite(stint.start_age_eq) or stint.start_age_eq < 0:
+                raise IllegalStrategyError("stint start age must be finite and non-negative")
             if i and self.stints[i - 1].end_lap + 1 != stint.start_lap:
-                raise ValueError("stints must be contiguous and non-overlapping")
+                raise IllegalStrategyError("stints must be contiguous and non-overlapping")
         if len(self.stints) > maximum_sets:
-            raise ValueError("strategy exceeds the configured dry-set maximum")
+            raise IllegalStrategyError("strategy exceeds the configured dry-set maximum")
         if require_two_compounds and len({s.compound for s in self.stints}) < 2:
-            raise ValueError("dry-race strategy must use at least two compounds")
+            raise IllegalStrategyError("dry-race strategy must use at least two compounds")
         if inventory is not None:
             if any(count < 0 for count in inventory.values()):
-                raise ValueError("inventory counts cannot be negative")
+                raise IllegalStrategyError("inventory counts cannot be negative")
             counts: dict[str, int] = {}
             for stint in self.stints:
                 counts[stint.compound] = counts.get(stint.compound, 0) + 1
             for compound, used in counts.items():
                 if used > inventory.get(compound, 0):
-                    raise ValueError(f"insufficient allocated sets of {compound}: need {used}")
+                    raise IllegalStrategyError(
+                        f"insufficient allocated sets of {compound}: need {used}"
+                    )
 
     def stint_for_lap(self, lap: int) -> tuple[int, Stint]:
         for index, stint in enumerate(self.stints):
@@ -86,17 +95,29 @@ class RaceScenario:
 
 
 @dataclass(frozen=True)
+class Neutralisation:
+    """How often safety cars start and how long they last: assumptions, loaded from config."""
+
+    p_sc_start_per_green_lap: float
+    p_vsc_start_per_green_lap: float
+    mean_sc_laps: float
+    mean_vsc_laps: float
+
+
+@dataclass(frozen=True)
 class RaceParameters:
     total_laps: int
-    pit_loss_green_s: float = 22.0
-    pit_loss_vsc_multiplier: float = 0.75
-    pit_loss_sc_multiplier: float = 0.55
-    vsc_lap_time_multiplier: float = 1.40
-    sc_lap_time_multiplier: float = 1.60
-    tyre_age_weight_vsc: float = 0.50
-    tyre_age_weight_sc: float = 0.30
-    fuel_weight_vsc: float = 0.70
-    fuel_weight_sc: float = 0.50
+    pit_loss_green_s: float
+    pit_loss_vsc_multiplier: float
+    pit_loss_sc_multiplier: float
+    vsc_lap_time_multiplier: float
+    sc_lap_time_multiplier: float
+    tyre_age_weight_vsc: float
+    tyre_age_weight_sc: float
+    fuel_weight_vsc: float
+    fuel_weight_sc: float
+    maximum_dry_sets: int
+    require_two_dry_compounds: bool
 
     def __post_init__(self) -> None:
         values = (
@@ -141,8 +162,8 @@ def sample_scenario(
     *,
     p_sc_start_per_green_lap: float,
     p_vsc_start_per_green_lap: float,
-    mean_sc_laps: float = 4.0,
-    mean_vsc_laps: float = 2.0,
+    mean_sc_laps: float,
+    mean_vsc_laps: float,
     lap_noise_sd_s: float = 0.0,
     rng: np.random.Generator,
 ) -> RaceScenario:
@@ -192,21 +213,21 @@ def evaluate_strategy(
     scenario: RaceScenario,
     *,
     inventory: dict[str, int] | None = None,
-    require_two_compounds: bool = True,
 ) -> float:
     """Return total race time for one candidate under one fixed scenario."""
     total = parameters.total_laps
     strategy.validate(
         total,
+        maximum_sets=parameters.maximum_dry_sets,
+        require_two_compounds=parameters.require_two_dry_compounds,
         inventory=inventory,
-        require_two_compounds=require_two_compounds,
     )
     scenario.validate(total)
 
     fastest_possible_green = min(
         pace.predict_green_lap(name, tyre_age_eq=0.0, fuel_left_eq=0.0) for name in pace.compounds
     )
-    age_eq = 0.0
+    age_eq = strategy.stints[0].start_age_eq
     fuel_left_eq = float(total - 1)
     elapsed = 0.0
     previous_stint_index = 0
@@ -215,13 +236,15 @@ def evaluate_strategy(
         stint_index, stint = strategy.stint_for_lap(lap)
         state = scenario.states[lap - 1]
         if stint_index != previous_stint_index:
+            # The stop is made at the end of the previous lap, so that lap's state sets its cost.
+            stop_state = scenario.states[lap - 2]
             pit_multiplier = {
                 "green": 1.0,
                 "vsc": parameters.pit_loss_vsc_multiplier,
                 "sc": parameters.pit_loss_sc_multiplier,
-            }[state]
+            }[stop_state]
             elapsed += parameters.pit_loss_green_s * pit_multiplier
-            age_eq = 0.0
+            age_eq = stint.start_age_eq
             previous_stint_index = stint_index
 
         green_lap = pace.predict_green_lap(
@@ -333,11 +356,10 @@ def search_one_stop(
     parameters: RaceParameters,
     *,
     compounds: tuple[str, ...],
+    neutralisation: Neutralisation,
     min_stint_laps: int = 3,
     scenarios: int = 128,
     seed: int = 20261125,
-    p_sc_start_per_green_lap: float = 0.015,
-    p_vsc_start_per_green_lap: float = 0.020,
     inventory: dict[str, int] | None = None,
 ) -> list[StrategyScore]:
     """Enumerate one-stop plans using common random numbers across candidates."""
@@ -354,8 +376,10 @@ def search_one_stop(
     common_scenarios = [
         sample_scenario(
             parameters.total_laps,
-            p_sc_start_per_green_lap=p_sc_start_per_green_lap,
-            p_vsc_start_per_green_lap=p_vsc_start_per_green_lap,
+            p_sc_start_per_green_lap=neutralisation.p_sc_start_per_green_lap,
+            p_vsc_start_per_green_lap=neutralisation.p_vsc_start_per_green_lap,
+            mean_sc_laps=neutralisation.mean_sc_laps,
+            mean_vsc_laps=neutralisation.mean_vsc_laps,
             rng=rng,
         )
         for _ in range(scenarios)
@@ -366,8 +390,6 @@ def search_one_stop(
     for stop_lap in range(lo, hi + 1):
         for first in compounds:
             for second in compounds:
-                if first == second:
-                    continue
                 strategy = Strategy(
                     (
                         Stint(first, 1, stop_lap),
@@ -375,14 +397,19 @@ def search_one_stop(
                     )
                 )
                 try:
-                    strategy.validate(parameters.total_laps, inventory=inventory)
-                    candidates.append(
-                        score_strategy(
-                            strategy, pace, parameters, common_scenarios, inventory=inventory
-                        )
+                    strategy.validate(
+                        parameters.total_laps,
+                        maximum_sets=parameters.maximum_dry_sets,
+                        require_two_compounds=parameters.require_two_dry_compounds,
+                        inventory=inventory,
                     )
-                except ValueError:
-                    continue
+                except IllegalStrategyError:
+                    continue  # a rejected plan; any other error is a defect and must surface
+                candidates.append(
+                    score_strategy(
+                        strategy, pace, parameters, common_scenarios, inventory=inventory
+                    )
+                )
     if not candidates:
         raise ValueError("no legal one-stop strategy exists with the supplied compounds/inventory")
     return sorted(candidates, key=lambda item: item.mean_time_s)

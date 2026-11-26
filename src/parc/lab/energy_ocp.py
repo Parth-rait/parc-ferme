@@ -32,11 +32,15 @@ def solve_deployment_ocp(
     harvest_mj: np.ndarray | None = None,
     overtake: np.ndarray | None = None,
     restricted_race_sector: np.ndarray | None = None,
-    terminal_energy_mj: float = 0.0,
+    terminal_energy_mj: float | None = None,
     smoothness_weight: float = 1e-4,
-    rules: RuleSet | None = None,
+    rules: RuleSet,
 ) -> DeploymentSchedule:
-    """Solve a one-lap deployment allocation with a bounded 4 MJ store.
+    """Solve a one-lap deployment allocation with the rule pack's bounded store.
+
+    ``terminal_energy_mj`` defaults to ``initial_energy_mj``: a lap that repeats must end where it
+    started. Pass a value only for a declared one-off lap. The objective is a fixed seconds-per-MJ
+    benefit, so this is a linear surrogate, not a physically coupled optimiser (W7).
 
     The optimization is convex in its main allocation variables for fixed
     World-derived marginal gains and a fixed harvest schedule. IPOPT is still
@@ -48,7 +52,7 @@ def solve_deployment_ocp(
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise RuntimeError("install the 'optim' extra to use CasADi/IPOPT") from exc
 
-    cfg = rules or RuleSet()
+    cfg = rules
     speed = np.asarray(speed_kph, dtype=float)
     dt = np.asarray(dt_s, dtype=float)
     gain = np.asarray(benefit_s_per_mj, dtype=float)
@@ -59,7 +63,8 @@ def solve_deployment_ocp(
         raise ValueError("speed and benefits must be non-negative; dt must be positive")
     if not 0 <= initial_energy_mj <= cfg.energy.usable_window_mj:
         raise ValueError("initial_energy_mj is outside the store window")
-    if not 0 <= terminal_energy_mj <= cfg.energy.usable_window_mj:
+    terminal = initial_energy_mj if terminal_energy_mj is None else terminal_energy_mj
+    if not 0 <= terminal <= cfg.energy.usable_window_mj:
         raise ValueError("terminal_energy_mj is outside the store window")
 
     harvest = np.zeros(n) if harvest_mj is None else np.asarray(harvest_mj, dtype=float)
@@ -96,7 +101,7 @@ def solve_deployment_ocp(
     for i in range(n):
         used_mj = p[i] * float(dt[i]) / 1000.0
         constraints.append(e[i + 1] - (e[i] + float(harvest[i]) - used_mj))
-    constraints.append(e[n] - terminal_energy_mj)
+    constraints.append(e[n] - terminal)
 
     energy_used = ca.vertcat(*[p[i] * float(dt[i]) / 1000.0 for i in range(n)])
     value = ca.dot(ca.DM(gain), energy_used)
@@ -116,7 +121,7 @@ def solve_deployment_ocp(
             "print_time": False,
         },
     )
-    x0 = np.concatenate([np.zeros(n), np.linspace(initial_energy_mj, terminal_energy_mj, n + 1)])
+    x0 = np.concatenate([np.zeros(n), np.linspace(initial_energy_mj, terminal, n + 1)])
     lbx = np.concatenate([np.zeros(n), np.zeros(n + 1)])
     ubx = np.concatenate([cap, np.full(n + 1, cfg.energy.usable_window_mj)])
     lbg = np.zeros(n + 2)

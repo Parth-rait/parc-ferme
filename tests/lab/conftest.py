@@ -3,8 +3,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from parc.lab.assumptions import load_lab_assumptions
 from parc.lab.envelope import GGVEnvelope
 from parc.lab.qss import TrackLine
+from parc.lab.rules import RuleSet, load_dry_tyre_rules
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -12,6 +14,28 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.fixture
 def rules_path():
     return ROOT / "config" / "rules" / "2026" / "fia-section-c-issue-21.yaml"
+
+
+@pytest.fixture
+def rules(rules_path):
+    return RuleSet.from_yaml(rules_path)
+
+
+@pytest.fixture
+def assumptions():
+    return load_lab_assumptions(ROOT / "config" / "lab" / "model_assumptions.yaml")
+
+
+@pytest.fixture
+def race_parameters(assumptions):
+    tyre_rules = load_dry_tyre_rules(
+        ROOT / "config" / "rules" / "2026" / "fia-section-b-issue-09-dry-tyres.yaml"
+    )
+
+    def make(total_laps):
+        return assumptions.race_parameters(total_laps=total_laps, tyre_rules=tyre_rules)
+
+    return make
 
 
 @pytest.fixture

@@ -1,0 +1,74 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Next.js build output
+/.next/
+/out/
+/build/
+
+# TypeScript & caches
+*.tsbuildinfo
+next-env.d.ts
+
+# Local env files
+.env*.local
+
+# Verification / debug artifacts
+/artifacts/
+*.log
+.DS_Store
+Thumbs.db
+.claude/
+.impeccable/
+.local/
+AGENTS.md
+CLAUDE.md
+
+# Python bytecode & local asset build pipelines
+__pycache__/
+/scripts/lc26/
+/scripts/gt3/
+/scripts/rwanda-2026/
+# The circuit converters are tracked; where the mod sources sit on your machine is not
+/scripts/tracks/sources.local.json
+/scripts/tracks/*.bak*
+
+# Force-feedback helper, compiled on first `npm run ffb`
+/scripts/ffb-bridge/bin/
+
+# Local notes & scratch dumps
+HANDOFF.md
+acevo_physics_strings.txt
+
+# Wrangler local state and local-only settings (DEV_ORIGINS, a TURN key for testing)
+.wrangler/
+.dev.vars
+
+# Private scratch reports (audits, assessments, research)
+AUDIT-*.md
+AUDIT-*.jpg
+DEVTO-*.md
+PORT-ASSESSMENT-*.md
+UI-RESEARCH-*.md
+/docs/ai/
+/scripts/__*
+
+# Hosted-only cars and circuits: served on librecorsa.org from the librecorsa-assets R2 bucket
+# (npm run upload-hosted), never committed. The repository carries RISE Motordrome and the 2026 prototype car
+# (src/lib/hosted-content.ts)
+/public/tracks/*
+!/public/tracks/rwanda_official/
+!/public/tracks/rwanda_official_short/
+!/public/tracks/index.json
+# RISE's KTX2 model for phones (src/lib/ktx2-models.ts) is hosted like the other circuits
+/public/tracks/rwanda_official/*.ktx2.*.glb
+/public/cars/*
+!/public/cars/f12026/
+/public/gt3/
+
+# F1 2026 local reference datasets & headless Blender audit outputs
+/reference_data/
+/artifacts/
+*.blend1

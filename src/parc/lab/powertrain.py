@@ -36,14 +36,14 @@ def step_powertrain(
     requested_harvest_kw: float = 0.0,
     overtake: bool = False,
     restricted_race_sector: bool = False,
-    rules: RuleSet | None = None,
+    rules: RuleSet,
 ) -> PowertrainStep:
     """Advance the store by one interval, enforcing power and energy limits.
 
     Harvest and deployment are mutually exclusive over one integration step.
     Positive ``energy_delta_mj`` charges the store. kW × seconds / 1000 = MJ.
     """
-    cfg = rules or RuleSet()
+    cfg = rules
     if not all(
         math.isfinite(x)
         for x in (
