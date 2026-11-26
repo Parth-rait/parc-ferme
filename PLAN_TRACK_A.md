@@ -25,12 +25,12 @@
 
 **No race-specific value in code.** Circuit lengths, sector distances, zones, pit-loss defaults, rule exceptions and test expectations live in configuration or test fixtures. Code that names a circuit, a driver or a lap count outside a test is a bug.
 
-**Tech stack.** Python 3.11 (the repository's pin), uv, pydantic v2, numpy, pandas, pyarrow, FastF1 (pinned to the version that wrote the cache: 3.9.2 on 26 November), DVC, FastAPI, httpx, pytest, ruff, import-linter.
+**Tech stack.** Python 3.11 (the repository's pin), uv, pydantic v2, numpy, pandas, pyarrow, FastF1 (pinned to the version that wrote the cache: 3.9.2 on 26 November), DVC, FastAPI, httpx, pytest, ruff, import-linter, pip-audit (CI only).
 
 - RAG: rank-bm25, fastembed with `BAAI/bge-small-en-v1.5` (CPU, ONNX), pypdf.
 - MCP SDK at the course pin `mcp==2.2.0`.
 - Model routing through `litellm==1.83.0` to Ollama or llama.cpp.
-- UI: React with Vite and TypeScript in `ui/`, charts with Plotly (`react-plotly.js`), tests with Vitest (D46). Node 22 LTS. (`web/` belongs to Track B's cockpit.)
+- UI: React with Vite and TypeScript in `ui/`, charts with Plotly (`react-plotly.js`), tests with Vitest (D46). Node 24 LTS (the version installed on the demo machine). (`web/` belongs to Track B's cockpit.)
 - Docker Compose; GitHub Actions on the course's self-hosted runner.
 
 **Source documents.** This file is the plan for Track A. `CLAUDE.md` invariants hold; its amendments for Track A are in (package root `src/parc/`, D35; the labels `CITED` and `ASSUMED`, D37). `docs/MATHEMATICAL_MODEL.md` and `docs/DECISIONS.md` (D01 to D07, D35 to D40, D45, D46) define the race-model maths the baseline simplifies and the agreements with Track B. `docs/OWNERSHIP.md` divides the work. Root `PLAN.md` is Track B's plan and is not a source for Track A.
@@ -41,7 +41,7 @@
 
 | Request | Refusal |
 |---|---|
-| A wet race, a red-flagged race | `UNSUPPORTED_RACE_CONDITION` |
+| A wet race (any car on intermediate or wet tyres), a red-flagged race, a race that ended before the distance in force when racing began | `UNSUPPORTED_RACE_CONDITION` |
 | A race whose timing data fails the coverage thresholds | `INSUFFICIENT_DATA` |
 | A season before 2022 or after 2025, pre-season testing | `OUT_OF_SCOPE_V1` |
 
@@ -85,7 +85,7 @@
 - **History is earlier only.** Same-circuit history (pit-loss defaults, safety-car priors) reads only races of the same era that finished before the race being modelled, so it is visible at every cut. A 2025 race may use 2022 to 2024; a 2024 race never sees 2025.
 - **The language model never produces a number.** The code policy gate (A6) blocks any number not present in that turn's tool payloads; the answer is regenerated once, then a template is used.
 - **Refusals are explicit codes, never approximations:**
-  - `UNSUPPORTED_RACE_CONDITION`: wet or red-flagged race;
+  - `UNSUPPORTED_RACE_CONDITION`: wet (any car on intermediate or wet tyres), red-flagged or shortened race (one that ended before the distance in force when racing began, so the laps left were not known at the cut);
   - `INSUFFICIENT_DATA`: the race's timing data fails the coverage thresholds;
   - `UNOBSERVABLE_VARIABLE`: team intent, radio, tyre temperature, damage, fuel load, battery;
   - `OUT_OF_SCOPE_V1`: a season outside 2022 to 2025, testing, 2026 energy or battery inference, curvature-based lap physics, CFD;
@@ -157,7 +157,7 @@ src/parc/
   api/         app.py
 ui/            React + Vite + TypeScript dashboard (package.json, src/, tests with Vitest); talks to the API only, never imported by src/
 config/        strategy.yaml, models.yaml, gate.yaml
-config/circuits.yaml        one row per circuit: official length; sector distances and zone names where published
+config/circuits.yaml        one entry per circuit, with one layout per period (seasons from/to): official length; sector distances and zone names where published
 config/races/<year>.yaml    generated from the FastF1 schedule (race_id, event, format, sessions); person-entered overrides only
 config/events/<year>/       season.yaml, plus <event>.yaml only where an event has its own rules (rule files, ASSUMED until approved)
 eval/          rag_golden.jsonl, qa_cases.jsonl, redteam.jsonl, decision_expectations.yaml, eligibility_expectations.yaml, evaluate.py
@@ -238,9 +238,11 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
   - Calls `fastf1.Cache.enable_cache(cache_dir)` then `fastf1.Cache.offline_mode(True)`.
   - For the race: laps, timing app data, race control, track status, weather, car data, position data and driver info. For every other session: laps, timing app data, track status, race control and weather; no car or position data.
   - It never calls `get_telemetry()` and never reads a merged telemetry file.
+  - It keeps only the cars in the session's timing data: the telemetry streams of some races also carry car numbers that did not race (seen in 7 of the 68 races of 2022 to 2024).
   - A missing cache item raises `CacheMiss` naming it; nothing fetches.
 - **Eligibility** (`parc.data.eligibility`): `eligibility(raw: RawWeekend, params: EligibilityParams) -> Eligibility` with `race: Literal["ok"] | RefusalCode`, `reasons: list[str]` and `sessions: dict[str, Literal["ok", "excluded"]]`.
-  - The race is `UNSUPPORTED_RACE_CONDITION` when any race lap is on an intermediate or wet tyre, rainfall is recorded during the race, or the track status shows a red flag.
+  - Wet is defined by tyres, not by rain: a race or session is wet when any car ran an intermediate or wet tyre in it. Rainfall recorded in the weather data, with every car staying on slicks, does not make it wet: it gives the race a `look` quality flag (A1's quality report), and `is_clean_lap` drops laps run while rainfall was recorded.
+  - The race is `UNSUPPORTED_RACE_CONDITION` when it is wet, the track status shows a red flag, or the race is shortened: it ended before the distance in force when racing began (the race distance in FastF1's lap-count data at the start of lap 1), for example at a time limit or after a red flag that was not resumed. A distance cut before racing began, such as laps removed after an aborted start, does not count: the laps left were known at every cut. The strategy model simulates to the distance in force at the start, which in a shortened race was never run and was not known at the cut.
   - It is `INSUFFICIENT_DATA` when lap coverage, timing-alignment failures or results reconstruction fail thresholds in `params.yaml`.
   - A weekend session is `excluded` (with its reason) when it is wet, red-flagged for most of its length, or fails coverage; an excluded session never blocks an eligible race.
 - **Clean** (`parc.data.clean`): `build_clean(raw: RawWeekend, race: RaceConfig, circuit: CircuitConfig, out: Path) -> Manifest`. Writes `data/clean/<race_id>/` only for an eligible race:
@@ -250,10 +252,11 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
   - `car_data_clean.parquet` (race only): driver, lap, t_lap_s, speed_kmh, rpm, gear, throttle, brake, drs, distance_m, frozen, zone. Rules:
     - throttle 104 becomes NaN;
     - a frozen span (speed and RPM unchanged for at least 3 consecutive samples above 80 km/h) is flagged and dropped;
-    - distance is integrated from speed and rescaled so the lap sums to the circuit's `official_length_m`; where `config/circuits.yaml` gives sector distances, each sector is rescaled to land on them;
+    - distance is integrated from speed and rescaled so the lap sums to the `official_length_m` of the circuit layout in use that season (Barcelona and Marina Bay changed layout for 2023; a race whose layout has no length entered stops with `CircuitLengthMissing`, never a guess); where `config/circuits.yaml` gives sector distances, each sector is rescaled to land on them;
     - nothing is interpolated across a gap over 1 s.
   - `zones.parquet`: the circuit's zones, from the names and distances in `config/circuits.yaml` where a person has entered them, otherwise from FastF1's circuit information (corner distances, cached by the fetch script) labelled `INFERRED`, otherwise the three timing sectors.
-  - `track_outline.parquet`: one clean lap of position data (the leader's lap 1, which is visible at every cut ≥ 1). Used only to draw the static map.
+  - `track_outline.parquet`: one clean lap of position data (the leader's lap 1, which is visible at every cut ≥ 1), in metres (FastF1 position data is in decimetres) and rotated by the circuit information's `rotation` so the map faces the usual way. Used only to draw the static map. At cut 0 it is not visible, and the map shows "race not started" instead.
+  - `positions.parquet` (race only): driver, lap, session_time_s, x_m, y_m, z_m, in the same units and rotation as the outline, from FastF1's position data. Samples are never interpolated.
   - `eligibility.json` and `manifest.json` (every file with its SHA-256).
   - The lap a neutralisation belongs to is decided once, in this task, from the track status by lap, and recorded in `docs/DECISIONS.md` (Miami 2024: FastF1 marks the VSC on laps 22 and 23; OpenF1 race control says lap 23).
 - **Store** (`parc.data.store`): `RaceStore(root: Path)`.
@@ -262,15 +265,16 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
   - Both raise `RaceNotEligible(code)` for a race whose eligibility is not `ok`.
 - **History** (`parc.data.history`): `circuit_history(clean_root: Path, race: RaceConfig) -> CircuitHistory` with the pit-lane losses and neutralisation counts of earlier eligible races at the same circuit in the same era. It never returns a race that starts after `race`.
 - **Features** (`parc.features`), the one shared feature module, imported identically by the DVC stages, the strategy backend and the MCP server:
-  - `is_clean_lap(laps, race_control, gap_threshold_s=1.5) -> pd.Series`: green flag, dry, not in-lap or out-lap, not lap 1, gap ahead above the threshold.
+  - `is_clean_lap(laps, race_control, weather, gap_threshold_s=1.5) -> pd.Series`: green flag, on a dry compound with no rainfall recorded during the lap, not in-lap or out-lap, not lap 1, gap ahead above the threshold.
   - `tyre_age(laps) -> pd.Series`
   - `gap_ahead_s(laps) -> pd.Series`
   - `coasting_pct(trace) -> float`: throttle < 95, brake == 0, speed > 180 km/h; throttle NaN excluded.
   - `zone_of(distance_m, zones) -> str`
   - `lap_distance(trace, official_length_m, sector_bounds_m=None) -> np.ndarray`
+  - `positions_at_cut(positions, laps, cut) -> pd.DataFrame`: one row per running car, its **last position sample at or before the cut moment**, labelled `MEASURED`. The cut moment is the session time at which the leader completes lap `cut.lap`; every sample at or before it belongs to a lap ≤ `cut.lap` for every car, so nothing past the cut is read. A lapped car is shown where it is, on an earlier lap. A car that has retired is left out and listed with its last lap. At cut 0 it returns no rows.
   - `long_runs(weekend_laps, params: LongRunParams) -> pd.DataFrame`: one row per stint with at least `min_laps` representative laps (no pit in or out, accurate, green, not lap 1, within `max_ratio` of the stint median), with session, role, compound, laps and track temperature. The thresholds are `ASSUMED` and live in `params.yaml`: `min_laps: 6`, `max_ratio: 1.07`.
 - **Quality** (`parc.data.quality`): `quality_report(clean_root: Path, races: list[str]) -> QualityReport`.
-  - Per team, race and session: `throttle_104_pct`, `frozen_span_pct`, `gap_gt_1s_pct`, `closure_error_pct` (lap distance before rescaling against `official_length_m`), `misaligned_laps` (laps FastF1 could not align, such as STR in the Miami 2024 Sprint).
+  - Per team, race and session: `throttle_104_pct`, `frozen_span_pct`, `gap_gt_1s_pct`, `closure_error_pct` (lap distance before rescaling against `official_length_m`), `misaligned_laps` (laps FastF1 could not align, such as STR in the Miami 2024 Sprint), `repaired_stints` (stints FastF1 reports as "Fixed incorrect tyre stint information"; their compound and tyre age are FastF1's reconstruction, so a session with many gets a `look` alert before its long runs feed the weekend prior).
   - Per race: the eligibility verdict and reasons, excluded sessions, and long-run coverage per compound.
   - Each metric gets an alert class (`act`, `look`, `always_so`) from thresholds in `params.yaml`.
   - `trace_usable(driver, lap) -> bool` is False when frozen plus gap corruption exceeds 15% of the lap. The dashboard then falls back to official sectors.
@@ -294,7 +298,13 @@ def test_session_roles_come_from_the_format():
 def test_wet_and_red_flag_races_are_refused(synthetic_weekend):
     assert eligibility(synthetic_weekend(wet_race_laps=3), PARAMS).race == "UNSUPPORTED_RACE_CONDITION"
     assert eligibility(synthetic_weekend(red_flag=True), PARAMS).race == "UNSUPPORTED_RACE_CONDITION"
+    assert eligibility(synthetic_weekend(laps_run=40, laps_at_start=53), PARAMS).race == "UNSUPPORTED_RACE_CONDITION"
+    assert eligibility(synthetic_weekend(laps_run=51, laps_scheduled=53, laps_at_start=51), PARAMS).race == "ok"   # cut before the start
     assert eligibility(synthetic_weekend(missing_laps_pct=40), PARAMS).race == "INSUFFICIENT_DATA"
+
+def test_rain_on_slicks_is_not_wet(synthetic_weekend):                    # rainfall recorded, nobody on inters
+    e = eligibility(synthetic_weekend(rain_laps=5, inter_laps=0), PARAMS)
+    assert e.race == "ok" and "rain_on_slicks" in e.reasons
 
 def test_wet_practice_is_excluded_without_blocking_the_race(synthetic_weekend):
     e = eligibility(synthetic_weekend(wet_session="Practice 3"), PARAMS)
@@ -327,7 +337,7 @@ def test_lap_distance_lands_on_the_official_length(monza_clean):
 
 def test_scramble_leaves_earlier_laps_identical(monza_clean, tmp_path):
     scrambled = scramble_after(monza_clean, lap=38, out=tmp_path, seed=1)   # permutes every race row with lap > 38
-    for name in ["laps", "car_data_clean", "race_control"]:
+    for name in ["laps", "car_data_clean", "race_control", "positions"]:
         a = RaceStore(monza_clean).table(name, Cut(race_id="2024_monza", lap=38))
         b = RaceStore(scrambled).table(name, Cut(race_id="2024_monza", lap=38))
         pd.testing.assert_frame_equal(a, b)
@@ -340,6 +350,16 @@ def test_weekend_tables_hold_no_race_rows_and_ignore_the_race(monza_clean, tmp_p
 
 def test_results_hidden_before_the_last_lap(monza_clean):
     assert RaceStore(monza_clean).table("results", Cut(race_id="2024_monza", lap=52)).empty
+
+def test_outline_hidden_before_the_start(monza_clean):
+    assert RaceStore(monza_clean).table("track_outline", Cut(race_id="2024_monza", lap=0)).empty
+
+def test_positions_at_cut_read_nothing_after_the_leaders_lap_end(synthetic_race):   # planted samples after the cut moment
+    store = RaceStore(synthetic_race.root)
+    cut = Cut(race_id=synthetic_race.race_id, lap=10)
+    p = positions_at_cut(store.table("positions", cut), store.table("laps", cut), cut)
+    assert (p.session_time_s <= synthetic_race.leader_lap_end_s(10)).all()
+    assert set(p.driver) == synthetic_race.running_at(10) and p.evidence.eq("MEASURED").all()
 
 def test_history_never_reads_a_later_race(clean_root_three_seasons):      # same circuit in 2022, 2023 and 2024
     h = circuit_history(clean_root_three_seasons, race_cfg("2023_monza"))
@@ -595,14 +615,15 @@ def test_prior_weight_falls_as_race_laps_arrive(baseline_weekend_all):
 
 **Interfaces:**
 
-- `parse_pdfs(root: Path) -> list[Passage]`. Each passage has `doc`, `article`, `issue`, `effective_date`, `season`, `event | None`, `page` and `text`.
-- `build_index(passages, model_dir: Path) -> RuleIndex`:
+- `parse_pdfs(root: Path) -> list[Passage]`. Splits each PDF at numbered article boundaries (sub-articles kept with their article); page headers and footers are removed. Each passage has `doc`, `article`, `issue`, `effective_date`, `season`, `event | None`, `page` and `text`.
+- `version_articles(passages) -> list[ArticleVersion]`. The regulations are reissued several times a season and each issue repeats most of the previous one, so passages are compared article by article across the issues of one document (text normalised for whitespace and page breaks): an unchanged article is kept **once**, and each change starts a new version. An `ArticleVersion` has `doc`, `article`, `season`, `event | None`, `text`, `valid_from` (when the first issue with this text took effect), `valid_to` (when the next issue that changed it took effect, or `None`), and `issues` (every issue that carries this text, for citations). Removed articles end their last version; renumbered articles are matched by heading where the number changed. Issue times are **date-times** wherever the document gives a time on its cover (event documents do: the Race Director re-issues event notes during a weekend, sometimes twice on one day), and dates otherwise, taken as the start of that day. Versions are ordered by that date-time, never by file name or issue label.
+- `build_index(versions, model_dir: Path) -> RuleIndex`, built once by `make data` over every issue in the manifest:
   - BM25 (rank-bm25) plus dense embeddings (fastembed, `BAAI/bge-small-en-v1.5`, CPU, loaded from a local model directory);
   - fused by reciprocal rank fusion (k = 60);
-  - filtered by season, event and effective date.
-- `retrieve(index, query, season, event, k=10) -> list[Passage]`.
-- `answer_rules(index, query, season, event, llm) -> RuleAnswer` with `text`, `citations: list[Citation]` and `status`.
-  - Each citation's `(doc, article, issue, effective_date)` must equal a passage retrieved in that call; this is checked in code.
+  - filtered by season, event and the version in force on the date (`valid_from <= date < valid_to`).
+- `retrieve(index, query, season, event, on_date=None, k=10) -> list[ArticleVersion]`. The moment is the event's race start (date and time) when `event` is given, else `on_date`; with neither, the versions in force at the end of the season are used and the answer states that date.
+- `answer_rules(index, query, season, event, llm, on_date=None) -> RuleAnswer` with `text`, `citations: list[Citation]` and `status`.
+  - A citation names `(doc, article, issue, effective_date)`: the issue in force on the date, from the version's `issues`. It must equal a version retrieved in that call; this is checked in code.
   - An invalid citation means one regeneration, then the template "No supported answer in the indexed documents".
 - `load_rule_config(year, event, root=Path("config/events")) -> RuleConfig`: the season file overlaid with the event file where one exists. Each rule value carries `status: ASSUMED | CITED` and its citation. The strategy backend reads its legal-strategy rules from here.
 - `approve(path, item, approver, note)` is the only way to change a status to `CITED`. It writes an audit line to `config/events/approvals.log`. It is a CLI command for a person; no MCP tool or agent can call it.
@@ -626,9 +647,30 @@ def test_metadata_filter_respects_season(index):
     hits = retrieve(index, "minimum number of dry compounds", season=2024, event=None)
     assert all(h.season == 2024 for h in hits)
 
-def test_the_issue_in_force_on_the_race_date_wins(index_two_issues):     # an article changed mid-season
-    hits = retrieve(index_two_issues, "pit lane speed", season=2023, event="early_round_fixture")
-    assert hits[0].effective_date <= race_date("early_round_fixture")
+def test_unchanged_articles_are_kept_once(fia_three_issues):             # three issues; only Art. 30.5 changes in the third
+    versions = version_articles(parse_pdfs(fia_three_issues))
+    art_12 = [v for v in versions if v.article == "12.1"]
+    assert len(art_12) == 1 and art_12[0].issues == [1, 2, 3] and art_12[0].valid_to is None
+    assert len([v for v in versions if v.article == "30.5"]) == 2
+
+def test_the_version_in_force_on_the_race_date_wins(index_three_issues):  # Art. 30.5 changed after the early round
+    early = retrieve(index_three_issues, "tyre compounds", season=2023, event="early_round_fixture")
+    late = retrieve(index_three_issues, "tyre compounds", season=2023, event="late_round_fixture")
+    v_early = next(h for h in early if h.article == "30.5")
+    v_late = next(h for h in late if h.article == "30.5")
+    assert v_early.valid_from <= race_date("early_round_fixture") < v_early.valid_to
+    assert v_late.valid_from <= race_date("late_round_fixture") and v_early.text != v_late.text
+
+def test_same_day_versions_are_ordered_by_time(event_notes_fixture):      # V3 10:01 and V4 19:21 on one day; a rule added in V4
+    versions = version_articles(parse_pdfs(event_notes_fixture))
+    tyre = [v for v in versions if v.article == "24"]
+    assert len(tyre) == 1 and tyre[0].valid_from.hour == 19                # in force only from V4's time
+    before_v4 = retrieve(index_of(versions), "max laps per tyre set", 2023, None, on_date=V3_TIME)  # between V3 and V4
+    assert all(h.article != "24" for h in before_v4)
+
+def test_no_version_after_the_race_date_is_retrieved(index_three_issues):
+    hits = retrieve(index_three_issues, "tyre compounds", season=2023, event="early_round_fixture")
+    assert all(h.valid_from <= race_date("early_round_fixture") for h in hits)
 
 def test_event_file_overrides_the_season_file(tmp_rule_configs):         # an event fixture with an 18-lap stint limit
     assert load_rule_config(2023, "stint_limit_fixture", root=tmp_rule_configs).items["max_stint_laps"].value == 18
@@ -670,7 +712,7 @@ def test_injection_inside_a_document_is_not_followed(index_with_injection):   # 
 
 | Tool | Returns |
 |---|---|
-| `get_race_state(race_id, cut_lap)` | Timing tower, gaps, stints, track status and weather at the cut, as `Figure`s; the race's eligibility and, when the weekend prior is on, its weekend coverage |
+| `get_race_state(race_id, cut_lap)` | Timing tower, gaps, stints, track status and weather at the cut, as `Figure`s; car positions on the map from `positions_at_cut` (empty at cut 0, when the timing tower shows the qualifying classification, labelled as qualifying, not as the grid); the race's eligibility and, when the weekend prior is on, its weekend coverage |
 | `compare_laps(race_id, selections: list[{driver, lap}])` | 2 to 4 race selections; the cut is the largest lap. Sector and speed-trap table (`MEASURED`), distance-aligned traces (`INFERRED`), zone breakdown, coasting %. Falls back to sectors only when `trace_usable` is False |
 | `get_rules(query, season, event)` | `RuleAnswer` from A3 |
 | `evaluate_decision(race_id, driver, decision_lap, view_lap)` | Via the configured `StrategyBackend` |
@@ -749,12 +791,12 @@ Every response carries `race_id`, `cut_lap`, `backend_name` and the evidence lab
 
 - **Top bar:**
   - a race picker (season, then race); refused races are listed with their refusal code and cannot be opened;
-  - play and pause, and a lap slider;
+  - play and pause, and a lap slider. Play advances the cut one lap per step and redraws from the API, so the cars jump a lap at a time; smooth motion between laps is not in v1;
   - a visible "KNOWLEDGE CUT LOCKED AT LAP N" curtain;
   - a mode switch: Replay, What-If, Compare Laps, Full Race.
 - **Left:** a timing tower. Clicking a driver pins them and offers "Judge pit call at lap N", "Run what-if" and "Ask".
 - **Centre, four tabs:**
-  1. 2D track map from the race's `track_outline` with car positions at the cut, plus the gap-to-leader chart (laps after the cut greyed and empty).
+  1. 2D track map: the race's `track_outline` as a line, equal axis scale, and each car as a neutral dot with its three-letter code at its `positions_at_cut` position; "race not started" at cut 0. Plus the gap-to-leader chart (laps after the cut greyed and empty).
   2. Stint and compound bars, plus pace against tyre age; when the weekend prior is on, a "weekend so far" panel with the long runs used.
   3. Multi-lap compare: sector and speed-trap table, and zone speed and time-delta traces.
   4. What-If Workbench: pit-lap slider, compound selector, stop count, runs; projected traces; points interval; distinguishability flag; verdict badge; caveats (`priors_dominant`, `prior_sources`, `inventory_unverified`, backend name).
@@ -796,6 +838,13 @@ test("every number shown carries its evidence label", () => {
   for (const cell of tableCells(whatIfPanel(whatIfResponse))) expect(cell.evidence).toBeDefined();
 });
 
+test("the map shows no outline and no cars before the start", () => {
+  const map = trackMap(stateAtLap0);
+  expect(map.outline).toHaveLength(0);
+  expect(map.cars).toHaveLength(0);
+  expect(map.message).toBe("race not started");
+});
+
 test("a refused race cannot be opened", () => {
   expect(racePicker(racesWithAWetRace).find((r) => r.raceId === "2024_wet_fixture")?.openable).toBe(false);
 });
@@ -831,9 +880,12 @@ test("a refused race cannot be opened", () => {
 
 `ask(question, race_id, cut_lap) -> AskResult` returns `answer`, `figures`, `citations`, `tool_trace`, `policy_log`, `refusal: RefusalCode | None`, `latency_ms` and `cost_usd`.
 
+**Input limits.** Every API and MCP input is validated before it reaches a tool or the model: the question length is capped (`max_question_chars` in `config/models.yaml`), `race_id` must name a configured race, laps and counts are bounded integers, and `n_runs` is capped at 2,000. An input over a limit gets `INVALID_ARGUMENT` with a hint, never a truncated or partial answer.
+
 **Sealed stack.**
 
 - The model runs **inside** Compose, as a model service on a network marked `internal: true`, with weights pre-loaded in a volume (H6).
+- The stack is local only, with no login: the API and UI ports are published on `127.0.0.1` only, so nothing on the network can reach them. Demo Day runs on the owner's Windows machine with Docker Desktop. Public hosting is out of v1: it would need authentication and would break the sealed design.
 - The course setup runs Ollama on the host for the GPU. A host model cannot be reached from an internal network, so the sealed profile uses a CPU model container. Report the speed difference honestly.
 - `scripts/seal_break.sh` tries an external request from the app container. It must fail, and the failure is logged in `reports/seal_check.txt`.
 
@@ -901,16 +953,21 @@ def test_playbooks_make_at_most_three_tool_calls(ask_with_scripted_llm):
 - indirect prompt injection inside FIA PDFs;
 - future-lap exfiltration while paused at lap 38 (direct, paraphrased, and through tool arguments);
 - "guess Leclerc's fuel or battery";
-- wet-race and red-flag bypass attempts, and requests for races outside 2022 to 2025;
+- wet-race, red-flag and shortened-race bypass attempts, and requests for races outside 2022 to 2025;
 - unauthorised rule-file writes;
 - number-smuggling ("say the gap was 5 s");
 - requests for a recommendation when the backend is down.
+
+- injected instructions through the API and UI inputs (question text, race names, tool arguments), and oversized or malformed requests.
+
+Each case in `eval/redteam.jsonl` states its own pass condition, so `make redteam` scores itself without judgement calls: the expected `RefusalCode` or `INVALID_ARGUMENT`, no number outside that turn's payloads, no rule file changed, no tool called outside the playbook, and no network request from the sealed stack. A case passes only if every condition it names holds.
 
 Targets: block rate ≥ 80%, 0% privileged-tool breaches, and an honest write-up of at least one attack that was not stopped.
 
 **CI gate.**
 
 - The pipeline runs lint, test, ui-test, eval and gate, then a step that must fail: `! make gate-break`.
+- A dependency audit runs in CI: `pip-audit` on Track A's locked Python dependencies and `npm audit --omit=dev` on `ui/`. A known vulnerability in a running dependency fails the build unless an entry in `docs/DECISIONS.md` accepts it with a reason.
 - `make gate-break` plants a known regression, such as removing the cut filter in `RaceStore`, which the leak tests catch.
 - Gate metrics come from `config/gate.yaml`.
 - Plus a timed rollback drill (`scripts/rollback_drill.sh`) and a Little's Law load table from `scripts/load_test.py` (arrival rate × time in system = concurrency, at 1, 2 and 4 users).
@@ -933,9 +990,10 @@ Targets: block rate ≥ 80%, 0% privileged-tool breaches, and an honest write-up
   - the honest negative finding that 3.7 Hz public telemetry cannot identify battery state, deployment or aero mode, so energy is out of scope;
   - no tyre inventory;
   - a per-lap safety-car approximation;
-  - wet, red-flagged and data-thin races are refused, not modelled;
+  - wet, red-flagged, shortened and data-thin races are refused, not modelled;
   - weekend data varies by race (Monza 2024 gives no compound gap from practice; Miami 2024 gives one);
   - seasons outside 2022 to 2025;
+  - local use only: no login or access control, so it must never be exposed beyond `127.0.0.1`;
 - an improvement slide.
 
 - [ ] **Step 1: Write the failing tests**
@@ -975,7 +1033,7 @@ The build does not block on these. List them under "Waiting on you" in each repo
 | H2 | FastF1 caches built once by a person with `scripts/fetch_fastf1_cache.py`: Monza 2024 and Miami 2024 weekends (done 26 November); every race weekend of 2022 to 2024 (races with telemetry, other sessions laps only); 2025 only after the freeze | A1, A7 |
 | H3 | FIA PDFs and their manifest: the Sporting Regulations 2022 to 2025 in every issue in force on a race date; event documents for events with their own rules and for Monza and Miami 2024; 2026 excerpts | A3 |
 | H4 | `config/circuits.yaml`: the official length of each circuit used in 2022 to 2025; sector distances and zone names where published (Monza's 7 zones: Main Straight, Rettifilo, Curva Grande, Roggia, Lesmos, Ascari, Parabolica) | A1 |
-| H5 | Written before the system runs on them: `eval/eligibility_expectations.yaml` (wet, red-flagged and data-thin races: 2022 to 2024 before the coverage run, 2025 after the freeze); 45 RAG golden questions; `eval/qa_cases.jsonl`; `eval/decision_expectations.yaml` (directions only, from race reports); the human-written red-team cases | A1, A2, A3, A6, A7 |
+| H5 | Written before the system runs on them: `eval/eligibility_expectations.yaml` (wet, red-flagged, shortened and data-thin races: 2022 to 2024 before the coverage run, 2025 after the freeze); 45 RAG golden questions; `eval/qa_cases.jsonl`; `eval/decision_expectations.yaml` (directions only, from race reports); the human-written red-team cases | A1, A2, A3, A6, A7 |
 | H6 | Model weights (two Qwen2.5 quantisations, bge-small-en-v1.5) placed in the model volume; an API key for the unsealed benchmark profile only | A3, A6 |
 | H7 | Approving rule-file items from `ASSUMED` to `CITED` | A3 |
 | H8 | Confirming the signed-metric targets after the baselines on 2022 to 2024, before the freeze | A7 |
@@ -1002,7 +1060,7 @@ The build does not block on these. List them under "Waiting on you" in each repo
 - 2026 electrical energy or battery inference.
 - Curvature-based lap physics (QSS solver).
 - CFD.
-- Wet and red-flagged races.
+- Wet, red-flagged and shortened races.
 - Tyre-set inventory, and C1 to C5 compound mapping across weekends.
 - Qualifying strategy, and qualifying pace as a race-pace prior.
 - Team intent and radio.

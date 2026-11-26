@@ -14,7 +14,7 @@ local agent behind a deterministic code policy gate. It ends with a coverage run
 CI gate that fails on a deliberate break, a frozen holdout run and a handover pack.
 
 Data (D45): FastF1 caches, read offline. Every Grand Prix of 2022 to 2025 that passes the
-eligibility check is supported; wet and red-flagged races, data-thin races and anything outside
+eligibility check is supported; wet, red-flagged and shortened races, data-thin races and anything outside
 2022 to 2025 are refused with a code. 2022 to 2024 are built on and chosen with; every eligible
 2025 race is the holdout, untouched until docs/FREEZE.md exists, then run once; 2026 is not used
 (D39). The 2024 Italian Grand Prix (Monza, conventional weekend) is the anchor dev race and the
@@ -211,7 +211,7 @@ H10 Parth confirming D45 (shared invariant 5). Until he does, nothing is chosen 
    target cannot be met, report it.
 9. Opening any 2025 data before the freeze, or using 2026 or seasons before 2022 for anything.
 10. Letting an agent or a tool change a rule file. Only the approve CLI does, with a log line.
-11. Approximating a wet, red-flagged or data-thin race, or answering about tyre temperature,
+11. Approximating a wet, red-flagged, shortened or data-thin race, or answering about tyre temperature,
     fuel, battery, damage, radio or team intent. Refuse with the code.
 12. Adding a dependency the plan does not name, or an agent framework.
 13. Crossing the track boundary: importing or editing Track B code, building in web/, building
