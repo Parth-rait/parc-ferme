@@ -1,0 +1,33 @@
+# FastF1 event `Location` -> circuit_key of config/circuits.yaml.
+# Read by parc.data.sessions.write_race_config. Code never maps a venue by itself: a Location that is
+# not listed here stops the write with the list of unknown locations, and a person adds the line.
+# The Location strings are FastF1's own (fastf1.get_event_schedule), checked against the cached
+# 2022, 2023 and 2024 schedules; the 2025 schedule is not cached, so any 2025 venue missing here
+# is added when that season is fetched after the freeze.
+
+locations:
+  Sakhir: bahrain
+  Jeddah: jeddah
+  Melbourne: albert_park
+  Imola: imola
+  Miami: miami
+  Barcelona: barcelona
+  Monaco: monaco
+  Baku: baku
+  Montréal: montreal
+  Silverstone: silverstone
+  Spielberg: red_bull_ring
+  Le Castellet: paul_ricard
+  Budapest: hungaroring
+  Spa-Francorchamps: spa
+  Zandvoort: zandvoort
+  Monza: monza
+  Marina Bay: marina_bay
+  Suzuka: suzuka
+  Austin: cota
+  Mexico City: mexico_city
+  São Paulo: interlagos
+  Yas Island: yas_marina
+  Lusail: lusail
+  Las Vegas: las_vegas
+  Shanghai: shanghai

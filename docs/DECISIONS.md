@@ -326,6 +326,30 @@ The model service and the app sit on a Compose network marked `internal: true`. 
 - `reports/` holds generated evaluation output and is gitignored, except `reports/holdout.json` and `reports/eval_summary.json`, which the owner commits with the freeze.
 - Tests that need the FastF1 cache or the clean Monza and Miami tables carry the `needs_cache` marker and are skipped without them; `make test` never runs them.
 
+## 2026-11-27: Track A, A1 build
+
+Scope: Track A, except D56, which refines how invariant 3 is read and is shared in effect (Parth is told).
+
+### D56 The knowledge cut is a time cut at the leader's lap end
+
+Decided by Neeti, 27 November, after the independent A1 review found that a cut by lap number lets a rival's lap-N row (its tyre, pit-in and track status) be seen at the leader's cut N although it ended after the leader crossed the line. The cut moment of `Cut(race_id, lap=N)` is the session time at which the first car completes lap N. Every race table shows only rows that ended at or before it: a lap row by `lap_end_s`, car data and quality counts by the lap they belong to, positions by `session_time_s`, race control and weather by `time_s`. Cut 0 shows no race rows. Weekend sessions are visible at every cut. This amends PLAN_TRACK_A.md line 273 ("race rows with lap <= cut.lap") and line 285; the plan's decisions-use-the-lap-before rule is unchanged. The leak test changes every raw event after the cut moment, rebuilds, and requires identical reads at the cut.
+
+### D57 Units, telemetry rules, neutralisation laps and A1 thresholds
+
+- FastF1 position data is in decimetres; the clean tables are in metres, rotated by the circuit information's `rotation`. Samples with X, Y and Z all zero have no fix and are dropped.
+- Throttle above 100 (only 104 is seen) is missing, not full throttle. A frozen span (speed and RPM unchanged for at least 3 consecutive samples above 80 km/h) is dropped. Nothing is interpolated across a gap over 1 s.
+- Position and gaps come from lap-end session times, not FastF1's `Position` column.
+- A lap's `track_status` is one code chosen from the codes in its window by priority 5, 4, 6, 7, 3, 2, 1; a lap is neutralised when it is 4, 5, 6 or 7. For Miami 2024 FastF1 marks the VSC on laps 22 and 23 (OpenF1 race control says lap 23) and the safety car on laps 28 to 32; the track-status convention is used, the OpenF1 one is not.
+- Eligibility and quality thresholds in `params.yaml` are `ASSUMED`: lap coverage 0.90, misaligned laps 0.15, 10 reconstructable results, weekend session coverage 0.70 and red-flag share 0.50, long runs `min_laps` 6 and `max_ratio` 1.07, and the quality alert thresholds. They are chosen on 2022 to 2024 only. The quality `act` thresholds other than closure error are not set until the coverage run shows the distributions.
+- Classification uses the FIA 90% of winner's laps; it is a code constant until the rules config carries it (to be `CITED` once a person approves the rule).
+
+### D58 Race distance in force, misaligned laps and the circuit alias map
+
+- `scheduled_laps` is the first `TotalLaps` in FastF1's lap-count data; `total_laps_at_start` is the last `TotalLaps` at or before the session start (FastF1's first "Started" status). FastF1's `session.total_laps` is not used: it is the last announced value. Checked on 2023 Monza (53, at start 51), 2022 Monaco (78, 77) and 2024 Interlagos (70, then 69 after the start: shortened).
+- Misaligned laps are read from FastF1's "Lap timing integrity check failed" warnings, plus untimed laps in a race or sprint (lap 1 excluded unless it is a car's only lap). Repaired stints are read from "Fixed incorrect tyre stint information" warnings.
+- `config/circuit_aliases.yaml` maps FastF1's event `Location` to the circuit key, so no circuit name lives in code. An unknown location raises and writes nothing.
+- When neither distance is known the race is `INSUFFICIENT_DATA`, never assumed complete.
+
 ## Build log
 
 One line per entry: date, task, choice.
