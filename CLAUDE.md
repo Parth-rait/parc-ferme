@@ -96,6 +96,8 @@ Real data is Track A's (`docs/OWNERSHIP.md`); Track A amends these rules for its
 - World races and traces are modelled data. Their snapshot records `origin: world`, every figure from it is `MODELLED`, it is never pooled with OpenF1 data, and nothing fitted or tuned on it tunes or chooses anything on real data. Every read still takes a `Cut`. Anything fitted on World races names its split of seeds and circuits before fitting and calls `check_disjoint`.
 - The World carries only assets we hold a licence for: RISE Motordrome (CC BY-NC-SA 4.0, so the World is non-commercial while it carries it) and the 2026 prototype body with its AM26 steering wheel (both CC BY 4.0), each with its notice in `world/ASSETS.md` (D41). LibreCorsa's other circuits, its livery folders, the car's ported sound and the Pirelli tyre art it hosts are not ours to use. Circuits generated from TUMFTM keep its licence notice and are not committed.
 
+**Track A data.** Track A reads FastF1 caches offline (FastF1 3.9.2), for Grand Prix weekends of 2022 to 2025. `scripts/fetch_fastf1_cache.py` is the only network code, run by a person; the build uses `offline_mode(True)`. 2022 to 2024 build and choose; every eligible 2025 race is the holdout, opened only after `docs/FREEZE.md` exists (D48). The OpenF1 rules above apply to Track B's use of real data and to nothing in Track A. The telemetry streams used are `car_data` and `position_data`; merged telemetry is never read.
+
 ## Honesty in results
 
 - Report the simulator's replay and holdout accuracy before any strategic result, every time.

@@ -1,0 +1,289 @@
+# Grand Prix of 2023, written by parc.data.sessions.write_race_config from the cached
+# FastF1 schedule. Do not edit by hand: change config/circuit_aliases.yaml and write it again.
+races:
+- race_id: 2023_bahrain
+  year: 2023
+  round: 1
+  event_name: Bahrain Grand Prix
+  circuit_key: bahrain
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-03-05
+- race_id: 2023_jeddah
+  year: 2023
+  round: 2
+  event_name: Saudi Arabian Grand Prix
+  circuit_key: jeddah
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-03-19
+- race_id: 2023_albert_park
+  year: 2023
+  round: 3
+  event_name: Australian Grand Prix
+  circuit_key: albert_park
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-04-02
+- race_id: 2023_baku
+  year: 2023
+  round: 4
+  event_name: Azerbaijan Grand Prix
+  circuit_key: baku
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-04-30
+- race_id: 2023_miami
+  year: 2023
+  round: 5
+  event_name: Miami Grand Prix
+  circuit_key: miami
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-05-07
+- race_id: 2023_monaco
+  year: 2023
+  round: 6
+  event_name: Monaco Grand Prix
+  circuit_key: monaco
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-05-28
+- race_id: 2023_barcelona
+  year: 2023
+  round: 7
+  event_name: Spanish Grand Prix
+  circuit_key: barcelona
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-06-04
+- race_id: 2023_montreal
+  year: 2023
+  round: 8
+  event_name: Canadian Grand Prix
+  circuit_key: montreal
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-06-18
+- race_id: 2023_red_bull_ring
+  year: 2023
+  round: 9
+  event_name: Austrian Grand Prix
+  circuit_key: red_bull_ring
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-07-02
+- race_id: 2023_silverstone
+  year: 2023
+  round: 10
+  event_name: British Grand Prix
+  circuit_key: silverstone
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-07-09
+- race_id: 2023_hungaroring
+  year: 2023
+  round: 11
+  event_name: Hungarian Grand Prix
+  circuit_key: hungaroring
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-07-23
+- race_id: 2023_spa
+  year: 2023
+  round: 12
+  event_name: Belgian Grand Prix
+  circuit_key: spa
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-07-30
+- race_id: 2023_zandvoort
+  year: 2023
+  round: 13
+  event_name: Dutch Grand Prix
+  circuit_key: zandvoort
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-08-27
+- race_id: 2023_monza
+  year: 2023
+  round: 14
+  event_name: Italian Grand Prix
+  circuit_key: monza
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-09-03
+- race_id: 2023_marina_bay
+  year: 2023
+  round: 15
+  event_name: Singapore Grand Prix
+  circuit_key: marina_bay
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-09-17
+- race_id: 2023_suzuka
+  year: 2023
+  round: 16
+  event_name: Japanese Grand Prix
+  circuit_key: suzuka
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-09-24
+- race_id: 2023_lusail
+  year: 2023
+  round: 17
+  event_name: Qatar Grand Prix
+  circuit_key: lusail
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-10-08
+- race_id: 2023_cota
+  year: 2023
+  round: 18
+  event_name: United States Grand Prix
+  circuit_key: cota
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-10-22
+- race_id: 2023_mexico_city
+  year: 2023
+  round: 19
+  event_name: Mexico City Grand Prix
+  circuit_key: mexico_city
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-10-29
+- race_id: 2023_interlagos
+  year: 2023
+  round: 20
+  event_name: São Paulo Grand Prix
+  circuit_key: interlagos
+  event_format: sprint_shootout
+  sessions:
+  - Practice 1
+  - Qualifying
+  - Sprint Shootout
+  - Sprint
+  - Race
+  race_date: 2023-11-05
+- race_id: 2023_las_vegas
+  year: 2023
+  round: 21
+  event_name: Las Vegas Grand Prix
+  circuit_key: las_vegas
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-11-18
+- race_id: 2023_yas_marina
+  year: 2023
+  round: 22
+  event_name: Abu Dhabi Grand Prix
+  circuit_key: yas_marina
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2023-11-26

@@ -28,3 +28,29 @@ architecture:
 	python3 scripts/verify_architecture.py
 
 lab-verify: lab-lint lab-test lab-demo architecture
+
+# ---- Track A (PLAN_TRACK_A.md, D55). Explicit paths only: never bare pytest, never Track B's code. ----
+A_RUN    = $(UV) run --extra track-a
+SRC_A    = $(wildcard src/parc/core src/parc/data src/parc/features.py src/parc/strategy src/parc/rules src/parc/mcp src/parc/agent src/parc/api src/parc/publication)
+TESTS_A  = $(wildcard tests/core tests/data tests/strategy tests/rules tests/mcp tests/agent tests/api tests/publication tests/test_features.py tests/test_synth.py tests/test_conftest_lazy.py tests/test_no_race_constants.py)
+# Linted but not collected as tests: the shared fixtures and the synthetic generators.
+SUPPORT_A = $(wildcard tests/conftest.py tests/synth.py)
+
+.PHONY: sync test lint data coverage
+
+sync:
+	$(UV) sync --inexact --extra track-a --extra lab --extra dev
+
+test:
+	$(A_RUN) pytest $(TESTS_A) -q -m "not needs_cache"
+
+lint:
+	$(A_RUN) ruff check $(SRC_A) $(TESTS_A) $(SUPPORT_A)
+	$(A_RUN) ruff format --check $(SRC_A) $(TESTS_A) $(SUPPORT_A)
+	$(A_RUN) lint-imports
+
+data:
+	$(A_RUN) dvc repro
+
+coverage:
+	$(A_RUN) python -m parc.data.coverage
