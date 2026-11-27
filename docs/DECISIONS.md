@@ -350,6 +350,25 @@ Decided by Neeti, 27 November, after the independent A1 review found that a cut 
 - `config/circuit_aliases.yaml` maps FastF1's event `Location` to the circuit key, so no circuit name lives in code. An unknown location raises and writes nothing.
 - When neither distance is known the race is `INSUFFICIENT_DATA`, never assumed complete.
 
+### D59 Details of the time cut
+
+- At the final cut (`cut.lap == total_laps`) the cut moment is still the leader's finish, so rivals' final laps stay hidden although `results` is shown. Stricter, and nothing is decided after the flag.
+- `positions_at_cut` marks a car retired when its last lap ended more than `STOPPED_FOR_S = 30` s before the cut moment and it has not moved more than `STOPPED_WITHIN_M = 10` m since, or has sent no sample since (both `ASSUMED`). A car cannot be known to "never return" at the cut.
+- An in-lap's `pit_lane_s` is blank until its out-lap has ended, because the pit exit happens during the out-lap. A `pit_out_s` column would show it sooner and is left out of version one.
+- `features.parquet` is cut by `lap_end_s` like the laps table. `long_runs.parquet` is built from weekend sessions only, which all end before the race starts, so it is read through `weekend_table` and is not cut.
+
+### D60 Known limits of the time cut
+
+The independent review of D56 found these. None is hidden; each is stated so a result can be read with it.
+
+- **FastF1's invented laps are dropped.** FastF1 adds a "retired on track" lap (last lap end plus 150 s) only if a later "Finished" status exists, and a lap 1 for a car with no timing laps. Both depend on events after the cut, so rows with `FastF1Generated` are removed before anything is derived. Retirement is judged from position samples at the cut instead.
+- **`results` at the final cut.** `results` is shown at `cut.lap == total_laps`, which is after the leader's finish, so finishing gaps and statuses of other cars are events after the cut moment. This is the one table that breaks D56's rule: the race is over at the final cut and no decision follows it. `results` is hindsight (`ex_post`) and is never read by `ex_ante` code.
+- **FastF1's session clock.** FastF1 sets its time-zero from telemetry samples across the whole session (`t0_date`), so times can shift by the spread of the feed delay (a fraction of a second). The size on real races is measured in the coverage run and is a fixed offset, not information about later laps.
+- **Tyre information is FastF1's corrected version.** FastF1 applies tyre corrections received later to the whole stint, so `compound`, `tyre_age`, `fresh_tyre` and `stint` can include corrections that arrived after the cut. It happens upstream of our data and cannot be undone from a cache. `repaired_stints` counts only the stint-counter repairs, and the figure carries the caveat.
+- **Lights out is the first "Started".** With a status sequence of Started, Aborted, Started, a red flag between the two starts refuses the race, and positions before the first Started are dropped. This is conservative and matches how clean finds the race start; if the first Started is a formation-lap start, formation-lap samples before it are not shown.
+- **Known low-severity gaps in eligibility.** A race stopped by a red flag and never resumed, with no known distance and the red after every timed lap, is refused as `INSUFFICIENT_DATA` instead of `UNSUPPORTED_RACE_CONDITION` (it is still refused; with a known distance the shortened check gives the right code). A race-control RED message with no time is ignored when the racing span is known; the track status normally shows the same red. Weekend-session coverage is measured on `Time`, race coverage on `LapTime`.
+- **Eligibility is judged on the whole race (D54).** A late red flag or a single intermediate tyre on the last lap refuses the race at every cut, because the set of races is chosen in hindsight. The recommendation for an eligible race is identical whatever happens after the cut.
+
 ## Build log
 
 One line per entry: date, task, choice.

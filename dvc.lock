@@ -1,0 +1,290 @@
+schema: '2.0'
+stages:
+  ingest@2024_monza:
+    cmd: python -m parc.data.pipeline ingest 2024_monza
+    deps:
+    - path: config/races
+      hash: md5
+      md5: b2d784ebe7bcb5bcedc26f81410e72c2.dir
+      size: 17944
+      nfiles: 3
+    - path: src/parc/data/ingest.py
+      hash: md5
+      md5: 8a023cbb4a0b1a4e400dd02d5319f0ca
+      size: 14118
+    - path: src/parc/data/models.py
+      hash: md5
+      md5: 55ab37ed5949213cff3dfd7fb4c91dd1
+      size: 3950
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/sessions.py
+      hash: md5
+      md5: 3258514e6c3f9351e6f8e2e68c25879a
+      size: 8512
+    outs:
+    - path: data/raw/2024_monza/raw.pkl
+      hash: md5
+      md5: 1485c6cf2e1de4e0455de7772d62737f
+      size: 80623321
+  ingest@2024_miami:
+    cmd: python -m parc.data.pipeline ingest 2024_miami
+    deps:
+    - path: config/races
+      hash: md5
+      md5: b2d784ebe7bcb5bcedc26f81410e72c2.dir
+      size: 17944
+      nfiles: 3
+    - path: src/parc/data/ingest.py
+      hash: md5
+      md5: 8a023cbb4a0b1a4e400dd02d5319f0ca
+      size: 14118
+    - path: src/parc/data/models.py
+      hash: md5
+      md5: 55ab37ed5949213cff3dfd7fb4c91dd1
+      size: 3950
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/sessions.py
+      hash: md5
+      md5: 3258514e6c3f9351e6f8e2e68c25879a
+      size: 8512
+    outs:
+    - path: data/raw/2024_miami/raw.pkl
+      hash: md5
+      md5: f6752a3005a4e367eedc276cf91d9db0
+      size: 92010518
+  eligibility@2024_monza:
+    cmd: python -m parc.data.pipeline eligibility 2024_monza
+    deps:
+    - path: data/raw/2024_monza/raw.pkl
+      hash: md5
+      md5: 1485c6cf2e1de4e0455de7772d62737f
+      size: 80623321
+    - path: src/parc/data/eligibility.py
+      hash: md5
+      md5: 0fcfc934c71104ef2e7be7bccfc5b528
+      size: 11260
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    params:
+      params.yaml:
+        eligibility:
+          min_lap_coverage: 0.9
+          max_misaligned_pct: 0.15
+          min_result_drivers: 10
+          session_min_lap_coverage: 0.7
+          session_red_flag_share: 0.5
+    outs:
+    - path: data/eligibility/2024_monza.json
+      hash: md5
+      md5: 105c1ec1e6766b923f4f316779e444bc
+      size: 214
+  eligibility@2024_miami:
+    cmd: python -m parc.data.pipeline eligibility 2024_miami
+    deps:
+    - path: data/raw/2024_miami/raw.pkl
+      hash: md5
+      md5: f6752a3005a4e367eedc276cf91d9db0
+      size: 92010518
+    - path: src/parc/data/eligibility.py
+      hash: md5
+      md5: 0fcfc934c71104ef2e7be7bccfc5b528
+      size: 11260
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    params:
+      params.yaml:
+        eligibility:
+          min_lap_coverage: 0.9
+          max_misaligned_pct: 0.15
+          min_result_drivers: 10
+          session_min_lap_coverage: 0.7
+          session_red_flag_share: 0.5
+    outs:
+    - path: data/eligibility/2024_miami.json
+      hash: md5
+      md5: d623e06f4b5234c4d6ff790cda5e6d4b
+      size: 217
+  clean@2024_monza:
+    cmd: python -m parc.data.pipeline clean 2024_monza
+    deps:
+    - path: config/circuits.yaml
+      hash: md5
+      md5: af0a6ae7a4464340db06be493f3b9a92
+      size: 6623
+    - path: data/eligibility/2024_monza.json
+      hash: md5
+      md5: 105c1ec1e6766b923f4f316779e444bc
+      size: 214
+    - path: data/raw/2024_monza/raw.pkl
+      hash: md5
+      md5: 1485c6cf2e1de4e0455de7772d62737f
+      size: 80623321
+    - path: src/parc/data/clean.py
+      hash: md5
+      md5: 616ff6bda257c43c254ed3b2a4ab5676
+      size: 38915
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    outs:
+    - path: data/clean/2024_monza.status.json
+      hash: md5
+      md5: e42500e86c1a03a4b483d0f73fd7fde7
+      size: 1329
+  clean@2024_miami:
+    cmd: python -m parc.data.pipeline clean 2024_miami
+    deps:
+    - path: config/circuits.yaml
+      hash: md5
+      md5: af0a6ae7a4464340db06be493f3b9a92
+      size: 6623
+    - path: data/eligibility/2024_miami.json
+      hash: md5
+      md5: d623e06f4b5234c4d6ff790cda5e6d4b
+      size: 217
+    - path: data/raw/2024_miami/raw.pkl
+      hash: md5
+      md5: f6752a3005a4e367eedc276cf91d9db0
+      size: 92010518
+    - path: src/parc/data/clean.py
+      hash: md5
+      md5: 616ff6bda257c43c254ed3b2a4ab5676
+      size: 38915
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    outs:
+    - path: data/clean/2024_miami.status.json
+      hash: md5
+      md5: 1f4d5c3755245deba315a7d1786db161
+      size: 1329
+  features@2024_monza:
+    cmd: python -m parc.data.pipeline features 2024_monza
+    deps:
+    - path: data/clean/2024_monza.status.json
+      hash: md5
+      md5: e42500e86c1a03a4b483d0f73fd7fde7
+      size: 1329
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/store.py
+      hash: md5
+      md5: 779a2f3d4ffa0c56b3df1b05d5d16357
+      size: 7850
+    - path: src/parc/features.py
+      hash: md5
+      md5: 2a4c4dc6cb833017f26c5cee4053e5ef
+      size: 22488
+    params:
+      params.yaml:
+        long_runs:
+          min_laps: 6
+          max_ratio: 1.07
+    outs:
+    - path: data/clean/2024_monza.features.status.json
+      hash: md5
+      md5: 89d1faa1b27e6c0f5d9268480a0eed01
+      size: 1604
+  features@2024_miami:
+    cmd: python -m parc.data.pipeline features 2024_miami
+    deps:
+    - path: data/clean/2024_miami.status.json
+      hash: md5
+      md5: 1f4d5c3755245deba315a7d1786db161
+      size: 1329
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/store.py
+      hash: md5
+      md5: 779a2f3d4ffa0c56b3df1b05d5d16357
+      size: 7850
+    - path: src/parc/features.py
+      hash: md5
+      md5: 2a4c4dc6cb833017f26c5cee4053e5ef
+      size: 22488
+    params:
+      params.yaml:
+        long_runs:
+          min_laps: 6
+          max_ratio: 1.07
+    outs:
+    - path: data/clean/2024_miami.features.status.json
+      hash: md5
+      md5: 68eb5837a366faf2d5e826478656a556
+      size: 1605
+  quality@2024_monza:
+    cmd: python -m parc.data.pipeline quality 2024_monza
+    deps:
+    - path: data/clean/2024_monza.status.json
+      hash: md5
+      md5: e42500e86c1a03a4b483d0f73fd7fde7
+      size: 1329
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/quality.py
+      hash: md5
+      md5: 67bb8183de6dc8f18d450469a06bda57
+      size: 11622
+    params:
+      params.yaml:
+        quality:
+          trace_unusable_share: 0.15
+          throttle_104_look_pct: 5.0
+          frozen_span_look_pct: 2.0
+          gap_gt_1s_look_pct: 2.0
+          closure_error_act_pct: 2.0
+          closure_error_look_pct: 0.5
+          repaired_stints_look: 3
+    outs:
+    - path: data/quality/2024_monza.json
+      hash: md5
+      md5: a109dff9bd9872878c3e1792771238f3
+      size: 17074
+  quality@2024_miami:
+    cmd: python -m parc.data.pipeline quality 2024_miami
+    deps:
+    - path: data/clean/2024_miami.status.json
+      hash: md5
+      md5: 1f4d5c3755245deba315a7d1786db161
+      size: 1329
+    - path: src/parc/data/pipeline.py
+      hash: md5
+      md5: 4afa00a72fe178983b1bb593c9567621
+      size: 9173
+    - path: src/parc/data/quality.py
+      hash: md5
+      md5: 67bb8183de6dc8f18d450469a06bda57
+      size: 11622
+    params:
+      params.yaml:
+        quality:
+          trace_unusable_share: 0.15
+          throttle_104_look_pct: 5.0
+          frozen_span_look_pct: 2.0
+          gap_gt_1s_look_pct: 2.0
+          closure_error_act_pct: 2.0
+          closure_error_look_pct: 0.5
+          repaired_stints_look: 3
+    outs:
+    - path: data/quality/2024_miami.json
+      hash: md5
+      md5: d762ceebbc2a2d011e89a96ea7e3aa2d
+      size: 17087
