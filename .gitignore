@@ -14,3 +14,7 @@ world/.next/
 .pytest_cache/
 
 .claude/settings.local.json
+
+reports/*
+!reports/holdout.json
+!reports/eval_summary.json

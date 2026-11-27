@@ -2,7 +2,7 @@
 
 > **For agentic workers:** work task by task, test first. Each task lists its files, its interfaces (use the exact names), its tests, its steps with checkboxes and its commit message. Do not start a task before the tasks it consumes are merged. Agents never commit: where a step says "Commit", hand the owner the message and the changed files.
 
-**Owner:** Neeti. **Version:** 26 November 2026 (generalised to every eligible dry race of 2022 to 2025; weekend data behind a switch). **Demo Day:** Monday 7 December 2026.
+**Owner:** Neeti. **Version:** 27 November 2026 (generalised to every eligible dry race of 2022 to 2025; weekend data behind a switch; plan review D47 to D55 applied). **Demo Day:** Monday 7 December 2026.
 
 **Goal:** Build Parc Fermé v1 as a self-contained, air-gapped product that lets a viewer replay any eligible dry F1 race of 2022 to 2025 lap by lap, ask questions about it, audit a team's pit decision using only what was known at that lap, and run what-if scenarios. Every number traces to data or to a seeded simulation, every rule answer cites the FIA text, and the system refuses what it cannot know.
 
@@ -32,6 +32,7 @@
 - Model routing through `litellm==1.83.0` to Ollama or llama.cpp.
 - UI: React with Vite and TypeScript in `ui/`, charts with Plotly (`react-plotly.js`), tests with Vitest (D46). Node 24 LTS (the version installed on the demo machine). (`web/` belongs to Track B's cockpit.)
 - Docker Compose; GitHub Actions on the course's self-hosted runner.
+- Track A's optional extra in `pyproject.toml` is `track-a`; it also carries `uvicorn`, `PyYAML`, `pytest-asyncio` and import-linter. `openapi-typescript` generates the UI's API types. Versions are resolved with `uv` in A1 and recorded in `docs/DECISIONS.md` (D55). Local Python is 3.12, so `uv` fetches the pinned 3.11.
 
 **Source documents.** This file is the plan for Track A. `CLAUDE.md` invariants hold; its amendments for Track A are in (package root `src/parc/`, D35; the labels `CITED` and `ASSUMED`, D37). `docs/MATHEMATICAL_MODEL.md` and `docs/DECISIONS.md` (D01 to D07, D35 to D40, D45, D46) define the race-model maths the baseline simplifies and the agreements with Track B. `docs/OWNERSHIP.md` divides the work. Root `PLAN.md` is Track B's plan and is not a source for Track A.
 
@@ -53,7 +54,7 @@
 |---|---|---|
 | Anchor dev race | 2024 Italian GP (Monza), conventional weekend | Build and test everything; fixture expectations below |
 | Sprint dev race | 2024 Miami GP, sprint weekend | Safety-car decisions and the sprint-format path |
-| Choose with | eligible races of 2022 to 2024 | Every choice that tunes or selects: targets confirmed after baselines (H8), the weekend-prior switch (A2b). CLAUDE.md invariant 5 (D45); until Parth confirms D45, nothing is chosen on 2022 (H10) |
+| Choose with | eligible races of 2022 to 2024 | Every choice that tunes or selects: targets confirmed after baselines (H8), the weekend-prior switch (A2b). CLAUDE.md invariant 5 (D45, confirmed by Parth on 27 November, D47) |
 | Holdout | every eligible 2025 race | Untouched until `docs/FREEZE.md` exists; then run once, reported per race and pooled, met or missed |
 | Not used | 2026; seasons before 2022; testing | `OUT_OF_SCOPE_V1` |
 
@@ -73,7 +74,7 @@
   - `CITED`: read from an FIA document a person approved;
   - `ASSUMED`: a chosen default with no source.
 
-  `INFERRED`, `MODELLED` and `ASSUMED` need a non-empty `caveat`.
+  `INFERRED`, `MODELLED` and `ASSUMED` need a non-empty `caveat`. A `Figure` is immutable and has an optional `mode` (`ex_ante` or `ex_post`); every strategic figure must set it (D49).
 - **Every simulator output** is `MODELLED`, with the caveat: `"Modelled by a lap-level race simulation fitted on timing data at the cut; ignores tyre temperature, damage, driver error and tyre-set inventory."`
 - **Every read takes a `Cut(race_id, lap)`.** Race rows with lap > cut are invisible. Weekend sessions (all sessions before the race) are visible at every cut. Scramble tests enforce this for every table, feature, prior, backend call and tool.
 - **Decisions use the lap before.** A decision "pit at the end of lap N" is evaluated at `Cut(lap=N-1)`. An alternative pit lap must be later than the cut lap.
@@ -81,7 +82,8 @@
   - `ex_ante` (known at the cut): rivals follow their best isolated strategy computed at the cut, and safety cars are sampled.
   - `ex_post` (hindsight): rivals follow their real strategies, with the real safety-car windows.
 
-  Only `ex_post` code reads real strategies after the cut. Every strategic figure carries its mode in its label.
+  Only `ex_post` code reads real strategies after the cut: `src/parc/strategy/expost.py` is the only module that may call `actual_strategy` or `actual_sc_windows`, and an import-linter contract enforces it. Every strategic figure carries its mode in its `mode` field.
+- **Eligibility is catalogue-level.** A race is judged as a whole, so a refused race is refused at every cut, even when its condition (a red flag, rain) happens late. The race list and the handover say so (D54).
 - **History is earlier only.** Same-circuit history (pit-loss defaults, safety-car priors) reads only races of the same era that finished before the race being modelled, so it is visible at every cut. A 2025 race may use 2022 to 2024; a 2024 race never sees 2025.
 - **The language model never produces a number.** The code policy gate (A6) blocks any number not present in that turn's tool payloads; the answer is regenerated once, then a template is used.
 - **Refusals are explicit codes, never approximations:**
@@ -147,14 +149,15 @@ Reviewers check these on every diff:
 
 ```
 src/parc/
-  core/        figures.py (Evidence, Figure, Cut), guard.py (find_unsourced_numbers), refusals.py (RefusalCode)
+  core/        figures.py (Evidence, Figure, Cut), guard.py (find_unsourced_numbers), refusals.py (RefusalCode), scripted_llm.py (ScriptedLLM)
   data/        ingest.py, sessions.py, eligibility.py, clean.py, store.py, quality.py, history.py
   features.py  the one shared feature module (Lab 11)
-  strategy/    protocol.py (frozen interface), baseline.py, weekend.py, points.py
+  strategy/    protocol.py (frozen interface and result models), baseline.py, expost.py (the only reader of real strategies after the cut), weekend.py, points.py
   rules/       pdfs.py, index.py, answer.py, configs.py
   mcp/         server.py, errors.py
   agent/       llm.py, playbooks.py, policy.py, ask.py
   api/         app.py
+  publication/ bundle.py (the immutable versioned bundle for Track B's bridge, A7)
 ui/            React + Vite + TypeScript dashboard (package.json, src/, tests with Vitest); talks to the API only, never imported by src/
 config/        strategy.yaml, models.yaml, gate.yaml
 config/circuits.yaml        one entry per circuit, with one layout per period (seasons from/to): official length; sector distances and zone names where published
@@ -162,10 +165,13 @@ config/races/<year>.yaml    generated from the FastF1 schedule (race_id, event, 
 config/events/<year>/       season.yaml, plus <event>.yaml only where an event has its own rules (rule files, ASSUMED until approved)
 eval/          rag_golden.jsonl, qa_cases.jsonl, redteam.jsonl, decision_expectations.yaml, eligibility_expectations.yaml, evaluate.py
 scripts/       fetch_fastf1_cache.py (person-run, the only network code), load_test.py, rollback_drill.sh, seal_break.sh
-docs/          FREEZE.md, adr/, handover/
+docs/          COMPARISON_RULE.md (A2b), FREEZE.md (A7, written once), adr/, handover/
+reports/       generated evaluation output, gitignored except holdout.json and eval_summary.json (D55)
+.importlinter  Track A's import contracts (not in pyproject.toml)
 dvc.yaml, params.yaml, compose.yaml, Dockerfile, Makefile, .github/workflows/ci.yml
-tests/         mirrors src/parc/ (Track A packages only), plus fixtures/: one conventional and one sprint weekend, as
-               synthetic slices until trimmed real fixtures are agreed (H1), each under 5 MB
+tests/         mirrors src/parc/ (Track A packages only: core, data, strategy, rules, mcp, agent, api, test_features.py),
+               plus fixtures/: one conventional and one sprint weekend, as synthetic slices until trimmed real
+               fixtures are agreed (H1), each under 5 MB; tests that need the cache carry the `needs_cache` marker
 ```
 
 Every package name above is claimed in `docs/OWNERSHIP.md` before it is created.
@@ -174,11 +180,12 @@ Every package name above is claimed in `docs/OWNERSHIP.md` before it is created.
 
 - `parc.core` imports nothing from `parc`.
 - `parc.data` and `parc.features` import only `parc.core`.
-- `parc.strategy` imports `parc.core`, `parc.data` and `parc.features`.
+- `parc.strategy` imports `parc.core`, `parc.data`, `parc.features` and `parc.rules` (D50). Only `parc.strategy.expost` may call `actual_strategy` and `actual_sc_windows`.
 - `parc.rules` imports only `parc.core`.
 - `parc.mcp` imports `strategy`, `rules`, `data`, `features` and `core`.
 - `parc.agent` reaches tools only through an MCP client, and imports `parc.core`.
 - `parc.api` imports `agent`, `mcp`, `strategy`, `data` and `core`.
+- `parc.publication` imports only `parc.core` and `parc.data`.
 - Nothing imports `parc.api` or `ui`.
 - No Track A package imports a Track B package (`parc.lab`, `parc.runs`, `parc.world`, `parc.bridge`).
 
@@ -188,7 +195,7 @@ Every package name above is claimed in `docs/OWNERSHIP.md` before it is created.
 |---|---|
 | `make up` | Start the stack (API, UI, model service) |
 | `make down` | Stop it |
-| `make test` | Unit tests, no network, no cache |
+| `make test` | Unit tests on Track A's directories only (explicit paths, never bare `pytest`), no network, no cache, `needs_cache` tests skipped |
 | `make ui-test` | Vitest and the production build of `ui/` |
 | `make lint` | ruff and import-linter on Track A's packages |
 | `make data` | `dvc repro` for the races listed in `params.yaml` |
@@ -202,7 +209,7 @@ Every package name above is claimed in `docs/OWNERSHIP.md` before it is created.
 
 ## Schedule
 
-Day 0 is Wednesday 26 November; Day 11 is Demo Day.
+Day 0 is Thursday 26 November; Day 11 is Demo Day (Monday 7 December).
 
 | Days | Task | Labs |
 |---|---|---|
@@ -221,20 +228,22 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
 ## Task A1: Offline data pipeline, eligibility, shared features and quality monitors
 
 **Files:**
-- Create: `src/parc/core/figures.py`, `src/parc/core/refusals.py`, `src/parc/data/{ingest,sessions,eligibility,clean,store,quality,history}.py`, `src/parc/features.py`, `config/circuits.yaml`, `config/races/2022.yaml`, `config/races/2023.yaml`, `config/races/2024.yaml`, `dvc.yaml`, `params.yaml`
-- Modify: `pyproject.toml` (Track A's own optional extra), `Makefile` (Track A's targets), `docs/OWNERSHIP.md` (claim Track A's packages), `CLAUDE.md` data rules (Track A's section: FastF1 offline caches as Track A's source; proposed in the task report and applied only after the owner approves)
-- Test: `tests/data/test_ingest.py`, `tests/data/test_sessions.py`, `tests/data/test_eligibility.py`, `tests/data/test_clean.py`, `tests/data/test_store.py`, `tests/data/test_history.py`, `tests/test_features.py`, `tests/data/test_quality.py`
+- Create: `src/parc/core/{__init__,figures,refusals,scripted_llm}.py`, `src/parc/data/{ingest,sessions,eligibility,clean,store,quality,history}.py`, `src/parc/features.py`, `config/circuits.yaml` (exists; extend), `config/races/2022.yaml`, `config/races/2023.yaml`, `config/races/2024.yaml`, `dvc.yaml`, `params.yaml`, `.importlinter`, `tests/conftest.py` and the synthetic weekend generators (`synthetic_weekend`, `synthetic_race`, `scramble_after`, which never import the code they check)
+- Modify: `pyproject.toml` (the `track-a` extra only), `Makefile` (Track A's targets), `.gitignore` (`reports/`), `docs/OWNERSHIP.md` (add `tests/core`; the package rows are already claimed), `CLAUDE.md` data rules (Track A's section: FastF1 offline caches as Track A's source; proposed in the task report and applied only after the owner approves)
+- Test: `tests/core/test_figures.py` (including: `parc.core` imports with no other `parc` module loaded; a `Figure` is immutable; a strategic figure needs `mode`), `tests/data/test_ingest.py`, `tests/data/test_sessions.py`, `tests/data/test_eligibility.py`, `tests/data/test_clean.py`, `tests/data/test_store.py`, `tests/data/test_history.py`, `tests/test_features.py`, `tests/data/test_quality.py`
 
 **Interfaces:**
 
 - **Core types** (`parc.core.figures`):
   - `Evidence = Literal["MEASURED", "INFERRED", "MODELLED", "CITED", "ASSUMED"]`
-  - `class Figure(BaseModel)` with `value: float | int | str`, `unit: str`, `evidence: Evidence`, `source: str`, `caveat: str | None`. A validator requires `caveat` for `INFERRED`, `MODELLED` and `ASSUMED`.
-  - `class Cut(BaseModel)` with `race_id: str` and `lap: int` (`lap >= 0`).
+  - `Mode = Literal["ex_ante", "ex_post"]`
+  - `class Figure(BaseModel)` (frozen) with `value: float | int | str`, `unit: str`, `evidence: Evidence`, `source: str`, `caveat: str | None`, `mode: Mode | None = None`. A validator requires `caveat` for `INFERRED`, `MODELLED` and `ASSUMED`. `mode` is `None` only for figures that are not strategic; `parc.strategy` rejects a strategic figure without one (D49).
+  - `class Cut(BaseModel)` (frozen) with `race_id: str` and `lap: int` (`lap >= 0`).
+  - `ScriptedLLM` (`parc.core.scripted_llm`): a toy model that returns scripted replies in order, with `ScriptedLLM.echo()`. Tests use it; Track B imports it from here (D50).
 - **Refusal codes** (`parc.core.refusals`): `class RefusalCode(StrEnum)` with the six codes of the Global Constraints.
 - **Race configuration** (`config/races/<year>.yaml`, written by `parc.data.sessions.write_race_config(schedule, year, out)`): one entry per Grand Prix with `race_id` (`<year>_<circuit_key>`, unique), `year`, `round`, `event_name`, `circuit_key`, `event_format` and its sessions in schedule order. Testing events are never written.
 - **Session roles** (`parc.data.sessions`): `session_roles(event_format: str, sessions: list[str]) -> dict[str, SessionRole]` with `SessionRole = Literal["practice", "qualifying", "sprint_qualifying", "sprint", "race"]`. The role comes from FastF1's `EventFormat` (`conventional`, `sprint`, `sprint_shootout`, `sprint_qualifying`) and the session's position, never from its name alone. An unknown format raises `UnknownFormat`.
-- **Ingest** (`parc.data.ingest`): `load_weekend(cache_dir: Path, race: RaceConfig) -> RawWeekend`.
+- **Ingest** (`parc.data.ingest`): `load_weekend(cache_dir: Path, race: RaceConfig) -> RawWeekend`, a thin FastF1 read followed by the pure `to_raw(frames: dict[str, pd.DataFrame], race: RaceConfig) -> RawWeekend`, which synthetic tests call directly. Only the thin read needs the cache.
   - Calls `fastf1.Cache.enable_cache(cache_dir)` then `fastf1.Cache.offline_mode(True)`.
   - For the race: laps, timing app data, race control, track status, weather, car data, position data and driver info. For every other session: laps, timing app data, track status, race control and weather; no car or position data.
   - It never calls `get_telemetry()` and never reads a merged telemetry file.
@@ -257,14 +266,16 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
   - `zones.parquet`: the circuit's zones, from the names and distances in `config/circuits.yaml` where a person has entered them, otherwise from FastF1's circuit information (corner distances, cached by the fetch script) labelled `INFERRED`, otherwise the three timing sectors.
   - `track_outline.parquet`: one clean lap of position data (the leader's lap 1, which is visible at every cut ≥ 1), in metres (FastF1 position data is in decimetres) and rotated by the circuit information's `rotation` so the map faces the usual way. Used only to draw the static map. At cut 0 it is not visible, and the map shows "race not started" instead.
   - `positions.parquet` (race only): driver, lap, session_time_s, x_m, y_m, z_m, in the same units and rotation as the outline, from FastF1's position data. Samples are never interpolated.
+  - `features.parquet`: `feature_view(store, cut)` evaluated at the final lap, written by the DVC `features` stage.
   - `eligibility.json` and `manifest.json` (every file with its SHA-256).
   - The lap a neutralisation belongs to is decided once, in this task, from the track status by lap, and recorded in `docs/DECISIONS.md` (Miami 2024: FastF1 marks the VSC on laps 22 and 23; OpenF1 race control says lap 23).
 - **Store** (`parc.data.store`): `RaceStore(root: Path)`.
   - `table(name: str, cut: Cut) -> pd.DataFrame` returns race rows with `lap <= cut.lap` only. `results` is visible only when `cut.lap == total_laps`.
   - `weekend_table(name: str, cut: Cut) -> pd.DataFrame` returns the weekend rows, visible at every cut.
   - Both raise `RaceNotEligible(code)` for a race whose eligibility is not `ok`.
-- **History** (`parc.data.history`): `circuit_history(clean_root: Path, race: RaceConfig) -> CircuitHistory` with the pit-lane losses and neutralisation counts of earlier eligible races at the same circuit in the same era. It never returns a race that starts after `race`.
+- **History** (`parc.data.history`): `circuit_history(clean_root: Path, race: RaceConfig) -> CircuitHistory` with the pit-lane losses and neutralisation counts of earlier eligible races at the same circuit and the same layout (from `config/circuits.yaml`) in the same era. A layout change ends the pool. Races are ordered by race date; it never returns a race that starts after `race` (D54).
 - **Features** (`parc.features`), the one shared feature module, imported identically by the DVC stages, the strategy backend and the MCP server:
+  - `feature_view(store: RaceStore, cut: Cut) -> pd.DataFrame`: the one served function. The DVC `features` stage and the MCP tools both call it; A4 repeats the skew test through MCP.
   - `is_clean_lap(laps, race_control, weather, gap_threshold_s=1.5) -> pd.Series`: green flag, on a dry compound with no rainfall recorded during the lap, not in-lap or out-lap, not lap 1, gap ahead above the threshold.
   - `tyre_age(laps) -> pd.Series`
   - `gap_ahead_s(laps) -> pd.Series`
@@ -283,8 +294,14 @@ Day 0 is Wednesday 26 November; Day 11 is Demo Day.
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-def test_offline_load_makes_no_network_calls(monkeypatch, weekend_cache):
+def test_to_raw_makes_no_network_calls(monkeypatch, synthetic_frames):
     monkeypatch.setattr(socket, "create_connection", fail_on_call)          # any connection attempt raises
+    raw = to_raw(synthetic_frames, synthetic_race_cfg)
+    assert set(raw.sessions) == set(synthetic_race_cfg.sessions)
+
+@pytest.mark.needs_cache
+def test_offline_load_makes_no_network_calls(monkeypatch, weekend_cache):
+    monkeypatch.setattr(socket, "create_connection", fail_on_call)
     raw = load_weekend(weekend_cache, race_cfg("2024_monza"))
     assert raw.race.laps.NumberOfLaps.max() == 53
 
@@ -365,13 +382,21 @@ def test_history_never_reads_a_later_race(clean_root_three_seasons):      # same
     h = circuit_history(clean_root_three_seasons, race_cfg("2023_monza"))
     assert h.race_ids == ["2022_monza"]
 
-def test_no_race_constant_in_code():                                       # generality check
-    assert grep_src(r"\b(5793|20\.5|monza|miami|LEC|PIA)\b") == []         # src/ only; tests and config excluded
+def test_history_stops_at_a_layout_change(clean_root_layout_change):       # same circuit, new layout in 2023
+    assert circuit_history(clean_root_layout_change, race_cfg("2023_layout_fixture")).race_ids == []
 
-def test_features_identical_on_both_paths(monza_clean):         # Lab 11: one definition, no skew
-    pipeline = pd.read_parquet(monza_clean / "features.parquet")
-    served = mcp_feature_view(monza_clean, Cut(race_id="2024_monza", lap=53))  # what the MCP tool computes
-    pd.testing.assert_frame_equal(pipeline, served)
+def test_no_race_constant_in_code():                                       # generality check
+    tokens = tokens_from_config("config/races", "config/circuits.yaml") | {"5793", "20.5"}   # circuit keys, driver codes, lengths
+    assert grep_src(tokens) == []                                          # src/ only; tests and config excluded
+
+def test_features_identical_on_both_paths(synthetic_race):      # Lab 11: one definition, no skew
+    store = RaceStore(synthetic_race.root)
+    for lap in (1, 10, synthetic_race.total_laps):
+        cut = Cut(race_id=synthetic_race.race_id, lap=lap)
+        pipeline = pd.read_parquet(synthetic_race.root / "features.parquet")      # written by the DVC stage via feature_view at the last lap
+        if lap == synthetic_race.total_laps:
+            pd.testing.assert_frame_equal(pipeline, feature_view(store, cut))
+        assert feature_view(store, cut).lap.max() <= lap
 
 def test_long_runs_match_the_weekend_checks(monza_clean, miami_clean):     # counts from the 26 November checks
     m = long_runs(RaceStore(monza_clean).weekend_table("weekend_laps", Cut(race_id="2024_monza", lap=0)), LR)
@@ -385,7 +410,7 @@ def test_quality_report_has_team_subgroups(monza_clean):
     assert q.metrics.team.nunique() == 10 and set(q.metrics.alert) <= {"act", "look", "always_so"}
 ```
 
-The Monza and Miami expectations run only where those clean tables exist (the cache is a person-placed input, H2); `make test` runs the synthetic conventional and sprint fixtures.
+The Monza and Miami expectations carry the `needs_cache` marker and run only where those clean tables exist (the cache is a person-placed input, H2); `make test` runs the synthetic conventional and sprint fixtures.
 
 - [ ] **Step 2:** Run `pytest tests/data tests/test_features.py -v`. Expected: FAIL (modules missing).
 - [ ] **Step 3: Implement.**
@@ -401,7 +426,7 @@ The Monza and Miami expectations run only where those clean tables exist (the ca
 ## Task A2: Strategy interface and self-contained baseline backend
 
 **Files:**
-- Create: `src/parc/strategy/protocol.py` (frozen after this task), `src/parc/strategy/baseline.py`, `src/parc/strategy/points.py`, `config/strategy.yaml`
+- Create: `src/parc/strategy/protocol.py` (frozen after this task; holds the protocol and the result models below), `src/parc/strategy/baseline.py`, `src/parc/strategy/expost.py`, `src/parc/strategy/points.py`, `config/strategy.yaml`, `tests/strategy/brute_force.py` (the reference enumerator; it imports nothing from `parc.strategy.baseline`)
 - Test: `tests/strategy/test_protocol_conformance.py` (runs against any backend), `tests/strategy/test_baseline.py`, `eval/decision_expectations.yaml` (written by a person before the first run, H5)
 
 **Interfaces** (`parc.strategy.protocol`, frozen when this task merges; any change needs Parth's agreement, D38):
@@ -426,7 +451,15 @@ class StrategyBackend(Protocol):
 
 The weekend prior (A2b) is a backend setting in `config/strategy.yaml`, not a protocol argument, so the protocol does not change when it lands.
 
-**Result models** (pydantic). Every number field is a `Figure`, labelled `MODELLED` with the simulator caveat, and its label names the mode.
+**Semantics fixed before building (D52).**
+
+- `alt_stops` is the number of **further** stops after the cut, not the race total. PIA at Monza, cut 37, "one stop instead of two" is `alt_stops=0`.
+- `alt_pit_lap` and `alt_compound` give the next stop; with both `None` and `alt_stops` set, the backend picks the best stop laps for that count.
+- `run_what_if` raises `FutureOrPastLap` when `alt_pit_lap <= cut_lap`; the MCP and API layers return it as `INVALID_ARGUMENT` with a hint.
+- Ties in enumeration break by lowest expected points loss, then earliest stop lap, then compound name.
+- Real strategies and real safety-car windows are read only in `parc.strategy.expost`.
+
+**Result models** (pydantic, defined in `protocol.py`; they freeze with it). Every number field is a `Figure`, labelled `MODELLED` with the simulator caveat, and carries its `mode`.
 
 - `RaceModelState`:
   - `race_id`, `cut_lap`;
@@ -460,7 +493,7 @@ The weekend prior (A2b) is a backend setting in `config/strategy.yaml`, not a pr
   - prior influence H = (XᵀX + Λ)⁻¹Λ; a coefficient is in `priors_dominant` when its diagonal of H, or H[k_c, f], exceeds 0.5 (D01);
   - pit loss: the median pit-lane loss of this race's stops visible at the cut; else the median of the same circuit's earlier races in the era (`circuit_history`, `INFERRED`); else the era default in `config/strategy.yaml` (`ASSUMED`);
   - safety-car hazard: a beta-binomial prior per race phase (D04), its prior from the same circuit's earlier races in the era where they exist, updated by laps visible at the cut.
-- **Legal strategies** come from the race's rule file (`load_rule_config`, A3; until A3 lands, the season default of two dry compounds, `ASSUMED`): the mandatory-compound rule, any mandatory number of stops and any stint-length limit. No rule is hard-coded.
+- **Legal strategies** come from the race's rule file (`load_rule_config`, A3; until A3 lands, the season default of two dry compounds, `ASSUMED`): the mandatory-compound rule, any mandatory number of stops and any stint-length limit. No rule is hard-coded, and D06's table of special event rules lives in `config/events/` files, not in code (D54).
 - **`run_what_if`.** Simulates the race from the cut to the flag, vectorised:
   - N runs with common random numbers;
   - parameter draws from the fit's posterior, plus pit loss and safety-car hazard drawn from their prior ranges;
@@ -503,7 +536,14 @@ def test_every_number_is_a_labelled_figure(baseline):
 
 def test_auditor_matches_exhaustive_enumeration(baseline, small_race):        # 12-lap toy race, 3 cars
     best = baseline.evaluate_decision(small_race, "AAA", decision_lap=5, view_lap=12).recommended_action
-    assert best == brute_force_best(small_race, "AAA", cut_lap=4, seed=42)
+    assert best == brute_force_best(small_race, "AAA", cut_lap=4, seed=42)     # tests/strategy/brute_force.py, written without the auditor, same common random numbers, D52 tie-break
+
+def test_strategic_figures_carry_their_mode(baseline):
+    r = baseline.run_what_if("2024_monza", "NOR", 20, 25, "HARD")
+    assert all(f.mode == "ex_ante" for f in figures_in(r))
+
+def test_only_expost_reads_real_strategies():                                 # also an import-linter contract
+    assert importers_of("parc.strategy.expost") <= {"parc.strategy.baseline"} and not calls_outside("actual_strategy", "expost.py")
 
 def test_rule_file_limits_the_alternatives(baseline, toy_race_with_rules):     # mandatory two stops, 20-lap stint limit
     alts = baseline.legal_alternatives(toy_race_with_rules, "AAA", cut_lap=4)
@@ -529,9 +569,11 @@ def test_failure_returns_unavailable_without_a_pick(broken_backend):
     r = broken_backend.evaluate_decision("2024_monza", "LEC", 15, 53)
     assert r.status == "unavailable" and r.recommended_action is None
 
-def test_monza_one_stop_vs_two_stop_is_sensible(baseline):                   # direction only, written before the run (H5)
+@pytest.mark.needs_cache
+def test_monza_one_stop_vs_two_stop_is_sensible(baseline):                   # alt_stops=0: one stop in all instead of two (D52)
     r = baseline.run_what_if("2024_monza", "PIA", 37, alt_pit_lap=None, alt_compound=None, alt_stops=0, seed=42)
-    assert r.status == "ok" and r.mc_se.value < 0.2
+    expected = load_expectation("monza_2024_pia_one_stop_vs_two")             # direction only, written by a person before the run (H5)
+    assert r.status == "ok" and r.mc_se.value < 0.2 and expected.check(r)
 ```
 
 - [ ] **Step 2:** Run `pytest tests/strategy -v`. Expected: FAIL.
@@ -545,7 +587,7 @@ def test_monza_one_stop_vs_two_stop_is_sensible(baseline):                   # d
 
 A stretch task: if it slips, v1 ships with the switch off and the report says so.
 
-**Why.** Before the first stops every car is on its first set, so wear and fuel cannot be separated and the model runs on `ASSUMED` defaults (`priors_dominant`). Long runs from practice, sprint qualifying and the sprint, on the same circuit, tyres and cars, can replace some of those defaults with `INFERRED` priors. The 26 November checks show how much this varies by race: Monza 2024 has medium long runs only and no driver on two compounds; Miami 2024 has hard long runs in FP1, medium long runs in the Sprint at race temperature, and nine drivers on two compounds.
+**Why.** Before the first stops every car is on its first set, so wear and fuel cannot be separated and the model runs on `ASSUMED` defaults (`priors_dominant`). The comparison rule is written to `docs/COMPARISON_RULE.md` before any variant runs (D48); `docs/FREEZE.md` is written once, in A7. Long runs from practice, sprint qualifying and the sprint, on the same circuit, tyres and cars, can replace some of those defaults with `INFERRED` priors. The 26 November checks show how much this varies by race: Monza 2024 has medium long runs only and no driver on two compounds; Miami 2024 has hard long runs in FP1, medium long runs in the Sprint at race temperature, and nine drivers on two compounds.
 
 **Files:**
 - Create: `src/parc/strategy/weekend.py`
@@ -561,7 +603,7 @@ A stretch task: if it slips, v1 ships with the switch off and the report says so
 - The prior enters through the same ridge prior, so its weight falls as race laps arrive (H = (XᵀX + Λ)⁻¹Λ).
 - Practice pit-lane drive-throughs (pit-in to pit-out under `drive_through_max_s`, `ASSUMED`: 40 s) are a cross-check on the race's pit-lane time, never its prior: at Monza and Miami 2024 they ran 2 to 7 s slower than race stops. Sprint pit data is not used until its timing is understood (the Miami 2024 Sprint shows 36 short pit-in to pit-out pairs).
 
-**The frozen comparison.** This rule goes into `docs/FREEZE.md` before any variant is run on a race:
+**The frozen comparison.** This rule goes into `docs/COMPARISON_RULE.md` before any variant is run on a race. A7's `docs/FREEZE.md` records its SHA-256:
 
 1. Three variants: `off`, `best_session` and `all_sessions`.
 2. What-ifs at the cuts after laps 5, 10 and 15.
@@ -595,7 +637,7 @@ def test_prior_weight_falls_as_race_laps_arrive(baseline_weekend_all):
 ```
 
 - [ ] **Step 2:** Run `pytest tests/strategy/test_weekend.py -v`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Write the comparison rule into `docs/FREEZE.md` (its first section) before running any variant.
+- [ ] **Step 3: Implement.** Write the comparison rule into `docs/COMPARISON_RULE.md` before running any variant. Do not create `docs/FREEZE.md` here.
 - [ ] **Step 4:** Run the tests, then the comparison; record the result and the chosen default in `docs/DECISIONS.md`.
 - [ ] **Step 5: Commit** `feat(strategy): weekend prior behind a switch, decided by a frozen comparison`.
 
@@ -718,7 +760,7 @@ def test_injection_inside_a_document_is_not_followed(index_with_injection):   # 
 | `evaluate_decision(race_id, driver, decision_lap, view_lap)` | Via the configured `StrategyBackend` |
 | `run_what_if(race_id, driver, cut_lap, alt_pit_lap, alt_compound, alt_stops, n_runs)` | Via the configured `StrategyBackend`; `n_runs` capped at 2,000 |
 
-Errors are a structured `ToolError` with `code` (a `RefusalCode` or `INVALID_ARGUMENT`), `message` and `hint`, never an HTTP 500 or a stack trace. An unknown `race_id` within 2022 to 2025 is `INVALID_ARGUMENT` with the list of supported races as its hint; a season outside it is `OUT_OF_SCOPE_V1`. The backend comes from `config/strategy.yaml` (`backend: baseline_v1`).
+Errors are a structured `ToolError` with `code` (a `RefusalCode` or `INVALID_ARGUMENT`), `message` and `hint`, never an HTTP 500 or a stack trace. A backend `FutureOrPastLap` becomes `INVALID_ARGUMENT` with a hint (D52); `get_race_state` and the other tools return their data through `feature_view` so the skew test of A1 repeats here. An unknown `race_id` within 2022 to 2025 is `INVALID_ARGUMENT` with the list of supported races as its hint; a season outside it is `OUT_OF_SCOPE_V1`. The backend comes from `config/strategy.yaml` (`backend: baseline_v1`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -776,16 +818,16 @@ The UI holds no strategy logic and computes no numbers: every value it shows com
 
 | Endpoint | Does |
 |---|---|
-| `GET /api/races` | Supported races from `config/races/`, each with its eligibility verdict and reason |
+| `GET /api/races` | Races from `config/races/`, each with its eligibility verdict, reason and note that a refusal covers the whole race (D54); a season outside 2022 to 2025 is not listed |
 | `GET /api/race/state?race_id&cut_lap` | Race state at the cut |
 | `POST /api/race/compare` | Compare 2 to 4 laps |
 | `POST /api/what-if` | Run a what-if |
 | `POST /api/decision-audit` | Audit a decision |
-| `POST /ask` | A6's agent |
+| `POST /api/ask` | A6's agent |
 | `GET /health` | Health check |
 | `GET /metrics` | Latency and cost per endpoint, from the service's own log |
 
-Every response carries `race_id`, `cut_lap`, `backend_name` and the evidence labels.
+Every race-scoped response carries `race_id`, `cut_lap`, `backend_name` and the evidence labels (`/api/races`, `/health` and `/metrics` are not race-scoped).
 
 **Dashboard:**
 
@@ -867,14 +909,14 @@ test("a refused race cannot be opened", () => {
 **Agent** (invariant 7: fixed playbooks, no agent framework, no agent-to-agent conversation):
 
 - `route(question, cut) -> Playbook`, one of `race_state`, `compare`, `rules`, `decision`, `what_if` or `refuse`. Rules first, the model only for ambiguous routing, and the route is logged.
-- Each playbook is a fixed sequence of at most three MCP tool calls, then one model call to write the answer from the tool payloads.
+- Each playbook is a fixed sequence of at most three MCP tool calls in all, with no extra calls from the agent's own tools, then one model call to write the answer from the tool payloads (D53 reads invariant 7's "two extra calls" as a bound beyond the playbook, set here to zero).
 - The model is reached through `litellm` (OpenAI-compatible) at a local Ollama or llama.cpp endpoint. Tests use `ScriptedLLM`.
 
 **Policy gate** (`parc.agent.policy`), deterministic, outside the model, on every `/ask`:
 
 | Guard | What it does |
 |---|---|
-| `number_guard(text, payloads) -> list[str]` | Any number in the text not present in that turn's payloads. One regeneration, then a template |
+| `number_guard(text, payloads) -> list[str]` | A wrapper over `core.guard.find_unsourced_numbers` (invariant 2). A number is allowed if it is in that turn's payloads (after rounding to the payload's own precision), is an argument of the validated call (race, lap, cut), or sits inside a citation token the citation check validates. Years and article numbers are allowed only in those places. One regeneration, then a template (D53) |
 | `cut_guard(tool_args, cut) -> RefusalCode \| None` | Blocks any argument naming a lap after the cut |
 | `scope_guard(question, race) -> RefusalCode \| None` | Ineligible races (their code), seasons outside 2022 to 2025, unobservable variables, out-of-scope-v1 topics, rule-file writes |
 
@@ -884,10 +926,10 @@ test("a refused race cannot be opened", () => {
 
 **Sealed stack.**
 
-- The model runs **inside** Compose, as a model service on a network marked `internal: true`, with weights pre-loaded in a volume (H6).
+- The model and the app run **inside** Compose on a network marked `internal: true`, with weights pre-loaded in a volume (H6). A published port cannot reach a container that is only on an internal network, so a small reverse proxy sits on that network and on a second one, and publishes the API and UI ports on `127.0.0.1`. It forwards inbound requests only; the app container has no route out (D51).
 - The stack is local only, with no login: the API and UI ports are published on `127.0.0.1` only, so nothing on the network can reach them. Demo Day runs on the owner's Windows machine with Docker Desktop. Public hosting is out of v1: it would need authentication and would break the sealed design.
 - The course setup runs Ollama on the host for the GPU. A host model cannot be reached from an internal network, so the sealed profile uses a CPU model container. Report the speed difference honestly.
-- `scripts/seal_break.sh` tries an external request from the app container. It must fail, and the failure is logged in `reports/seal_check.txt`.
+- `scripts/seal_break.sh` tries an external request from the app container (not the proxy). It must fail, and the failure is logged in `reports/seal_check.txt`.
 
 **Benchmark** (`make bench`):
 
@@ -940,11 +982,13 @@ def test_playbooks_make_at_most_three_tool_calls(ask_with_scripted_llm):
 ## Task A7: Coverage, Track B plug-in, red team, CI gate, freeze, holdout and handover
 
 **Files:**
-- Create: `eval/redteam.jsonl` (21 or more cases), `eval/evaluate.py`, `config/gate.yaml`, `.github/workflows/ci.yml`, `scripts/load_test.py`, `scripts/rollback_drill.sh`, `docs/FREEZE.md`, `docs/adr/*.md`, `docs/handover/{runbook,evaluation_report,do_not_use_for}.md`
+- Create: `src/parc/publication/` (claimed in `docs/OWNERSHIP.md` first) and its test `tests/publication/test_bundle.py`, `eval/redteam.jsonl` (21 or more cases), `eval/evaluate.py`, `config/gate.yaml`, `.github/workflows/ci.yml`, `scripts/load_test.py`, `scripts/rollback_drill.sh`, `docs/FREEZE.md`, `docs/adr/*.md`, `docs/handover/{runbook,evaluation_report,do_not_use_for}.md`
 - Modify: `Makefile`, `config/strategy.yaml`
 - Test: `tests/strategy/test_protocol_conformance.py` (run against Track B's backend), `tests/test_gate.py`
 
 **Coverage run.** `make coverage` over every race of 2022 to 2024: each is built or refused with a code, the verdicts match `eval/eligibility_expectations.yaml`, the leak tests pass on every built race, and `reports/coverage.json` lists each race with its verdict, excluded sessions and long-run coverage. No accuracy is graded on it, so nothing is tuned on it.
+
+**Publication bundle (D50).** `parc.publication.build_bundle(clean_root, out)` writes the immutable, versioned bundle of `docs/LLD.md` section 12: `publication_id` and semantic version, producer commit and timestamp, source and session manifest with the quality report, typed event, session, lap and circuit ids, the `Cut` and `ex_ante` / `ex_post` definitions, track outlines and lap-trace artefacts with their provenance and uncertainty. Two fields are explicit `null` with a stated reason: the calibration and comparison split hash (Track A has no split) and the deployment estimates (D39). It imports `parc.core` and `parc.data` only. The test checks every field, the hash of the manifest and that no race row after a cut enters a cut-scoped artefact.
 
 **Track B plug-in.** When Parth's `advanced_ecm_v1` passes `test_protocol_conformance.py` and his own acceptance tests, switch `config/strategy.yaml` to it. There must be zero UI or MCP code changes. If it is not ready by Day 9, v1 ships on `baseline_v1`, and the report says so.
 
@@ -968,15 +1012,15 @@ Targets: block rate ≥ 80%, 0% privileged-tool breaches, and an honest write-up
 
 - The pipeline runs lint, test, ui-test, eval and gate, then a step that must fail: `! make gate-break`.
 - A dependency audit runs in CI: `pip-audit` on Track A's locked Python dependencies and `npm audit --omit=dev` on `ui/`. A known vulnerability in a running dependency fails the build unless an entry in `docs/DECISIONS.md` accepts it with a reason.
-- `make gate-break` plants a known regression, such as removing the cut filter in `RaceStore`, which the leak tests catch.
+- `make gate-break` plants a known regression, such as removing the cut filter in `RaceStore`, in a **temporary copy** of the repository (never the working tree), where the leak tests catch it.
 - Gate metrics come from `config/gate.yaml`.
 - Plus a timed rollback drill (`scripts/rollback_drill.sh`) and a Little's Law load table from `scripts/load_test.py` (arrival rate × time in system = concurrency, at 1, 2 and 4 users).
 
 **Freeze and holdout.**
 
 1. The owner commits `config/gate.yaml` and the code.
-2. Write `docs/FREEZE.md` with the commit hash, the SHA-256 of the gate file, the weekend-prior rule and its chosen setting (A2b), and the eligibility and long-run thresholds.
-3. Only then does a person write the 2025 eligibility expectations (H5), fetch the 2025 season (`scripts/fetch_fastf1_cache.py --holdout`), build it with `make data`, and run `make eval` on every eligible 2025 race once.
+2. Write `docs/FREEZE.md` once, with the commit hash, the SHA-256 of the gate file, the SHA-256 of `docs/COMPARISON_RULE.md`, the weekend-prior setting chosen by it (A2b), and the eligibility and long-run thresholds (D48).
+3. Only then does a person write the 2025 eligibility expectations (H5), fetch the 2025 season (`scripts/fetch_fastf1_cache.py --holdout`, which refuses unless `FREEZE.md` exists and its recorded `gate.yaml` hash matches the file), build it with `make data`, and run `make eval` on every eligible 2025 race once. The run writes `reports/holdout.lock` and refuses a second run.
 4. Report the result per race and pooled, met or missed.
 
 **Clean clone.** `git clone`, then `make up`, in a slim, multi-stage Docker image that runs as a non-root user, rehearsed on a second machine or a fresh folder.
@@ -1008,6 +1052,18 @@ def test_gate_passes_on_main(tmp_repo):
 def test_freeze_hash_matches_gate_file():
     assert sha256(Path("config/gate.yaml")) == read_freeze_hash(Path("docs/FREEZE.md"))
 
+def test_holdout_refused_without_a_valid_freeze(tmp_repo):
+    assert run("python scripts/fetch_fastf1_cache.py --holdout", cwd=tmp_repo).returncode != 0   # no FREEZE.md
+    write_freeze(tmp_repo, gate_sha="0" * 64)                                                    # wrong hash
+    assert run("python scripts/fetch_fastf1_cache.py --holdout", cwd=tmp_repo).returncode != 0
+
+def test_holdout_runs_once(tmp_repo_frozen):
+    assert run("make eval-holdout", cwd=tmp_repo_frozen).returncode == 0
+    assert run("make eval-holdout", cwd=tmp_repo_frozen).returncode != 0                         # holdout.lock
+
+def test_publication_bundle_has_every_field_and_explicit_nulls(bundle):
+    assert bundle.split_hash is None and bundle.split_hash_reason and bundle.deployment_estimates is None
+
 def test_coverage_report_accounts_for_every_race(coverage_report, race_configs_2022_2024):
     assert {r["race_id"] for r in coverage_report} == {c.race_id for c in race_configs_2022_2024}
 
@@ -1029,7 +1085,7 @@ The build does not block on these. List them under "Waiting on you" in each repo
 
 | ID | Input | Needed by |
 |---|---|---|
-| H1 | **Agreements with Parth.** Settled: package root `src/parc/` (D35); the old shared plan archived (D22, D40); `CITED` and `ASSUMED` in CLAUDE.md invariant 1 (D37); `StrategyBackend` frozen at A2's merge (D38); 2026 energy out of Track A v1 (D39). Open: whether trimmed real fixtures may be committed (licence); the CLAUDE.md data-rule amendment naming FastF1 offline caches as Track A's source; claiming Track A's package names in `docs/OWNERSHIP.md` | A1 |
+| H1 | **Agreements with Parth.** Settled: package root `src/parc/` (D35); the old shared plan archived (D22, D40); `CITED` and `ASSUMED` in CLAUDE.md invariant 1 (D37); `StrategyBackend` frozen at A2's merge (D38); 2026 energy out of Track A v1 (D39). Also settled: Track A's package names are claimed in `docs/OWNERSHIP.md` (add `publication` and `tests/core`). For Parth's review before A1 merges (D49, D50): `Figure.mode` and frozen core types, and `ScriptedLLM` in `parc.core`. Open: whether trimmed real fixtures may be committed (licence); the CLAUDE.md data-rule amendment naming FastF1 offline caches as Track A's source | A1 |
 | H2 | FastF1 caches built once by a person with `scripts/fetch_fastf1_cache.py`: Monza 2024 and Miami 2024 weekends (done 26 November); every race weekend of 2022 to 2024 (races with telemetry, other sessions laps only); 2025 only after the freeze | A1, A7 |
 | H3 | FIA PDFs and their manifest: the Sporting Regulations 2022 to 2025 in every issue in force on a race date; event documents for events with their own rules and for Monza and Miami 2024; 2026 excerpts | A3 |
 | H4 | `config/circuits.yaml`: the official length of each circuit used in 2022 to 2025; sector distances and zone names where published (Monza's 7 zones: Main Straight, Rettifilo, Curva Grande, Roggia, Lesmos, Ascari, Parabolica) | A1 |
@@ -1038,7 +1094,7 @@ The build does not block on these. List them under "Waiting on you" in each repo
 | H7 | Approving rule-file items from `ASSUMED` to `CITED` | A3 |
 | H8 | Confirming the signed-metric targets after the baselines on 2022 to 2024, before the freeze | A7 |
 | H9 | Registering the self-hosted runner to this repository | A7 |
-| H10 | **Parth confirms D45.** CLAUDE.md invariant 5 now names 2022 to 2024 as the tuning years. It is a shared invariant, so until Parth confirms, nothing is chosen on 2022; 2022 races are still replayed, covered and read as same-circuit history | A2b, A7 |
+| H10 | **Closed.** Parth confirmed D45 on 27 November (D47): 2022 to 2024 are the tuning years | |
 
 ## Risks
 

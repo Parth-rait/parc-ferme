@@ -10,7 +10,7 @@ Track A (Neeti) investigates real races; Track B (Parth) builds and runs the sim
 | Product | Pit Wall Replay with an enforced knowledge cut; what-if engine and decision auditor behind `StrategyBackend`, with its own baseline backend; FIA rules retrieval with checked citations; MCP tool server; local agent behind a policy gate | the World (LibreCorsa fork), race weekend, circuits, ideal driver and energy control, Lab strategy search, the run platform, simulation agents and cockpit, the sim-versus-real bridge |
 | Rules | rule files for the seasons it covers | the dated 2026 rules bundle (D27) |
 | Code | the packages claimed below; `ui/` (its React dashboard, D46); `scripts/fetch_fastf1_cache.py` | `src/parc/lab`, `runs`, `world`, `bridge`; `world/`; `web/` |
-| Tests and Make targets | `tests/` for its own packages (`tests/{data,strategy,rules,mcp,agent,api}`, `tests/test_features.py`) and `ui/` tests; `test`, `lint`, `ui-test`, `data`, `coverage`, `eval`, `gate`, `gate-break`, `redteam`, `bench`, `seal-check`, `up`, `down` | `tests/lab` and later `tests/{runs,world,bridge}`; `lab-*`, `architecture` |
+| Tests and Make targets | `tests/` for its own packages (`tests/{core,data,strategy,rules,mcp,agent,api,publication}`, `tests/test_features.py`) and `ui/` tests; `test`, `lint`, `ui-test`, `data`, `coverage`, `eval`, `gate`, `gate-break`, `redteam`, `bench`, `seal-check`, `up`, `down` | `tests/lab` and later `tests/{runs,world,bridge}`; `lab-*`, `architecture` |
 
 ## The two interfaces
 
@@ -47,6 +47,7 @@ Changed only by agreement, each in its own section:
 | `mcp` | A | Track A task A4 |
 | `agent` | A | Track A task A6 |
 | `api` | A | Track A task A5 |
+| `publication` | A | Track A task A7 (the publication bundle, D50) |
 | others | A | as `PLAN_TRACK_A.md` names them, claimed here first |
 
 ## Track A's H1 questions
@@ -59,12 +60,12 @@ Changed only by agreement, each in its own section:
 | Freeze `StrategyBackend` | agreed, at A2's merge (D38) |
 | 2026 energy out of Track A version one | agreed (D39) |
 | Commit trimmed Monza fixtures | **open**: CLAUDE.md's rule against committing real timing data stands until both decide; Track A's tests use synthetic slices meanwhile, as its prompt allows |
-| 2022 as a tuning year (CLAUDE.md invariant 5) | **written, awaiting Parth's confirmation** (D45); until then Track A chooses nothing on 2022 |
+| 2022 as a tuning year (CLAUDE.md invariant 5) | **confirmed by Parth, 27 November** (D45, D47) |
+| `Figure.mode`, frozen core types, `ScriptedLLM` in `parc.core` | **for Parth's review before A1 merges** (D49, D50) |
 
 ## Still open between the tracks
 
 - The fixture question above.
-- Parth's confirmation of D45.
 - CLAUDE.md's data rules still name OpenF1 as the real-data source, while Track A reads FastF1 caches offline. Track A amends those rules for its own data (its task A1).
 - Track B's requests of Track A (`Split`, `check_disjoint`, `ScriptedLLM`'s home, the publication bundle, roadmap R1 to R6) are listed in `TRACK_A_INTERFACE_REQUESTS.md`, not yet in `PLAN_TRACK_A.md`.
 - `scripts/verify_architecture.py` pins a hash of `BUILD_PROMPT_TRACK_A.md` from before Track A's edits; Track B updates or drops that check.

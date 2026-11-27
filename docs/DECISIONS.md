@@ -269,6 +269,63 @@ Track A supports every eligible dry Grand Prix of 2022 to 2025, read from FastF1
 
 Track A's Pit Wall Replay dashboard is a React application built with Vite and TypeScript in `ui/`, replacing Streamlit. `web/` stays Track B's cockpit; neither track builds in the other's folder, and nothing in `src/` imports either.
 
+## 2026-11-27: Track A plan review
+
+Decided by Neeti after the lead's read of `PLAN_TRACK_A.md` against the shared invariants. Scope: Track A, except D47 (confirms a shared decision) and the parts of D49 and D50 that touch `parc.core`, which Parth reviews before A1 merges (D36).
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D47 | D45 confirmed by Parth | Shared | docs/OWNERSHIP.md; PLAN_TRACK_A.md H10 |
+| D48 | The holdout opens on `docs/FREEZE.md`, written once, at A7 | Track A | PLAN_TRACK_A.md A2b, A7 |
+| D49 | `Figure` carries its mode; result models live in `protocol.py`; one `ex_post` module | Shared type (`parc.core`) and Track A | PLAN_TRACK_A.md Global constraints, A1, A2, import rules |
+| D50 | Strategy may import rules; `ScriptedLLM` in `parc.core`; the publication bundle is built in A7 | Track A, shared (`ScriptedLLM`) | PLAN_TRACK_A.md import rules, A1, A6, A7; docs/OWNERSHIP.md |
+| D51 | Sealed stack topology | Track A | PLAN_TRACK_A.md A6 |
+| D52 | What-if and auditor semantics | Track A | PLAN_TRACK_A.md A2, A4 |
+| D53 | Number guard rules; playbook call limit | Track A | PLAN_TRACK_A.md A6 |
+| D54 | History by circuit and layout; rules in config; eligibility is catalogue-level | Track A | PLAN_TRACK_A.md A1, A2 |
+| D55 | Test and lint scope, the extra, import contracts, dependencies, gate-break, reports | Track A | PLAN_TRACK_A.md Tech stack, Make targets, A1, A7 |
+
+### D47 D45 confirmed by Parth
+
+Parth confirmed D45 on 2026-11-27 (reported by Neeti). 2022 is a tuning year for Track A; H10 is closed. CLAUDE.md invariant 5 stands as written.
+
+### D48 The holdout opens on `docs/FREEZE.md`, written once, at A7
+
+A2b writes its comparison rule to `docs/COMPARISON_RULE.md` before any variant runs. `docs/FREEZE.md` is written once, in A7, and embeds the SHA-256 of `COMPARISON_RULE.md`, the commit hash and the SHA-256 of `config/gate.yaml`. `scripts/fetch_fastf1_cache.py --holdout` and the holdout run refuse unless `FREEZE.md` exists and its recorded `gate.yaml` hash matches the file. The holdout run writes `reports/holdout.lock` and refuses a second run. "The holdout is untouched until `FREEZE.md` exists" is therefore a check in code, not a convention.
+
+### D49 `Figure` carries its mode; result models live in `protocol.py`; one `ex_post` module
+
+`Figure` gains `mode: Literal["ex_ante", "ex_post"] | None = None` (None for figures that are not strategic) and is frozen (immutable). A strategic figure with no mode is invalid in `parc.strategy`. The result models (`RaceModelState`, `DecisionAuditResult`, `WhatIfResult`, `TracePoint`) are defined in `src/parc/strategy/protocol.py` and freeze with it at A2. `src/parc/strategy/expost.py` is the only module that may call `actual_strategy` or `actual_sc_windows` (invariant 4); an import-linter contract enforces it. This changes a shared type before Track B adopts it, so Parth reviews it before A1 merges.
+
+### D50 Strategy may import rules; `ScriptedLLM` in `parc.core`; the publication bundle is built in A7
+
+`parc.strategy` may import `parc.rules` (which imports only `parc.core`), so the backend reads its legal-strategy rules from `load_rule_config`. `ScriptedLLM` lives in `parc.core` (`core/scripted_llm.py`) so Track B never imports `parc.agent`. Track B keeps `Split`, `check_disjoint` and `OverlapError` in `parc.runs` (its PLAN.md W6 allows it); Track A has no fit and compare split. Task A7 builds the publication bundle (fields in `docs/LLD.md` section 12). Two fields are written as explicit `null` with the stated reason: the calibration and comparison split hash (Track A has no split) and the deployment estimates (D39).
+
+### D51 Sealed stack topology
+
+The model service and the app sit on a Compose network marked `internal: true`. A small reverse proxy sits on that network and on a second one, and publishes the API and UI ports on `127.0.0.1` only. The app container has no route out; `seal_break.sh` runs from it. The proxy forwards inbound requests only.
+
+### D52 What-if and auditor semantics
+
+`alt_stops` is the number of further stops after the cut, not the race total. At PIA's cut after lap 37, "one stop instead of two" is `alt_stops=0`. `run_what_if` raises `FutureOrPastLap` for an alternative pit lap not after the cut; the MCP and API layers turn it into `INVALID_ARGUMENT` with a hint. The exhaustive-enumeration test uses a brute-force reference written without importing the auditor, with the same common random numbers and the tie-break "lowest expected points loss, then earliest stop lap, then compound name".
+
+### D53 Number guard rules; playbook call limit
+
+`core.guard.find_unsourced_numbers(text, allowed)` is the one guard (invariant 2). A number in model text is allowed if it is in that turn's tool payloads (compared after rounding to the payload's own precision), is an argument of the validated call (race, lap, cut, driver count), or sits inside a citation token that the citation check validates separately. Years and article numbers are allowed only in those two places. `number_guard` in `parc.agent.policy` wraps it. A playbook makes at most three tool calls in all and no extras: this reads invariant 7's "at most two extra calls" as a bound on calls beyond the playbook, and the plan sets that bound to zero.
+
+### D54 History by circuit and layout; rules in config; eligibility is catalogue-level
+
+`circuit_history` is keyed on circuit and layout (from `config/circuits.yaml`) and ordered by race date, so a layout change ends the pool. D06's hard-coded table of special event rules is not used in Track A: the same rules live in `config/events/` rule files, `ASSUMED` until a person approves them. Eligibility judges the whole race, so a refused race is refused at every cut, and a refusal can name a condition that happens late. This is stated in the UI and the handover as a property of the race list, not of any cut.
+
+### D55 Test and lint scope, the extra, import contracts, dependencies, gate-break, reports
+
+- Track A's optional extra is `track-a` (its test and lint tools included); `pytest` for Track A is always called with explicit directories (`tests/core`, `tests/data`, `tests/strategy`, `tests/rules`, `tests/mcp`, `tests/agent`, `tests/api`, `tests/test_features.py`), never bare.
+- Import-linter contracts live in `.importlinter`, not in `pyproject.toml`.
+- Dependencies Track A adds beyond the plan's list: `uvicorn`, `PyYAML`, `pytest-asyncio`, and on the UI side `openapi-typescript` (to generate API types). Versions are resolved and recorded at A1.
+- `make gate-break` plants its regression in a temporary copy of the repository, never in the working tree.
+- `reports/` holds generated evaluation output and is gitignored, except `reports/holdout.json` and `reports/eval_summary.json`, which the owner commits with the freeze.
+- Tests that need the FastF1 cache or the clean Monza and Miami tables carry the `needs_cache` marker and are skipped without them; `make test` never runs them.
+
 ## Build log
 
 One line per entry: date, task, choice.
