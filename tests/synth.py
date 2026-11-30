@@ -108,6 +108,11 @@ T0 = datetime(2024, 6, 9, 12, 0, 0)  # session time zero as a wall-clock time
 
 COMPOUND_OFFSET = {"SOFT": -0.7, "MEDIUM": 0.0, "HARD": 0.5, "INTERMEDIATE": 8.0, "WET": 14.0}
 COMPOUND_DEG = {"SOFT": 0.09, "MEDIUM": 0.05, "HARD": 0.03, "INTERMEDIATE": 0.04, "WET": 0.04}
+# A race stop: the in-lap is IN_LAP_EXTRA_S slower than the same lap without the stop, and the
+# out-lap is the pit-lane time plus OUT_LAP_EXTRA_S slower. So the generator's true loss of a stop
+# (on the same tyre) is pit_lane_s + IN_LAP_EXTRA_S + OUT_LAP_EXTRA_S (D64 tests read it so).
+IN_LAP_EXTRA_S = 3.0
+OUT_LAP_EXTRA_S = -1.0
 
 LAP_COLUMNS = [
     "driver",
@@ -170,6 +175,10 @@ class Spec:
     gaps_over_1s: int = 0  # gaps of 2 s planted per car
     telemetry: bool = True
     seed: int = 0
+    race_id: str | None = (
+        None  # override of <year>_<circuit_key>, for fixtures that need a fixed id
+    )
+    driver_codes: tuple[str, ...] | None = None  # override of D01, D02, ...; one code per car
 
     def resolved(self) -> tuple[int, int, int]:
         """(scheduled, at_start, run). Each defaults to the next one set, then to 16."""
@@ -193,11 +202,15 @@ class Driver:
 
 
 def _drivers(spec: Spec) -> list[Driver]:
+    n = spec.n_teams * spec.drivers_per_team
+    if spec.driver_codes is not None and len(spec.driver_codes) != n:
+        raise ValueError(f"{len(spec.driver_codes)} driver codes for {n} cars")
     out = []
     for t in range(spec.n_teams):
         for k in range(spec.drivers_per_team):
             i = t * spec.drivers_per_team + k
-            out.append(Driver(f"D{i + 1:02d}", str(i + 11), f"Team {t + 1:02d}", i, t))
+            code = spec.driver_codes[i] if spec.driver_codes else f"D{i + 1:02d}"
+            out.append(Driver(code, str(i + 11), f"Team {t + 1:02d}", i, t))
     return out
 
 
@@ -264,9 +277,9 @@ def _sim_race_like(
             pit_in = lap in stops.get(d.code, []) and lap < last
             pit_out = pit_out_next
             if pit_in:
-                t += 3.0
+                t += IN_LAP_EXTRA_S
             if pit_out:
-                t += lane - 1.0
+                t += lane + OUT_LAP_EXTRA_S
             t = float(_ms(t))
             start = float(_ms(t_end_prev))
             end = float(_ms(start + t))
@@ -474,7 +487,7 @@ def build_world(**opts) -> World:
     sched, at_start, run = spec.resolved()
     plan = SESSION_PLANS[spec.event_format]
     race = RaceConfig(
-        race_id=f"{spec.year}_{spec.circuit_key}",
+        race_id=spec.race_id or f"{spec.year}_{spec.circuit_key}",
         year=spec.year,
         round=spec.round,
         event_name=f"Fixture Grand Prix {spec.year}",
@@ -1276,7 +1289,7 @@ def synthetic_race(root: Path | None = None, *, tables: str = "all", **opts) -> 
     spec_probe = Spec(**opts)
     _, _, run = spec_probe.resolved()
     if "retirements" not in opts:
-        last_driver = f"D{spec_probe.n_teams * spec_probe.drivers_per_team:02d}"
+        last_driver = _drivers(spec_probe)[-1].code
         opts = {**opts, "retirements": {last_driver: max(2, int(run * 0.6))}}
     if "sc_laps" not in opts and "vsc_laps" not in opts and run >= 10:
         sc = max(3, int(run * 0.55))
@@ -1416,34 +1429,55 @@ def meta_for(race: RaceConfig, circuit: CircuitConfig) -> dict:
 
 
 # --------------------------------------------------------------------------------------------
-# History fixtures: small clean directories, laps only
+# History fixtures: small clean directories, laps only. Lap times follow the race generator's stop
+# rule (IN_LAP_EXTRA_S, OUT_LAP_EXTRA_S) on a constant pace, so a green stop's true loss is
+# pit_lane_s + IN_LAP_EXTRA_S + OUT_LAP_EXTRA_S.
 
 
-def _history_root(parent: Path, entries: list[tuple[str, int, str, date]]) -> Path:
-    """entries: (circuit_key, year, layout_id, race_date). One subfolder per race_id."""
+def _history_root(parent: Path, entries: list[tuple]) -> Path:
+    """entries: (circuit_key, year, layout_id, race_date[, race_id]). One subfolder per race_id,
+    which defaults to <year>_<circuit_key>."""
     parent.mkdir(parents=True, exist_ok=True)
-    for i, (key, year, layout_id, rdate) in enumerate(entries):
-        race_id = f"{year}_{key}"
+    for i, (key, year, layout_id, rdate, *rest) in enumerate(entries):
+        race_id = rest[0] if rest else f"{year}_{key}"
         sub = parent / race_id
         sub.mkdir(parents=True, exist_ok=True)
         rng = np.random.default_rng(year)
+        lap_rng = np.random.default_rng(
+            year + 1000
+        )  # lap noise; keeps the pit-lane draws as before
         rows = []
         for d, drv in enumerate(("D01", "D02", "D03", "D04")):
+            base, end, lane = 80.0 + 0.2 * d, 2.5 * d, np.nan
             for lap in range(1, 13):
                 pit = lap == 4 + d
+                out = lap == 5 + d
                 sc = lap in (6, 7) and i % 2 == 0  # neutralisations in some seasons only
+                t = base * 1.35 if sc else base + lap_rng.normal(0, 0.05)
+                t += 4.0 if lap == 1 else 0.0
+                if pit:
+                    lane = float(_ms(20.0 + (year - 2020) + rng.normal(0, 0.2)))
+                    t += IN_LAP_EXTRA_S
+                if out:
+                    t += lane + OUT_LAP_EXTRA_S
+                t = float(_ms(t))
+                end = float(_ms(end + t))
                 rows.append(
                     {
                         "driver": drv,
                         "lap": lap,
+                        "lap_time_s": t,
+                        "lap_end_s": end,
+                        "compound": "MEDIUM",
                         "pit_in": pit,
-                        "pit_lane_s": float(_ms(20.0 + (year - 2020) + rng.normal(0, 0.2)))
-                        if pit
-                        else np.nan,
+                        "pit_out": out,
+                        "pit_lane_s": lane if pit else np.nan,
                         "track_status": "4" if sc else "1",
                     }
                 )
-        pd.DataFrame(rows).to_parquet(sub / "laps.parquet", index=False)
+        laps = pd.DataFrame(rows)
+        laps["position"] = laps.groupby("lap")["lap_end_s"].rank(method="first")
+        laps.to_parquet(sub / "laps.parquet", index=False)
         (sub / "eligibility.json").write_text(
             json.dumps({"race": "ok", "reasons": [], "sessions": {}, "session_reasons": {}}),
             encoding="utf-8",
@@ -1586,3 +1620,115 @@ def scramble_after(root: Path, lap: int, out: Path, seed: int) -> Path:
 def circuits_yaml_text() -> str:
     """The fixture circuits as config/circuits.yaml text, for tests that load a file."""
     return yaml.safe_dump({"circuits": FIXTURE_CIRCUITS}, sort_keys=False)
+
+
+# --------------------------------------------------------------------------------------------
+# Strategy fixtures (Task A2): a small clean root of conventional races on the fixture circuit.
+#
+# The ids and driver codes are fixture names only. Every race here is on the one fixture circuit
+# and its one layout, so an id such as "2024_monza" tells the engine nothing: circuit and layout
+# come from meta.json, as they do for real races. The races in one clean root share a race date, so
+# none of them is "earlier" than another and none enters another's circuit history. The earlier
+# races (2022 and 2023) are written on request by `write_earlier_strategy_races`.
+
+STRATEGY_REAL_LIKE_DRIVERS = ("PIA", "LEC", "NOR")
+STRATEGY_TOY_DRIVERS = ("AAA", "BBB", "CCC")
+STRATEGY_RACE_DATE = date(2024, 9, 1)
+
+_STRATEGY_BASE = {
+    "year": 2024,
+    "circuit_key": "fixture",
+    "race_date": STRATEGY_RACE_DATE,
+    "n_teams": 3,
+    "drivers_per_team": 1,
+    "telemetry": False,
+    "retirements": {},
+    "sc_laps": (),
+    "vsc_laps": (),
+}
+
+# race_id -> (synthetic race options, refusal code written to eligibility.json or None)
+STRATEGY_RACES: dict[str, tuple[dict, str | None]] = {
+    # 53 laps, two stops each, a two-lap safety car; the first stop is lap 15 or later
+    "2024_monza": (
+        {
+            "laps_scheduled": 53,
+            "driver_codes": STRATEGY_REAL_LIKE_DRIVERS,
+            "stops": {"PIA": [19, 40], "LEC": [15, 36], "NOR": [22, 41]},
+            "sc_laps": (28, 29),
+        },
+        None,
+    ),
+    # 12 laps, 3 cars, one stop each
+    "2024_small_fixture": (
+        {
+            "laps_scheduled": 12,
+            "driver_codes": STRATEGY_TOY_DRIVERS,
+            "stops": {"AAA": [5], "BBB": [6], "CCC": [4]},
+        },
+        None,
+    ),
+    # 36 laps, two stops each: long enough for a 20-lap stint limit to bite
+    "2024_toy_rules": (
+        {
+            "laps_scheduled": 36,
+            "driver_codes": STRATEGY_TOY_DRIVERS,
+            "stops": {"AAA": [10, 24], "BBB": [12, 26], "CCC": [9, 25]},
+        },
+        None,
+    ),
+    # refused races: the verdicts are the ones `parc.data.eligibility` gives these weekends
+    "2024_wet_fixture": (
+        {"laps_scheduled": 12, "driver_codes": STRATEGY_TOY_DRIVERS, "wet_race_laps": 3},
+        "UNSUPPORTED_RACE_CONDITION",
+    ),
+    "2024_red_fixture": (
+        {"laps_scheduled": 12, "driver_codes": STRATEGY_TOY_DRIVERS, "red_flag": True},
+        "UNSUPPORTED_RACE_CONDITION",
+    ),
+    "2024_thin_fixture": (
+        {"laps_scheduled": 12, "driver_codes": STRATEGY_TOY_DRIVERS, "missing_laps_pct": 30.0},
+        "INSUFFICIENT_DATA",
+    ),
+}
+
+
+def strategy_options(race_id: str) -> dict:
+    """The full options of one strategy fixture race (usable with synthetic_weekend too)."""
+    opts, _ = STRATEGY_RACES[race_id]
+    return {**_STRATEGY_BASE, **opts, "race_id": race_id}
+
+
+def write_strategy_race(parent: Path, race_id: str) -> SyntheticRace:
+    """Write one strategy fixture race as `parent / race_id`. A refused race gets its refusal code
+    in eligibility.json (and a new manifest), as the pipeline would have written it."""
+    _, code = STRATEGY_RACES[race_id]
+    race = synthetic_race(Path(parent) / race_id, **strategy_options(race_id))
+    if code is not None:
+        (race.root / "eligibility.json").write_text(
+            json.dumps(
+                {
+                    "race": code,
+                    "reasons": [f"fixture: {code}"],
+                    "sessions": {},
+                    "session_reasons": {},
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        finalise_manifest(race.root, race.race_id)
+    return race
+
+
+def write_earlier_strategy_races(parent: Path) -> Path:
+    """2022_monza and 2023_monza (laps only) on the same circuit and layout as the strategy
+    fixture races, dated before them: the circuit history of `2024_monza`. Pit-lane times of
+    about 22 and 23 s, against about 20 s in the 2024 race; stop losses (pit-lane time plus
+    IN_LAP_EXTRA_S + OUT_LAP_EXTRA_S) of about 24 and 25 s, against about 22 s. In 2022 laps 6 and
+    7 are under the safety car, so only D01's stop (in-lap 4, out-lap 5) is green there."""
+    entries = [
+        ("fixture", 2022, "fixture@2022", date(2022, 9, 11), "2022_monza"),
+        ("fixture", 2023, "fixture@2022", date(2023, 9, 3), "2023_monza"),
+    ]
+    return _history_root(Path(parent), entries)
