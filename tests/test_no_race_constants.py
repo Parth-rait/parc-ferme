@@ -34,6 +34,7 @@ NOT_DRIVER_CODES = {
     "DRS": "FastF1 car-data column name",
     "RED": "red flag value in race control and track status handling",
     "WET": "wet tyre compound name",
+    "VSC": "virtual safety car status token in race status handling",
 }
 
 EXTRA_NUMBERS = {"5793", "20.5"}  # Monza's length and the lap-time constant the plan names

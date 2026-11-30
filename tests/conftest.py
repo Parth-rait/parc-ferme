@@ -146,3 +146,158 @@ def clean_root_three_seasons(tmp_path):
 def clean_root_layout_change(tmp_path):
     """Same circuit, new layout in 2023: folders 2022_layout_fixture, 2023_layout_fixture."""
     return _synth().history_layout_change(tmp_path / "clean_layout")
+
+
+# ---- strategy (Task A2) -------------------------------------------------------------------
+# A strategy clean root holds several races side by side (the baseline reads other races as
+# `store.root.parent / race_id`). Ids and driver codes are fixture names only; see tests/synth.py.
+
+
+def _write_strategy_root(root, earlier: bool):
+    synth = _synth()
+    if earlier:
+        synth.write_earlier_strategy_races(root)
+    for race_id, (_, code) in synth.STRATEGY_RACES.items():
+        if earlier and race_id != "2024_monza":
+            continue
+        race = synth.write_strategy_race(root, race_id)
+        if code is None:
+            _add_features(race)
+    return root
+
+
+@pytest.fixture(scope="session")
+def strategy_clean_root(tmp_path_factory):
+    """data/clean-shaped folder with 2024_monza (PIA, LEC, NOR; 53 laps), 2024_small_fixture (12
+    laps), 2024_toy_rules (36 laps) and the refused 2024_wet_fixture, 2024_red_fixture and
+    2024_thin_fixture (AAA, BBB, CCC)."""
+    return _write_strategy_root(tmp_path_factory.mktemp("strategy_clean"), earlier=False)
+
+
+@pytest.fixture(scope="session")
+def strategy_three_seasons_root(tmp_path_factory):
+    """2022_monza and 2023_monza (laps only, same circuit and layout) beside the full 2024_monza."""
+    return _write_strategy_root(tmp_path_factory.mktemp("strategy_three"), earlier=True)
+
+
+@pytest.fixture(scope="session")
+def strategy_cfg():
+    from parc.strategy.config import load_strategy_config
+
+    return load_strategy_config()
+
+
+@pytest.fixture
+def make_backend(strategy_cfg):
+    """make_backend(root, race_id="2024_monza", rule_config=None) -> BaselineBackend.
+
+    `rule_config` is the injection hook for a RuleConfig (it applies to every race the backend
+    reads); it is passed only when given, so None means the season default."""
+    from parc.strategy.baseline import BaselineBackend
+
+    from parc.data.store import RaceStore
+
+    def make(root, race_id="2024_monza", rule_config=None):
+        store = RaceStore(root / race_id)
+        if rule_config is None:
+            return BaselineBackend(store, strategy_cfg)
+        return BaselineBackend(store, strategy_cfg, rule_config=rule_config)
+
+    return make
+
+
+@pytest.fixture
+def baseline(make_backend, strategy_clean_root):
+    """BaselineBackend over the strategy clean root, primary race 2024_monza."""
+    return make_backend(strategy_clean_root)
+
+
+@pytest.fixture
+def baseline_three_seasons(make_backend, strategy_three_seasons_root):
+    """As `baseline`, with 2022_monza and 2023_monza as earlier races at the same circuit."""
+    return make_backend(strategy_three_seasons_root)
+
+
+@pytest.fixture(scope="session")
+def small_race():
+    """Race id of the 12-lap, 3-car, one-stop-each race (AAA, BBB, CCC) in strategy_clean_root."""
+    return "2024_small_fixture"
+
+
+@pytest.fixture(scope="session")
+def toy_race_with_rules():
+    """Race id of the 36-lap race (AAA, BBB, CCC; two stops each) used with an injected
+    RuleConfig of two mandatory stops and a 20-lap stint limit (tests/strategy/helpers.py)."""
+    return "2024_toy_rules"
+
+
+@pytest.fixture(scope="session")
+def scrambled_monza_root(tmp_path_factory, strategy_clean_root):
+    """scrambled_monza_root(lap) -> a clean root whose 2024_monza has every row after the cut
+    moment of `lap` permuted (tests/synth.scramble_after). Roots are built once per lap. A scramble
+    that changed nothing would make a leak test vacuous, so it raises instead."""
+    synth = _synth()
+    made: dict[int, object] = {}
+
+    def at(lap: int):
+        if lap not in made:
+            import pandas as pd
+
+            root = tmp_path_factory.mktemp(f"scrambled_{lap}")
+            synth.scramble_after(strategy_clean_root / "2024_monza", lap, root / "2024_monza", 11)
+            before = pd.read_parquet(strategy_clean_root / "2024_monza" / "laps.parquet")
+            after = pd.read_parquet(root / "2024_monza" / "laps.parquet")
+            t_cut = float(before.loc[before["lap"] == lap, "lap_end_s"].min())
+            assert not before[before.lap_end_s > t_cut].equals(after[after.lap_end_s > t_cut]), (
+                f"scrambling after lap {lap} changed no row after the cut"
+            )
+            assert before[before.lap_end_s <= t_cut].equals(after[after.lap_end_s <= t_cut])
+            made[lap] = root
+        return made[lap]
+
+    return at
+
+
+@pytest.fixture
+def scrambled_backend_at(make_backend, scrambled_monza_root):
+    """scrambled_backend_at(lap) -> BaselineBackend over 2024_monza scrambled after `lap`."""
+    return lambda lap: make_backend(scrambled_monza_root(lap))
+
+
+@pytest.fixture
+def scrambled_backend(scrambled_backend_at):
+    """2024_monza scrambled after lap 38 (the plan's leak test)."""
+    return scrambled_backend_at(38)
+
+
+@pytest.fixture
+def broken_backend(make_backend, strategy_clean_root, monkeypatch):
+    """A BaselineBackend whose simulator raises: every public function of parc.strategy.sim is
+    replaced (there and in parc.strategy.baseline, where it may have been imported by name)."""
+    import inspect
+
+    from parc.strategy import baseline, sim
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("the simulator is broken on purpose")
+
+    for name, fn in list(vars(sim).items()):
+        if name.startswith("_") or not inspect.isfunction(fn) or fn.__module__ != sim.__name__:
+            continue
+        monkeypatch.setattr(sim, name, boom)
+        if getattr(baseline, name, None) is fn:
+            monkeypatch.setattr(baseline, name, boom)
+    return make_backend(strategy_clean_root)
+
+
+@pytest.fixture
+def real_monza_backend(strategy_cfg):
+    """BaselineBackend over the real clean 2024_monza table; skipped without it (needs_cache)."""
+    root = ROOT / "data" / "clean" / "2024_monza"
+    if not (root / "manifest.json").is_file():
+        pytest.skip("needs the clean 2024_monza table (data/clean), built by `make data`")
+    from parc.strategy.baseline import BaselineBackend
+
+    from parc.data.store import RaceStore
+
+    return BaselineBackend(RaceStore(root), strategy_cfg)
