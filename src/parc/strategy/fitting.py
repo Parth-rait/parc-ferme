@@ -1,8 +1,10 @@
 """The cut-safe model fit and the simulator input builder (PLAN_TRACK_A.md A2, D01 to D05).
 
 Everything here reads race rows only through `RaceStore.table(name, Cut(race_id, cut_lap))` (the
-cut is a time cut, D56), and never reads a weekend table: the weekend prior (A2b) is off, and a
-setting other than "off" raises `NotImplementedError`. Earlier races of the same circuit and layout
+cut is a time cut, D56). It reads a weekend table only when the weekend prior (A2b,
+`parc.strategy.weekend`) is switched on, through `RaceStore.weekend_table`, and the prior it builds
+never depends on a race row, so a fit is as cut-safe with the switch on as off. With the switch
+`off` (the default) no weekend table is read and the fit is exactly the version-one fit. Earlier races of the same circuit and layout
 (`parc.data.history`) are read whole: they started strictly before this race, so they are in the
 past at every cut (D54). Nothing here names a circuit, driver or lap count, and nothing imports
 `parc.strategy.baseline` or `parc.strategy.expost`.
@@ -17,7 +19,8 @@ equivalents (a green lap 1, a safety-car or VSC lap omega / phi, D03). Neutralis
 the fit; they still advance the age and fuel of the laps after them, and used sets stay in
 (`gamma` times their earlier laps). The estimator is the closed-form ridge of 3.1 on centred and
 scaled columns (age and laps remaining in units of `fit.age_scale_laps` laps), toward the priors of
-`config/strategy.yaml` in physical units, with iid Gaussian residuals: the posterior is
+`config/strategy.yaml` in physical units (a compound's wear rate and offset replaced by the weekend
+prior's value and sd where it has one, `INFERRED`, else the `ASSUMED` default), with iid Gaussian residuals: the posterior is
 `N(theta_hat, sigma^2 (X'X + L)^-1)`, the prior influence is `H = (X'X + L)^-1 L` (D01), and the
 noise sd `sigma` is the fixed point of its own residuals. Not in version one (each stated again
 in the caveats of the figures): AR(1) residuals with Student-t innovations, the quadratic wear
@@ -51,6 +54,7 @@ term, and the hierarchical pooling of wear across compounds.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -67,6 +71,7 @@ from parc.strategy import sim
 from parc.strategy.alternatives import DriverState, enumerate_alternatives
 from parc.strategy.config import RuleConfig, StrategyConfig
 from parc.strategy.protocol import RaceModelState
+from parc.strategy.weekend import WeekendPrior, weekend_prior
 
 _GREEN, _VSC, _SC = 0, 1, 2
 _MAD_TO_SD = 1.4826
@@ -269,8 +274,11 @@ def _solve(
     cfg: StrategyConfig,
     f_prior: float,
     b0: float,
+    prior: WeekendPrior | None = None,
 ) -> _Solution:
-    """Ridge toward the priors on centred, scaled columns, then back to physical units."""
+    """Ridge toward the priors on centred, scaled columns, then back to physical units. `prior` is
+    the weekend prior (None: the era defaults of `cfg`); where it has a compound's wear rate or
+    offset, that value and its sd replace the default's, in the same ridge."""
     n, p = len(rows), lay.size
     s = cfg.fit.age_scale_laps
     drv = pd.Categorical(rows["driver"], categories=list(lay.drivers)).codes
@@ -297,9 +305,15 @@ def _solve(
     for j, c in zip(lay.o, lay.nonref, strict=True):
         z0[j] = cfg.era_priors.offset_vs_reference_s[lay.compounds[c]]
         tau[j] = pri.tau_delta_o_s
+        cp = prior.compounds.get(lay.compounds[c]) if prior is not None else None
+        if cp is not None and cp.offset_vs_medium is not None:
+            z0[j], tau[j] = float(cp.offset_vs_medium.value), cp.offset_sd_s
     for j, name in zip(lay.k, lay.compounds, strict=True):
         z0[j] = s * cfg.era_priors.wear_s_per_lap[name]
         tau[j] = s * pri.tau_k_s_per_lap
+        cp = prior.compounds.get(name) if prior is not None else None
+        if cp is not None and cp.wear_rate is not None:
+            z0[j], tau[j] = s * float(cp.wear_rate.value), s * cp.wear_sd_s_per_lap
     z0[lay.f], tau[lay.f] = s * f_prior, s * pri.tau_f_s_per_lap
 
     xtx, xty = xz.T @ xz, xz.T @ y
@@ -389,6 +403,37 @@ def _race_config(store: RaceStore, meta: dict) -> RaceConfig:
         sessions=[],
         race_date=date.fromisoformat(meta["race_date"]),
     )
+
+
+def _weekend_prior(
+    store: RaceStore, cfg: StrategyConfig, cut_lap: int, meta: dict | None
+) -> Callable[[float], WeekendPrior] | None:
+    """The weekend prior of this race as a function of the fuel effect it adds back, or None when
+    the switch is `off` (then no weekend table is read). The weekend sessions end before the race
+    starts, so the table is the same at every cut; it is read once with the fit's own cut, and the
+    function rebuilds the prior for another fuel effect (the fuel sensitivity solves)."""
+    if cfg.weekend_prior == "off":
+        return None
+    race = (
+        _race_config(store, meta)
+        if meta is not None
+        else RaceConfig(
+            race_id=store.race_id,
+            year=int(store.race_id.split("_", 1)[0]),
+            round=0,
+            event_name=store.race_id,
+            circuit_key="",
+            event_format="conventional",
+            sessions=[],
+        )
+    )
+    laps = store.weekend_table("weekend_laps", Cut(race_id=store.race_id, lap=cut_lap))
+
+    def build(fuel_effect: float) -> WeekendPrior:
+        params = cfg.weekend_params.model_copy(update={"fuel_effect_s_per_lap": fuel_effect})
+        return weekend_prior(laps, race, cfg.weekend_prior, params)
+
+    return build
 
 
 def _loss_range(values: np.ndarray, cfg: StrategyConfig) -> tuple[float, tuple[float, float]]:
@@ -534,12 +579,9 @@ def fit_at_cut(
 
     `history_root` is the folder of clean races holding this race's earlier races at the circuit;
     it defaults to the store's parent folder. Raises `parc.data.models.RaceNotEligible` for an
-    ineligible race, `ValueError` for cut 0 or a race outside the era, and `NotImplementedError`
-    when the weekend prior (A2b) is switched on."""
-    if cfg.weekend_prior != "off":
-        raise NotImplementedError(
-            "weekend_prior is A2b (parc.strategy.weekend), not built yet: set weekend_prior: off"
-        )
+    ineligible race, and `ValueError` for cut 0 or a race outside the era. With
+    `cfg.weekend_prior` other than "off" the weekend prior (`parc.strategy.weekend`) sets the wear
+    and offset priors of the compounds it has long-run evidence for."""
     vis = _visible(store, cfg, cut_lap)  # raises RaceNotEligible first for an ineligible race
     season = int(store.race_id.split("_", 1)[0])
     if season not in cfg.era.seasons:
@@ -557,11 +599,20 @@ def fit_at_cut(
     b0 = float(pace_rows["lap_time_s"].median())
 
     f_prior = cfg.fuel.f_prior_s_per_lap
-    sol = _solve(rows, lay, cfg, f_prior, b0)
+    meta = _race_meta(store)
+    wk_of = _weekend_prior(store, cfg, cut_lap, meta)
+
+    def wk_at(f: float) -> WeekendPrior | None:
+        return wk_of(f) if wk_of is not None else None
+
+    wk = wk_at(cfg.weekend_params.fuel_effect_s_per_lap)
+    sol = _solve(rows, lay, cfg, f_prior, b0, wk)
 
     # sensitivity: the fuel prior over its range, and the D02 residual cut (a check, not the fit)
     lo, hi = cfg.fuel.sensitivity_range_s_per_lap
-    s_lo, s_hi = _solve(rows, lay, cfg, lo, b0), _solve(rows, lay, cfg, hi, b0)
+    # the weekend k prior adds the fuel effect back, so it moves with f; off: wk_at is None
+    s_lo = _solve(rows, lay, cfg, lo, b0, wk_at(lo))
+    s_hi = _solve(rows, lay, cfg, hi, b0, wk_at(hi))
     shifts = {
         name: float(s_hi.theta[i] - s_lo.theta[i])
         for i, name in enumerate(lay.names)
@@ -572,7 +623,7 @@ def fit_at_cut(
     mad = float(np.median(np.abs(sol.resid - med))) if sol.n else 0.0
     cut_mad = cfg.fit.residual_cut_mads * _MAD_TO_SD * mad
     keep = np.abs(sol.resid - med) <= cut_mad if sol.n and mad > 0 else np.ones(sol.n, bool)
-    s_cut = _solve(rows[keep], lay, cfg, f_prior, b0) if not keep.all() else sol
+    s_cut = _solve(rows[keep], lay, cfg, f_prior, b0, wk) if not keep.all() else sol
     cut_shifts = {
         name: float(s_cut.theta[i] - sol.theta[i])
         for i, name in enumerate(lay.names)
@@ -614,7 +665,6 @@ def fit_at_cut(
 
     # circuit history (earlier races only, same layout and era) and the pit loss
     root = Path(history_root) if history_root is not None else store.root.parent
-    meta = _race_meta(store)
     hist_ids: list[str] = []
     hist_losses: list[float] = []
     if meta is not None:
@@ -631,6 +681,8 @@ def fit_at_cut(
     sources = {f"k_{c}": "default" for c in compounds}
     sources.update({f"o_{c}": "default" for c in compounds if c != ref})
     sources["f"] = "default"
+    if wk is not None:
+        sources.update(wk.prior_sources)  # "weekend (<sessions>)" or "default", per k_ and o_
     sources["pit_loss"] = pit_src
     sources["sc_hazard"] = hazard.source
 
@@ -695,8 +747,28 @@ def to_state(
     params: dict[str, Figure] = {}
     dominant = set(fit.priors_dominant)
 
+    def from_weekend(name: str) -> bool:
+        return fit.prior_sources.get(name, "").startswith("weekend")
+
     def label(name: str, has_data: bool) -> str:
+        # a coefficient the weekend prior sets is INFERRED from the weekend's long runs even where
+        # the prior dominates it (it is no longer the ASSUMED default); the caveat says it is
+        if from_weekend(name):
+            return "INFERRED"
         return "INFERRED" if has_data and name not in dominant else "ASSUMED"
+
+    def weekend_note(name: str) -> str:
+        return (
+            f"; its prior is the weekend's practice long runs ({fit.prior_sources[name]}), "
+            "with the practice fuel load and engine mode unknown"
+            + (
+                " (the wear rate includes an ASSUMED fuel-effect add-back)"
+                if name.startswith("k_")
+                else ""
+            )
+            if from_weekend(name)
+            else ""
+        )
 
     def fig(value: float, unit: str, evidence: str, caveat: str) -> Figure:
         return Figure(
@@ -732,8 +804,9 @@ def to_state(
                     "identified: some driver ran both on clean laps"
                     if ok
                     else "not identified: no driver has run both on clean laps, so this is the "
-                    "prior default"
+                    + ("weekend prior" if from_weekend(f"o_{name}") else "prior default")
                 )
+                + weekend_note(f"o_{name}")
                 + (
                     "; mostly set by the prior (see priors_dominant)"
                     if f"o_{name}" in dominant
@@ -749,6 +822,7 @@ def to_state(
             "s/lap",
             label(f"k_{name}", bool(n)),
             f"Wear rate of {name}; {n} clean laps behind it"
+            + weekend_note(f"k_{name}")
             + ("; mostly set by the prior (see priors_dominant)" if dom else "")
             + f"; {base}.",
         )
