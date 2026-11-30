@@ -387,14 +387,15 @@ def positions_at_cut(positions: pd.DataFrame, laps: pd.DataFrame, cut: Cut) -> p
 # Long runs
 
 
-def long_runs(weekend_laps: pd.DataFrame, params: LongRunParams) -> pd.DataFrame:
-    """One row per stint with at least `params.min_laps` representative laps, from the weekend
-    sessions' laps. A lap is representative when it is not an in-lap or out-lap, is accurate, green
-    and not lap 1, is on a dry compound, and is no slower than `params.max_ratio` times the median
-    of the stint's candidate laps.
+_LONG_RUN_KEYS = ["session", "role", "driver", "stint", "compound"]
 
-    Columns: session, role, driver, stint, compound, laps (the representative laps), median_lap_s
-    and track_temp_c (their mean; NaN if the table has none)."""
+
+def long_run_laps(weekend_laps: pd.DataFrame, params: LongRunParams) -> pd.DataFrame:
+    """The representative laps of every long run: the rows of `weekend_laps` of each stint (session,
+    role, driver, stint, compound) that keeps at least `params.min_laps` of them. A lap is
+    representative when it is not an in-lap or out-lap, is accurate, green and not lap 1, is on a
+    dry compound, and is no slower than `params.max_ratio` times the median of the stint's
+    candidate laps. Rows keep their index and columns, in the order of the stints' first laps."""
     df = weekend_laps
     candidate = (
         ~_bool(df["pit_in"])
@@ -405,22 +406,34 @@ def long_runs(weekend_laps: pd.DataFrame, params: LongRunParams) -> pd.DataFrame
         & df["lap_time_s"].notna()
         & df["compound"].isin(DRY_COMPOUNDS)
     )
-    temp = _col(df, "track_temp_c").astype(float)
-    keys = ["session", "role", "driver", "stint", "compound"]
-    rows = []
-    for key, g in df[candidate].groupby(keys, sort=False, dropna=False):
-        median = float(g["lap_time_s"].median())
-        kept = g[g["lap_time_s"] <= params.max_ratio * median]
+    kept_parts = []
+    for _, g in df[candidate].groupby(_LONG_RUN_KEYS, sort=False, dropna=False):
+        kept = g[g["lap_time_s"] <= params.max_ratio * float(g["lap_time_s"].median())]
         if len(kept) >= params.min_laps:
-            rows.append(
-                {
-                    **dict(zip(keys, key, strict=True)),
-                    "laps": int(len(kept)),
-                    "median_lap_s": float(kept["lap_time_s"].median()),
-                    "track_temp_c": float(temp.loc[kept.index].mean()),
-                }
-            )
-    cols = [*keys, "laps", "median_lap_s", "track_temp_c"]
+            kept_parts.append(kept)
+    return pd.concat(kept_parts) if kept_parts else df.iloc[0:0]
+
+
+def long_runs(weekend_laps: pd.DataFrame, params: LongRunParams) -> pd.DataFrame:
+    """One row per stint with at least `params.min_laps` representative laps, from the weekend
+    sessions' laps (`long_run_laps` says which laps are representative).
+
+    Columns: session, role, driver, stint, compound, laps (the representative laps), median_lap_s
+    and track_temp_c (their mean; NaN if the table has none)."""
+    temp = _col(weekend_laps, "track_temp_c").astype(float)
+    rows = []
+    for key, kept in long_run_laps(weekend_laps, params).groupby(
+        _LONG_RUN_KEYS, sort=False, dropna=False
+    ):
+        rows.append(
+            {
+                **dict(zip(_LONG_RUN_KEYS, key, strict=True)),
+                "laps": int(len(kept)),
+                "median_lap_s": float(kept["lap_time_s"].median()),
+                "track_temp_c": float(temp.loc[kept.index].mean()),
+            }
+        )
+    cols = [*_LONG_RUN_KEYS, "laps", "median_lap_s", "track_temp_c"]
     return pd.DataFrame(rows, columns=cols)
 
 

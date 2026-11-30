@@ -587,7 +587,7 @@ def test_monza_one_stop_vs_two_stop_is_sensible(baseline):                   # a
 
 A stretch task: if it slips, v1 ships with the switch off and the report says so.
 
-**Why.** Before the first stops every car is on its first set, so wear and fuel cannot be separated and the model runs on `ASSUMED` defaults (`priors_dominant`). The comparison rule is written to `docs/COMPARISON_RULE.md` before any variant runs (D48); `docs/FREEZE.md` is written once, in A7. Long runs from practice, sprint qualifying and the sprint, on the same circuit, tyres and cars, can replace some of those defaults with `INFERRED` priors. The 26 November checks show how much this varies by race: Monza 2024 has medium long runs only and no driver on two compounds; Miami 2024 has hard long runs in FP1, medium long runs in the Sprint at race temperature, and nine drivers on two compounds.
+**Why.** Before the first stops every car is on its first set, so wear and fuel cannot be separated and the model runs on `ASSUMED` defaults (`priors_dominant`). The comparison rule is written to `docs/COMPARISON_RULE.md` before any variant runs (D48); `docs/FREEZE.md` is written once, in A7. Long runs from practice and the Sprint (sprint qualifying is set-usage only, never a long-run source), on the same circuit, tyres and cars, can replace some of those defaults with `INFERRED` priors. The 26 November checks show how much this varies by race: Monza 2024 has medium long runs only and no driver on two compounds; Miami 2024 has hard long runs in FP1, medium long runs in the Sprint at race temperature, and nine drivers on two compounds.
 
 **Files:**
 - Create: `src/parc/strategy/weekend.py`

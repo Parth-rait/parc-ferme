@@ -14,6 +14,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from parc.features import LongRunParams
+
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "strategy.yaml"
 
 
@@ -177,6 +179,44 @@ class SeasonDefaultRules(_Frozen):
     source: str
 
 
+class WeekendParams(_Frozen):
+    """Settings of the weekend prior (A2b, `parc.strategy.weekend`). Every tunable is `ASSUMED`.
+
+    `long_runs` are the thresholds of `parc.features.long_run_laps` (they equal params.yaml's
+    `long_runs`, and a test checks it). `min_runs_per_compound`: the fewest long runs a compound
+    needs before the weekend gives it a prior. `other_practice_sd_mult`: the uncertainty of a
+    practice session that is not the one with the most long runs, as a multiple of the best one's
+    (the sprint and that session count most). `transfer_sd_mult`: widening of every estimate for
+    the move from practice to the race. `cross_session_offset_sd_s`: extra sd on a compound gap
+    whose two runs are in different sessions (track evolution). `min_wear_sd_s_per_lap` and
+    `min_offset_sd_s`: floors of the prior sds. `wear_floor_s_per_lap`: the lowest wear rate the
+    weekend may give. `drive_through_max_s`: a practice pit-in to pit-out under this is a
+    drive-through, a cross-check on the race's pit-lane time and never a prior.
+
+    `compounds`, `reference` and `fuel_effect_s_per_lap` are copied from `compounds` and `fuel` by
+    `StrategyConfig`, so each value has one home. The fuel effect is added back to a long run's
+    net in-run slope, because a practice run burns fuel as a race stint does and its fuel load is
+    unknown. `fuel_effect_sd_s_per_lap` (copied from `prior_sd.tau_f_s_per_lap`) is that add-back's
+    uncertainty, combined in quadrature with the wear slope's. `offset_run_mismatch_sd_s` is the
+    `ASSUMED` sd of the fuel or engine-mode difference between a driver's two runs, added in
+    quadrature to a compound gap's sd."""
+
+    long_runs: LongRunParams
+    min_runs_per_compound: int = Field(ge=1)
+    other_practice_sd_mult: float = Field(ge=1)
+    transfer_sd_mult: float = Field(ge=1)
+    cross_session_offset_sd_s: float = Field(ge=0)
+    min_wear_sd_s_per_lap: float = Field(gt=0)
+    min_offset_sd_s: float = Field(gt=0)
+    offset_run_mismatch_sd_s: float = Field(ge=0)
+    wear_floor_s_per_lap: float = Field(ge=0)
+    drive_through_max_s: float = Field(gt=0)
+    compounds: tuple[str, ...]
+    reference: str
+    fuel_effect_s_per_lap: float
+    fuel_effect_sd_s_per_lap: float = Field(gt=0)
+
+
 class Caveats(_Frozen):
     simulator: str
     sc_per_lap: str
@@ -217,8 +257,28 @@ class StrategyConfig(_Frozen):
     enumeration: EnumerationCfg
     season_default_rules: SeasonDefaultRules
     weekend_prior: Literal["off", "best_session", "all_sessions"]
+    weekend_params: WeekendParams
     caveats: Caveats
     points: Points
+
+    @model_validator(mode="before")
+    @classmethod
+    def _weekend_params_derived(cls, data: object) -> object:
+        """Fill `weekend_params.compounds`, `reference` and `fuel_effect_s_per_lap` from the
+        sections that own them (a value written under `weekend_params` is replaced)."""
+        if not isinstance(data, dict) or not isinstance(data.get("weekend_params"), dict):
+            return data
+        comp, fuel = data.get("compounds"), data.get("fuel")
+        psd = data.get("prior_sd")
+        if not isinstance(comp, dict) or not isinstance(fuel, dict) or not isinstance(psd, dict):
+            return data  # the missing section is reported by its own validation
+        derived = {
+            "compounds": tuple(comp.get("dry", ())),
+            "reference": comp.get("reference"),
+            "fuel_effect_s_per_lap": fuel.get("f_prior_s_per_lap"),
+            "fuel_effect_sd_s_per_lap": psd.get("tau_f_s_per_lap"),
+        }
+        return {**data, "weekend_params": {**data["weekend_params"], **derived}}
 
     @field_validator("weekend_prior", mode="before")
     @classmethod

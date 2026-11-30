@@ -111,7 +111,21 @@ season_default_rules:
   min_distinct_dry_compounds: 2   # ASSUMED
   source: "season default: at least two different dry compounds in a dry race (ASSUMED until approved)"
 
-weekend_prior: "off"           # A2b switch: "off" | "best_session" | "all_sessions"; quoted, since YAML reads bare off as false
+weekend_prior: "off"           # ASSUMED (A2b switch, default OFF until docs/COMPARISON_RULE.md is met): "off" | "best_session" | "all_sessions"; quoted, since YAML reads bare off as false
+
+weekend_params:                # A2b weekend prior (parc.strategy.weekend). Every value is ASSUMED. The compounds, the reference, the fuel effect and its sd (prior_sd.tau_f_s_per_lap) are copied from `compounds` and `fuel` above.
+  long_runs:                   # ASSUMED: must equal params.yaml `long_runs` (a test checks it)
+    min_laps: 6                # ASSUMED
+    max_ratio: 1.07            # ASSUMED
+  min_runs_per_compound: 2     # ASSUMED: fewest long runs for a compound to get a weekend prior; with fewer it keeps the era default
+  other_practice_sd_mult: 2.0  # ASSUMED: a practice session other than the one with the most long runs has this multiple of the best session's sd (the sprint counts as best)
+  transfer_sd_mult: 2.0        # ASSUMED: widening of every weekend estimate for the move from practice (unknown fuel load and engine mode) to the race
+  cross_session_offset_sd_s: 0.3   # ASSUMED: extra sd on a compound gap whose two runs are in different sessions (track evolution)
+  min_wear_sd_s_per_lap: 0.01  # ASSUMED: floor of the wear prior sd
+  min_offset_sd_s: 0.1         # ASSUMED: floor of the offset prior sd
+  offset_run_mismatch_sd_s: 0.3  # ASSUMED: sd of the fuel or engine-mode difference between a driver's two runs, in quadrature with a compound gap's sd
+  wear_floor_s_per_lap: 0.0    # ASSUMED: the lowest wear rate the weekend may give (a negative net slope is track evolution, not wear)
+  drive_through_max_s: 40.0    # ASSUMED: a practice pit-in to pit-out under this is a drive-through, a cross-check on the race's pit-lane time and never a prior
 
 caveats:
   simulator: "Modelled by a lap-level race simulation fitted on timing data at the cut; ignores tyre temperature, damage, driver error and tyre-set inventory."

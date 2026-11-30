@@ -193,9 +193,8 @@ def make_backend(strategy_cfg):
 
     `rule_config` is the injection hook for a RuleConfig (it applies to every race the backend
     reads); it is passed only when given, so None means the season default."""
-    from parc.strategy.baseline import BaselineBackend
-
     from parc.data.store import RaceStore
+    from parc.strategy.baseline import BaselineBackend
 
     def make(root, race_id="2024_monza", rule_config=None):
         store = RaceStore(root / race_id)
@@ -296,8 +295,7 @@ def real_monza_backend(strategy_cfg):
     root = ROOT / "data" / "clean" / "2024_monza"
     if not (root / "manifest.json").is_file():
         pytest.skip("needs the clean 2024_monza table (data/clean), built by `make data`")
-    from parc.strategy.baseline import BaselineBackend
-
     from parc.data.store import RaceStore
+    from parc.strategy.baseline import BaselineBackend
 
     return BaselineBackend(RaceStore(root), strategy_cfg)

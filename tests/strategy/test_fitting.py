@@ -520,11 +520,15 @@ def test_cut_zero_and_a_cut_past_the_flag_are_refused(store, strategy_cfg):
         fit_at_cut(store, strategy_cfg, store.total_laps + 1)
 
 
-def test_the_weekend_prior_is_a2b_and_stays_off(store, strategy_cfg):
-    for mode in ("best_session", "all_sessions"):
-        cfg = strategy_cfg.model_copy(update={"weekend_prior": mode})
-        with pytest.raises(NotImplementedError, match="A2b"):
-            fit_at_cut(store, cfg, 10)
+def test_the_weekend_prior_ships_off(store, strategy_cfg):
+    # A2b is built (tests/strategy/test_weekend.py); the shipped switch stays off, and a fit with
+    # it off reads no weekend table (see the cut-spy tests below)
+    assert strategy_cfg.weekend_prior == "off"
+    assert all(
+        v == "default"
+        for k, v in fit_at_cut(store, strategy_cfg, 10).prior_sources.items()
+        if k[:2] in ("k_", "o_")
+    )
 
 
 def test_a_race_outside_the_era_is_refused(strategy_cfg, store):

@@ -436,6 +436,15 @@ Scope: Track A. Owner ruling (Neeti), 30 Nov 2026, after D64. Append-only.
 
 The real-data Monza expectation test calls `run_what_if` with `n_runs=1000`. After D64 (pit loss from visible laps, minimum of three green stops) the Monte Carlo standard error of PIA at cut 37 with `alt_stops=0` was 0.203 points at the protocol default `n_runs=500`, above the plan's 0.2 ceiling (it was 0.187 before D64). The owner ruled to raise the test's `n_runs` rather than loosen the ceiling or edit `eval/decision_expectations.yaml`. The protocol default of 500 is unchanged (frozen, D38). The direction (alt better, delta about +3 points, distinguishable) is unchanged at 500.
 
+### D66 The weekend prior: evidence labels and fuel add-back (A2b)
+
+Scope: Track A. Built under PLAN_TRACK_A.md A2b; the switch ships `off` (`config/strategy.yaml`, `ASSUMED`) and `docs/COMPARISON_RULE.md` is written before any variant is run.
+
+- **Labels (amends D63 ruling 2 for the switch on).** A coefficient whose prior the weekend sets (`prior_sources` starts with `weekend`) is `INFERRED` in `fitting.to_state` even when it is in `priors_dominant`; its caveat says its prior is the weekend's practice long runs, with fuel load and engine mode unknown. With the switch off nothing changes: a prior-dominated coefficient stays `ASSUMED`.
+- **Fuel add-back.** A long run's slope is net of the fuel it burns, so the wear rate is the pooled in-run slope plus the era fuel effect (`fuel.f_prior_s_per_lap`, `ASSUMED`), floored at `weekend_params.wear_floor_s_per_lap` (0). Without it a practice slope would read about 0.055 s/lap too low.
+- **Review changes (items 1 to 5).** The wear sd is `sqrt((se * transfer_sd_mult)^2 + tau_f^2)` (the sd of the fuel add-back, `prior_sd.tau_f_s_per_lap`), with the floor. A compound whose slope plus add-back falls below `wear_floor_s_per_lap` gets no weekend wear prior and keeps the A2 default, named in `prior_sources` (track evolution or mode noise): the `INFERRED` label above applies only to non-floored weekend coefficients. The offset sd adds an `ASSUMED` `offset_run_mismatch_sd_s` (0.3 s, fuel or engine-mode difference between a driver's two runs) in quadrature. The fuel-sensitivity solves rebuild the weekend prior at the low and high fuel effect, so the weekend k moves with f; the switch-off path is unchanged. The generic priors-dominant caveat keeps its original wording unless a weekend source is used; `to_state` notes that a weekend k includes an `ASSUMED` fuel add-back.
+- **Settings.** `StrategyConfig.weekend_params` (all `ASSUMED`; the compounds, reference and fuel effect are copied from their own sections). Sprint qualifying is treated as qualifying: set usage only, never pace. The data records no tyre allocation, so compounds are grouped by label.
+
 ## Build log
 
 One line per entry: date, task, choice.

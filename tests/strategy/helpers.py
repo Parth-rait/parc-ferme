@@ -10,6 +10,8 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 import yaml
 from pydantic import BaseModel
@@ -180,3 +182,54 @@ def rules(**fields):
         "source": "test rule config (tests/strategy/helpers.py)",
     }
     return RuleConfig(**{**base, **fields})
+
+
+# ---- weekend frames (A2b) ---------------------------------------------------------------------
+
+
+def long_run_rows(
+    session: str,
+    role: str,
+    driver: str,
+    compound: str,
+    *,
+    intercept: float,
+    net_slope: float,
+    n_laps: int = 10,
+    stint: int = 1,
+    noise: float = 0.0,
+    seed: int = 0,
+    pit_lane_s: float = 22.0,
+    age0: int = 0,
+) -> pd.DataFrame:
+    """One run as `weekend_laps` rows: an out-lap, `n_laps` flying laps on a fresh set and an
+    in-lap. A flying lap at tyre age `a` takes `intercept + net_slope * a` plus `noise` (a normal
+    sd, seeded); `age0` is the age of the set at the out-lap (a used set); `net_slope` is the in-run
+    slope, wear minus the fuel burnt in a lap."""
+    rng = np.random.default_rng(seed)
+    ages = np.arange(1, n_laps + 1) + age0
+    times = intercept + net_slope * ages + rng.normal(0.0, noise, n_laps)
+    rows = [(1, 120.0, age0, True, False)]
+    rows += [
+        (i + 2, float(t), int(a), False, False)
+        for i, (a, t) in enumerate(zip(ages, times, strict=True))
+    ]
+    rows += [(n_laps + 2, 100.0, n_laps + 1 + age0, False, True)]
+    df = pd.DataFrame(rows, columns=["lap", "lap_time_s", "tyre_age", "pit_out", "pit_in"])
+    df["tyre_age"] = df["tyre_age"].astype(float)
+    df.insert(0, "driver", driver)
+    df.insert(0, "role", role)
+    df.insert(0, "session", session)
+    df["stint"] = float(stint)
+    df["compound"] = compound
+    df["is_accurate"] = ~df["pit_in"] & ~df["pit_out"]
+    df["track_status"] = "1"
+    df["track_temp_c"] = 35.0
+    df["lap_end_s"] = df["lap_time_s"].cumsum() + 1000.0
+    df["pit_lane_s"] = np.where(df["pit_in"], pit_lane_s, np.nan)
+    return df
+
+
+def weekend_frame(*runs: pd.DataFrame) -> pd.DataFrame:
+    """Several `long_run_rows` as one `weekend_laps` table."""
+    return pd.concat(runs, ignore_index=True)

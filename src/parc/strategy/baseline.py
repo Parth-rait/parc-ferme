@@ -281,11 +281,24 @@ class BaselineBackend:
     def _base_caveats(self, fit: fitting.FitResult | None) -> list[str]:
         c = self.cfg.caveats
         out = [c.simulator, c.sc_per_lap, c.inventory, KERNEL_CAVEAT, FIT_CAVEAT]
+        weekend = sorted(
+            n for n, src in (fit.prior_sources if fit else {}).items() if src.startswith("weekend")
+        )
         if fit is not None and fit.priors_dominant:
+            what = (
+                "ASSUMED defaults, or the weekend prior where one is used"
+                if weekend
+                else "ASSUMED defaults"
+            )
             out.append(
-                "Mostly set by their priors (ASSUMED defaults), not by this race's laps: "
+                f"Mostly set by their priors ({what}), not by this race's laps: "
                 + ", ".join(fit.priors_dominant)
                 + "."
+            )
+        if weekend:
+            out.append(
+                "Weekend prior on (INFERRED from this weekend's practice and sprint long runs; "
+                "the practice fuel load and engine mode are unknown): " + ", ".join(weekend) + "."
             )
         return out
 
