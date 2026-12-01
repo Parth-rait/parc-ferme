@@ -1,0 +1,41 @@
+--- a/world/src/lib/sim/f12026-car/VehiclePhysics.ts
++++ b/world/src/lib/sim/f12026-car/VehiclePhysics.ts
+@@ -1048,6 +1048,8 @@
+   };
+   /** W2 audit read-out (only filled while `ersBus` is set): the largest DC-bus power (W) seen since the last reset by the caller */
+   public busPeak = { deployW: 0, harvestW: 0 };
++  /** W2 read-out: the ICE crank power (W) of the last sub-step, set in solveDrivetrain; read by the `fuelBurnKgS` hook */
++  public iceCrankW = 0;
+   /** W2 rules hook, off when false: `extraDeployJ` is extra Recharge allowance (C5.2.10 iii), not extra deploy allowance */
+   public extraEnergyIsRecharge = false;
+   /** W2 rules hook, off when undefined: the ICE crank power ceiling (W) that the fuel energy flow limits (C5.2.3 to C5.2.5) allow at an rpm */
+@@ -3063,6 +3065,7 @@
+       turboDeficit *= gb.shiftTorqueFraction;
+     }
+     if (tIce > 0) tIce *= this.damagePowerMult;
++    this.iceCrankW = Math.max(0, tIce) * omegaE;
+ 
+     // ---- clutch engagement
+     const axleOmega = this.drivenOmega();
+@@ -3194,6 +3197,10 @@
+       tK = Math.max(tK, Math.min(fillCap * sparkShare, tK + turboDeficit));
+     }
+     if (this.limiterTimer > 0 && tK > 0) tK = 0;
++    // W2 rules hook: the DC cap also bounds what the turbo-lag torque fill above added (it is applied after the first cap)
++    if (this.ersCapDcW && tK > 0) {
++      tK = Math.min(tK, (this.ersCapDcW(speedKmh, this.trackProgress, this.performanceMode) * (this.ersBus ? this.ersBus.controllerFactor : 1)) / omegaE);
++    }
+     // A regulated limit on the power at the driven shafts (`EngineData.outputPowerCap`), which carry the crank's torque
+     // less the gearbox's losses: the engine gives way to the motor's deployment, then the motor to the limit
+     const powerCap = this.luts.powerCap;
+--- a/world/src/lib/sim/f12026-car/F12026CarSim.ts
++++ b/world/src/lib/sim/f12026-car/F12026CarSim.ts
+@@ -1716,7 +1716,7 @@
+         const perRpm = this.profile.fuelLPerS1000Rpm;
+         const baseFlowKgS = perRpm !== undefined ? (v.rpm / 1000) * perRpm * FUEL_KG_PER_L : (this.profile.fuelFlowKgS ?? 0.0278);
+         if (this.fuelBurnKgS) {
+-          this.fuelKg = Math.max(0, this.fuelKg - this.fuelBurnKgS(v.rpm, v.telemetry.icePowerKw * 1000, v.telemetry.throttle) * CONTROL_DT_S);
++          this.fuelKg = Math.max(0, this.fuelKg - this.fuelBurnKgS(v.rpm, v.iceCrankW, v.telemetry.throttle) * CONTROL_DT_S);
+         } else {
+           this.fuelKg = Math.max(0, this.fuelKg - baseFlowKgS * mapFlowMult * v.telemetry.throttle * CONTROL_DT_S);
+         }

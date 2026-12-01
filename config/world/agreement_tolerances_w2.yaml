@@ -1,0 +1,30 @@
+# One-lap Lab-World agreement on RISE Motordrome (W2 plan section 6, D43): tolerances registered BEFORE any result is seen.
+# status ACCEPTED by the owner 2026-12-01 (lap time tightened from 3 to 2 percent before any result was seen). They are never tuned after a result; a miss is reported as a miss.
+status: ACCEPTED
+registered_on: "2026-12-01"
+scope: "f12026-car, rwanda_official_short, seed 1, 1 car, flying lap 2, rules_2026_v1, 120 Hz; Lab QSS from the W1-e g-g-v on the driven line"
+tolerances:
+  lap_length_m:
+    value: 1.0
+    unit: m
+    reason: "The World's lap distance is the centreline s, so it must equal the 5340 m track length; only sampling at 120 Hz can blur the last sample."
+  lap_time_relative_error:
+    value: 0.02
+    unit: fraction of the World lap time
+    reason: "A flat-pad, single-context QSS with no banking, gradient or tyre thermal state; owner set 2 percent (2026-12-01) as the largest miss that would still rank two setups sensibly."
+  speed_rms_mps:
+    value: 5.0
+    unit: m/s
+    reason: "RMS over s of the Lab-minus-World speed; the g-g-v ellipse and the World's driver lag differ most at corner entry and exit, so a few m/s is expected, tens would mean a wrong line or envelope."
+  ledger_replay_max_mj:
+    value: 0.01
+    unit: MJ
+    reason: "The Lab ledger on the World's bus powers must reproduce the World store trace; the largest absolute difference over the lap is the 120 Hz sampling of a 2 kHz energy process, about 0.25 percent of the 4 MJ window (the final error is never larger, so it has no entry of its own)."
+  counter_reset_frames:
+    value: 1
+    unit: samples
+    reason: "The per-lap counters must reset at the same frame as the lap clock; one 120 Hz sample of slack is the sampling resolution."
+  lab_runtime_s:
+    value: 60.0
+    unit: s
+    reason: "The Lab lap (ledger replay plus QSS) must be cheaper than the World's measured 90 s per 2 laps, or the Lab has no point; reported, not a physics tolerance."

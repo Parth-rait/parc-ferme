@@ -1,0 +1,164 @@
+{
+ "fixture_id": "conventions_v0_2",
+ "conventions_version": "0.2",
+ "car_profile": "f12026-car",
+ "car_profile_scope": "Every value holds for car_profile f12026-car with the rules_2026_v1 profile and the owner's assumed motor/store split (config/rules/2026/assumptions.yaml) only.",
+ "provenance": {
+  "label": "MODELLED",
+  "origin": "world",
+  "caveat": "Hand-built fixture of the DC-bus energy counting convention; synthetic arithmetic, not World output and not evidence about any real car."
+ },
+ "derivation": "Expected values were derived outside the code under test: exact rational arithmetic (python fractions) on the float inputs below, scratch script gen_fixture_v02.py. The motor and store efficiencies are irrational (square roots of 0.95 and 0.92) and are fixture inputs as the floats the assumptions file holds.",
+ "tolerances": {
+  "energy_j": 1e-06
+ },
+ "energy_counting_point": "dc_bus",
+ "world_reference": {
+  "note": "Cross-checked read-only by world/scripts/parc/verify-conventions-v02.ts against the rules profile; the Lab test does not read the World.",
+  "assumptions_file": "config/rules/2026/assumptions.yaml",
+  "ers_store_max_j": 4000000.0,
+  "deploy_efficiency_round_trip": 0.95,
+  "harvest_efficiency_round_trip": 0.92,
+  "controller_factor_rule": "ELECTRICAL_TO_MECHANICAL_EFFICIENCY (C5.2.21)"
+ },
+ "energy_ledger": {
+  "description": "DC-bus ledger as VehiclePhysics.updateStoreOnDcBus does it: shaft power P makes a bus power P / motorDeploy (deploy) or |P| x motorHarvest (harvest); the counters add bus energy; the store changes by bus energy / storeDeploy (deploy) or bus energy x storeHarvest (harvest), clamped to its window. A deploy that would pass the allowance or empty the store is scaled down. Counters reset at the line; the store never. The harvest counter counts the whole bus energy offered even when the store is full; the spill is in store energy.",
+  "inputs": {
+   "dt_s": 10.0,
+   "store_start_j": 4000000.0,
+   "store_max_j": 4000000.0,
+   "motor_deploy_efficiency": 0.9746794344808963,
+   "store_deploy_efficiency": 0.9746794344808963,
+   "motor_harvest_efficiency": 0.9591663046625439,
+   "store_harvest_efficiency": 0.9591663046625439,
+   "deploy_allowance_per_lap_j": 9000000.0,
+   "timing_line_crossed_after_step": 5
+  },
+  "steps": [
+   {
+    "k": 0,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 1,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 2,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 3,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 4,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 5,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 6,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 7,
+    "shaft_power_w": 0
+   },
+   {
+    "k": 8,
+    "shaft_power_w": -100000
+   }
+  ],
+  "step_notes": [
+   "deploy 350 kW: bus 359,094 W, the store loses bus energy / storeDeploy",
+   "harvest 350 kW: bus = 350 kW x motorHarvest, the store gains bus x storeHarvest",
+   "harvest again: the store clamps at 4 MJ; the counter still counts the whole bus energy, the rest is spilled",
+   "deploy to the allowance (scaled) and to an empty store (scaled), then a zero step and a small harvest"
+  ],
+  "expected": [
+   {
+    "k": 0,
+    "applied_shaft_power_w": 350000.0,
+    "energy_j": 315789.4736842101,
+    "lap_deploy_j": 3590924.2322980394,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 1,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 3535789.4736842103,
+    "lap_deploy_j": 3590924.2322980394,
+    "lap_harvest_j": 3357082.0663189036,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 2,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 4000000.0,
+    "lap_deploy_j": 3590924.2322980394,
+    "lap_harvest_j": 6714164.132637807,
+    "spilled_harvest_j": 2755789.4736842103
+   },
+   {
+    "k": 3,
+    "applied_shaft_power_w": 350000.0,
+    "energy_j": 315789.4736842101,
+    "lap_deploy_j": 7181848.464596079,
+    "lap_harvest_j": 6714164.132637807,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 4,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 3535789.4736842103,
+    "lap_deploy_j": 7181848.464596079,
+    "lap_harvest_j": 10071246.198956711,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 5,
+    "applied_shaft_power_w": 177211.4910328067,
+    "energy_j": 1670405.3575494026,
+    "lap_deploy_j": 9000000.0,
+    "lap_harvest_j": 10071246.198956711,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 6,
+    "applied_shaft_power_w": 158688.50896719322,
+    "energy_j": 0.0,
+    "lap_deploy_j": 1628109.7492501112,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 7,
+    "applied_shaft_power_w": 0.0,
+    "energy_j": 0.0,
+    "lap_deploy_j": 1628109.7492501112,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 8,
+    "applied_shaft_power_w": -100000.0,
+    "energy_j": 920000.0,
+    "lap_deploy_j": 1628109.7492501112,
+    "lap_harvest_j": 959166.3046625439,
+    "spilled_harvest_j": 0.0
+   }
+  ],
+  "expected_conservation": {
+   "note": "E_final - E_initial = (sum of harvest bus energy x storeHarvest - spilled) - sum of deploy bus energy / storeDeploy, over both laps",
+   "energy_final_minus_initial_j": -3080000.0,
+   "harvest_bus_total_j": 11030412.503619255,
+   "deploy_bus_total_j": 10628109.74925011,
+   "spilled_total_j": 2755789.4736842103,
+   "residual_j": -1.4395308561701754e-10
+  }
+ }
+}

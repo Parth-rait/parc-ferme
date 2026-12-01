@@ -1,0 +1,97 @@
+{
+  "gate": "W2",
+  "date": "2026-12-01",
+  "overall": "READY_FOR_OWNER_ACCEPTANCE",
+  "tree": "commit SHA not recorded (agents run no git; owner fills it)",
+  "criteria": [
+    {
+      "item": "rules bundle valid: sources, sha256, quotes, statuses; effective-date and event overrides",
+      "result": "PASS",
+      "evidence": "tests/lab/test_rules_bundle_file.py, test_rules_from_bundle.py, test_rules_run_inputs.py; T12 independent transcription review (32 OK, 11 imprecise corrected, 1 wrong fixed)"
+    },
+    {
+      "item": "exact boundary sweeps at every ERS breakpoint and mode, Python vs TypeScript",
+      "result": "PASS",
+      "evidence": "tests/world/test_rules_curves_parity.py: 834 speeds incl. all 10 breakpoints, 4 modes, 0.0 W difference, tolerance 1e-9 W (slow run 7 passed)"
+    },
+    {
+      "item": "hooks off is off: canonical race hashes unchanged",
+      "result": "PASS",
+      "evidence": "verify-race-canonical: seed 1 dcad55fe..., seed 2 bb75c5d6..., after every hook incl. W3 (lead re-ran 2026-12-01)"
+    },
+    {
+      "item": "no deployment, ceiling, recharge or store-swing violation (2-lap 12-car, 120 Hz)",
+      "result": "PASS",
+      "evidence": "T6 shake-out: 0 violations; 34 DC overshoots <= 0.10% classified within the owner-approved 0.5% integration residual"
+    },
+    {
+      "item": "full-race 12-car rule audit, zero violations (T10, 58 laps)",
+      "result": "PASS_WITH_CAVEAT",
+      "evidence": "58 laps, 12 cars, rules_2026_v1, 5 Hz: 0 violations, 271 overshoots all within residual; caveat: per-sample C5.2.8 speed-curve check not auditable at 5 Hz (checked at 120 Hz in the 2-lap shake-out)"
+    },
+    {
+      "item": "C5.2.7 350 kW and C5.2.12 50 km/h standing start",
+      "result": "PASS",
+      "evidence": "owner-approved hook fix 1; strict xfail removed; test_rules_on_export.py asserts zero violations"
+    },
+    {
+      "item": "energy conservation / reconcile",
+      "result": "PASS",
+      "evidence": "T10 energy_reconcile 0 findings over 58 laps; per-lap error ~1e-13 MJ"
+    },
+    {
+      "item": "fuel energy flow and mass decrease",
+      "result": "PASS",
+      "evidence": "verify-fuel-energy, verify-fuel-run, tests/lab/test_fuel_mass.py; eta_thermal 0.50 and LHV 39.5 ASSUMED (owner); T10 fuel left 5.1-16.5 kg from 84 kg"
+    },
+    {
+      "item": "per-compound tyres and mass (ASSUMED)",
+      "result": "PASS",
+      "evidence": "verify-compound-profiles.ts, tests/lab/test_compound_profiles.py; wear cost soft +0.14 s/lap at L20"
+    },
+    {
+      "item": "Lab battery ledger on the DC-bus convention",
+      "result": "PASS",
+      "evidence": "tests/lab/test_powertrain_dc_bus.py; conventions v0_2 replay to 1e-6 J"
+    },
+    {
+      "item": "one-lap Lab-World agreement (D43) within registered tolerances",
+      "result": "PASS",
+      "evidence": "T11: 6/6 on owner-accepted tolerances (lap time 1.75% vs 2%, speed RMS 4.54 vs 5 m/s, ledger 0.0037 MJ)"
+    },
+    {
+      "item": "audit judges DC-bus quantities only; limits come from the bundle",
+      "result": "PASS",
+      "evidence": "tests/world/test_rules_audit.py incl. bundle-mutation test"
+    },
+    {
+      "item": "rule-correct label (OPEN/ASSUMED values recorded, run marked not rule-correct)",
+      "result": "PASS",
+      "evidence": "test_rules_on_export.py manifest checks; rules_not_used_ids"
+    },
+    {
+      "item": "every car keeps the intended rules profile all race (plan 2.2b verify-rules-profile-integrity)",
+      "result": "PARTIAL",
+      "evidence": "no dedicated per-car profile-hash check found; indirect evidence: all 12 cars audited against the rules caps with 0 violations and all carry the 84 kg rules start fuel. Small follow-up task"
+    },
+    {
+      "item": "full test suite and lint",
+      "result": "PASS",
+      "evidence": "1056 passed, 3 skipped; make lab-lint clean (2026-12-01)"
+    }
+  ],
+  "counts": {
+    "PASS": 13,
+    "PASS_WITH_CAVEAT": 1,
+    "PARTIAL": 1
+  },
+  "findings": [
+    "World has no AI pit logic; stuck-car recovery gave fresh tyres (12 recoveries in T10, soft one-set race): fixed for W3 by recoveryKeepsTyres (off by default)",
+    "T10 ran 552 min wall for 76 min CPU (Mac sleep/contention); use caffeinate or the HPC for long runs",
+    "lapped cars finish on 50-57 laps in a one-set soft race (expected without pit stops)"
+  ],
+  "owner_open": [
+    "accept W2",
+    "BUILD_PROMPT/D30 22-car wording (owner: later)"
+  ]
+}

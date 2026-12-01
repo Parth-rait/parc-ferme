@@ -1,0 +1,20 @@
+{
+ "schema": "parc.race-events/1",
+ "note": "W3 exit-gate events: a VSC from 30% of lap 14 held 2 laps (pit entries at the end of laps 14 and 15 fall inside it) and a safety car from 30% of lap 30 held 3 laps (entries at the end of laps 30 to 32 fall inside it).",
+ "events": [
+  {
+   "kind": "vsc",
+   "atLap": 14,
+   "atLapFraction": 0.3,
+   "holdLaps": 2,
+   "note": "gate"
+  },
+  {
+   "kind": "sc",
+   "atLap": 30,
+   "atLapFraction": 0.3,
+   "holdLaps": 3,
+   "note": "gate"
+  }
+ ]
+}

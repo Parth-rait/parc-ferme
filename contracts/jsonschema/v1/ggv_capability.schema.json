@@ -1,0 +1,553 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/ggv_capability.schema.json",
+  "title": "g-g-v capability document",
+  "description": "What the car can do: the g-g-v envelope of LLD 5.4 (a capability export, never mixed with a race replay). It states its dimensionality honestly. 'lateral_per_speed_only' carries a lateral limit per speed and declares drive and brake unavailable. 'per_speed_pure' carries the lateral limit per speed plus drive and brake per speed at zero lateral demand (straight_*), and declares the combined-demand rule (a friction ellipse) as an ASSUMPTION, never as measured 2-D data. Only 'speed_by_lateral_fraction' carries the 2-D drive and brake tables. A value that could not be measured at a knot is null and has a dropped point with its reason. A context key that is not pinned (null) is allowed only for an envelope declared conservative_context_free, with the statement of why (LLD 5.4). context_hash is the hash of the canonical JSON of `context`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest",
+    "context",
+    "conservative_context_free",
+    "context_free_statement",
+    "context_hash",
+    "extraction",
+    "envelope"
+  ],
+  "properties": {
+    "manifest": {
+      "$ref": "manifest.schema.json"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_id",
+        "car_id",
+        "compound_id",
+        "setup_id",
+        "aero_mode",
+        "track_temperature_c",
+        "air_temperature_c",
+        "tyre_temperature_c",
+        "dry",
+        "fuel_mass_kg",
+        "vehicle_mass_kg",
+        "tyre_wear_fraction",
+        "tyre_initial_surface_temperature_c",
+        "tyre_initial_core_temperature_c",
+        "ers_mode",
+        "ers_store_start_mj",
+        "driver_aid_lateral",
+        "driver_aid_straight",
+        "wake",
+        "straight_mode"
+      ],
+      "description": "The context the envelope was extracted in. A null key is not pinned.",
+      "properties": {
+        "track_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Track identifier."
+        },
+        "car_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Car identifier."
+        },
+        "compound_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Compound identifier."
+        },
+        "setup_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Setup identifier."
+        },
+        "aero_mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Aero mode."
+        },
+        "track_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC"
+        },
+        "air_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC"
+        },
+        "tyre_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC",
+          "description": "Bulk tyre temperature the sweep was run at (a test initial condition when written, never a race condition)."
+        },
+        "dry": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True for a dry surface; version one is dry only."
+        },
+        "fuel_mass_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kg",
+          "description": "Fuel mass in the tank during the sweep."
+        },
+        "vehicle_mass_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kg",
+          "description": "Total vehicle mass during the sweep, as the World reports it."
+        },
+        "tyre_wear_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "1",
+          "description": "Tyre wear at the start, 0 new to 1 worn out."
+        },
+        "tyre_initial_surface_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC",
+          "description": "Tyre surface temperature at the start, as set or as the World had it."
+        },
+        "tyre_initial_core_temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC",
+          "description": "Tyre core temperature at the start, as set or as the World had it."
+        },
+        "ers_mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "ERS deployment mode."
+        },
+        "ers_store_start_mj": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "MJ",
+          "description": "Energy-store content at the start of each measurement."
+        },
+        "driver_aid_lateral": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Driver-aid preset used for the lateral measurements."
+        },
+        "driver_aid_straight": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Driver-aid preset used for the straight-line measurements."
+        },
+        "wake": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Wake condition, for example clean_air."
+        },
+        "straight_mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Straight Mode status: unavailable, off or on."
+        }
+      }
+    },
+    "conservative_context_free": {
+      "type": "boolean",
+      "description": "True only if the envelope is documented as safe to reuse across the unpinned context keys."
+    },
+    "context_free_statement": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Required when conservative_context_free is true: why the envelope is conservative."
+    },
+    "context_hash": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Hash of the canonical JSON of `context` (sorted keys, no whitespace); a checker recomputes it."
+    },
+    "extraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "test_protocol",
+        "uncertainty_coverage_note"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uncertainty_coverage_note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimensionality",
+        "speed_mps",
+        "lateral_max_mps2",
+        "lateral_fraction",
+        "drive_ax_mps2",
+        "brake_ax_mps2",
+        "straight_drive_ax_mps2",
+        "straight_brake_ax_mps2",
+        "components",
+        "points",
+        "combined_demand",
+        "lateral_load_trend_note"
+      ],
+      "properties": {
+        "dimensionality": {
+          "type": "string",
+          "enum": [
+            "lateral_per_speed_only",
+            "per_speed_pure",
+            "speed_by_lateral_fraction"
+          ]
+        },
+        "speed_mps": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "x-unit": "m/s",
+          "description": "Strictly increasing speed knots.",
+          "minItems": 2
+        },
+        "lateral_max_mps2": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "x-unit": "m/s^2",
+          "description": "Maximum lateral acceleration per speed knot; null where it could not be measured (see points)."
+        },
+        "lateral_fraction": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "x-unit": "1",
+          "description": "Strictly increasing lateral-fraction knots in [0, 1]; null unless 2-D."
+        },
+        "drive_ax_mps2": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "x-unit": "m/s^2",
+          "description": "Drive acceleration [speed][lateral_fraction]; null unless 2-D."
+        },
+        "brake_ax_mps2": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "x-unit": "m/s^2",
+          "description": "Brake deceleration magnitude [speed][lateral_fraction]; null unless 2-D."
+        },
+        "straight_drive_ax_mps2": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "x-unit": "m/s^2",
+          "description": "Net acceleration at full drive per speed knot at zero lateral demand. Signed: negative where drag exceeds drive. Null where it could not be measured (see points); the array itself is null unless per_speed_pure."
+        },
+        "straight_brake_ax_mps2": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "x-unit": "m/s^2",
+          "description": "Deceleration magnitude at full brake per speed knot at zero lateral demand; null where it could not be measured; the array itself is null unless per_speed_pure."
+        },
+        "components": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lateral_max_mps2",
+            "drive_ax_mps2",
+            "brake_ax_mps2",
+            "straight_drive_ax_mps2",
+            "straight_brake_ax_mps2"
+          ],
+          "description": "Availability of each component. A component is available exactly when its array is present.",
+          "properties": {
+            "lateral_max_mps2": {
+              "$ref": "common.schema.json#/$defs/availability"
+            },
+            "drive_ax_mps2": {
+              "$ref": "common.schema.json#/$defs/availability"
+            },
+            "brake_ax_mps2": {
+              "$ref": "common.schema.json#/$defs/availability"
+            },
+            "straight_drive_ax_mps2": {
+              "$ref": "common.schema.json#/$defs/availability"
+            },
+            "straight_brake_ax_mps2": {
+              "$ref": "common.schema.json#/$defs/availability"
+            }
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/measurement_point"
+          },
+          "description": "One entry per measured or dropped point: its achieved mean speed (the knot is nominal to a tolerance), or why it was dropped. Every value of lateral_max_mps2, straight_drive_ax_mps2 and straight_brake_ax_mps2 has a measured point; every null has a dropped one."
+        },
+        "combined_demand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/combined_demand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for per_speed_pure: how drive or brake combined with lateral demand is taken, an assumption."
+        },
+        "lateral_load_trend_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Required to explain any rise in drive or brake authority with lateral fraction."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "manifest": {
+          "properties": {
+            "export_kind": {
+              "const": "capability"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "measurement_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component",
+        "speed_mps",
+        "target_lateral_fraction",
+        "achieved_lateral_fraction",
+        "achieved_mean_speed_mps",
+        "status",
+        "reason"
+      ],
+      "description": "One point of the sweep. A measured point has its achieved mean speed; a dropped point has a reason and no values.",
+      "properties": {
+        "component": {
+          "type": "string",
+          "enum": [
+            "lateral_max_mps2",
+            "drive_ax_mps2",
+            "brake_ax_mps2",
+            "straight_drive_ax_mps2",
+            "straight_brake_ax_mps2"
+          ]
+        },
+        "speed_mps": {
+          "type": "number",
+          "minimum": 0,
+          "x-unit": "m/s",
+          "description": "The nominal speed knot."
+        },
+        "target_lateral_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "1",
+          "description": "For a combined point: the lateral fraction aimed at; null for a pure point."
+        },
+        "achieved_lateral_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "1",
+          "description": "For a combined point: the lateral fraction reached."
+        },
+        "achieved_mean_speed_mps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "m/s",
+          "description": "Mean speed over the measurement window."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "dropped"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "combined_demand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "exponent",
+        "status",
+        "note"
+      ],
+      "description": "The rule by which drive or brake authority falls with lateral demand when the envelope has no 2-D table. An assumption, not a measurement.",
+      "properties": {
+        "kind": {
+          "const": "friction_ellipse"
+        },
+        "exponent": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "const": "ASSUMED"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

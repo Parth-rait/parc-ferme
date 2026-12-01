@@ -1,0 +1,41 @@
+# RISE Motordrome, short layout: event values decided by the owner on 2026-11-26.
+# Every entry is ASSUMED, not an FIA reading: the event information is not in references/fia.
+# The loader (parc.lab.rules_bundle) applies this event's entries over the bundle by rule_id and reads
+# RECHARGE_LAP_LIMIT, EVENT_RESTRICTED_SECTORS (an empty list: the restricted-sector cap is not applied) and
+# OVERTAKE_DETECTION_GAP; each makes the result not rule-correct while it is ASSUMED.
+event_id: rise_motordrome_short
+applies_reduced_recharge: false
+entries:
+  - rule_id: RECHARGE_LAP_LIMIT
+    article: C5.2.10
+    effective_from: "2026-01-01"
+    effective_to: null
+    scope: race
+    value:
+      recharge_per_lap_max: {value: 8.5, unit: MJ}
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Owner chose the 8.5 MJ limit for this event, not the 7 MJ reduction (C5.2.10(i) not applied)."
+  - rule_id: EVENT_RESTRICTED_SECTORS
+    article: C5.12.4-7 and B7.2.1b.xii
+    effective_from: "2026-01-01"
+    effective_to: null
+    scope: race
+    value:
+      sectors: []
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Owner decided this event has no restricted sectors, so the 250 kW sector cap is not applied."
+  - rule_id: OVERTAKE_DETECTION_GAP
+    article: B7.2.1b.vii
+    effective_from: "2026-01-01"
+    effective_to: null
+    scope: race
+    value:
+      detection_gap: {value: 1, unit: s}
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Owner set the Overtake detection gap to 1 s; the regulations give no value (set per Competition)."

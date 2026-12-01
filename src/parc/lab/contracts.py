@@ -1,4 +1,7 @@
-"""Versioned file contracts between the TypeScript World and Python Lab."""
+"""Versioned file contracts between the TypeScript World and Python Lab.
+
+SUPERSEDED by the export contract v1 (contracts/jsonschema/v1, W1-a); kept by owner decision 2026-12-01.
+"""
 
 from __future__ import annotations
 

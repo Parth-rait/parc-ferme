@@ -235,6 +235,8 @@ Decided by Parth from an external review of the foundation, after each point was
 | D42 | World–Lab conventions are part of the export contract | Track B | docs/LLD.md 5.5, 15.3; PLAN.md W1; BUILD_PROMPT.md |
 | D43 | The base layer closes on a one-lap Lab–World agreement | Track B | PLAN.md W2, 7; BUILD_PROMPT.md |
 | D44 | W0 starts with Lab hygiene | Track B | PLAN.md 5, W0, W5; docs/IMPLEMENTATION_STATUS.md; docs/LAB_MATHEMATICS.md 6, 7; docs/LLD.md 7.1 |
+| D45 | The field is 12 cars until compute allows more | Track B | PLAN.md 1, W0, W3, 8 |
+| D46 | Newer LibreCorsa may be read, never copied | Track B | none; adds to D13 |
 
 ### D41 How the fork is brought in, and which of the car's assets it carries
 
@@ -252,6 +254,13 @@ W0 to W2 are the base layer. It closes when one pinned car, rules version and Wo
 
 Before W0's World work, the Lab defects found on 25 November are fixed: pit loss under the state of the lap the car pits on; a one-stop search that skips only illegal plans, with reasons, and raises on any other error; a charge-sustaining end condition for the deployment optimiser; a grid-convergence test. The quasi-steady integrator is settled in the same task: either the code follows D09 (explicit Heun at 1 m), or a new decision replaces D09's integrator with the implicit trapezoidal step the code uses, once the halving test has been run on it. Speeding the solver up waits until a phase needs many solves (PLAN.md section 10).
 
+### D45 The field is 12 cars until compute allows more
+
+For now the World races 12 cars, the inherited runner's limit, because of compute limits on the HPC. W3's build, tests and exit gate and the release gate use 12 cars. D30's system-level test applies to any later increase, and raising the field needs a new decision. Decided by Parth on 26 November 2026. Scope: Track B.
+
+### D46 Newer LibreCorsa may be read, never copied
+
+Upstream LibreCorsa after `70b4bf7` (AGPL-3.0) may be read to learn and get ideas. Parc Fermé writes its own code and never copies code from it; D13's ban on merging it stands. Decided by Parth on 26 November 2026. Scope: Track B.
 ## 2026-11-26: Track A scope
 
 Decided by Neeti. D45 changes a shared invariant (CLAUDE.md invariant 5), so Parth confirms it; until he does, Track A chooses nothing on 2022.

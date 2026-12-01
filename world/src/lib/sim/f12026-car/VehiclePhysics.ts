@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (W2): optional rules hooks ersCapDcW, ersBus, extraEnergyIsRecharge, iceFuelFlowCapW and busPeak; all off by default, see world/UPSTREAM.md.
 /**
  * f12026-car vehicle dynamics (`VehiclePhysics`).
  *
@@ -1030,6 +1031,29 @@ export class VehiclePhysics {
   public drsFitted = true;
   /** Extra MGU-K deploy allowance this lap on top of `deployPerLapJ` (J): 2026 Overtake Mode */
   public extraDeployJ = 0;
+  /** W2 rules hook, off when undefined: the ERS-K DC power cap (W) of Article C5.2.8 at a road speed (km/h), lap progress and mode */
+  public ersCapDcW?: (speedKmh: number, progress: number, mode: PerformanceModeName) => number;
+  /**
+   * W2 rules hook, off when undefined: the DC bus between the MGU-K and the store; the per-lap counters then count at the DC
+   * bus (C5.2.10). The physical round trip is unchanged: motorDeploy * storeDeploy must equal `deployEfficiency` and
+   * motorHarvest * storeHarvest `harvestEfficiency` (the split is an assumption). `controllerFactor` is the C5.2.21 metering
+   * conversion (DC cap to the shaft-side target), not a physical loss.
+   */
+  public ersBus?: {
+    motorDeploy: number;
+    storeDeploy: number;
+    motorHarvest: number;
+    storeHarvest: number;
+    controllerFactor: number;
+  };
+  /** W2 audit read-out (only filled while `ersBus` is set): the largest DC-bus power (W) seen since the last reset by the caller */
+  public busPeak = { deployW: 0, harvestW: 0 };
+  /** W2 read-out: the ICE crank power (W) of the last sub-step, set in solveDrivetrain; read by the `fuelBurnKgS` hook */
+  public iceCrankW = 0;
+  /** W2 rules hook, off when false: `extraDeployJ` is extra Recharge allowance (C5.2.10 iii), not extra deploy allowance */
+  public extraEnergyIsRecharge = false;
+  /** W2 rules hook, off when undefined: the ICE crank power ceiling (W) that the fuel energy flow limits (C5.2.3 to C5.2.5) allow at an rpm */
+  public iceFuelFlowCapW?: (rpm: number, iceCrankW: number) => number;
   /** Lap progress from `locateProgress` (NaN without it) */
   public trackProgress = Number.NaN;
   public aeroWake: AeroWakeState = { ...DEFAULT_AERO_WAKE };
@@ -3031,7 +3055,8 @@ export class VehiclePhysics {
       turbo && this.turbocharged ? Math.min(1, (1 + this.turboBoost) / (1 + turboSteadyBoost(turbo, rpm) * plate)) : 1;
     // Thin air (altitude, heat) costs the engine a share of what it costs the wings
     const airShare = eng.airDensitySensitivity ? 1 + eng.airDensitySensitivity * (this.airDensity / cfg.aero.airDensity - 1) : 1;
-    const tCombustion = (plate * sparkShare * this.luts.power.evaluate(rpm) * engineMapTorqueScale * airShare * 1000) / omegaE;
+    let tCombustion = (plate * sparkShare * this.luts.power.evaluate(rpm) * engineMapTorqueScale * airShare * 1000) / omegaE;
+    if (this.iceFuelFlowCapW) tCombustion = Math.min(tCombustion, this.iceFuelFlowCapW(rpm, tCombustion * omegaE) / omegaE);
     let tIce = tCombustion * boostShare - (1 - plate) * this.luts.coast.evaluate(rpm) * mode.coastTorqueScale * this.engineBrakingScale;
     // Crank torque the lag costs, which the MGU-K may fill below
     let turboDeficit = tCombustion * (1 - boostShare);
@@ -3040,6 +3065,7 @@ export class VehiclePhysics {
       turboDeficit *= gb.shiftTorqueFraction;
     }
     if (tIce > 0) tIce *= this.damagePowerMult;
+    this.iceCrankW = Math.max(0, tIce) * omegaE;
 
     // ---- clutch engagement
     const axleOmega = this.drivenOmega();
@@ -3115,7 +3141,7 @@ export class VehiclePhysics {
         pK = -mode.topGearClipHarvestW;
       } else if (inp.throttle > 0.05 && inp.throttle < 0.9 && mode.partThrottleHarvestW > 0) {
         pK = -mode.partThrottleHarvestW;
-      } else if (inp.throttle > 0.05 && soc > mode.socFloor && this.lapDeployJ < ers.deployPerLapJ + this.extraDeployJ) {
+      } else if (inp.throttle > 0.05 && soc > mode.socFloor && this.lapDeployJ < ers.deployPerLapJ + (this.extraEnergyIsRecharge ? 0 : this.extraDeployJ)) {
         deployAllowed = mode.deployFraction > 0;
         pK =
           ers.ERS_MAX_DEPLOY *
@@ -3123,6 +3149,9 @@ export class VehiclePhysics {
           this.luts.deployVsSpeed[this.performanceMode].evaluate(speedKmh) *
           this.luts.deployVsGear.evaluate(this.gear) *
           inp.throttle;
+        if (this.ersCapDcW) {
+          pK = Math.min(pK, this.ersCapDcW(speedKmh, this.trackProgress, this.performanceMode) * (this.ersBus ? this.ersBus.controllerFactor : 1));
+        }
       }
       if (pK < 0 && this.wetness > 0) {
         const wetClip = Math.max(
@@ -3132,7 +3161,7 @@ export class VehiclePhysics {
         pK *= wetClip;
         liftW *= wetClip;
       }
-      if (pK < 0 && (soc >= 1 || this.lapHarvestJ >= ers.harvestPerLapJ)) pK = liftW = 0;
+      if (pK < 0 && (soc >= 1 || this.lapHarvestJ >= ers.harvestPerLapJ + (this.extraEnergyIsRecharge ? this.extraDeployJ : 0))) pK = liftW = 0;
     }
     // ---- brake bias (brake-by-wire + live-tunable dynamic brake migration)
     const br = cfg.brakes;
@@ -3168,6 +3197,10 @@ export class VehiclePhysics {
       tK = Math.max(tK, Math.min(fillCap * sparkShare, tK + turboDeficit));
     }
     if (this.limiterTimer > 0 && tK > 0) tK = 0;
+    // W2 rules hook: the DC cap also bounds what the turbo-lag torque fill above added (it is applied after the first cap)
+    if (this.ersCapDcW && tK > 0) {
+      tK = Math.min(tK, (this.ersCapDcW(speedKmh, this.trackProgress, this.performanceMode) * (this.ersBus ? this.ersBus.controllerFactor : 1)) / omegaE);
+    }
     // A regulated limit on the power at the driven shafts (`EngineData.outputPowerCap`), which carry the crank's torque
     // less the gearbox's losses: the engine gives way to the motor's deployment, then the motor to the limit
     const powerCap = this.luts.powerCap;
@@ -3418,6 +3451,10 @@ export class VehiclePhysics {
     }
 
     // ---- energy store
+    if (this.ersBus) {
+      this.updateStoreOnDcBus(h);
+      return;
+    }
     let pMech = tK * this.engineOmega;
     if (pMech > 0) {
       // Never overrun the per-lap allowance or the store inside a sub-step
@@ -3436,6 +3473,38 @@ export class VehiclePhysics {
       this.ersEnergyJ = Math.min(ers.ERS_MAX_CHARGE, this.ersEnergyJ + e);
       // Counted on the store's side of the MGU-K, as deploy is, so both per-lap limits measure the same thing
       this.lapHarvestJ += e;
+    }
+  }
+
+  /**
+   * W2 (rules hook `ersBus`): the store update with the counters on the DC bus. Shaft power P makes a DC bus power
+   * P / motorDeploy on deploy and P * motorHarvest on harvest; the counters add that bus energy (C5.2.10), the store sees
+   * it through its own efficiency. Not used unless `ersBus` is set.
+   */
+  private updateStoreOnDcBus(h: number): void {
+    const ers = this.config.ers;
+    const bus = this.ersBus!;
+    let pMech = this.mgukTorque * this.engineOmega;
+    if (pMech > 0) {
+      const allowance = ers.deployPerLapJ + (this.extraEnergyIsRecharge ? 0 : this.extraDeployJ) - this.lapDeployJ;
+      const room = Math.min(allowance, this.ersEnergyJ * bus.storeDeploy);
+      const want = (pMech / bus.motorDeploy) * h;
+      if (want > room) {
+        const scale = Math.max(0, room) / want;
+        pMech *= scale;
+        this.mgukTorque *= scale;
+      }
+      const pBus = pMech / bus.motorDeploy;
+      if (pBus > this.busPeak.deployW) this.busPeak.deployW = pBus;
+      const eBus = pBus * h;
+      this.ersEnergyJ = Math.max(0, this.ersEnergyJ - eBus / bus.storeDeploy);
+      this.lapDeployJ += eBus;
+    } else if (pMech < 0) {
+      const pBus = -pMech * bus.motorHarvest;
+      if (pBus > this.busPeak.harvestW) this.busPeak.harvestW = pBus;
+      const eBus = pBus * h;
+      this.ersEnergyJ = Math.min(ers.ERS_MAX_CHARGE, this.ersEnergyJ + eBus * bus.storeHarvest);
+      this.lapHarvestJ += eBus;
     }
   }
 

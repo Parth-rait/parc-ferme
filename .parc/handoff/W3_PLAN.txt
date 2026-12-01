@@ -1,0 +1,120 @@
+# W3 build plan (draft): race weekend on a 12-car World (race control, pit stops, tyre sets)
+
+Read-only plan by builder Sonnet A. Inputs: `W3_SOURCES.md` (PLAN.md W3 and exit gate, LLD 4.5/5.5/8.3-8.5, D03-D06, D17, D23, D30, D41-D45, `converged_design_W3_2026-11-26`, the world/src map) and `FIA_W3_RULES.json` (73 verbatim Section B quotes; "FIA:<article>" below). Citations are `path:line` at the pinned World (`70b4bf7`). "GUESS" marks an unverified claim; "ASSUMED" a value with no FIA number. No code and no repo edit yet.
+
+## 0. Design in one page
+
+- Everything W3 adds is a NEW module in `world/scripts/parc/` (TypeScript, own files) plus a narrow, feature-flagged hook set in two inherited files (`ai-opponents.ts`, `race-incidents.ts`). Default off: with `--race-events off` every output is byte-identical to today (the same check as `--rules-profile off`, `verify-race-export.ts` section 8).
+- No inherited file is edited by a builder during the build. Each stream writes its hooks as an exact diff (`PROPOSED_PATCHES_W3_S1.diff`, `_S2.diff`) that `patch --dry-run` applies to the pinned files; the owner approves; the lead applies; `PATCHES.json` is regenerated (builder B's tool).
+- Race values come only from dated FIA text with an article, through the rules bundle (W2 format), or are labelled ASSUMED in `config/rules/2026/events/rise_motordrome_short.yaml` (owner-written). FIA gives NO number for the SC or VSC minimum time: it is "set by the FIA ECU" (FIA:B5.13.2b, B5.12.2b). That value is an owner question (7.1).
+- Red flag stays UNSUPPORTED: a red-flag request, wet tyres or Low Grip returns a refusal object, never an approximation (CLAUDE.md invariant 10, FIA:B5.14.2 only quoted to name the state).
+- Abstract pit (converged design): a labelled spatial discontinuity. The car leaves the track at the pit-entry line and re-enters at the pit-exit line; its actual pit time = lane time at the limit + configured stationary time + the recorded merge hold. The lap is counted once; physics is frozen in transit; one identified tyre set is fitted at service. W4 replaces it with real lane geometry (box positions are not in the track data, LLD 5.5 open item 2).
+
+## 1. Race-control state machine (stream 1)
+
+States (LLD 8.5): `GREEN`, `YELLOW` (local zone, existing), `VSC`, `SC`, `RESTART`, `CHEQUERED`; `RED` exists only as a refused request. One machine on the shared race clock, deterministic given (config, seed, event list).
+
+| Transition | Rule | Source |
+|---|---|---|
+| GREEN to VSC | order by the Race Director (an event); "VSC DEPLOYED"; delta applies from the next frame | FIA:B5.12.1 |
+| VSC hold | every car above the minimum time in each marshalling sector; no overtaking (4 exceptions); pits only for tyres | FIA:B5.12.2b, B5.12.2c, B5.12.3 |
+| VSC to GREEN | "VSC ENDING", then green 10 to 15 s later (config: 12.5 s ASSUMED mid-point); lights off after 30 s | FIA:B5.12.4 |
+| GREEN to SC | order; cars queue behind the SC at most 10 car lengths apart; no overtaking until the Control Line after the SC enters the pit lane | FIA:B5.13.1, B5.13.2b, B5.13.2c |
+| SC hold | each lap counts as a race lap; lapped cars may unlap on "LAPPED CARS MAY NOW OVERTAKE" (ASSUMED off in v1: not modelled, said so) | FIA:B5.13.7, B5.13.4c |
+| SC to RESTART | "SAFETY CAR IN THIS LAP": SC enters the pit lane at the end of that lap; the restart is at the next Control Line | FIA:B5.13.6, B5.15.3 |
+| RESTART to GREEN | SC gone, first Control Line crossing by the leader; Overtake mode re-enabled at the next Detection Line | FIA:B7.2.2 via `OVERTAKE_ENABLE_DISABLE` |
+| any to CHEQUERED | leader's first Control Line crossing after the race distance; the SC rule at the last lap | FIA:B5.16.1, B5.13.8 |
+
+Gates the machine exposes (a read-only `RaceControlView`): `mode`, `pitEntryOpen` (always open: B5.12.3, B5.13.3 allow tyre stops), `overtakingAllowed`, `overtakeModeAllowed` (false in SC; FIA:B7.2.2c), `speedFactor`, `laneSpeedKph`, `energyLapCounting` (recharge limit unchanged under VSC and SC in the dry; FIA:C5.2.10 exception is Low Grip only, out of scope).
+
+SC/VSC speed arbiter (inside `AiOpponentField.planTraffic`, `ai-opponents.ts:1324`, because the outside speed hook clamps at 0.8 to 1.05 and cannot slow a car to 0.6):
+- VSC: every car's target speed is `min(planned, vscFactor * greenReference(s))`, `vscFactor` from the delta config (7.1: 1/1.4 = 0.714 of the green lap speed, D05 prior, ASSUMED). No overtaking; cars keep their gaps.
+- SC: the SC is a virtual lead car with its own speed profile (`scFactor` 1/1.6 = 0.625, ASSUMED) around the centreline; field order frozen on SC call; each car holds a time headway behind its predecessor (bunching), at most 10 car lengths for the first car (FIA:B5.13.2b), closing at the arbiter's gap controller, never exceeding the lateral limit of the envelope (reuse the planner's own curvature cap).
+- Race-control messages: `RaceControlMessageKind` (`race-incidents.ts:17`) gains `vsc`, `sc`, `sc_in`, `restart`, `chequered`; no change to existing kinds.
+
+Triggering (7.2): the machine consumes an ordered event list `{t_s | lap, kind, duration}`. Default source is scripted events from the event config (`rules_run_inputs_<event>.json`). A seeded random incident process (named stream `race_control`) is an option behind `--race-events random`; baselines use `scripted` or `none`. Same seed gives the same event sequence (a PLAN.md W3 test).
+
+## 2. Abstract pit stop, tyre sets, lap end (stream 2)
+
+**2.1 Pit stop.** `pit-stop.ts`: service = `{enter, traverse, stationary, merge, exit}`.
+- `enter`: car passes pit-entry s (5086 on `rwanda_official_short`, `pitLane` in the track pack); lap ends here (C5.2.2, 2.3); the arbiter hands the car to the pit process.
+- `traverse`: lane length (5340 - 5086 + 346 = 600 m, from `pitLane`) at `laneSpeedKph` (80, FIA:B1.6.3a; the Race Director may amend, so it is config) = 27.0 s at 80 km/h; under VSC/SC the lane limit is unchanged (FIA:B1.6.3a.iii only adds a penalty). Physics frozen, so the car makes no force-loop work.
+- `stationary`: configured (ASSUMED, 7.3), drawn from a named stream `pit_service` only when `--pit-variability on`; baseline fixed.
+- `merge`: the car re-enters at pit-exit s (346). It must not re-enter ahead of a car that is ahead in race progress and must leave a time-headway gap ahead and behind (config 1.0 s ASSUMED); it waits (holds) until a gap exists; the hold is recorded. Blue-flag and red-light details (FIA:B1.6.3e) are not modelled; said so.
+- Tyre set fitted at service: one identified set (2.2); `wear`, `heat` and age written for that set only, at no extra time.
+- Pit loss is MEASURED, not configured: same-scenario bypass run (the car stays on track, same seed) minus the stop run, per LLD 8.4; decomposed into `lane_time - bypass_time_over_the_same_s`, `stationary`, `merge_hold`, `out_lap_delta`. Export columns in `pits.json` (LLD 5.1).
+
+**2.2 Tyre sets** (`tyre-sets.ts`, `config/rules/2026/events/` entries, D17, D23). Per driver inventory: `{set_id, compound, spec, laps_used (green-lap equivalents, D03), wear, heat, available}`. Standard format 2 hard / 3 medium / 8 soft (FIA:B6.2.4), at most 13 dry sets used (FIA:B6.3.4). Legality (computed last, never repaired, LLD 14): no unavailable or over-allocated set; at least two different dry specs in the race unless wet tyres were used (FIA:B6.3.6; wet unsupported, so always); mandatory spec(s) up to two (FIA:B6.1.2b.ii) from the event config (7.6); a tyre change under the SC for a different spec is allowed only as a stop (FIA:B6.3.7 concerns wet starts and is not modelled). Illegal plan: refused with the exact reason, as `pit_plan` in LLD 4.5.
+
+**2.3 Lap end at pit entry** (C5.2.2, decided 2026-11-26). The per-lap counters reset at pit entry, not at a line crossed inside the lane; the lap number rises at entry; `pit_in` is on the entry lap, `pit_out` on the next; `line_crossed_in_pit_lane` and `stationary_lap` are exported separately (LLD 5.5 row "Which lap carries a stop"). The 12-car rules-on audit gets a recharge check on the stop lap. FIA:B5.16.1 (the Control Line is on the track, not in the lane) is why the finish still uses the track line.
+
+**2.4 Pit strategy hooks.** The pit plan (LLD 4.5 `pit_plan.stops`) is read at race start and validated against the inventory; the field calls `pit.requestStop(carId, lap, setId)` at a car's turn on the stop lap. Default strategy `none` (no stops) keeps today's behaviour; `--pit-plan <file>` selects a plan; a fixed two-stop demo plan is a test fixture only.
+
+## 3. Race distance and the headless runner
+
+- Race distance: 305 km floor (FIA:B2.5.2): `ceil(305 / 5.34) = 58` laps on `rwanda_official_short` (57.12 rounds up; 58 x 5.34 = 309.7 km). Config `race_laps: 58` is derived by a test, not typed, from the rule and the track length; Monaco 260 km is out of scope. The two-hour limit (FIA:B2.5.3) is not binding at about 95 s per lap (about 92 min) and is checked, not simulated.
+- Lap 1 convention stays (L + 6 m standing start). Classification: laps then Control Line order (FIA:B2.5.5a); the 90 percent rule (FIA:B2.5.5b) is reported, not enforced.
+- Cost (build_state): linear in car-laps, 8.9 car-laps/min measured, so a 12-car 58-lap race is about 78 min on one core (projection, not measured). The exit-gate run is an HPC or overnight job; unit and integration tests use 2 to 4 cars and 3 to 6 laps.
+- Exports: `race_control.json` (LLD 5.1, from the machine, replacing `sampled_internal_state`), `pits.json`, per-lap `track_state` (most restrictive state in the lap, LLD 5.5 proposal), tyre-set columns on `laps.json`; conventions version rises to 0.3 with a fixture `conventions_v0_3.json` (pit-in lap, state-per-lap, counters reset at entry).
+
+## 4. Files
+
+New (stream 1): `world/scripts/parc/race-control.ts`, `race-control-types.ts` (owned by S1, frozen first, imported by S2), `sc-arbiter.ts`, `export-race-control.ts`, `verify-race-control.ts`, `src/parc/world/race_control_audit.py`, `config/world/race_control_defaults.yaml`, tests `tests/world/test_race_control.py`, `tests/world/test_race_control_audit.py`, fixture `contracts/fixtures/race_control_v0.json`, `PROPOSED_PATCHES_W3_S1.diff` (scratch).
+New (stream 2): `world/scripts/parc/pit-stop.ts`, `tyre-sets.ts`, `pit-plan.ts`, `export-pits.ts`, `verify-pit.ts`, `src/parc/world/pit_audit.py`, `src/parc/world/tyre_legality.py`, `config/world/pit_defaults.yaml`, `config/rules/2026/events/rise_motordrome_short.yaml` (adds tyre and pit entries; owner-written), tests `tests/world/test_pit_audit.py`, `tests/world/test_tyre_legality.py`, fixture `contracts/fixtures/pit_stop_v0.json`, `PROPOSED_PATCHES_W3_S2.diff` (scratch).
+Shared and NOT edited by either stream (lead integration, section 6): `world/scripts/parc/race-export.ts`, `verify-race-export.ts`, `contracts/jsonschema/v1/*`, `world/PATCHES.json`, `docs/**`.
+
+Proposed inherited-file hooks (all off by default, public optional fields, exact diffs for the owner):
+| Id | File | Change | Parity test |
+|---|---|---|---|
+| W3-H1 | `ai-opponents.ts` near 1131 | call `this.raceEvents?.update(dt, view)` after `updateYellows()` | off: race hash unchanged (`verify-race-export` section 8) |
+| W3-H2 | `ai-opponents.ts` `planTraffic` (1324) | apply `speedConstraint(car)` as an extra min on the planned speed and a frozen overtaking flag | off: race hash unchanged; on with no event: unchanged |
+| W3-H3 | `ai-opponents.ts` per-car lap bookkeeping | optional `lapEndAtPitEntry` callback; the car is parked and removed from traffic while `inPit` | off: unchanged |
+| W3-H4 | `ai-opponents.ts` finish logic (2035-2046) | the race ends at `raceLaps` when set | off: unchanged |
+| W3-H5 | `race-incidents.ts:17` | add message kinds; `post` accepts them | no behaviour change |
+| W3-H6 | `track-environment.ts:108` | the instant compound change is the pit hook only when `pitStopActive`; else unchanged | off: unchanged |
+Each hook is one hunk of at most about 15 lines; S1 owns H1, H2, H5, H4; S2 owns H3, H6; H1 and H3 are in the same file but in different functions (`git`-free check: `patch --dry-run` of both diffs in either order).
+
+## 5. Tests first (PLAN.md W3) mapped to files
+
+| PLAN.md test | File and what it checks |
+|---|---|
+| 12 unique drivers and grid positions survive start to finish | `tests/world/test_race_weekend_export.py`: 12 ids in `grid`, `laps`, `intervals`, final classification; viewer data via the existing trace |
+| no unavailable or over-allocated tyre set | `test_tyre_legality.py` (synthetic plans: set used twice, 14th dry set, unknown id) and the same check on a real export |
+| two-compound and mandatory-compound legality | `test_tyre_legality.py` (one-compound plan, missing mandatory spec, wet tyre request refused) |
+| pit-lane speed and pit-loss decomposition | `test_pit_audit.py`: no sample above 80 km/h inside the lane (plus a planted 85 km/h finding), `lane + stationary + merge = pit time` to 1e-9 s, loss = stop minus bypass |
+| SC and VSC enter, hold, exit and restart transitions | `test_race_control.py` (state table above, every transition once, illegal transitions refused, hold counts as laps) |
+| same seed gives the same event sequence | `test_race_control.py` (two runs, byte-identical `race_control.json`; random stream changes with the seed) |
+| full-distance 12-car dry race with pit stops passes a race-control audit | exit-gate run (below) plus `race_control_audit.py` and `pit_audit.py` on the export |
+Extra: the arbiter never raises a speed (`speed <= min(planned, factor * green)` on every frame); overtaking count is zero while VSC or SC; field order at SC call is preserved at restart; a car pitting under SC pays the reduced loss (PLAN.md W0 stop-lap test); per-lap counters reset at pit entry; `--race-events off` byte-identical; red flag, wet tyres and Low Grip refused.
+**Exit gate:** `race-export.ts --track rwanda_official_short --car f12026-car --laps 58 --cars 12 --seed 1 --rules-profile rules_2026_v1 --race-events scripted --pit-plan <legal 1 or 2 stop plan>` runs headless, writes complete exports, the rules audit (W2) has 0 violations beyond the declared residual, the new audits have 0 violations, the state machine tests pass.
+
+## 6. Task list: two parallel streams, no shared files
+
+Stream 1 (race control, VSC, SC arbiter) and stream 2 (pit, tyre sets, lap end, pit hooks) touch disjoint files (section 4). The only meeting point is `race-control-types.ts`, written first by S1 (task S1-1, about half a day) and read-only for S2; S2 codes against a stub of it until S1-1 lands.
+
+| Task | Stream | Content | Depends on | Builder (GUESS) |
+|---|---|---|---|---|
+| S1-1 | 1 | `race-control-types.ts`, config schema, defaults file with labelled values; tests for the type contract | owner 7.1, 7.2 | Sonnet medium |
+| S1-2 | 1 | `race-control.ts` state machine + `test_race_control.py` (transitions, seed, refusals) | S1-1 | Sonnet high |
+| S1-3 | 1 | VSC arbiter hunk (H2 part) + `verify-race-control.ts` VSC cases + patch diff | S1-2 | Sonnet high |
+| S1-4 | 1 | SC arbiter (virtual lead car, bunching, restart) + tests | S1-3 | Sonnet high |
+| S1-5 | 1 | `export-race-control.ts`, `race_control_audit.py`, fixture, H1/H4/H5 diffs | S1-4 | Sonnet medium |
+| S2-1 | 2 | tyre inventory, legality (`tyre_legality.py` mirrored in TS), event entries; tests first | owner 7.5, 7.6 | Sonnet medium |
+| S2-2 | 2 | `pit-stop.ts` abstract stop: enter, traverse, stationary, merge, exit; unit tests | S2-1, owner 7.3, 7.4 | Sonnet high |
+| S2-3 | 2 | lap end at pit entry (counters, lap number, export fields), fixture `pit_stop_v0.json` | S2-2 | Sonnet high |
+| S2-4 | 2 | `pit-plan.ts`, validation, strategy hook, bypass pit-loss measurement | S2-3 | Sonnet high |
+| S2-5 | 2 | `export-pits.ts`, `pit_audit.py`, H3/H6 diffs, parity tests | S2-4 | Sonnet medium |
+Integration (lead, after the owner approves both diffs): I1 apply H1 to H6 and regenerate `PATCHES.json`; I2 wire `race-export.ts` (`--race-events`, `--pit-plan`, exports, manifest hashes, conventions 0.3); I3 full-distance 12-car run on HPC and audits; I4 W3 report (honest: abstract pit, no lapped-car unlapping, no red flag, no blue flags, no top-10 tyre rule).
+
+## 7. Owner questions, each with my recommendation
+
+1. SC and VSC minimum time (FIA gives none: "set by the FIA ECU"). Recommend: speed factors from D05 as ASSUMED priors, VSC 1/1.4 (0.714) and SC 1/1.6 (0.625) of the green lap pace, recorded in `race_control_defaults.yaml` with status ASSUMED and the D05 source (Heilmeier et al. 2020); minimum hold ASSUMED VSC 2 laps, SC 4 laps (D04 defaults), VSC end delay 12.5 s (mid of 10 to 15 s, FIA:B5.12.4).
+2. How SC and VSC start in a headless race. Recommend: scripted events as the default and for every baseline and test (explicit lap or time, kind, duration, in the event file), plus an optional seeded random process on its own named stream (`race_control`) with per-lap start probabilities ASSUMED from D04's phase priors; `none` is the control. The existing contact and retirement process may later raise an event, but not in W3.
+3. Pit loss. Recommend: measured, never configured. Inputs: lane 600 m at 80 km/h (27.0 s), stationary time 2.5 s ASSUMED fixed (with an optional seeded spread, off), merge headway 1.0 s ASSUMED; report the measured loss with its decomposition and the green and SC values (the D04 22 s default is a prior to compare against, not an input).
+4. Pit lane 80 km/h in the abstract pit. Recommend: the traverse time uses 80 km/h exactly (FIA:B1.6.3a, Race Director may amend, so config), the car's physics is frozen in transit, and `pit_audit.py` asserts no speed above the limit on the exported lane samples; speeding penalties (FIA:B1.6.3a.iii) are not modelled. W4's real lane replaces the freeze with driven speed control.
+5. Race distance. Recommend: 58 laps (305 km floor, FIA:B2.5.2; 57.12 rounds up; 309.7 km), derived from the rule and the track length by a test, status SOURCED_UNVERIFIED until you check B2.5.2 on page 24; the formation lap is not run (the World starts from the grid at lights out).
+6. Tyre set allocation (B6.2.4) and two-spec rule (B6.3.6). Recommend: standard format 2 hard / 3 medium / 8 soft per driver, at most 13 dry sets used; the same inventory for all 12 cars (no qualifying history, so every set starts new); mandatory race spec up to two (B6.1.2b.ii) set to none beyond the two-different-dry-specs rule unless you nominate one for RISE; mapping of hard/medium/soft to the World's compounds is fixed by builder B's T8 per-compound tyres, not here. Starting tyre is the first stint of the plan.
+7. Red flag. Recommend: UNSUPPORTED, a refusal with the reason; the machine has no `RED` transition, only a rejected request, and a test pins it (CLAUDE.md invariant 10).
+8. Approve W3-H1 to W3-H6 as the only inherited edits, shown as exact diffs first (as W2's five hooks).
+9. LLD 5.5 amendments: state-per-lap labelling (most restrictive state, start, end), `pit_entry_lap` and `line_crossed_in_pit_lane` columns, conventions 0.3.
+10. Out of v1 (say so in the report): lapped-car unlapping under SC, blue flags, unsafe-release and speeding penalties, formation lap and grid penalties, the 90 percent classification rule, Low Grip recharge exception.

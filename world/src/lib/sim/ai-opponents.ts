@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (W3): optional hooks raceEvents and recoveryKeepsTyres; off by default, see world/UPSTREAM.md.
 /**
  * AI opponents: full-physics LC26 cars driven by the racing-line AI, with a standing start behind
  * the five start lights, traffic awareness (follow or pass on the free side, give room alongside),
@@ -369,6 +370,17 @@ export interface AiFieldOptions {
 
 export type { AiGridOrder, PlayerGridSlot } from '@/lib/sim/race-setup';
 
+/**
+ * Race-control hook (Parc Fermé W3, off by default): the headless exporter sets `AiOpponentField.raceEvents`; with it
+ * null the field behaves exactly as before. `update` runs once per frame before the traffic plan; `speedCapMs` is an
+ * upper speed for one car (Infinity for none); `overtakingAllowed` is false under a VSC, a safety car and a restart.
+ */
+export interface RaceEventsHook {
+  update(raceTimeS: number, cars: ReadonlyArray<{ id: string; code: string; distM: number; removed: boolean; sim: { sMeters: number; vxMs: number } }>): void;
+  overtakingAllowed(): boolean;
+  speedCapMs(car: { id: string; distM: number; sim: { sMeters: number; vxMs: number } }): number;
+}
+
 interface FieldCar {
   id: string;
   code: string;
@@ -676,6 +688,10 @@ export class AiOpponentField {
   private lightsTimerS = 0;
   private holdS = 0;
   private raceTimeS = 0;
+  /** Race control for a World run with events; null leaves the field as it was */
+  public raceEvents: RaceEventsHook | null = null;
+  /** Parc Fermé W3 (off by default): a marshal recovery keeps the car's tyres (heat, wear) instead of giving it a new set */
+  public recoveryKeepsTyres = false;
   /** Race time at which the first car reached each distance bucket (gap timing) */
   /** Time gaps to the leader at the same point of the track (finer buckets than a multiplayer race's) */
   private readonly gapTimer = new GapTimer(GAP_BUCKET_M);
@@ -1128,6 +1144,7 @@ export class AiOpponentField {
     this.incidents.length = 0;
     if (this.ownsEnvironment) this.environment.update(dt, this.allSims);
     this.updateYellows();
+    this.raceEvents?.update(this.raceTimeS, this.cars);
     this.planTraffic(dt);
     for (const car of this.cars) {
       car.contact = false;
@@ -1178,7 +1195,7 @@ export class AiOpponentField {
   private countPasses(): void {
     if (this.raceTimeS - this.passTimerS < 0.25) return;
     this.passTimerS = this.raceTimeS;
-    const running = this.cars.filter((c) => !c.retired && c.finishTimeS === null);
+    const running = this.cars.filter((c) => !c.retired && !c.removed && c.finishTimeS === null);
     const order = [...running].sort((a, b) => b.distM - a.distM);
     const prev = this.passOrder.filter((c) => running.includes(c));
     if (prev.length === order.length) {
@@ -1361,6 +1378,7 @@ export class AiOpponentField {
       let hazard: FieldCar | null = null;
       let hazardGap = Infinity;
       let lapper: FieldCar | null = null;
+      const passFrozen = this.raceEvents !== null && !this.raceEvents.overtakingAllowed();
       const hazardLook = 40 + me.vxMs * 3;
       for (const other of this.cars) {
         if (other === car || other.removed) continue;
@@ -1429,7 +1447,9 @@ export class AiOpponentField {
       if (inCorner) craft.defendMoves = 0;
       if (craft.commitSide !== 0 && wrapHalf(me.sMeters - craft.commitUntilS, L) > 0) craft.commitSide = 0;
 
-      if (ahead && targetLat === null) {
+      // Under a VSC, a safety car or a restart nobody passes: follow the car ahead
+      if (passFrozen && ahead) speedCap = Math.min(speedCap, followCapMs(ahead.sim, aheadGap - CAR_LEN_M, this.rc));
+      if (ahead && targetLat === null && !passFrozen) {
         const closing = me.vxMs - ahead.sim.vxMs;
         // About half a second at speed: the slipstream reaches that far, and a pass is set up from there
         const reactGap = 8 + Math.max(0, closing) * 2.2 + me.vxMs * this.rc.reactGapS;
@@ -1676,7 +1696,7 @@ export class AiOpponentField {
       // (a planned car's speed off the line is the planner's, from its path: no blanket slow-down per metre)
       const offLine = me.aiPlan ? 1 : 1 - 0.012 * Math.abs(car.biasM);
       me.aiPaceScale = Math.min(me.aiPlan ? 1.03 : 0.999, planned * attackPush) * offLine * dirtyAirPenalty * yellowLift * blueLift;
-      me.aiSpeedCapMs = speedCap;
+      me.aiSpeedCapMs = this.raceEvents ? Math.min(speedCap, this.raceEvents.speedCapMs(car)) : speedCap;
       me.aiTopSpeedOpen = yellowLift === 1 && blueLift === 1;
       car.hooks?.setSteerGain(T.at('steerGain', me.sMeters));
       // Rain changed the grip the car plans on: new corner speeds and braking points
@@ -2021,7 +2041,12 @@ export class AiOpponentField {
       if (ctl.needsMarshal && this.clearBehind(car)) {
         const sample = this.track.getSampleAtDistance(sim.sMeters);
         const lineLat = aiLineOffsetM(sample, sim.racingLineId);
-        sim.teleportToDistance(sim.sMeters, 0, lineLat);
+        if (this.recoveryKeepsTyres && sim.restorePose) {
+          // Same spot on the line, the tyres as they are (teleportToDistance would put a new set on)
+          const b = sample.binormal;
+          const bl = Math.hypot(b.x, b.z) || 1;
+          sim.restorePose({ x: sample.position.x + (b.x / bl) * lineLat, z: sample.position.z + (b.z / bl) * lineLat, yawRad: Math.atan2(sample.tangent.x, sample.tangent.z), speedMs: 0, s: sim.sMeters });
+        } else sim.teleportToDistance(sim.sMeters, 0, lineLat);
         sim.lateralOffsetM = lineLat;
         car.biasM = 0;
         car.stats.stuckRecoveries++;

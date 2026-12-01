@@ -9,6 +9,7 @@ retried (LLD 14).
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -29,6 +30,10 @@ MAX_LAPS = 100
 # The World clamps cars to 1..12 itself (race-headless.ts); we do not raise it.
 MIN_CARS, MAX_CARS = 1, 12
 MAX_SEED = 2**31 - 1
+# The World's field update runs at 120 Hz (race-headless.ts); a trace is sampled every N-th update,
+# so the rate asked for cannot exceed it. Allowlist bound, not a physics value.
+MAX_TRACE_HZ = 120
+_REQUEST_HASH = re.compile(r"sha256:[0-9a-f]{64}")
 
 # NEXT_PUBLIC_HOSTED_CONTENT is read as `=== "1"` (world/src/lib/hosted-content.ts:8), so any
 # other value disables hosted content. The World must never fetch hosted content.
@@ -82,16 +87,19 @@ def _choice(args: Mapping[str, Any], key: str, allowed: frozenset[str]) -> str:
 
 
 _RACE_KEYS = frozenset({"track", "car", "laps", "cars", "seed", "damage"})
+_EXPORT_KEYS = _RACE_KEYS | {"trace_hz", "request_hash"}
 
 
-def _validate_race_args(args: Mapping[str, Any]) -> list[str]:
-    """The six allowlisted race arguments as flag/value pairs; raises before anything starts."""
+def _validate_race_args(args: Mapping[str, Any], allowed: frozenset[str] = _RACE_KEYS) -> list[str]:
+    """The six allowlisted race arguments as flag/value pairs; raises before anything starts.
+
+    ``allowed`` is the full key set of the command (a command with extra arguments validates those itself)."""
     if not isinstance(args, Mapping):
         raise InvalidArgumentError("args must be a mapping")
-    unknown = set(args) - _RACE_KEYS
+    unknown = set(args) - allowed
     if unknown:
         raise InvalidArgumentError(f"unknown argument(s): {sorted(map(str, unknown))}")
-    missing = _RACE_KEYS - set(args)
+    missing = allowed - set(args)
     if missing:
         raise InvalidArgumentError(f"missing argument(s): {sorted(missing)}")
     return [
@@ -142,6 +150,32 @@ def _race_canonical_builder(node: str) -> ArgvBuilder:
     return build
 
 
+def _race_export_builder(node: str) -> ArgvBuilder:
+    def build(args: Mapping[str, Any], run_dir: Path) -> list[str]:
+        race = _validate_race_args(args, _EXPORT_KEYS)
+        hz = _int_in(args, "trace_hz", 1, MAX_TRACE_HZ)
+        request_hash = args["request_hash"]
+        if type(request_hash) is not str or not _REQUEST_HASH.fullmatch(request_hash):
+            raise InvalidArgumentError("request_hash must be 'sha256:' and 64 lowercase hex digits")
+        # The exporter makes this directory itself and refuses one that is not empty, so it is not
+        # created here. Its path and the trace format are chosen here, never by the caller.
+        out_dir = Path(run_dir).resolve() / "world_export"
+        return [
+            *_node_prefix(node, "scripts/parc/race-export.ts"),
+            *race,
+            "--out-dir",
+            str(out_dir),
+            "--trace-hz",
+            str(hz),
+            "--trace-format",
+            "arrays",
+            "--request-hash",
+            request_hash,
+        ]
+
+    return build
+
+
 def _child_env() -> dict[str, str]:
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
@@ -170,6 +204,7 @@ class WorldEngineAdapter:
             commands = {
                 "race_headless": _race_headless_builder(node),
                 "race_canonical": _race_canonical_builder(node),
+                "race_export": _race_export_builder(node),
             }
         self._commands: dict[str, ArgvBuilder] = dict(commands)
 

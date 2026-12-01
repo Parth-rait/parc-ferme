@@ -1,0 +1,204 @@
+[
+  {
+    "id": "C01-DEPLOY_PER_LAP_CAP",
+    "rule_id": "DEPLOY_PER_LAP_CAP",
+    "kind": "WRONG",
+    "changes": {
+      "pdf_page": 63,
+      "note": "The energy-flow diagram on C p63 (an image, not in the text layer) reads 'Max Energy per Lap up to 9MJ from CU-K HV DC Bus (Art. C5.2.10)' on the recharge path: 8.5 MJ plus the 0.5 MJ extra of C5.2.10(iii). It states no per-lap deploy cap. Text searches for 9MJ and 9000 found no deploy-side cap in either PDF."
+    },
+    "reason": "The negative result was false as stated: the 9 MJ appears on p63 (recharge path). The conclusion (no deploy cap) still holds.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=DEPLOY_PER_LAP_CAP]; cross_cutting X1"
+  },
+  {
+    "id": "C02-RECHARGE_QUALIFYING_FLOOR",
+    "rule_id": "RECHARGE_QUALIFYING_FLOOR",
+    "kind": "STATUS_CHANGE",
+    "changes": {
+      "bundle_status": "SOURCED_UNVERIFIED",
+      "values": [{"name": "recharge_per_lap_min_reduction", "value": 4, "unit": "MJ"}],
+      "note": "Issue 21 tracked-change markup (C p65): the '5' is struck through and '4' is inserted; text extraction shows both side by side. B7.2.1c (B p65) is consistent only with a floor below 5 MJ. Residual: whether the Issue 21 markup is in force is not stated in the document (review confidence about 97 percent).",
+      "application_question": "Whether the Issue 21 tracked changes are in force is not stated in the document. Qualifying is outside the race layer."
+    },
+    "reason": "The markup shows the current text is 'no less than 4MJ'; the review found the extracted '5 4MJ' is struck-and-inserted markup, not a value to leave OPEN.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=RECHARGE_QUALIFYING_FLOOR] (STATUS_CHANGE, c5_2_10_ii_5_4MJ); cross_cutting X2"
+  },
+  {
+    "id": "C03-ERSK_CAP_NORMAL",
+    "rule_id": "ERSK_CAP_NORMAL",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "Overtake not active; electrical DC power of the ERS-K used to propel the car (propulsion only); subject to B7.2 (the FIA may adjust the curve per circuit, B7.2.1b.i); all of C5.2.7 still applies (350 kW DC)",
+      "application_question": "Which per-circuit adjustment (B7.2.1b.i) applies to RISE Motordrome? The rule text lets the FIA lower this curve only 'for the sole purpose of ensuring the maximum speed remains compatible with the circuit'. The 350 kW ceiling of C5.2.7 applies on top."
+    },
+    "reason": "C5.2.8 limits the electrical DC power used to propel the car; the conditions did not say so. The 350 kW cap is the separate C5.2.7 rule.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=ERSK_CAP_NORMAL]"
+  },
+  {
+    "id": "C04-ERSK_CAP_OVERTAKE",
+    "rule_id": "ERSK_CAP_OVERTAKE",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "Overtake active; electrical DC power of the ERS-K used to propel the car (propulsion only); still limited by 350 kW DC (C5.2.7), so full power to 337.5 km/h (derived); subject to B7.2",
+      "application_question": "The 350 kW ceiling of C5.2.7 applies on top of this curve; the per-circuit adjustments of B7.2 apply to it too."
+    },
+    "reason": "As for ERSK_CAP_NORMAL: propulsion-only DC power, and the 350 kW cap is a separate rule.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=ERSK_CAP_OVERTAKE]"
+  },
+  {
+    "id": "C05-ELECTRICAL_TO_MECHANICAL_EFFICIENCY",
+    "rule_id": "ELECTRICAL_TO_MECHANICAL_EFFICIENCY",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "compliance conversion applied by the Standard ECU when converting electrical physical quantity values into mechanical values, and its inverse; a compliance conversion, not a physical efficiency of the car",
+      "application_question": "'or its inverse where appropriate' is not defined: which of deploy and harvest multiplies by 0.97 and which divides?"
+    },
+    "reason": "The number 0.97 is verbatim; its direction and its nature (ECU conversion, not physical loss) were not stated.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=ELECTRICAL_TO_MECHANICAL_EFFICIENCY]"
+  },
+  {
+    "id": "C06-MGUK_TORQUE_MAX",
+    "rule_id": "MGUK_TORQUE_MAX",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "MGU-K mechanical torque magnitude; C5.2.11 continues: 'The torque will be referenced to the crankshaft speed'",
+      "application_question": "What 'referenced to the crankshaft speed' means is not defined in the document (torque at the crankshaft, or only the speed reference). Does W2 pin only f12026-car (495 Nm), or must the lc26 654 Nm table be capped at 500 Nm?"
+    },
+    "reason": "The review found the reference interpretation ambiguous while the entry was SOURCED; the sentence is kept verbatim in conditions.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=MGUK_TORQUE_MAX]"
+  },
+  {
+    "id": "C07-NOMINAL_TYRE_MASS",
+    "rule_id": "NOMINAL_TYRE_MASS",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "determined before the Championship; adjusted if the tyre specification changes during the Championship (C4.7)",
+      "note": "Rounding to the nearest 1 kg and the definition of a set of new dry-weather tyres are in the App. C1 definition on C p193."
+    },
+    "reason": "C4.7 says the value may be adjusted on a tyre-specification change; the rounding and 'set' wording are on p193, not the cited p60.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=NOMINAL_TYRE_MASS]"
+  },
+  {
+    "id": "C08-BOOST_MODE_VS_OVERTAKE",
+    "rule_id": "BOOST_MODE_VS_OVERTAKE",
+    "kind": "IMPRECISE",
+    "changes": {
+      "conditions_scope": "Boost mode; detailed specification deferred to FIA-F1-DOC-058 (not available) by C5.12.8 (C p75); permitted in Low Grip only to inhibit reduction (B7.2.1g)",
+      "note": "Appendix C1 defines 'Boost' (C p195: a driver activated mode that maintains or increases the ERS-K power demand) and 'Overtake' (C p200: a mode that allows additional Recharge and an alternative ERS-K maximum power profile). C5.12.8 (C p75) defers only the detailed Boost specification to DOC-058.",
+      "question": "Overtake changes the C5.2.8 curve and adds recharge; Boost acts on power demand (C5.12.5). Which does the World's PSH model, and does W2 need both?"
+    },
+    "reason": "The definitions in the PDF answer the first half of the open question; the cited sources were incomplete.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=BOOST_MODE_VS_OVERTAKE]; cross_cutting X4"
+  },
+  {
+    "id": "C09-EVENT_SPECIFIC_ADJUSTMENTS",
+    "rule_id": "EVENT_SPECIFIC_ADJUSTMENTS",
+    "kind": "IMPRECISE",
+    "changes": {
+      "note": "The list B7.2.1b.i to b.xvi runs over B p64 and p65. B7.2.1d and B7.2.1e (the 30 June and 15 September dates, and the FIA's right to amend for safe conduct) are on B p65, not p64."
+    },
+    "reason": "The conditions the entry states come from p65; a reader checking p64 would not find them.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=EVENT_SPECIFIC_ADJUSTMENTS]; cross_cutting X5"
+  },
+  {
+    "id": "C10-OVERTAKE_ENABLE_DISABLE",
+    "rule_id": "OVERTAKE_ENABLE_DISABLE",
+    "kind": "IMPRECISE",
+    "changes": {
+      "note": "B7.2.2c (disabled under a safety car) and B7.2.2d (disabled in Low Grip) are on B p66, not p65. The Race Director's discretion in B7.2.2e follows them."
+    },
+    "reason": "The candidate list includes conditions from B p66, which the single cited page did not show.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=OVERTAKE_ENABLE_DISABLE]; cross_cutting X5"
+  },
+  {
+    "id": "C11-RECHARGE_DEFINITION",
+    "rule_id": "RECHARGE_DEFINITION",
+    "kind": "IMPRECISE",
+    "changes": {
+      "question": "The definition 'Recharge' (C p201) covers any ERS-K harvesting, whatever its source. The open point is the qualifier 'under braking and in partial load' in C5.2.10(i) (C p65), which decides the 7 MJ determination; the documents do not say which harvest that qualifier covers."
+    },
+    "reason": "The definition does not leave the engine-harvest question open; the qualifier in C5.2.10(i) does.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=RECHARGE_DEFINITION]"
+  },
+  {
+    "id": "C12-RECHARGE_EXTRA_0_5MJ",
+    "rule_id": "RECHARGE_EXTRA_0_5MJ",
+    "kind": "IMPRECISE",
+    "changes": {
+      "scope": "race"
+    },
+    "reason": "The 0.5 MJ allowance applies only on TTCS laps (race and sprint), but the scope field said all.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=RECHARGE_EXTRA_0_5MJ]"
+  },
+  {
+    "id": "C13-RECHARGE_REDUCED_7MJ",
+    "rule_id": "RECHARGE_REDUCED_7MJ",
+    "kind": "IMPRECISE",
+    "changes": {
+      "note": "For a race (TTCS) lap the relevant clause is B7.2.1b.iv (the maximum Recharge on a single lap of any TTCS when Overtake is not active); B7.2.1b.iii covers other track-running sessions."
+    },
+    "reason": "The race clause is B7.2.1b.iv, not the track-running clause the conditions cited.",
+    "evidence": "sources/t12_review_v1.json entries[rule_id=RECHARGE_REDUCED_7MJ]"
+  },
+  {
+    "id": "C14-ERSK_DC_POWER_MAX",
+    "rule_id": "ERSK_DC_POWER_MAX",
+    "kind": "LEAD_DECISION",
+    "changes": {
+      "bundle_status": "SOURCED_UNVERIFIED",
+      "conditions_scope": "absolute limit, electrical DC power of the ERS-K (C5.2.7)",
+      "application_question": "Rule limits electrical DC power at the ERS-K; the World caps shaft power before any efficiency. With C5.2.21 (0.97) the shaft-side equivalent is 339.5 kW. Which side does the W2 config cap, and with what efficiency?"
+    },
+    "reason": "Lead decision: the value 350 kW is unambiguous and becomes SOURCED_UNVERIFIED; the question about how to apply it moves to application_question. T12 verdict for this entry is OK.",
+    "evidence": "lead instruction; sources/t12_review_v1.json entries[rule_id=ERSK_DC_POWER_MAX] (verdict OK)"
+  },
+  {
+    "id": "C15-ES_SOC_SWING",
+    "rule_id": "ES_SOC_SWING",
+    "kind": "LEAD_DECISION",
+    "changes": {
+      "bundle_status": "SOURCED_UNVERIFIED",
+      "application_question": "The rule bounds max minus min SoC only. What absolute SoC does a race start at, and is the World's per-mode floor (0.2 / 0.4) a modelling choice? C5.2.13 also limits garage charging in qualifying to 100 kJ."
+    },
+    "reason": "Lead decision: 4 MJ is unambiguous and becomes SOURCED_UNVERIFIED; the question moves to application_question.",
+    "evidence": "lead instruction; sources/t12_review_v1.json entries[rule_id=ES_SOC_SWING] (verdict OK)"
+  },
+  {
+    "id": "C16-FUEL_FLOW_PARTIAL_LOAD",
+    "rule_id": "FUEL_FLOW_PARTIAL_LOAD",
+    "kind": "LEAD_DECISION",
+    "changes": {
+      "bundle_status": "SOURCED_UNVERIFIED",
+      "application_question": "Is 'engine power' the ICE crankshaft power (excluding the MGU-K) or the PU output? The article does not say; DOC-058 may."
+    },
+    "reason": "Lead decision: the formula and floor are unambiguous and become SOURCED_UNVERIFIED; the engine-power question moves to application_question.",
+    "evidence": "lead instruction; sources/t12_review_v1.json entries[rule_id=FUEL_FLOW_PARTIAL_LOAD] (verdict OK)"
+  },
+  {
+    "id": "C17-TYRE_TWO_SPECIFICATIONS_RULE",
+    "rule_id": "TYRE_TWO_SPECIFICATIONS_RULE",
+    "kind": "LEAD_DECISION",
+    "changes": {
+      "bundle_status": "SOURCED_UNVERIFIED",
+      "values": [
+        {"name": "min_different_dry_specifications", "value": 2, "unit": "dry specifications"},
+        {"name": "at_least_one_mandatory_race_specification", "value": 1, "unit": "race specification"},
+        {"name": "penalty_if_race_not_suspended", "value": "disqualification"},
+        {"name": "penalty_if_suspended_and_not_restarted", "value": 30, "unit": "s"}
+      ],
+      "application_question": "Mandatory race specification(s) (up to two) are announced per event (B6.1.2b); does W2 model them per event config?"
+    },
+    "reason": "Lead decision: at least two dry specifications during the race is unambiguous and becomes SOURCED_UNVERIFIED; the mandatory-specification question moves to application_question.",
+    "evidence": "lead instruction; sources/t12_review_v1.json entries[rule_id=TYRE_TWO_SPECIFICATIONS_RULE] (verdict OK; legacy_yaml_review B6.3.6 comment IMPRECISE, not applied: legacy file is not edited)"
+  },
+  {
+    "id": "C18-C5-static-values",
+    "article_prefix": "C5",
+    "kind": "NOTE",
+    "changes": {
+      "append_note": "C5.1.18 (C p62): unless stated otherwise, numerical values in Article C5 are static values at ambient temperature."
+    },
+    "reason": "Every C5 value is conditioned by C5.1.18, which no entry carried (T12 cross-cutting X3).",
+    "evidence": "sources/t12_review_v1.json cross_cutting[id=X3]"
+  }
+]

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (W2): optional rules hook fuelBurnKgS; off by default, see world/UPSTREAM.md.
 /**
  * f12026-car in the simulator: wraps `VehiclePhysics` behind the `SimulatorCar` surface the simulator,
  * the AI field and the renderer use for the LC26 model, and maps its live telemetry channels to `CarTelemetry`.
@@ -915,6 +916,8 @@ export class F12026CarSim implements SimulatorCar {
   private boostCooldownS = 0;
   /** Fuel on board (kg): the garage's starting load at each restart (`fillFuel`) */
   private fuelKg = 0;
+  /** W2 rules hook, off when undefined: fuel burn (kg/s) from rpm, ICE crank power (W) and throttle, replacing the throttle-proportional burn */
+  public fuelBurnKgS?: (rpm: number, iceCrankW: number, throttle: number) => number;
   /** The profile's TC / ABS gains over the defaults */
   private readonly aidControl: AidControlProfile;
   /** Rim lock each way (deg): `maxRoadWheelDeg` × the profile's steering ratio */
@@ -1712,7 +1715,11 @@ export class F12026CarSim implements SimulatorCar {
         const mapFlowMult = v.engineMap === 1 ? 1.04 : v.engineMap === 2 ? 1.0 : v.engineMap === 3 ? 0.96 : v.engineMap === 4 ? 0.90 : 0.85;
         const perRpm = this.profile.fuelLPerS1000Rpm;
         const baseFlowKgS = perRpm !== undefined ? (v.rpm / 1000) * perRpm * FUEL_KG_PER_L : (this.profile.fuelFlowKgS ?? 0.0278);
-        this.fuelKg = Math.max(0, this.fuelKg - baseFlowKgS * mapFlowMult * v.telemetry.throttle * CONTROL_DT_S);
+        if (this.fuelBurnKgS) {
+          this.fuelKg = Math.max(0, this.fuelKg - this.fuelBurnKgS(v.rpm, v.iceCrankW, v.telemetry.throttle) * CONTROL_DT_S);
+        } else {
+          this.fuelKg = Math.max(0, this.fuelKg - baseFlowKgS * mapFlowMult * v.telemetry.throttle * CONTROL_DT_S);
+        }
         v.setFuelMass(this.fuelKg);
       }
     }

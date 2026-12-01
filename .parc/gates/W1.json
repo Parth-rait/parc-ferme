@@ -1,0 +1,123 @@
+{
+  "gate": "W1",
+  "date": "2026-12-01",
+  "result": "BLOCKED_ON_OWNER",
+  "overall": "ACCEPTED",
+  "tree": "commit SHA: not recorded (agents may not run git; owner fills it)",
+  "counts": {
+    "PASS": 15,
+    "KNOWN_OUT_OF_SCOPE": 1
+  },
+  "test_summary": {
+    "tests_lab_runs_world": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)",
+    "test_contracts_ts": "2 passed in 0.66s",
+    "slow_world": "not run (PARC_RUN_SLOW_WORLD unset)"
+  },
+  "criteria": [
+    {
+      "item": "World race export and g-g-v export pass cross-language contract validation",
+      "result": "PASS",
+      "evidence": "tests/world/test_contracts.py, tests/world/test_contracts_ts.py (Ajv); pytest tests/lab tests/runs tests/world",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "g-g-v export: shape, finite values, monotonic capacity",
+      "result": "PASS",
+      "evidence": "tests/world/test_ggv_export.py (fast tests; slow case skipped per rule, W1-e record: slow rerun 7 passed)",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "WORLD_MODEL.md: source-backed entry per active subsystem or detail marked UNVERIFIED",
+      "result": "PASS",
+      "evidence": "docs/WORLD_MODEL.md (status PARTIAL; UNVERIFIED marks throughout; placed by owner approval, W1-docs)",
+      "output": "docs/WORLD_MODEL.md line 7 status PARTIAL"
+    },
+    {
+      "item": "World-Lab conventions written and tested on both sides (docs/LLD.md 5.5)",
+      "result": "PASS",
+      "evidence": "docs/LLD.md 5.5; tests/lab/test_conventions_fixture_v02.py; contracts/fixtures/conventions_v0_1.json, conventions_v0_2.json",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "World output parses through the Python schema",
+      "result": "PASS",
+      "evidence": "tests/world/test_contracts.py; contracts/jsonschema/v1 (11 schemas + INDEX.json)",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "mixed World commits or configuration hashes rejected",
+      "result": "PASS",
+      "evidence": "tests/world/test_export_checks.py, tests/world/test_engine.py",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "time and distance monotonic; lap, grid and trace keys unique",
+      "result": "PASS",
+      "evidence": "tests/world/test_export_checks.py",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "unit and range checks",
+      "result": "PASS",
+      "evidence": "tests/world/test_export_checks.py; src/parc/world/export_checks.py",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "conventions fixture reads identically in TypeScript and Python",
+      "result": "PASS",
+      "evidence": "tests/world/test_contracts_ts.py and tests/lab/test_conventions_fixture_v02.py (W1-f record: 9 py + 31 TS)",
+      "output": "950 passed, 2 skipped, 1 xfailed in 138.96s (0:02:18)"
+    },
+    {
+      "item": "TS-side schema validation (owner option a: Ajv)",
+      "result": "PASS",
+      "evidence": "contracts/ts Ajv 8.17.1; tests/world/test_contracts_ts.py: 2 passed in 0.66s",
+      "output": "2 passed in 0.66s"
+    },
+    {
+      "item": "owner approves WORLD_MODEL and conventions text for docs/",
+      "result": "PASS",
+      "evidence": "docs/WORLD_MODEL.md and docs/LLD.md 5.5 placed (W1-docs: owner approved)",
+      "output": "architecture 21/22 (Track A only)"
+    },
+    {
+      "item": "owner approves config/world/ggv_protocol.yaml values",
+      "result": "PASS",
+      "evidence": "config/world/ggv_protocol.yaml:11 status APPROVED by the owner 2026-11-26; build_state owner_decisions 2026-11-26_batch.w1_docs 'ggv protocol approved' (W1-e DRAFT label in build_state is stale)",
+      "output": "checked by lead 2026-12-01"
+    },
+    {
+      "item": "decide fate of superseded src/parc/lab/contracts.py (keep marked superseded or delete)",
+      "result": "PASS",
+      "evidence": "owner 2026-12-01: keep; docstring marks it superseded",
+      "output": "decided"
+    },
+    {
+      "item": "ruff lint and format clean (make lab-lint)",
+      "result": "PASS",
+      "evidence": "make lab-lint after builder A formatted the 3 files (rules_compiled.json sha unchanged 4969fd9e...)",
+      "output": "All checks passed; 82 files already formatted (lead re-ran 2026-12-01)"
+    },
+    {
+      "item": "architecture check (scripts/verify_architecture.py)",
+      "result": "KNOWN_OUT_OF_SCOPE",
+      "evidence": "only FAIL is BUILD_PROMPT_TRACK_A.md byte-identity (Track A's file, outside W1 scope); reported to owner 2026-11-26, not a W1 criterion",
+      "output": "21/22 architecture checks passed"
+    },
+    {
+      "item": "World tree integrity: world/MANIFEST.sha256 (upstream record) plus world/PATCHES.json (approved W2 hooks)",
+      "result": "PASS",
+      "evidence": "680 files match MANIFEST.sha256; the 2 others (F12026CarSim.ts, VehiclePhysics.ts) are the owner-approved W2 hooks and match PATCHES.json patched_sha256 (fb5004a4..., f5338bd0...), checked by lead 2026-12-01",
+      "output": "680 OK + 2 patched hashes match PATCHES.json"
+    }
+  ],
+  "notes": [
+    "XFAIL tests/world/test_rules_on_export.py: MGU-K torque-fill deploys ~25 kW at 32-49 km/h (C5.2.12); World not edited (owner decision); belongs to W2 scope",
+    "Two World files differ from world/MANIFEST.sha256; the manifest check in build_state (682 OK) is stale for the current tree",
+    "2026-12-01 lead: manifest item corrected (patched files are recorded in PATCHES.json by design); lint FAIL handed to builder A"
+  ],
+  "accepted": {
+    "by": "owner",
+    "on": "2026-12-01"
+  }
+}

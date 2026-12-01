@@ -1,0 +1,87 @@
+{
+  "contract": "parc-world-export",
+  "contract_version": "1.0",
+  "families": {
+    "replay": "manifest.schema.json plus one row schema per table",
+    "capability": "ggv_capability.schema.json (embeds a manifest with export_kind capability)"
+  },
+  "schemas": [
+    {
+      "file": "common.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/common.schema.json",
+      "kind": "common",
+      "version": "1.0",
+      "python_model": "parc.world.contracts (Availability, HashRef)"
+    },
+    {
+      "file": "manifest.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/manifest.schema.json",
+      "kind": "document",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.ExportManifest"
+    },
+    {
+      "file": "laps_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/laps_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.LapRow"
+    },
+    {
+      "file": "pits_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/pits_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.PitRow"
+    },
+    {
+      "file": "race_control_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/race_control_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.RaceControlRow"
+    },
+    {
+      "file": "intervals_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/intervals_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.IntervalRow"
+    },
+    {
+      "file": "grid_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/grid_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.GridRow"
+    },
+    {
+      "file": "weather_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/weather_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.WeatherRow"
+    },
+    {
+      "file": "trace_row.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/trace_row.schema.json",
+      "kind": "row",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.TraceRow"
+    },
+    {
+      "file": "ggv_capability.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/ggv_capability.schema.json",
+      "kind": "document",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.GgvCapability"
+    },
+    {
+      "file": "resource_channel.schema.json",
+      "id": "https://parc-ferme.invalid/contracts/v1/resource_channel.schema.json",
+      "kind": "extension",
+      "version": "1.0",
+      "python_model": "parc.world.contracts.ResourceChannel"
+    }
+  ]
+}

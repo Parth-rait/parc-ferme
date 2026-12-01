@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/grid_row.schema.json",
+  "title": "Grid row",
+  "description": "One row per starter (LLD 5.1): the starting order and starting tyre. The grid is the state at lap 0. start_distance_m and start_lateral_offset_m are World extensions kept as contract columns. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `driver` -> `driver_id`; `team` -> `team_id`; `position` -> `grid_position`; `compound` -> `starting_compound_id`. Not carried: `lap` (the grid is always lap 0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "driver_id",
+    "grid_position",
+    "team_id",
+    "starting_compound_id",
+    "starting_tyre_set_id",
+    "start_distance_m",
+    "start_lateral_offset_m"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "driver_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Fictional World driver identifier (never a real driver, CLAUDE.md invariant 11)."
+    },
+    "grid_position": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Starting position, 1-based."
+    },
+    "team_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Team identifier."
+    },
+    "starting_compound_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Compound the car starts on."
+    },
+    "starting_tyre_set_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Set the car starts on."
+    },
+    "start_distance_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "Race distance of the car at lights out; negative behind the timing line."
+    },
+    "start_lateral_offset_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "Lateral offset from the centreline at lights out; positive to the right."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "driver": "driver_id",
+    "team": "team_id",
+    "position": "grid_position",
+    "compound": "starting_compound_id"
+  },
+  "x-archive-not-carried": {
+    "lap": "the grid is always lap 0"
+  }
+}

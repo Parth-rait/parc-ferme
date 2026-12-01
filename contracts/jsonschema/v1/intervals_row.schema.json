@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/intervals_row.schema.json",
+  "title": "Interval row",
+  "description": "Position and gap snapshot per driver and lap (LLD 5.1). The leader has no car ahead. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `driver` -> `driver_id`; `lap` -> `lap_number`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "driver_id",
+    "lap_number",
+    "position",
+    "gap_ahead_s",
+    "gap_leader_s",
+    "elapsed_time_s"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "driver_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Fictional World driver identifier (never a real driver, CLAUDE.md invariant 11)."
+    },
+    "lap_number": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race lap counter, 1-based."
+    },
+    "position": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Position at the snapshot."
+    },
+    "gap_ahead_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Gap to the car ahead; null for the leader."
+    },
+    "gap_leader_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Gap to the leader."
+    },
+    "elapsed_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time of the snapshot."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "driver": "driver_id",
+    "lap": "lap_number"
+  }
+}

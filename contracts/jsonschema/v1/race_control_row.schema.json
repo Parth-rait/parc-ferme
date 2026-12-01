@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/race_control_row.schema.json",
+  "title": "Race-control event row",
+  "description": "One row per race-control event (LLD 5.1). `state` is the flag state entered (yellow, VSC, SC, red, chequered) and is null where the World has no such state machine; the World's own messages (penalties, retirements) and transitions sampled from internal state are rows with `source`, `kind`, `text` and `detail`, which carry the reasons. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `lap` -> `lap_number`; `track_status` -> `state`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "event_index",
+    "elapsed_time_s",
+    "lap_number",
+    "state",
+    "source",
+    "kind",
+    "text",
+    "detail",
+    "lap_distance_m"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "event_index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-unit": "1",
+      "description": "Order of the event in the race, 0-based."
+    },
+    "elapsed_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time of the event."
+    },
+    "lap_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race lap counter of the leader at the event."
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "green",
+        "yellow",
+        "vsc",
+        "sc",
+        "red",
+        "chequered",
+        null
+      ],
+      "x-unit": "none",
+      "description": "Flag state entered; null if the World has no flag state machine."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Where the row comes from, for example world_log or sampled_internal_state."
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "The World's message kind, or the exporter's name for a sampled transition."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "The message or a note on the sampled transition: the reason."
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "The World message's detail line."
+    },
+    "lap_distance_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "Lap distance of the hazard, for sampled rows."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "lap": "lap_number",
+    "track_status": "state"
+  }
+}

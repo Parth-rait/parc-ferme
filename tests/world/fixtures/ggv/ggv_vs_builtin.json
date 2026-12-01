@@ -1,0 +1,153 @@
+{
+ "kind": "ggv_vs_builtin",
+ "note": "A World finding: the built-in GGV_TABLES['f12026-car'] row (src/lib/sim/ai/ggv.ts:28) read at run time against what this harness measured at the same knots, same code. The built-in row is not used in the export.",
+ "context_hash": "sha256:d8edd06079950f985156d3c880ac4c10ddd3db85d77c79eda645c81958f6425e",
+ "builtin_row_sha256": "sha256:a187ab22b9ead44d8921dbc6e24dbfbe64aca1fd038ef32088b8841e82bc6fcb",
+ "builtin_row_header": "src/lib/sim/ai/ggv.ts:27 says measured 2026-11-07, warm tyres, half fuel, default setup",
+ "knots": [
+  {
+   "speed_mps": 15,
+   "lateral": {
+    "measured_mps2": 18.195688,
+    "builtin_mps2": 17.82477,
+    "difference_pct": 2.080914
+   },
+   "brake": {
+    "measured_mps2": 20.86536,
+    "builtin_mps2": 19.63962,
+    "difference_pct": 6.241157
+   },
+   "drive": {
+    "measured_mps2": 13.292605,
+    "builtin_mps2": 12.28212,
+    "difference_pct": 8.227286
+   }
+  },
+  {
+   "speed_mps": 25,
+   "lateral": {
+    "measured_mps2": 20.857205,
+    "builtin_mps2": 20.61081,
+    "difference_pct": 1.195463
+   },
+   "brake": {
+    "measured_mps2": 22.887315,
+    "builtin_mps2": 21.94497,
+    "difference_pct": 4.294128
+   },
+   "drive": {
+    "measured_mps2": 12.688519,
+    "builtin_mps2": 13.01787,
+    "difference_pct": -2.52999
+   }
+  },
+  {
+   "speed_mps": 35,
+   "lateral": {
+    "measured_mps2": 23.84569,
+    "builtin_mps2": 23.6421,
+    "difference_pct": 0.861135
+   },
+   "brake": {
+    "measured_mps2": 25.331632,
+    "builtin_mps2": 24.51519,
+    "difference_pct": 3.330351
+   },
+   "drive": {
+    "measured_mps2": 10.591509,
+    "builtin_mps2": 12.04668,
+    "difference_pct": -12.079432
+   }
+  },
+  {
+   "speed_mps": 45,
+   "lateral": {
+    "measured_mps2": 28.142502,
+    "builtin_mps2": 28.23318,
+    "difference_pct": -0.321176
+   },
+   "brake": {
+    "measured_mps2": 29.317153,
+    "builtin_mps2": 28.01736,
+    "difference_pct": 4.639241
+   },
+   "drive": {
+    "measured_mps2": 8.558004,
+    "builtin_mps2": 9.89829,
+    "difference_pct": -13.540584
+   }
+  },
+  {
+   "speed_mps": 55,
+   "lateral": {
+    "measured_mps2": 33.292863,
+    "builtin_mps2": 33.81507,
+    "difference_pct": -1.544303
+   },
+   "brake": {
+    "measured_mps2": 33.606575,
+    "builtin_mps2": 32.16699,
+    "difference_pct": 4.475348
+   },
+   "drive": {
+    "measured_mps2": 6.681704,
+    "builtin_mps2": 7.46541,
+    "difference_pct": -10.497835
+   }
+  },
+  {
+   "speed_mps": 65,
+   "lateral": {
+    "measured_mps2": 39.054901,
+    "builtin_mps2": 40.221,
+    "difference_pct": -2.899229
+   },
+   "brake": {
+    "measured_mps2": 35.996387,
+    "builtin_mps2": 35.82612,
+    "difference_pct": 0.475259
+   },
+   "drive": {
+    "measured_mps2": 4.515971,
+    "builtin_mps2": 4.96386,
+    "difference_pct": -9.022994
+   }
+  },
+  {
+   "speed_mps": 75,
+   "lateral": {
+    "measured_mps2": 44.811602,
+    "builtin_mps2": 47.39211,
+    "difference_pct": -5.445017
+   },
+   "brake": {
+    "measured_mps2": 37.64658,
+    "builtin_mps2": 37.45458,
+    "difference_pct": 0.512622
+   },
+   "drive": {
+    "measured_mps2": 2.509936,
+    "builtin_mps2": 2.99205,
+    "difference_pct": -16.11315
+   }
+  },
+  {
+   "speed_mps": 85,
+   "lateral": {
+    "measured_mps2": null,
+    "builtin_mps2": 52.53255,
+    "difference_pct": null
+   },
+   "brake": {
+    "measured_mps2": 38.337718,
+    "builtin_mps2": 38.58273,
+    "difference_pct": -0.635031
+   },
+   "drive": {
+    "measured_mps2": -0.111514,
+    "builtin_mps2": 0.14715,
+    "difference_pct": -175.782507
+   }
+  }
+ ]
+}

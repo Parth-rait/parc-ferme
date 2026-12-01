@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/laps_row.schema.json",
+  "title": "Lap row",
+  "description": "One row per driver and lap (LLD 5.2). Lap k ends at the k-th line crossing; lap 1 starts at lights out from the grid. A stop on lap N is on lap N (the in-lap); the out-lap is lap N+1 on the new set (LLD 5.5). tyre_age_laps counts laps on the set including laps before this race. lap_end_elapsed_s and fuel_end_kg are World extensions kept as contract columns. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `driver` -> `driver_id`; `team` -> `grid.team_id`; `lap` -> `lap_number`; `compound` -> `compound_id`; `tyre_age` -> `tyre_age_laps`; `stint` -> `stint_number`; `track_status` -> `track_state`; `cum_time_s` -> `lap_end_elapsed_s`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "driver_id",
+    "lap_number",
+    "lap_time_s",
+    "sector_1_s",
+    "sector_2_s",
+    "sector_3_s",
+    "compound_id",
+    "tyre_set_id",
+    "tyre_age_laps",
+    "fuel_mass_kg",
+    "energy_start_mj",
+    "energy_end_mj",
+    "position",
+    "track_state",
+    "pit_in",
+    "pit_out",
+    "damage_state_hash",
+    "weather_state_id",
+    "stint_number",
+    "is_wet",
+    "lap_end_elapsed_s",
+    "fuel_end_kg"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "driver_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Fictional World driver identifier (never a real driver, CLAUDE.md invariant 11)."
+    },
+    "lap_number": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race lap counter, 1-based."
+    },
+    "lap_time_s": {
+      "type": "number",
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Lap time."
+    },
+    "sector_1_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Sector 1 time."
+    },
+    "sector_2_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Sector 2 time."
+    },
+    "sector_3_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Sector 3 time."
+    },
+    "compound_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Compound identifier, never a display label."
+    },
+    "tyre_set_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Tyre set identifier."
+    },
+    "tyre_age_laps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "laps",
+      "description": "Laps on the set, including laps before this race."
+    },
+    "fuel_mass_kg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "kg",
+      "description": "Fuel mass at the start of the lap."
+    },
+    "energy_start_mj": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "MJ",
+      "description": "Energy-store content at the start of the lap."
+    },
+    "energy_end_mj": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "MJ",
+      "description": "Energy-store content at the end of the lap."
+    },
+    "position": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race position as the World records it when the car crosses the line."
+    },
+    "track_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "green",
+        "yellow",
+        "vsc",
+        "sc",
+        "red",
+        null
+      ],
+      "x-unit": "none",
+      "description": "Track state of the lap: green, yellow, vsc, sc or red."
+    },
+    "pit_in": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-unit": "none",
+      "description": "True on the lap whose end is a pit-lane entry."
+    },
+    "pit_out": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-unit": "none",
+      "description": "True on the lap that starts in the pit lane."
+    },
+    "damage_state_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Hash of the car damage state at the end of the lap."
+    },
+    "weather_state_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Key into the weather table."
+    },
+    "stint_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Stint index, 1-based."
+    },
+    "is_wet": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-unit": "none",
+      "description": "True when the lap was run in the wet. Version one is dry only."
+    },
+    "lap_end_elapsed_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time at the end of the lap (the line crossing); increases with lap_number per driver."
+    },
+    "fuel_end_kg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "kg",
+      "description": "Fuel mass at the end of the lap."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "driver": "driver_id",
+    "team": "grid.team_id",
+    "lap": "lap_number",
+    "compound": "compound_id",
+    "tyre_age": "tyre_age_laps",
+    "stint": "stint_number",
+    "track_status": "track_state",
+    "cum_time_s": "lap_end_elapsed_s"
+  }
+}

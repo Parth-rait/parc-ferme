@@ -1,0 +1,97 @@
+# Non-event assumptions for the W2 rules work, decided by the owner on 2026-11-26.
+# Every entry is ASSUMED, never SOURCED. The loader (parc.lab.rules_bundle) reads this file when it sits beside
+# the bundle (or is passed explicitly), exposes the values as RuleSet.owner_assumptions and lists every id as assumed.
+# C5.12.4-7 power derating stays OPEN and out of scope; it is not an assumption and is not listed here.
+entries:
+  - rule_id: ASSUMED_ERS_SPLIT_DEPLOY
+    article: C5.2.9 (World round trip, not an FIA rule)
+    value:
+      motor_efficiency: 0.9746794344808963
+      store_efficiency: 0.9746794344808963
+      round_trip_product: 0.95
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Motor and battery split the World's 0.95 deploy round trip equally (each sqrt(0.95))."
+  - rule_id: ASSUMED_ERS_SPLIT_HARVEST
+    article: C5.2.10 (World round trip, not an FIA rule)
+    value:
+      motor_efficiency: 0.9591663046625439
+      store_efficiency: 0.9591663046625439
+      round_trip_product: 0.92
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Motor and battery split the World's 0.92 harvest round trip equally (each sqrt(0.92))."
+  - rule_id: ASSUMED_FUEL_LHV
+    article: C5.2.6 (value chosen within C16.2 range 38.0 to 41.0 MJ/kg)
+    value:
+      lhv_mj_per_kg: 39.5
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Owner set the fuel lower heating value to 39.5 MJ/kg; the FIA-measured value is not in the documents."
+  - rule_id: ASSUMED_FUEL_ETA_THERMAL
+    article: "not an FIA rule: the World's link from ICE crank power to fuel energy flow, EF = P_crank / eta_thermal (the limit of C5.2.3 to C5.2.5 is on EF)"
+    value:
+      eta_thermal: 0.50
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-12-01
+    reason: "Owner set the ICE thermal efficiency to 0.50; not in the FIA documents; never tuned to lap times."
+  - rule_id: ASSUMED_COMPOUND_PROFILES
+    article: "not an FIA rule: the World's per-compound tyre behaviour (W2 T8); never calibrated to real data"
+    value:
+      soft:
+        core_heating_multiplier: 1.0
+        wear_curve_km_to_grip_pct: [[0, 100], [0.2, 99.0], [1.0, 97.5], [2.0, 95.5], [2.4, 92.0], [2.8, 84.0], [3.2, 70.0]]
+      medium:
+        core_heating_multiplier: 1.2
+        wear_curve_km_to_grip_pct: [[0, 100], [0.3, 99.3], [1.5, 98.0], [3.0, 96.0], [3.6, 92.5], [4.2, 84.5], [4.8, 70.5]]
+      hard:
+        core_heating_multiplier: 1.3
+        wear_curve_km_to_grip_pct: [[0, 100], [0.4, 99.5], [2.0, 98.3], [4.0, 96.5], [4.8, 93.0], [5.6, 85.0], [6.4, 71.0]]
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-12-01
+    reason: "Owner accepted the T8 table: soft, medium and hard core-heating multipliers and wear curves (km slid to grip %), all ASSUMED; the windows and grip levels stay as in the car data; the rain tyres keep today's medium-derived values."
+  - rule_id: ASSUMED_RACE_START_FUEL
+    article: "B2.5.2 race distance 58 laps on rwanda_official_short; the start load is not an FIA figure (FUEL_MASS_LIMIT is OPEN)"
+    value:
+      burn_kg_per_lap: 1.40
+      race_laps: 58
+      margin_kg: 2.5
+      start_fuel_kg: 84.0
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-12-01
+    reason: "Start fuel = burn per lap measured in rules-on runs (1.31 to 1.39 kg over rules-on runs; 1.40 taken) x 58 laps + 2.5 kg margin = 83.7, rounded up to the whole kg the garage fuel setting takes = 84 kg; applied by the rules profile only."
+  - rule_id: ASSUMED_VEHICLE_MASS
+    article: C4.1 (Nominal Tyre Mass unknown)
+    value:
+      car_mass_kg: 769
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "Vehicle mass stays 769 kg because the Nominal Tyre Mass is not published in the documents."
+  - rule_id: DEPLOY_PER_LAP_CAP
+    article: none found in C or B
+    value:
+      per_lap_deploy_cap:
+        value: none
+        unit: MJ
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "No per-lap deploy cap is a rule; the World's 9 MJ value is dropped."
+  - rule_id: ASSUMED_OVERTAKE_EXTRA_IS_RECHARGE
+    article: C5.2.10(iii); B7.2.1b.v
+    value:
+      extra_recharge_per_lap_mj:
+        value: 0.5
+        unit: MJ
+        counted_as: recharge
+    status: ASSUMED
+    decided_by: owner
+    decided_on: 2026-11-26
+    reason: "The Overtake 0.5 MJ extra is an allowance to harvest (recharge), not extra deploy energy."

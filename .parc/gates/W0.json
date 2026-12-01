@@ -1,0 +1,63 @@
+{
+  "gate": "W0",
+  "date": "2026-11-26",
+  "result": "PASSED with owner-accepted exceptions",
+  "tree": "owner commits b2d678f and the follow-up W0 commit, pushed with git sync (owner reported success); the agent ran no git",
+  "criteria": [
+    {
+      "item": "one pinned headless race is reproducible and stored",
+      "result": "pass",
+      "evidence": "two fresh runs 01M8BR8TYC5E8ZSCX1PFJP3GG0 and 01M8BR9BE9GPJ7P13TNQRT589G: COMPLETED, outputs/race.json sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f in both, verify_completed(extra_check=engine.verify_run_dir) == [] for both"
+    },
+    {
+      "item": "inherited verification stays green",
+      "result": "pass with accepted exceptions",
+      "evidence": "89 suites run individually (driver-laps excluded as upstream): 87 pass, including verify-tyre-thermal (449.7 s) and verify-setup-sheet (2493 s) re-run without a time limit after a 300 s harness timeout; verify-bank-layers and verify-car-sounds fail because the car sound pack is excluded by licence (D41); owner: leave for now"
+    },
+    {
+      "item": "throughput measured",
+      "result": "pass",
+      "evidence": "Apple M2, 2 laps, seeds 1-5: 1 car median 13.6 s, 12 cars median 161.8 s, ~8.9 car-laps per wall minute, peak RSS ~300 MB, store overhead ~0.1 s"
+    },
+    {
+      "item": "no claim of full-distance readiness",
+      "result": "pass",
+      "evidence": "PLAN.md W0 exit as amended by D45"
+    },
+    {
+      "item": "Lab hygiene task merged",
+      "result": "pass",
+      "evidence": "W0-b2 committed by owner"
+    },
+    {
+      "item": "world/UPSTREAM.md and world/ASSETS.md match the tree",
+      "result": "pass",
+      "evidence": "tests/world/test_world_notices.py: 2 passed; red shown on altered copies; LICENSE sha256 9cd9d2689f1e611318bb0aa0e1715cf4236aada0a1c047b81c1ec3e54228289f; 20/20 public files have rows"
+    },
+    {
+      "item": "tests first list",
+      "result": "pass",
+      "evidence": "make lab-verify: 312 passed, ruff clean, demo ran; no-network tests 7 passed; atomic writes and hashes tested in tests/runs"
+    }
+  ],
+  "checks_output": {
+    "lab_verify": "312 passed in 62.92s; ruff: All checks passed; 50 files already formatted",
+    "architecture": "21/22: the only FAIL is BUILD_PROMPT_TRACK_A.md byte-identity (Track A's file; owner: not ours to check now)"
+  },
+  "configuration_hashes": {
+    "world_commit": "70b4bf7fb42e410c91782687f49af1bb3ae0161b",
+    "world_manifest_sha256": "sha256:216ba4f7a693da1746dc468be2cb3458acdc54736d0f8306ef3424644379ea07",
+    "world_package_lock_sha256": "sha256:e45c8934ffd36b7ac7f3b6cccd37f19f198d0b8f794ca422f3d8e711fbe0a51d",
+    "installed_dependencies_sha256": "sha256:b800a59a0545eef67f06dae5a5faa45e44a56ab68b02fc3dd5d7b3af1e648f8c",
+    "node_binary_sha256": "sha256:1dd46059651d71fd6f3db833e8358e7cf24fcb941c3ccde1961819cfb58e91bf",
+    "validator_code_sha256": "sha256:e3788edb2bc0873ed5ada181545a94c7eb2a959b4d735a1dd6422e25983c011d"
+  },
+  "known_limitations": [
+    "headless World has no pits, SC, VSC or red flag (W3)",
+    "field limited to 12 cars (D45)",
+    "determinism proven on one machine only; cross-platform check before HPC",
+    "2 inherited sound suites fail by licence choice"
+  ],
+  "evidence_files": "/private/tmp/claude-501/-Users-parthrait/7255e2f1-5c2f-46be-9a16-151e171d5397/scratchpad/haiku-gate/",
+  "owner_acceptance": "ACCEPTED by the owner on 2026-11-26"
+}

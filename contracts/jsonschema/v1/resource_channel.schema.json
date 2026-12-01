@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/resource_channel.schema.json",
+  "title": "Resource channel declaration",
+  "description": "Typed extension for states beyond the fixed trace columns (energy store, tyre temperature per zone, wear rate). A channel is declared once in the manifest and its values travel in each trace row's `channels` object under the channel name. Units are SI; kW and MJ only in names ending _kw and _mj.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "scope",
+    "wheel",
+    "zone",
+    "unit",
+    "sign_convention",
+    "physical_definition",
+    "time_basis",
+    "sampling",
+    "validity",
+    "source",
+    "availability"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Snake-case channel name; unique in the manifest and never a fixed trace column."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "vehicle",
+        "tyre"
+      ],
+      "description": "vehicle: one value per car; tyre: one value per wheel (and zone)."
+    },
+    "wheel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "fl",
+        "fr",
+        "rl",
+        "rr",
+        null
+      ],
+      "description": "Required for scope tyre, null for scope vehicle."
+    },
+    "zone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Tyre zone or layer (for example inner, middle, outer, carcass), if the channel has one."
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SI unit symbol. kW and MJ only when the name ends _kw or _mj."
+    },
+    "sign_convention": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Positive direction or 'not signed'."
+    },
+    "physical_definition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the quantity is, in words."
+    },
+    "time_basis": {
+      "type": "string",
+      "enum": [
+        "instantaneous",
+        "mean_over_sample_interval",
+        "max_over_sample_interval",
+        "cumulative_since_start",
+        "per_lap"
+      ],
+      "description": "How the value relates to the sample time."
+    },
+    "sampling": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Rate and meaning of a sample: what updated the state, how often it is read, and what a sample cannot tell you."
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max",
+        "condition"
+      ],
+      "description": "Where the channel is meaningful. min and max are in the declared unit and are supplied by the exporter, not by this contract.",
+      "properties": {
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where in the World the value comes from (module and symbol)."
+    },
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Numerical settings for parc.world.export_checks. These are tolerances of the checker, not
+# physics or rule values; the checker holds no fallback and refuses a missing or unlabelled entry.
+status: "ASSUMED: numerical tolerance, chosen from a 2-lap measurement of the World's grid creep; not a physics value and not a rule"
+
+# While held on the grid before lights out and for a few steps after, the World lets a car drift
+# backward by up to about half a millimetre (a slightly negative speed). That is real World state,
+# so distance may fall by this much between consecutive trace samples and no more.
+distance_backstep_tolerance_m: 0.001

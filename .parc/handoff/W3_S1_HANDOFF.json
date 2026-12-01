@@ -1,0 +1,56 @@
+{
+  "stream": "W3 stream 1 (race control, VSC, SC), builder Sonnet A, stopped by the lead on 2026-12-01 after S1-1, S1-2, S1-3, S1-4 (arbiter + tests) and a partial S1-5",
+  "owner_rules": "no git; no edits to inherited World files, race-export.ts, verify-race-export.ts, contracts/jsonschema, PATCHES.json, docs or any .md; hook edits go to a scratch diff for the owner",
+  "plan": "/private/tmp/claude-501/-Users-parthrait/72225731-5774-408c-b14d-fa6e1e394643/scratchpad/w3/W3_PLAN.md (owner accepted all 10 answers as written)",
+  "files_created": {
+    "world/scripts/parc/race-control-types.ts": "FROZEN types (sha256 b2eaedc979a808f244e8224a98e6947204397e1a04cfedcf04f707a103ad4d6c); stream 2 imports it read-only",
+    "world/scripts/parc/race-control.ts": "state machine GREEN/VSC/SC/RESTART/CHEQUERED, VALID_TRANSITIONS, defaults loader (yaml sha check), seeded random events on named stream race_control, stateHash",
+    "world/scripts/parc/vsc-arbiter.ts": "VSC per-sector minimum time on a cumulative schedule (owner decision); pure, per car",
+    "world/scripts/parc/sc-arbiter.ts": "virtual safety car at sector pace, follow-the-car-ahead caps, bunching, fall-rate limit; pure",
+    "world/scripts/parc/export-race-control.ts": "PARTIAL S1-5: raceControlRows (contract race_control rows) and trackStatePerLap; checked by 6 verify checks, not yet wired anywhere",
+    "world/scripts/parc/verify-race-control.ts": "107 checks (hand-derived expectations); --dump SEED prints events, log, rows, per-lap states and state hashes as JSON",
+    "src/parc/world/race_control_config.py": "yaml -> canonical json, strict validation, race_laps(floor_km, track_m) = floor(d/L)+1",
+    "config/world/race_control_defaults.yaml": "12 values, each with status ASSUMED or SOURCED_UNVERIFIED, source and reason",
+    "config/world/race_control_defaults.json": "generated from the yaml (parc.world.race_control_config.canonical_json); regenerate after any yaml change",
+    "tests/world/test_race_control.py": "17 tests: config, derived 58 laps, committed json pin, runs the verify script, same-seed dump determinism"
+  },
+  "scratch": {
+    "/private/tmp/claude-501/-Users-parthrait/72225731-5774-408c-b14d-fa6e1e394643/scratchpad/sonnetA/w3/PROPOSED_PATCHES_W3_S1.diff": "AWAITING OWNER. ai-opponents.ts only: exported RaceEventsHook, null-by-default raceEvents field, update call before planTraffic, pass freeze plus follow cap, per-car cap at me.aiSpeedCapMs. patch --dry-run -p1 applies; esbuild parses; parity (raceEvents null = byte-identical race hash) NOT run because not applied"
+  },
+  "test_commands": {
+    "ts": "cd world && node --disable-warning=THREE_CJS_DEPRECATED --import tsx scripts/parc/verify-race-control.ts",
+    "py": "uv run --extra lab --extra optim --extra dev pytest tests/world/test_race_control.py -q",
+    "lint": "make lab-lint"
+  },
+  "last_result": "verify script: all 107 checks passed; pytest tests/world/test_race_control.py: 17 passed; ruff clean (2026-12-01)",
+  "decisions": [
+    "VSC: min sector time = green reference sector time / vsc_speed_factor (1/1.4 ASSUMED), enforced on cumulative elapsed time; an early arrival is a recorded violation and the schedule is NOT moved (my reading of 'no recovery of a negative delta'; owner to confirm); cap = distance_left / (deadline - now), Infinity when late",
+    "Sector ends 1379/3493/5340 are the track pack's three sectors; the exporter must supply the green reference sector times (for example the field's best green sector times) and the sector ends",
+    "SC: virtual car at sector pace sector_len/(ref/0.625); leader follows it, others follow the car ahead; cap = min(vAhead + gain*(gap-target), sqrt(vAhead^2 + 2 b (gap-min))), falls at most maxDecel per second; target gap 12 m, min 4 m, gain 0.5/s, b 8, maxDecel 20 are test values, NOT yet in the config yaml",
+    "Leader lap/race distance: lap n ends when race distance reaches n*L (distance starts at -6 m); the start-line crossing at 0 is not a lap end",
+    "Hold counted as leader Control Line crossings after deploy; an event at lap fraction 0 fires after the crossing in the same frame; SC at the beginning of the last lap is not called in (B5.13.8); the chequered flag at the crossing that completes raceLaps",
+    "Event order at the same moment: priority SC before VSC, then event index. SC during VSC escalates; VSC during SC or restart is ignored and logged; SC during RESTART is deployed",
+    "Overtake mode is off under SC and RESTART, and until the Detection Line after a restart when detectionLineS is set; a VSC does not disable it (B7.2.2c names the SC only)",
+    "RESTART exports as contract state 'sc' (the contract list has no restart); contracts not edited",
+    "Hooks H4 (finish at raceLaps) and H5 (message kinds) look unnecessary: the exporter writes rows itself and the machine decides CHEQUERED; decide at integration"
+  ],
+  "still_needed_S1_4": [
+    "move the SC arbiter test values (gaps, gain, brake rates, initial gap) into race_control_defaults.yaml with status ASSUMED and sources; extend race_control_config.py and the json",
+    "extend the diff: hook must call scArbiter.step with field cars (id, distM, vxMs, removed) and read capMs per car; blend VSC/SC caps in one RaceEventsHook implementation (a new file, e.g. race-events-hook.ts) that owns the machine and both arbiters",
+    "tests of the hook object against a fake field; a parity run of verify-race-export section 8 with the hook null after the owner applies the diff"
+  ],
+  "still_needed_S1_5": [
+    "race_control_audit.py: independent chain/legality check from row kinds (modes derived from kinds, not from detail), VSC green 10 to 15 s after VSC ENDING, hold laps, no sc_in_this_lap on the last lap, restart only after sc_pit_entry, no overtaking in windows from traces (cumulative_distance order); tests with planted violations and the --dump rows",
+    "fixture contracts/fixtures/race_control_v0.json (hand-derived scenario), wire export rows into race-export.ts (lead only), per-lap track_state columns, conventions 0.3"
+  ],
+  "gotchas": [
+    "the World never parses YAML: regenerate config/world/race_control_defaults.json after editing the yaml (the loader and a test refuse a mismatch)",
+    "y is UP in World coordinates (x_m, y_m, z_m): horizontal plane is x and z (this broke the agreement harness once)",
+    "cars creep backward by micrometres after lights out: the machine tolerates 1e-3 m",
+    "the lead can see sc_arbiter cap fall hits the maxDecel limit exactly in the spread-field test: by design, minimum gap stayed 1.5 m",
+    "never run a command containing git; the classifier denied one of mine (not executed)"
+  ],
+  "lead_notes": [
+    "builder B saw 2 tsc errors in world/scripts/parc/race-control.ts (tsc run 2026-12-01); fix first"
+  ]
+}

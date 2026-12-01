@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/common.schema.json",
+  "title": "Parc Fermé contract v1: shared definitions",
+  "description": "Definitions shared by the other v1 schemas: availability statuses, hash references, SHA-256 and commit patterns. Not a document on its own.",
+  "$defs": {
+    "availability_status": {
+      "description": "Whether a value can be found in the export. 'available' means the World provides it; 'unavailable_in_world' means the pinned World cannot provide it; 'not_yet_exported' means it exists but the exporter does not write it yet.",
+      "enum": [
+        "available",
+        "unavailable_in_world",
+        "not_yet_exported"
+      ]
+    },
+    "availability": {
+      "description": "An availability status with its reason. The reason is required whenever the status is not 'available' and must be null when it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/availability_status"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "sha256": {
+      "description": "Content hash, 'sha256:' then 64 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "commit_sha": {
+      "description": "Full 40-character git commit SHA, never abbreviated (LLD 4.1).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "hash_ref": {
+      "description": "A hash that may not exist yet. The hash is null exactly when the availability status is not 'available', and the availability then carries the reason.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hash",
+        "availability"
+      ],
+      "properties": {
+        "hash": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        }
+      }
+    }
+  }
+}
