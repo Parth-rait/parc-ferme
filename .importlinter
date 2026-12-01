@@ -104,3 +104,37 @@ source_modules =
     parc.features
 forbidden_modules =
     parc.strategy
+
+# A3 (M1). parc.rules imports only parc.core among the parc packages. parc.mcp, parc.agent,
+# parc.api and parc.publication join forbidden_modules when A4 to A7 create them.
+[importlinter:contract:rules-imports-only-core]
+name = parc.rules imports no package but parc.core
+type = forbidden
+source_modules =
+    parc.rules
+forbidden_modules =
+    parc.data
+    parc.features
+    parc.strategy
+    parc.lab
+    parc.runs
+    parc.world
+
+# A3 (M1, invariant 8). Only the command line may import parc.rules.approval: no other Track A
+# package may. The rules modules are listed one by one because parc.rules cannot be both source and
+# the forbidden package; tests/rules/test_approval.py scans every module of src/ as well. parc.mcp,
+# parc.agent, parc.api and parc.publication join when they exist.
+[importlinter:contract:only-the-cli-imports-approval]
+name = Nothing imports parc.rules.approval
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy
+    parc.rules.configs
+    parc.rules.index
+    parc.rules.pdfs
+    parc.rules.answer
+forbidden_modules =
+    parc.rules.approval
