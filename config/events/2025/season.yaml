@@ -1,0 +1,11 @@
+items:
+  min_distinct_dry_compounds:
+    value: 2
+    unit: compounds
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2025, FIA 2025 Formula 1 Sporting Regulations - Issue 4 - 2025-02-26.pdf, Article 30.5 m), Issue 4 of 2025-02-26 (the latest issue before mid-March 2025; the first-race date is to be confirmed by a person), page 38: at least two different specifications of dry-weather tyres in the race unless intermediate or wet tyres were used. From Issue 4 the article adds that at the race in Monaco each driver must also use at least three sets of tyres; that exception is not modelled. Issues 1 to 3 (2024-07-31 to 2024-12-11) had the plain two-specification rule at m); Issue 5 (2025-04-30) keeps the Issue 4 wording. The value of 2 does not change."
+  pit_lane_speed_kph:
+    value: 80
+    unit: km/h
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2025, FIA 2025 Formula 1 Sporting Regulations - Issue 4 - 2025-02-26.pdf, Article 34.7, Issue 4 of 2025-02-26 (the latest issue before mid-March 2025; the first-race date is to be confirmed by a person), page 42: pit lane speed limit 80km/h, which the Race Director may amend on the Safety Delegate's recommendation. Issues 1 to 3 and Issue 5 carry the same 80km/h at 34.7; the value does not change."

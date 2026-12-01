@@ -1,0 +1,9 @@
+# Event slugs for ids of the form YYYY_slug (parc.data.schedule.event_slug).
+# The default slug is FastF1's Location, lowercased, accents dropped, spaces and hyphens to
+# underscores. A key here is that default slug; the value is the name the manifest and the event
+# rule files use. (The cache stores some accented names as a replacement character, so the key
+# for Montreal and Sao Paulo is the slug with that letter missing.)
+slugs:
+  lusail: qatar
+  montral: montreal
+  so_paulo: sao_paulo
