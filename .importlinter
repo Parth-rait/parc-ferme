@@ -1,0 +1,106 @@
+# Track A's import contracts (D55). import-linter rejects a contract that names a module which does
+# not exist, so each task adds its package to the lists below when it creates it:
+#   A2 parc.strategy, A3 parc.rules, A4 parc.mcp, A5 parc.api, A6 parc.agent, A7 parc.publication,
+#   and parc.bridge once Track B creates it.
+# include_external_packages is on only so the fastf1 contract can name an external package; every
+# other contract names parc modules and is unaffected.
+[importlinter]
+root_package = parc
+include_external_packages = True
+
+[importlinter:contract:core-imports-nothing]
+name = parc.core imports no other parc package
+type = forbidden
+source_modules = parc.core
+forbidden_modules =
+    parc.data
+    parc.features
+    parc.lab
+    parc.runs
+    parc.world
+
+[importlinter:contract:data-and-features-stay-low]
+name = parc.data and parc.features never import parc.lab, parc.runs or parc.world
+type = forbidden
+source_modules =
+    parc.data
+    parc.features
+forbidden_modules =
+    parc.lab
+    parc.runs
+    parc.world
+
+[importlinter:contract:track-a-never-imports-track-b]
+name = Track A never imports Track B
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy
+forbidden_modules =
+    parc.lab
+    parc.runs
+    parc.world
+
+[importlinter:contract:only-ingest-imports-fastf1]
+name = Only parc.data.ingest imports fastf1 (the one place that reads the FastF1 cache)
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy
+forbidden_modules =
+    fastf1
+ignore_imports =
+    parc.data.ingest -> fastf1
+
+# A2 (D49, D50, D55). Only parc.strategy.baseline may import parc.strategy.expost, the one module
+# that reads real strategies and real safety-car windows after the cut (invariant 4). import-linter
+# cannot name a package as both source and forbidden, so the strategy modules are listed one by
+# one: a module added to parc.strategy later (A2b's weekend.py) is added here, and until then
+# tests/strategy/test_baseline.py::test_only_expost_reads_real_strategies scans every module. The
+# ignored edge is the one allowed import, so no chain through baseline reaches expost either.
+# Other Track A packages (A3 to A7) join source_modules when they exist (import-linter rejects a
+# module that does not exist yet).
+[importlinter:contract:only-baseline-imports-expost]
+name = Only parc.strategy.baseline imports parc.strategy.expost
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy.protocol
+    parc.strategy.config
+    parc.strategy.points
+    parc.strategy.sim
+    parc.strategy.fitting
+    parc.strategy.alternatives
+    parc.strategy.weekend
+forbidden_modules =
+    parc.strategy.expost
+ignore_imports =
+    parc.strategy.baseline -> parc.strategy.expost
+
+# D50: parc.strategy imports parc.core, parc.data, parc.features and parc.rules only, never Track B.
+[importlinter:contract:strategy-imports-no-track-b]
+name = parc.strategy imports no Track B package
+type = forbidden
+source_modules =
+    parc.strategy
+forbidden_modules =
+    parc.lab
+    parc.runs
+    parc.world
+
+# The dependency runs one way: strategy reads data, never the other way round.
+[importlinter:contract:low-layers-never-import-strategy]
+name = parc.core, parc.data and parc.features never import parc.strategy
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+forbidden_modules =
+    parc.strategy

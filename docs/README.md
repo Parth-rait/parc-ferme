@@ -11,6 +11,7 @@ Where each document lives and what it is for. At the repository root: `CLAUDE.md
 | [`MATHEMATICAL_MODEL.md`](MATHEMATICAL_MODEL.md) | The maths and physics: each model, what the data can identify, how each claim is tested, with a status label per claim. Frozen | before any model, fit, solver or estimator |
 | [`MATHS_DATA_PIPELINE.md`](MATHS_DATA_PIPELINE.md) | The maths system's data pipeline, kept separate from the product | working on the maths system |
 | [`RESEARCH_REGISTRY.md`](RESEARCH_REGISTRY.md) | Every outside source: licence, use, decision | before reading, reusing or testing against any outside source |
+| [`A2B_WEEKEND_PRIOR_RESULT.md`](A2B_WEEKEND_PRIOR_RESULT.md) | Track A: result of the frozen weekend-prior comparison (A2b); the switch stays off | before changing or freezing the `weekend_prior` setting |
 | [`investigations/`](investigations/) | Numbered investigations, their scripts, and the reviews of the maths | checking where a finding came from |
 
 ## Track B: simulation

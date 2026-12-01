@@ -1,0 +1,31 @@
+cases:
+  monza_2024_pia_one_stop_vs_two:
+    race_id: 2024_monza
+    driver: PIA
+    cut_lap: 37
+    alt_stops: 0              # D52: further stops after the cut; 0 = one stop in all instead of two
+    alt_pit_lap: null
+    alt_compound: null
+    direction: alt_better
+    source:
+      - "https://www.mclaren.com/racing/formula-1/2024/italian-grand-prix/2024-italian-grand-prix-race-report/"
+      - "https://www.formula1.com/en/latest/article/we-had-everything-to-lose-piastri-opens-up-on-painful-race-as-hes-forced-to.2rvWidfmJIiSkRHVBLNMXf"
+      - "https://www.motorsport.com/f1/live-text/f1-italian-gp-live-commentary-and-updates-race-1123002/1123003/"
+    written_by: "Neeti Kurulkar"
+    written_on: "2026-11-28"
+
+  # Miami 2024 (sprint weekend, safety car): NOR pits under green on Lap 27 (with PIA/SAI) instead of staying out for the Lap 29 SC stop.
+  miami_2024_case_1:
+    race_id: 2024_miami
+    driver: NOR
+    cut_lap: 26
+    alt_stops: 1
+    alt_pit_lap: 27
+    alt_compound: HARD
+    direction: alt_worse
+    source:
+      - "https://www.formula1.com/en/latest/article/norris-beats-verstappen-for-breakthrough-maiden-f1-victory-in-action-packed.7f9W6X9L3kPQILyO3NljL1"
+      - "https://www.motorsport.com/f1/news/2024-f1-miami-gp-results-lando-norris-wins/10607387/"
+      - "https://www.formula1.com/en/results/2024/races/1234/miami/pit-stop-summary"
+    written_by: "Neeti Kurulkar"
+    written_on: "2026-11-28"

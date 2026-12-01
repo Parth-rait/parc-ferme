@@ -1,0 +1,145 @@
+# Strategy backend settings (PLAN_TRACK_A.md Task A2). Loaded by parc.strategy.config.
+# Every value the baseline backend uses lives here, not in code. A value marked ASSUMED is a chosen
+# default with no source; it is reported as ASSUMED wherever it reaches a user (CLAUDE.md
+# invariant 1). Era: the 2022 ground-effect regulations, 2022 to 2025 (D45).
+
+version: 1
+
+era:
+  name: "2022-2025"
+  seasons: [2022, 2023, 2024, 2025]
+
+compounds:
+  dry: [SOFT, MEDIUM, HARD]
+  reference: MEDIUM            # o_MEDIUM = 0; offsets are differences against it (D01)
+
+fuel:
+  f_prior_s_per_lap: 0.055     # ASSUMED: era fuel effect per lap of fuel burnt
+  sensitivity_range_s_per_lap: [0.050, 0.062]   # ASSUMED: the sensitivity check reported beside the fit
+
+prior_sd:                      # D01 defaults, in physical units
+  tau_k_s_per_lap: 0.05        # ASSUMED (D01 default): wear rate
+  tau_f_s_per_lap: 0.02        # ASSUMED (D01 default): fuel effect
+  tau_delta_o_s: 0.5           # ASSUMED (D01 default): compound offset against the reference
+
+era_priors:
+  # ASSUMED placeholders, not fitted on any race: sensible orders of magnitude only, to be
+  # replaced by the weekend prior (A2b) or by a person-approved value. Reported as ASSUMED.
+  wear_s_per_lap:
+    SOFT: 0.08                 # ASSUMED placeholder
+    MEDIUM: 0.05               # ASSUMED placeholder
+    HARD: 0.03                 # ASSUMED placeholder
+  offset_vs_reference_s:
+    SOFT: -0.6                 # ASSUMED placeholder
+    MEDIUM: 0.0                # the reference compound, 0 by definition
+    HARD: 0.5                  # ASSUMED placeholder
+
+pit_loss:
+  era_default_s: 22.0          # ASSUMED (D04): used only when neither this race nor earlier races at the circuit give a value
+  default_half_width_s: 5.0    # ASSUMED: half-width of the uniform range around the default (pit-lane times run from about 18 to 31 s across circuits, MATHEMATICAL_MODEL 3.3)
+  min_half_width_s: 0.5        # ASSUMED: least half-width of the range around a value taken from observed stops
+  t_seg_s: 0.0                 # ASSUMED (D04 v1): green time over the stretch the pit lane bypasses; 0 switches the SC and VSC discount off because it needs telemetry visible at the cut, not built in version one
+  reference_window_laps: 5     # ASSUMED (D64): a stop's loss is in-lap + out-lap - 2 x the driver's median clean green lap within this many laps either side of the stop (then the driver's, then the field's visible median)
+  min_green_stops: 3           # ASSUMED (D64 addendum): this race's visible green stops are the source only from this many; with fewer, earlier races at the circuit (same definition), else the era default
+
+tyre_age:
+  first_lap_age: 1.0           # ASSUMED: the data's own convention (FastF1 TyreLife counts the first lap on a fresh set as 1); the sim and the fit both use it
+  gamma: 1.0                   # ASSUMED (D03, MATHEMATICAL_MODEL 3.1 default): a used set's earlier laps count as full race laps
+
+fit:                           # settings of the cut-safe ridge fit (parc.strategy.fitting)
+  tau_b_s: 10.0                # ASSUMED: weak prior sd of a driver base around the field's median lap, only so a driver with no clean lap stays defined
+  default_noise_sd_s: 0.3      # ASSUMED: lap-time noise sd used until residuals give one
+  min_noise_sd_s: 0.05         # ASSUMED: floor of the fitted noise sd
+  sigma_iterations: 8          # ASSUMED: fixed-point passes between the noise sd and the ridge penalty
+  age_scale_laps: 10.0         # MATHEMATICAL_MODEL 3.1: tyre age and laps remaining in units of 10 laps
+  prior_dominant_threshold: 0.5   # D01: a coefficient is prior-dominated when its H diagonal or H[k_c, f] exceeds this
+  residual_cut_mads: 3.5       # D02: residual cut for the sensitivity check only (3.5 x 1.4826 x MAD)
+  gap_threshold_s: 1.5         # D02 default (to be set by analysis A7): clean laps have a gap ahead above this
+  rival_max_laps_down: 3       # ASSUMED: a car whose last visible lap is more than this behind the cut lap is treated as retired
+  pace_window_laps: 3          # ASSUMED: laps behind a car's pace estimate, used for the lap or laps of it hidden by the time cut
+
+neutralisation:                # D05, from Heilmeier et al. 2020 (lap time against the fastest green lap)
+  sc_lap_factor: 1.6
+  vsc_lap_factor: 1.4
+  sc_default_duration_laps: 4  # ASSUMED (D04): when no empirical distribution exists
+  vsc_default_duration_laps: 2 # ASSUMED (D04): when no empirical distribution exists
+  # D03 weights of a neutralised lap in tyre age (omega) and fuel (phi), green lap = 1. The SC pair is the
+  # value MATHEMATICAL_MODEL 3.2 uses in its toy check (omega 0.3, phi 0.5, itself assumed); the document
+  # gives no VSC pair, so the VSC values are ASSUMED between the SC pair and 1. To be fitted later (D03).
+  omega_sc: 0.3                # ASSUMED
+  omega_vsc: 0.6               # ASSUMED
+  phi_sc: 0.5                  # ASSUMED
+  phi_vsc: 0.75                # ASSUMED
+
+dirty_air:
+  gap_s: 1.5                   # ASSUMED: within this gap to the car ahead the penalty applies
+  penalty_s_per_lap: 0.3       # ASSUMED: lap-time penalty in dirty air
+
+sc_hazard:
+  # Beta prior on the per-lap probability that a neutralisation starts, per race phase (D04):
+  # lap 1, then up to 20, 40, 60, 80 and 100 % of the race distance. Updated by the laps visible
+  # at the cut and, where they exist, by the same circuit's earlier races in the era.
+  # All alpha/beta values are ASSUMED placeholders (prior means: SC 0.1 on lap 1, 0.01 after;
+  # VSC 0.02 on lap 1, 0.005 after).
+  phases:
+    - {name: lap_1,    until_fraction: null, sc_alpha: 1.0, sc_beta: 9.0,  vsc_alpha: 1.0, vsc_beta: 49.0}   # ASSUMED
+    - {name: to_20pct, until_fraction: 0.2,  sc_alpha: 1.0, sc_beta: 99.0, vsc_alpha: 1.0, vsc_beta: 199.0}  # ASSUMED
+    - {name: to_40pct, until_fraction: 0.4,  sc_alpha: 1.0, sc_beta: 99.0, vsc_alpha: 1.0, vsc_beta: 199.0}  # ASSUMED
+    - {name: to_60pct, until_fraction: 0.6,  sc_alpha: 1.0, sc_beta: 99.0, vsc_alpha: 1.0, vsc_beta: 199.0}  # ASSUMED
+    - {name: to_80pct, until_fraction: 0.8,  sc_alpha: 1.0, sc_beta: 99.0, vsc_alpha: 1.0, vsc_beta: 199.0}  # ASSUMED
+    - {name: to_100pct, until_fraction: 1.0, sc_alpha: 1.0, sc_beta: 99.0, vsc_alpha: 1.0, vsc_beta: 199.0}  # ASSUMED
+
+verdict:                       # D07
+  regret_thresholds_pts: [0.5, 1.0, 2.0]
+  default_threshold_pts: 1.0
+  poor_probability: 0.8        # poor when P(regret >= threshold) >= this
+  sound_probability: 0.2       # sound when P(regret >= threshold) <= this
+
+what_if:
+  n_runs: 500
+  seed: 42
+  ci_level: 0.9
+  indistinguishable_band_pts: 0.5   # not distinguishable when the 90 % interval lies inside +/- this
+
+enumeration:
+  budget_s: 60.0               # ASSUMED: over budget, the result is unavailable, never a partial pick
+  max_further_stops: 2         # zero to two more stops after the cut
+
+season_default_rules:
+  # Until A3's rule files land: the base dry-race rule, ASSUMED until a person approves the
+  # season's rule file. No other limit is applied by default.
+  min_distinct_dry_compounds: 2   # ASSUMED
+  source: "season default: at least two different dry compounds in a dry race (ASSUMED until approved)"
+
+weekend_prior: "off"           # ASSUMED (A2b switch, default OFF until docs/COMPARISON_RULE.md is met): "off" | "best_session" | "all_sessions"; quoted, since YAML reads bare off as false
+
+weekend_params:                # A2b weekend prior (parc.strategy.weekend). Every value is ASSUMED. The compounds, the reference, the fuel effect and its sd (prior_sd.tau_f_s_per_lap) are copied from `compounds` and `fuel` above.
+  long_runs:                   # ASSUMED: must equal params.yaml `long_runs` (a test checks it)
+    min_laps: 6                # ASSUMED
+    max_ratio: 1.07            # ASSUMED
+  min_runs_per_compound: 2     # ASSUMED: fewest long runs for a compound to get a weekend prior; with fewer it keeps the era default
+  other_practice_sd_mult: 2.0  # ASSUMED: a practice session other than the one with the most long runs has this multiple of the best session's sd (the sprint counts as best)
+  transfer_sd_mult: 2.0        # ASSUMED: widening of every weekend estimate for the move from practice (unknown fuel load and engine mode) to the race
+  cross_session_offset_sd_s: 0.3   # ASSUMED: extra sd on a compound gap whose two runs are in different sessions (track evolution)
+  min_wear_sd_s_per_lap: 0.01  # ASSUMED: floor of the wear prior sd
+  min_offset_sd_s: 0.1         # ASSUMED: floor of the offset prior sd
+  offset_run_mismatch_sd_s: 0.3  # ASSUMED: sd of the fuel or engine-mode difference between a driver's two runs, in quadrature with a compound gap's sd
+  wear_floor_s_per_lap: 0.0    # ASSUMED: the lowest wear rate the weekend may give (a negative net slope is track evolution, not wear)
+  drive_through_max_s: 40.0    # ASSUMED: a practice pit-in to pit-out under this is a drive-through, a cross-check on the race's pit-lane time and never a prior
+
+caveats:
+  simulator: "Modelled by a lap-level race simulation fitted on timing data at the cut; ignores tyre temperature, damage, driver error and tyre-set inventory."
+  sc_per_lap: "Safety cars are drawn per lap at a fixed lap-time factor, a per-lap approximation."
+  inventory: "The tyre-set inventory is not modelled in version one."
+  inventory_assumed: "Inventory is not public and not checked, D06. The inventory_unverified flag is True whenever the plan includes at least one further stop, because tyre-set availability is never verified in version one."  # D63
+
+points:
+  # Grand Prix points by finishing position, 1st to 10th; positions below 10th score 0. The
+  # fastest-lap point (2022 to 2024) is ignored: it is not a strategy outcome the backend models.
+  # Sprint points are not used (race strategy only).
+  fastest_lap_point: ignored
+  tables:
+    2022: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+    2023: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+    2024: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+    2025: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]

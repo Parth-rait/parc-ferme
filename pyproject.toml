@@ -14,6 +14,13 @@ dependencies = []
 lab = ["numpy>=1.26,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7", "pyarrow>=15"]
 optim = ["casadi>=3.6,<4"]
 dev = ["pytest>=8,<10", "ruff>=0.5,<1", "jsonschema>=4.20,<5"]
+dev = ["pytest>=8,<10", "ruff>=0.5,<1"]
+# Track A (real-race investigation). Versions resolved with uv at A1 and recorded in docs/DECISIONS.md (D55).
+track-a = [
+    "numpy>=1.26,<3", "pandas>=2.2,<3", "pyarrow>=16", "pydantic>=2.7,<3", "PyYAML>=6,<7",
+    "fastf1==3.9.2", "dvc>=3.50,<4",
+    "pytest>=8,<10", "pytest-asyncio>=0.23", "ruff>=0.5,<1", "import-linter>=2.0,<3",
+]
 # Earlier local experiment; not used by any code in src/.
 experiments = ["dspy>=3.5.0"]
 
@@ -30,6 +37,7 @@ module-name = "parc"
 [tool.pytest.ini_options]
 addopts = "-ra --import-mode=importlib"
 testpaths = ["tests"]
+markers = ["needs_cache: needs the FastF1 cache or the clean Monza and Miami tables; skipped without them"]
 
 [tool.ruff]
 line-length = 100

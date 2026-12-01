@@ -1,0 +1,315 @@
+# Grand Prix of 2024, written by parc.data.sessions.write_race_config from the cached
+# FastF1 schedule. Do not edit by hand: change config/circuit_aliases.yaml and write it again.
+races:
+- race_id: 2024_bahrain
+  year: 2024
+  round: 1
+  event_name: Bahrain Grand Prix
+  circuit_key: bahrain
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-03-02
+- race_id: 2024_jeddah
+  year: 2024
+  round: 2
+  event_name: Saudi Arabian Grand Prix
+  circuit_key: jeddah
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-03-09
+- race_id: 2024_albert_park
+  year: 2024
+  round: 3
+  event_name: Australian Grand Prix
+  circuit_key: albert_park
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-03-24
+- race_id: 2024_suzuka
+  year: 2024
+  round: 4
+  event_name: Japanese Grand Prix
+  circuit_key: suzuka
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-04-07
+- race_id: 2024_shanghai
+  year: 2024
+  round: 5
+  event_name: Chinese Grand Prix
+  circuit_key: shanghai
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-04-21
+- race_id: 2024_miami
+  year: 2024
+  round: 6
+  event_name: Miami Grand Prix
+  circuit_key: miami
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-05-05
+- race_id: 2024_imola
+  year: 2024
+  round: 7
+  event_name: Emilia Romagna Grand Prix
+  circuit_key: imola
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-05-19
+- race_id: 2024_monaco
+  year: 2024
+  round: 8
+  event_name: Monaco Grand Prix
+  circuit_key: monaco
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-05-26
+- race_id: 2024_montreal
+  year: 2024
+  round: 9
+  event_name: Canadian Grand Prix
+  circuit_key: montreal
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-06-09
+- race_id: 2024_barcelona
+  year: 2024
+  round: 10
+  event_name: Spanish Grand Prix
+  circuit_key: barcelona
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-06-23
+- race_id: 2024_red_bull_ring
+  year: 2024
+  round: 11
+  event_name: Austrian Grand Prix
+  circuit_key: red_bull_ring
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-06-30
+- race_id: 2024_silverstone
+  year: 2024
+  round: 12
+  event_name: British Grand Prix
+  circuit_key: silverstone
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-07-07
+- race_id: 2024_hungaroring
+  year: 2024
+  round: 13
+  event_name: Hungarian Grand Prix
+  circuit_key: hungaroring
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-07-21
+- race_id: 2024_spa
+  year: 2024
+  round: 14
+  event_name: Belgian Grand Prix
+  circuit_key: spa
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-07-28
+- race_id: 2024_zandvoort
+  year: 2024
+  round: 15
+  event_name: Dutch Grand Prix
+  circuit_key: zandvoort
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-08-25
+- race_id: 2024_monza
+  year: 2024
+  round: 16
+  event_name: Italian Grand Prix
+  circuit_key: monza
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-09-01
+- race_id: 2024_baku
+  year: 2024
+  round: 17
+  event_name: Azerbaijan Grand Prix
+  circuit_key: baku
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-09-15
+- race_id: 2024_marina_bay
+  year: 2024
+  round: 18
+  event_name: Singapore Grand Prix
+  circuit_key: marina_bay
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-09-22
+- race_id: 2024_cota
+  year: 2024
+  round: 19
+  event_name: United States Grand Prix
+  circuit_key: cota
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-10-20
+- race_id: 2024_mexico_city
+  year: 2024
+  round: 20
+  event_name: Mexico City Grand Prix
+  circuit_key: mexico_city
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-10-27
+- race_id: 2024_interlagos
+  year: 2024
+  round: 21
+  event_name: São Paulo Grand Prix
+  circuit_key: interlagos
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-11-03
+- race_id: 2024_las_vegas
+  year: 2024
+  round: 22
+  event_name: Las Vegas Grand Prix
+  circuit_key: las_vegas
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-11-23
+- race_id: 2024_lusail
+  year: 2024
+  round: 23
+  event_name: Qatar Grand Prix
+  circuit_key: lusail
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2024-12-01
+- race_id: 2024_yas_marina
+  year: 2024
+  round: 24
+  event_name: Abu Dhabi Grand Prix
+  circuit_key: yas_marina
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2024-12-08
