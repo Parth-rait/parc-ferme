@@ -1,0 +1,796 @@
+{
+ "kind": "ggv_sidecar",
+ "note": "Not part of the contract: raw diagnostic points only (the lateral search detail and the closed-loop combined points with the ellipse check). Everything the contract document states, including straight-line drive and brake, dropped knots and achieved mean speeds, is in ggv_capability.json. MODELLED, same context hash.",
+ "context_hash": "sha256:d8edd06079950f985156d3c880ac4c10ddd3db85d77c79eda645c81958f6425e",
+ "speed_mps": [
+  15,
+  25,
+  35,
+  45,
+  55,
+  65,
+  75,
+  85
+ ],
+ "straight_line_pre_roll_status": [
+  "steady/steady",
+  "steady/steady",
+  "steady/steady",
+  "steady/steady",
+  "steady/steady",
+  "steady/steady",
+  "steady/steady",
+  "steady/steady"
+ ],
+ "lateral": [
+  {
+   "speed_mps": 15,
+   "limit_mps2": 18.195688,
+   "steer_at_limit": 0.884569,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 15.009316,
+   "settle_s": 5,
+   "core_temp_end_c": 104.649665
+  },
+  {
+   "speed_mps": 25,
+   "limit_mps2": 20.857205,
+   "steer_at_limit": 0.453312,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 24.982927,
+   "settle_s": 5,
+   "core_temp_end_c": 104.710586
+  },
+  {
+   "speed_mps": 35,
+   "limit_mps2": 23.84569,
+   "steer_at_limit": 0.33493,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 34.952639,
+   "settle_s": 4.75,
+   "core_temp_end_c": 104.844129
+  },
+  {
+   "speed_mps": 45,
+   "limit_mps2": 28.142502,
+   "steer_at_limit": 0.306984,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 44.920835,
+   "settle_s": 4.75,
+   "core_temp_end_c": 105.055494
+  },
+  {
+   "speed_mps": 55,
+   "limit_mps2": 33.292863,
+   "steer_at_limit": 0.286762,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 54.850466,
+   "settle_s": 4.75,
+   "core_temp_end_c": 105.374643
+  },
+  {
+   "speed_mps": 65,
+   "limit_mps2": 39.054901,
+   "steer_at_limit": 0.271314,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 64.827577,
+   "settle_s": 5.25,
+   "core_temp_end_c": 105.932567
+  },
+  {
+   "speed_mps": 75,
+   "limit_mps2": 44.811602,
+   "steer_at_limit": 0.227224,
+   "evaluations": 13,
+   "status": "steady",
+   "at_steer_bound": false,
+   "mean_speed_mps": 74.08092,
+   "settle_s": 4.75,
+   "core_temp_end_c": 106.359491
+  },
+  {
+   "speed_mps": 85,
+   "limit_mps2": -1,
+   "steer_at_limit": null,
+   "evaluations": 13,
+   "status": "no_steady_point",
+   "at_steer_bound": false,
+   "mean_speed_mps": null,
+   "settle_s": 0,
+   "core_temp_end_c": null
+  }
+ ],
+ "combined": [
+  {
+   "speed_mps": 15,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.053438,
+   "achieved_fraction": 0.002937,
+   "ax_mps2": -20.969396
+  },
+  {
+   "speed_mps": 15,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.044636,
+   "achieved_fraction": 0.002453,
+   "ax_mps2": 13.176571
+  },
+  {
+   "speed_mps": 15,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 2.462159,
+   "achieved_fraction": 0.135316,
+   "ax_mps2": -20.835235
+  },
+  {
+   "speed_mps": 15,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 12.401923,
+   "achieved_fraction": 0.681586,
+   "ax_mps2": 8.31227
+  },
+  {
+   "speed_mps": 15,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 4.48328,
+   "achieved_fraction": 0.246392,
+   "ax_mps2": -20.434597
+  },
+  {
+   "speed_mps": 15,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 16.95685,
+   "achieved_fraction": 0.931916,
+   "ax_mps2": 4.747292
+  },
+  {
+   "speed_mps": 25,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.055251,
+   "achieved_fraction": 0.002649,
+   "ax_mps2": -22.853715
+  },
+  {
+   "speed_mps": 25,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.022066,
+   "achieved_fraction": 0.001058,
+   "ax_mps2": 12.720618
+  },
+  {
+   "speed_mps": 25,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 3.725348,
+   "achieved_fraction": 0.178612,
+   "ax_mps2": -22.618484
+  },
+  {
+   "speed_mps": 25,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 13.701917,
+   "achieved_fraction": 0.656939,
+   "ax_mps2": 11.291308
+  },
+  {
+   "speed_mps": 25,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 6.28755,
+   "achieved_fraction": 0.301457,
+   "ax_mps2": -22.102848
+  },
+  {
+   "speed_mps": 25,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 19.171272,
+   "achieved_fraction": 0.919168,
+   "ax_mps2": 6.892071
+  },
+  {
+   "speed_mps": 35,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.067409,
+   "achieved_fraction": 0.002827,
+   "ax_mps2": -25.366434
+  },
+  {
+   "speed_mps": 35,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.031019,
+   "achieved_fraction": 0.001301,
+   "ax_mps2": 10.551341
+  },
+  {
+   "speed_mps": 35,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 4.814417,
+   "achieved_fraction": 0.201899,
+   "ax_mps2": -24.907894
+  },
+  {
+   "speed_mps": 35,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 14.421752,
+   "achieved_fraction": 0.604795,
+   "ax_mps2": 10.594443
+  },
+  {
+   "speed_mps": 35,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 9.791465,
+   "achieved_fraction": 0.410618,
+   "ax_mps2": -23.530842
+  },
+  {
+   "speed_mps": 35,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 22.22737,
+   "achieved_fraction": 0.932134,
+   "ax_mps2": 8.347603
+  },
+  {
+   "speed_mps": 45,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.057583,
+   "achieved_fraction": 0.002046,
+   "ax_mps2": -29.064923
+  },
+  {
+   "speed_mps": 45,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.075068,
+   "achieved_fraction": 0.002667,
+   "ax_mps2": 9.382904
+  },
+  {
+   "speed_mps": 45,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 5.406481,
+   "achieved_fraction": 0.192111,
+   "ax_mps2": -29.06872
+  },
+  {
+   "speed_mps": 45,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 15.480817,
+   "achieved_fraction": 0.550087,
+   "ax_mps2": 9.07932
+  },
+  {
+   "speed_mps": 45,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 9.335371,
+   "achieved_fraction": 0.331718,
+   "ax_mps2": -28.491839
+  },
+  {
+   "speed_mps": 45,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 24.489186,
+   "achieved_fraction": 0.870185,
+   "ax_mps2": 8.2617
+  },
+  {
+   "speed_mps": 55,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.082861,
+   "achieved_fraction": 0.002489,
+   "ax_mps2": -33.070832
+  },
+  {
+   "speed_mps": 55,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.100536,
+   "achieved_fraction": 0.00302,
+   "ax_mps2": 6.874022
+  },
+  {
+   "speed_mps": 55,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 8.779132,
+   "achieved_fraction": 0.263694,
+   "ax_mps2": -32.948154
+  },
+  {
+   "speed_mps": 55,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 17.112171,
+   "achieved_fraction": 0.513989,
+   "ax_mps2": 6.600169
+  },
+  {
+   "speed_mps": 55,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 12.314617,
+   "achieved_fraction": 0.369888,
+   "ax_mps2": -32.608507
+  },
+  {
+   "speed_mps": 55,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 27.657209,
+   "achieved_fraction": 0.830725,
+   "ax_mps2": 5.904305
+  },
+  {
+   "speed_mps": 65,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.114514,
+   "achieved_fraction": 0.002932,
+   "ax_mps2": -35.702757
+  },
+  {
+   "speed_mps": 65,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.080071,
+   "achieved_fraction": 0.00205,
+   "ax_mps2": 4.626336
+  },
+  {
+   "speed_mps": 65,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 13.203604,
+   "achieved_fraction": 0.338078,
+   "ax_mps2": -35.50898
+  },
+  {
+   "speed_mps": 65,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 19.7965,
+   "achieved_fraction": 0.506889,
+   "ax_mps2": 4.303462
+  },
+  {
+   "speed_mps": 65,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 19.762527,
+   "achieved_fraction": 0.506019,
+   "ax_mps2": -35.041785
+  },
+  {
+   "speed_mps": 65,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 31.803471,
+   "achieved_fraction": 0.814327,
+   "ax_mps2": 3.517073
+  },
+  {
+   "speed_mps": 75,
+   "mode": "brake",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.080836,
+   "achieved_fraction": 0.001804,
+   "ax_mps2": -37.243267
+  },
+  {
+   "speed_mps": 75,
+   "mode": "drive",
+   "target_fraction": 0,
+   "held": true,
+   "achieved_lateral_mps2": 0.034396,
+   "achieved_fraction": 0.000768,
+   "ax_mps2": 2.578411
+  },
+  {
+   "speed_mps": 75,
+   "mode": "brake",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 18.670906,
+   "achieved_fraction": 0.416653,
+   "ax_mps2": -37.936506
+  },
+  {
+   "speed_mps": 75,
+   "mode": "drive",
+   "target_fraction": 0.5,
+   "held": true,
+   "achieved_lateral_mps2": 22.512519,
+   "achieved_fraction": 0.502381,
+   "ax_mps2": 2.196342
+  },
+  {
+   "speed_mps": 75,
+   "mode": "brake",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 24.812863,
+   "achieved_fraction": 0.553715,
+   "ax_mps2": -37.386753
+  },
+  {
+   "speed_mps": 75,
+   "mode": "drive",
+   "target_fraction": 0.8,
+   "held": true,
+   "achieved_lateral_mps2": 35.66417,
+   "achieved_fraction": 0.795869,
+   "ax_mps2": 1.387606
+  }
+ ],
+ "ellipse_check": {
+  "note": "The friction ellipse is declared as an ASSUMPTION in ggv_capability.json (envelope.combined_demand). This is the prediction of that assumption against the measured combined points, to show how far it holds.",
+  "exponent": 2,
+  "formula": "longitudinal capacity at lateral fraction r = straight-line capacity * (1 - r^e)^(1/e)",
+  "ellipse_prediction_mps2": [
+   {
+    "speed_mps": 15,
+    "mode": "brake",
+    "achieved_fraction": 0.002937,
+    "predicted_mps2": 20.86527,
+    "measured_mps2": 20.969396
+   },
+   {
+    "speed_mps": 15,
+    "mode": "drive",
+    "achieved_fraction": 0.002453,
+    "predicted_mps2": 13.292565,
+    "measured_mps2": 13.176571
+   },
+   {
+    "speed_mps": 15,
+    "mode": "brake",
+    "achieved_fraction": 0.135316,
+    "predicted_mps2": 20.673452,
+    "measured_mps2": 20.835235
+   },
+   {
+    "speed_mps": 15,
+    "mode": "drive",
+    "achieved_fraction": 0.681586,
+    "predicted_mps2": 9.726706,
+    "measured_mps2": 8.31227
+   },
+   {
+    "speed_mps": 15,
+    "mode": "brake",
+    "achieved_fraction": 0.246392,
+    "predicted_mps2": 20.222084,
+    "measured_mps2": 20.434597
+   },
+   {
+    "speed_mps": 15,
+    "mode": "drive",
+    "achieved_fraction": 0.931916,
+    "predicted_mps2": 4.82089,
+    "measured_mps2": 4.747292
+   },
+   {
+    "speed_mps": 25,
+    "mode": "brake",
+    "achieved_fraction": 0.002649,
+    "predicted_mps2": 22.887235,
+    "measured_mps2": 22.853715
+   },
+   {
+    "speed_mps": 25,
+    "mode": "drive",
+    "achieved_fraction": 0.001058,
+    "predicted_mps2": 12.688512,
+    "measured_mps2": 12.720618
+   },
+   {
+    "speed_mps": 25,
+    "mode": "brake",
+    "achieved_fraction": 0.178612,
+    "predicted_mps2": 22.519277,
+    "measured_mps2": 22.618484
+   },
+   {
+    "speed_mps": 25,
+    "mode": "drive",
+    "achieved_fraction": 0.656939,
+    "predicted_mps2": 9.566427,
+    "measured_mps2": 11.291308
+   },
+   {
+    "speed_mps": 25,
+    "mode": "brake",
+    "achieved_fraction": 0.301457,
+    "predicted_mps2": 21.822592,
+    "measured_mps2": 22.102848
+   },
+   {
+    "speed_mps": 25,
+    "mode": "drive",
+    "achieved_fraction": 0.919168,
+    "predicted_mps2": 4.997576,
+    "measured_mps2": 6.892071
+   },
+   {
+    "speed_mps": 35,
+    "mode": "brake",
+    "achieved_fraction": 0.002827,
+    "predicted_mps2": 25.331531,
+    "measured_mps2": 25.366434
+   },
+   {
+    "speed_mps": 35,
+    "mode": "drive",
+    "achieved_fraction": 0.001301,
+    "predicted_mps2": 10.5915,
+    "measured_mps2": 10.551341
+   },
+   {
+    "speed_mps": 35,
+    "mode": "brake",
+    "achieved_fraction": 0.201899,
+    "predicted_mps2": 24.809962,
+    "measured_mps2": 24.907894
+   },
+   {
+    "speed_mps": 35,
+    "mode": "drive",
+    "achieved_fraction": 0.604795,
+    "predicted_mps2": 8.43488,
+    "measured_mps2": 10.594443
+   },
+   {
+    "speed_mps": 35,
+    "mode": "brake",
+    "achieved_fraction": 0.410618,
+    "predicted_mps2": 23.097574,
+    "measured_mps2": 23.530842
+   },
+   {
+    "speed_mps": 35,
+    "mode": "drive",
+    "achieved_fraction": 0.932134,
+    "predicted_mps2": 3.835339,
+    "measured_mps2": 8.347603
+   },
+   {
+    "speed_mps": 45,
+    "mode": "brake",
+    "achieved_fraction": 0.002046,
+    "predicted_mps2": 29.317092,
+    "measured_mps2": 29.064923
+   },
+   {
+    "speed_mps": 45,
+    "mode": "drive",
+    "achieved_fraction": 0.002667,
+    "predicted_mps2": 8.557973,
+    "measured_mps2": 9.382904
+   },
+   {
+    "speed_mps": 45,
+    "mode": "brake",
+    "achieved_fraction": 0.192111,
+    "predicted_mps2": 28.771069,
+    "measured_mps2": 29.06872
+   },
+   {
+    "speed_mps": 45,
+    "mode": "drive",
+    "achieved_fraction": 0.550087,
+    "predicted_mps2": 7.146853,
+    "measured_mps2": 9.07932
+   },
+   {
+    "speed_mps": 45,
+    "mode": "brake",
+    "achieved_fraction": 0.331718,
+    "predicted_mps2": 27.657176,
+    "measured_mps2": 28.491839
+   },
+   {
+    "speed_mps": 45,
+    "mode": "drive",
+    "achieved_fraction": 0.870185,
+    "predicted_mps2": 4.216742,
+    "measured_mps2": 8.2617
+   },
+   {
+    "speed_mps": 55,
+    "mode": "brake",
+    "achieved_fraction": 0.002489,
+    "predicted_mps2": 33.606471,
+    "measured_mps2": 33.070832
+   },
+   {
+    "speed_mps": 55,
+    "mode": "drive",
+    "achieved_fraction": 0.00302,
+    "predicted_mps2": 6.681673,
+    "measured_mps2": 6.874022
+   },
+   {
+    "speed_mps": 55,
+    "mode": "brake",
+    "achieved_fraction": 0.263694,
+    "predicted_mps2": 32.417115,
+    "measured_mps2": 32.948154
+   },
+   {
+    "speed_mps": 55,
+    "mode": "drive",
+    "achieved_fraction": 0.513989,
+    "predicted_mps2": 5.731543,
+    "measured_mps2": 6.600169
+   },
+   {
+    "speed_mps": 55,
+    "mode": "brake",
+    "achieved_fraction": 0.369888,
+    "predicted_mps2": 31.223079,
+    "measured_mps2": 32.608507
+   },
+   {
+    "speed_mps": 55,
+    "mode": "drive",
+    "achieved_fraction": 0.830725,
+    "predicted_mps2": 3.719592,
+    "measured_mps2": 5.904305
+   },
+   {
+    "speed_mps": 65,
+    "mode": "brake",
+    "achieved_fraction": 0.002932,
+    "predicted_mps2": 35.996232,
+    "measured_mps2": 35.702757
+   },
+   {
+    "speed_mps": 65,
+    "mode": "drive",
+    "achieved_fraction": 0.00205,
+    "predicted_mps2": 4.515962,
+    "measured_mps2": 4.626336
+   },
+   {
+    "speed_mps": 65,
+    "mode": "brake",
+    "achieved_fraction": 0.338078,
+    "predicted_mps2": 33.876851,
+    "measured_mps2": 35.50898
+   },
+   {
+    "speed_mps": 65,
+    "mode": "drive",
+    "achieved_fraction": 0.506889,
+    "predicted_mps2": 3.892818,
+    "measured_mps2": 4.303462
+   },
+   {
+    "speed_mps": 65,
+    "mode": "brake",
+    "achieved_fraction": 0.506019,
+    "predicted_mps2": 31.047685,
+    "measured_mps2": 35.041785
+   },
+   {
+    "speed_mps": 65,
+    "mode": "drive",
+    "achieved_fraction": 0.814327,
+    "predicted_mps2": 2.621097,
+    "measured_mps2": 3.517073
+   },
+   {
+    "speed_mps": 75,
+    "mode": "brake",
+    "achieved_fraction": 0.001804,
+    "predicted_mps2": 37.646519,
+    "measured_mps2": 37.243267
+   },
+   {
+    "speed_mps": 75,
+    "mode": "drive",
+    "achieved_fraction": 0.000768,
+    "predicted_mps2": 2.509936,
+    "measured_mps2": 2.578411
+   },
+   {
+    "speed_mps": 75,
+    "mode": "brake",
+    "achieved_fraction": 0.416653,
+    "predicted_mps2": 34.223205,
+    "measured_mps2": 37.936506
+   },
+   {
+    "speed_mps": 75,
+    "mode": "drive",
+    "achieved_fraction": 0.502381,
+    "predicted_mps2": 2.170207,
+    "measured_mps2": 2.196342
+   },
+   {
+    "speed_mps": 75,
+    "mode": "brake",
+    "achieved_fraction": 0.553715,
+    "predicted_mps2": 31.348539,
+    "measured_mps2": 37.386753
+   },
+   {
+    "speed_mps": 75,
+    "mode": "drive",
+    "achieved_fraction": 0.795869,
+    "predicted_mps2": 1.519688,
+    "measured_mps2": 1.387606
+   }
+  ]
+ }
+}

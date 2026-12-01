@@ -1,0 +1,309 @@
+{
+ "fixture_id": "conventions_v0_1",
+ "conventions_version": "0.1",
+ "car_profile": "f12026-car",
+ "car_profile_scope": "Every value in this fixture holds for car_profile f12026-car only (efficiencies, store window, caps). Another profile (lc26 harvest efficiency is 0.90 per the draft) needs its own fixture.",
+ "provenance": {
+  "label": "MODELLED",
+  "origin": "world",
+  "caveat": "Hand-built fixture of World-Lab conventions; the arithmetic is synthetic and not World output. It is not evidence about any real car or race."
+ },
+ "derivation": "Every expected_* and expected value was derived outside the code under test: energy ledger by exact rational arithmetic (python fractions, scratch script derive.py, written separately from the World formula and from parc.lab.ledger), lap clock and stop laps by hand arithmetic shown in the notes. Inputs are fixture inputs, not World output.",
+ "tolerances": {
+  "energy_j": 1e-06,
+  "distance_m": 1e-09,
+  "time_s": 1e-09
+ },
+ "world_reference": {
+  "note": "Read-only cross-checks done by world/scripts/parc/verify-conventions.ts against the pinned World; the Lab test does not read the World.",
+  "car_profile": "f12026-car",
+  "ers_config_file": "src/lib/sim/f12026-car/F12026CarConfig.ts:1126-1131",
+  "ers_store_max_j": 4000000.0,
+  "deploy_efficiency": 0.95,
+  "harvest_efficiency": 0.92,
+  "deploy_cap_per_lap_store_side_j": 9000000.0,
+  "harvest_cap_per_lap_store_side_j": 8500000.0,
+  "track_file": "public/tracks/rwanda_official_short/track_data.json",
+  "track_length_m": 5340.0,
+  "grid_slot1_s_m": 5334.0,
+  "pit_entry_s_m": 5086.0,
+  "pit_exit_s_m": 346.0
+ },
+ "energy_ledger": {
+  "description": "Store-side ledger replay as VehiclePhysics.ts:3420-3439 does it per sub-step: deploy removes P*dt/eta_d from the store (power scaled down when the per-lap allowance or the store would be overrun), harvest adds |P|*dt*eta_h (store clamped to its window), both counted store-side; counters reset at the timing line, the store does not. dt is 10 s here to reach every clamp in a few steps; the arithmetic does not depend on dt.",
+  "inputs": {
+   "dt_s": 10.0,
+   "store_start_j": 4000000.0,
+   "store_max_j": 4000000.0,
+   "deploy_efficiency": 0.95,
+   "harvest_efficiency": 0.92,
+   "deploy_cap_per_lap_store_side_j": 9000000.0,
+   "extra_deploy_j": 0.0,
+   "timing_line_crossed_after_step": 5
+  },
+  "steps": [
+   {
+    "k": 0,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 1,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 2,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 3,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 4,
+    "shaft_power_w": -350000
+   },
+   {
+    "k": 5,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 6,
+    "shaft_power_w": 350000
+   },
+   {
+    "k": 7,
+    "shaft_power_w": 0
+   },
+   {
+    "k": 8,
+    "shaft_power_w": -100000
+   }
+  ],
+  "step_notes": [
+   "0: deploy 350 kW: store loses 350000/0.95*10 = 3684210.526 J",
+   "1: harvest 350 kW: store gains 350000*0.92*10 = 3220000 J",
+   "2: harvest again: store would reach 6755789.47 J, clamps at 4000000 J; the counter still adds the full 3220000 J, so 2755789.47 J are spilled",
+   "3: deploy again, counters 7368421.05 J",
+   "4: harvest: lap_harvest 9660000 J is above the 8.5 MJ cap; this block does not enforce the harvest cap (the decision at VehiclePhysics.ts:3135 does)",
+   "5: deploy bites the per-lap allowance: room = 9000000 - 7368421.05 = 1631578.95 J, power scaled to 155000 W, lap_deploy reaches exactly 9000000 J; timing line crossed after this step: counters reset, store continues",
+   "6: deploy bites the store: room = store 1904210.53 J, applied power 180900 W, store reaches 0",
+   "7: zero power changes nothing",
+   "8: harvest 100 kW adds 920000 J"
+  ],
+  "expected": [
+   {
+    "k": 0,
+    "applied_shaft_power_w": 350000.0,
+    "energy_j": 315789.4736842105,
+    "lap_deploy_j": 3684210.5263157897,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 1,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 3535789.4736842103,
+    "lap_deploy_j": 3684210.5263157897,
+    "lap_harvest_j": 3220000.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 2,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 4000000.0,
+    "lap_deploy_j": 3684210.5263157897,
+    "lap_harvest_j": 6440000.0,
+    "spilled_harvest_j": 2755789.4736842103
+   },
+   {
+    "k": 3,
+    "applied_shaft_power_w": 350000.0,
+    "energy_j": 315789.4736842105,
+    "lap_deploy_j": 7368421.052631579,
+    "lap_harvest_j": 6440000.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 4,
+    "applied_shaft_power_w": -350000.0,
+    "energy_j": 3535789.4736842103,
+    "lap_deploy_j": 7368421.052631579,
+    "lap_harvest_j": 9660000.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 5,
+    "applied_shaft_power_w": 155000.0,
+    "energy_j": 1904210.5263157894,
+    "lap_deploy_j": 9000000.0,
+    "lap_harvest_j": 9660000.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 6,
+    "applied_shaft_power_w": 180900.0,
+    "energy_j": 0.0,
+    "lap_deploy_j": 1904210.5263157894,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 7,
+    "applied_shaft_power_w": 0.0,
+    "energy_j": 0.0,
+    "lap_deploy_j": 1904210.5263157894,
+    "lap_harvest_j": 0.0,
+    "spilled_harvest_j": 0.0
+   },
+   {
+    "k": 8,
+    "applied_shaft_power_w": -100000.0,
+    "energy_j": 920000.0,
+    "lap_deploy_j": 1904210.5263157894,
+    "lap_harvest_j": 920000.0,
+    "spilled_harvest_j": 0.0
+   }
+  ],
+  "expected_conservation": {
+   "note": "E_final - E_initial = E_harvest_stored - E_deploy_withdrawn, with E_harvest_stored = sum of harvest counters over both laps minus spilled, E_deploy_withdrawn = sum of deploy counters over both laps.",
+   "energy_final_minus_initial_j": -3080000.0,
+   "harvest_counters_total_j": 10580000.0,
+   "spilled_total_j": 2755789.4736842103,
+   "harvest_stored_total_j": 7824210.52631579,
+   "deploy_withdrawn_total_j": 10904210.52631579
+  }
+ },
+ "lap_clock": {
+  "description": "Race distance and lap counting as LapClock does (race-session.ts:256-316): distance starts at s - L for a car on the grid (s > L/2), accumulates the wrapped change of lap position, lapsDone is a counter that starts at 0 and only rises; lap n completes at the first frame whose floor(distance / L) reaches n; lap time is race time of that frame minus race time of the previous completion; lap 1 starts at lights out (race time 0). Frames are synthetic (dt 10 s, 750 m per frame, 75 m/s).",
+  "inputs": {
+   "track_length_m": 5340.0,
+   "frame_dt_s": 10.0,
+   "grid_lap_position_m": 5334.0,
+   "advance_per_frame_m": 750.0,
+   "frames": 16
+  },
+  "notes": [
+   "start distance = 5334 - 5340 = -6 m (6 m behind the line)",
+   "frame k distance = -6 + 750k; lap 1 completes at k=8 (5994 >= 5340), lap 2 at k=15 (11244 >= 10680)",
+   "lap 1 nominal distance = L + grid offset = 5340 + 6 = 5346 m; a measured frame distance at completion overshoots it by up to one frame (5994 - (-6) = 6000)"
+  ],
+  "expected": {
+   "start_distance_m": -6.0,
+   "grid_offset_m": 6.0,
+   "distance_m": [
+    -6.0,
+    744.0,
+    1494.0,
+    2244.0,
+    2994.0,
+    3744.0,
+    4494.0,
+    5244.0,
+    5994.0,
+    6744.0,
+    7494.0,
+    8244.0,
+    8994.0,
+    9744.0,
+    10494.0,
+    11244.0
+   ],
+   "laps_done": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "lap_position_m": [
+    5334.0,
+    744.0,
+    1494.0,
+    2244.0,
+    2994.0,
+    3744.0,
+    4494.0,
+    5244.0,
+    654.0,
+    1404.0,
+    2154.0,
+    2904.0,
+    3654.0,
+    4404.0,
+    5154.0,
+    564.0
+   ],
+   "completion_frames": [
+    8,
+    15
+   ],
+   "completion_race_time_s": [
+    80.0,
+    150.0
+   ],
+   "lap_time_s": [
+    80.0,
+    70.0
+   ],
+   "nominal_lap_distance_m": [
+    5346.0,
+    5340.0
+   ],
+   "sum_lap_time_s": 150.0
+  }
+ },
+ "stop_rule": {
+  "description": "Hypothetical stop (the pinned World has no pit lane): which lap carries it. Positions are race distances on the same grid-start frame as lap_clock; lap of a distance d is floor(d / L) + 1; pit lane entry at lap position 5086 and exit at 346.",
+  "hypothetical": true,
+  "inputs": {
+   "track_length_m": 5340.0,
+   "pit_entry_lap_position_m": 5086.0,
+   "pit_exit_lap_position_m": 346.0,
+   "variants": [
+    {
+     "name": "box_before_line",
+     "box_lap_position_m": 5200.0
+    },
+    {
+     "name": "box_after_line",
+     "box_lap_position_m": 100.0
+    }
+   ]
+  },
+  "notes": [
+   "entry at race distance 5086 (lap 1); the line (5340) is crossed inside the pit lane; exit at 5340 + 346 = 5686 (lap 2)",
+   "box before the line: race distance 5200, lap 1; box after the line: 5340 + 100 = 5440, lap 2",
+   "stop carried by the lap of pit entry (in-lap); the next lap is the out-lap"
+  ],
+  "expected": {
+   "entry_distance_m": 5086.0,
+   "exit_distance_m": 5686.0,
+   "pit_entry_lap": 1,
+   "pit_exit_lap": 2,
+   "in_lap": 1,
+   "out_lap": 2,
+   "line_crossed_in_pit_lane": true,
+   "variants": {
+    "box_before_line": {
+     "box_distance_m": 5200.0,
+     "stationary_lap": 1
+    },
+    "box_after_line": {
+     "box_distance_m": 5440.0,
+     "stationary_lap": 2
+    }
+   }
+  }
+ }
+}

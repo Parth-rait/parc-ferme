@@ -1,0 +1,19 @@
+# Numerical settings for parc.world.rules_audit (the independent audit of a rules-on World export against the rules bundle).
+# These are tolerances of the audit, not rule values; the audit holds no fallback and refuses a missing or unlabelled entry.
+status: "ASSUMED: numerical tolerances for float noise in exported kW and MJ values, chosen from rules-on 1-lap and 2-lap exports; not physics values and not rules"
+
+# A power or energy above its limit by no more than this is float noise, not a violation
+power_tolerance_kw: 1.0e-6
+energy_tolerance_mj: 1.0e-9
+
+# A declared numerical tolerance on the DC power caps only (C5.2.7 ceiling and the C5.2.8 curves), as a fraction of the cap.
+# Cause: the World's cap uses the start-of-sub-step engine speed, so the DC power it delivers can peak up to 0.375 percent
+# above the cap at the end of the sub-step. The audit reports every raw overshoot and classifies it: within this residual
+# it is `within_integration_residual`, above it a violation. No other check (recharge, store swing, 50 km/h) has a tolerance.
+power_cap_integration_residual:
+  label: integration residual
+  fraction: 0.005
+  status: ASSUMED
+  decided_by: owner
+  decided_on: "2026-12-01"
+  reason: "The World's DC power cap uses the start-of-sub-step engine speed, so delivered power peaks up to 0.375 percent above the cap at sub-step end; the owner accepts 0.5 percent as the numerical integration residual and no change to the World hooks."

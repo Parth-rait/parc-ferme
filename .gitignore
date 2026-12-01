@@ -14,3 +14,4 @@ world/.next/
 .pytest_cache/
 
 .claude/settings.local.json
+contracts/ts/node_modules/

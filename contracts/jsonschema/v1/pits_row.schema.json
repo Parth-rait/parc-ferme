@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/pits_row.schema.json",
+  "title": "Pit stop row",
+  "description": "One row per pit stop (LLD 5.1): entry and exit, stationary time, compound and set transition and the calculated loss. lap_number is the lap of pit entry (LLD 5.5). Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `driver` -> `driver_id`; `lap` -> `lap_number`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "driver_id",
+    "stop_number",
+    "lap_number",
+    "pit_entry_time_s",
+    "pit_exit_time_s",
+    "pit_lane_s",
+    "stationary_s",
+    "pit_loss_s",
+    "compound_before_id",
+    "compound_after_id",
+    "tyre_set_id_before",
+    "tyre_set_id_after",
+    "track_state_at_entry"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "driver_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Fictional World driver identifier (never a real driver, CLAUDE.md invariant 11)."
+    },
+    "stop_number": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Stop index for the driver, 1-based."
+    },
+    "lap_number": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race lap counter, 1-based."
+    },
+    "pit_entry_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time at pit entry."
+    },
+    "pit_exit_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time at pit exit."
+    },
+    "pit_lane_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Time from pit entry to pit exit."
+    },
+    "stationary_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Time stationary in the box."
+    },
+    "pit_loss_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "s",
+      "description": "Loss against the same-scenario bypass (LLD 8.4); may be any sign."
+    },
+    "compound_before_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Compound before the stop."
+    },
+    "compound_after_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Compound after the stop."
+    },
+    "tyre_set_id_before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Set before the stop."
+    },
+    "tyre_set_id_after": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Set after the stop."
+    },
+    "track_state_at_entry": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "green",
+        "yellow",
+        "vsc",
+        "sc",
+        "red",
+        null
+      ],
+      "x-unit": "none",
+      "description": "Track state at pit entry; the loss is charged under it (LLD 5.5)."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "driver": "driver_id",
+    "lap": "lap_number"
+  }
+}

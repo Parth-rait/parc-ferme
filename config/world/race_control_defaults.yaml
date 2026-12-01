@@ -1,0 +1,130 @@
+# Defaults of the World's race-control state machine (W3 stream 1): VSC, safety car, restart, chequered flag.
+# Every value carries a status and a source. The FIA gives NO number for the SC or VSC minimum time (B5.13.2b and
+# B5.12.2b: "the minimum time set by the FIA ECU"), so those speed factors are ASSUMED priors, never FIA values.
+# The World never parses YAML: config/world/race_control_defaults.json is generated from this file
+# (parc.world.race_control_config) and pinned by a test. Owner accepted the W3 plan answers on 2026-12-01.
+schema: parc.race-control-defaults/1
+decided_by: owner
+decided_on: "2026-12-01"
+entries:
+  vsc_speed_factor:
+    value: 0.7142857142857143
+    unit: fraction of the green lap pace
+    status: ASSUMED
+    source: "D05 prior, Heilmeier et al. 2020: a VSC lap takes 1.4 x the fastest green lap (1 / 1.4)"
+    reason: "FIA gives no minimum time (FIA B5.12.2b); the owner accepted the D05 ratio as the default"
+  sc_speed_factor:
+    value: 0.625
+    unit: fraction of the green lap pace
+    status: ASSUMED
+    source: "D05 prior, Heilmeier et al. 2020: an SC lap takes 1.6 x the fastest green lap (1 / 1.6)"
+    reason: "FIA gives no minimum time (FIA B5.13.2b); the owner accepted the D05 ratio as the default"
+  vsc_hold_laps:
+    value: 2
+    unit: leader laps
+    status: ASSUMED
+    source: "D04 default duration of a VSC"
+    reason: "FIA gives no minimum duration; an event may override it"
+  sc_hold_laps:
+    value: 4
+    unit: leader laps
+    status: ASSUMED
+    source: "D04 default duration of a safety car"
+    reason: "FIA gives no minimum duration; an event may override it"
+  vsc_end_delay_s:
+    value: 12.5
+    unit: s
+    status: ASSUMED
+    source: "FIA B5.12.4: green 10 to 15 s after VSC ENDING; the midpoint is used"
+    reason: "the text gives a range and the Race Director picks the instant"
+  vsc_green_lights_off_s:
+    value: 30.0
+    unit: s
+    status: SOURCED_UNVERIFIED
+    source: "FIA B5.12.4: after 30 seconds the green lights will be extinguished (Section B p44)"
+    reason: "message timing only; it changes no car behaviour"
+  sc_max_gap_car_lengths:
+    value: 10
+    unit: car lengths
+    status: SOURCED_UNVERIFIED
+    source: "FIA B5.13.2b: no more than the maximum allowable gap of ten (10) car lengths (Section B p45)"
+    reason: "read by the SC arbiter (S1-4); the machine only carries it"
+  pit_lane_speed_limit_kph:
+    value: 80
+    unit: km/h
+    status: SOURCED_UNVERIFIED
+    source: "FIA B1.6.3a: a speed limit of 80km/h in the Pit Lane during the whole Competition (Section B p10); the Race Director may amend it"
+    reason: "unchanged under VSC and SC; read by the pit module"
+  race_distance_floor_km:
+    value: 305
+    unit: km
+    status: SOURCED_UNVERIFIED
+    source: "FIA B2.5.2: the least number of complete laps which exceed 305 km (Section B p24)"
+    reason: "race laps are derived from this and the track length, not typed"
+  overtake_mode_disabled_in_sc:
+    value: true
+    unit: flag
+    status: SOURCED_UNVERIFIED
+    source: "FIA B7.2.2c: Overtake is disabled under a safety car (Section B p66); nothing is said about a VSC"
+    reason: "kept off under SC and during the restart; a VSC does not disable it, because overtaking itself is forbidden there"
+  random_vsc_start_probability_per_lap:
+    value: 0.015
+    unit: probability per green lap
+    status: ASSUMED
+    source: "no source: an owner-accepted default for the optional seeded random process (D04 phase priors are not in the repo)"
+    reason: "used only with --race-events random; baselines use scripted events or none"
+  random_sc_start_probability_per_lap:
+    value: 0.01
+    unit: probability per green lap
+    status: ASSUMED
+    source: "no source: an owner-accepted default for the optional seeded random process"
+    reason: "used only with --race-events random; baselines use scripted events or none"
+  # ---- safety-car follow controller (S1-4): the tuning of the SC arbiter; none of these is an FIA number ----
+  car_length_m:
+    value: 5.0
+    unit: m
+    status: ASSUMED
+    source: "no source: the 2026 car length is about 5 m; used only to turn car lengths into metres for the queue"
+    reason: "FIA B5.13.2b counts the SC gap in car lengths; the World has no car-length value of its own"
+  sc_target_gap_m:
+    value: 12.0
+    unit: m
+    status: ASSUMED
+    source: "no source: below the ten car lengths (50 m) FIA B5.13.2b allows"
+    reason: "the nose-to-tail gap the queue closes to behind the car ahead"
+  sc_min_gap_m:
+    value: 4.0
+    unit: m
+    status: ASSUMED
+    source: "no source: a safety margin that keeps cars apart"
+    reason: "the controller never asks a car to brake later than this gap allows"
+  sc_gap_gain_per_s:
+    value: 0.5
+    unit: 1/s
+    status: ASSUMED
+    source: "no source: tuned on the spread-field test"
+    reason: "catch-up speed per metre of gap error"
+  sc_comfort_brake_mps2:
+    value: 8.0
+    unit: m/s^2
+    status: ASSUMED
+    source: "no source: well below the braking a 2026 car can do"
+    reason: "braking the cap may ask to match the car ahead"
+  sc_max_decel_mps2:
+    value: 20.0
+    unit: m/s^2
+    status: ASSUMED
+    source: "no source: below the car's braking limit, so the cap never steps faster than the car can follow"
+    reason: "the fastest the speed cap itself may fall"
+  sc_initial_gap_m:
+    value: 30.0
+    unit: m
+    status: ASSUMED
+    source: "no source: where the virtual safety car is put ahead of the leader at deployment"
+    reason: "a short lead so the leader is already near the queue"
+  vsc_target_margin_s:
+    value: 0.1
+    unit: s
+    status: ASSUMED
+    source: "no source: a margin so integration and sampling error cannot put a car ahead of its VSC minimum-time schedule"
+    reason: "the VSC cap aims at the deadline plus this margin, so drivers keep a positive delta (FIA B5.12.2b gives no number)"

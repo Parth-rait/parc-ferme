@@ -1,0 +1,16 @@
+# Numerical settings for parc.world.energy_reconcile (World export energy counters against the store-side
+# ledger). These are tolerances of the checker, not physics or rule values; the checker holds no fallback and
+# refuses a missing or unlabelled entry.
+status: "ASSUMED: numerical tolerances and one observation limit, chosen from measurements of real 1-lap and 2-lap World exports at 120 Hz and 10 Hz (float rounding of the MJ values is below 1e-9 MJ); not physics values and not rules"
+
+# One consecutive-sample interval: |energy change - (harvest counter change - deploy counter change)| beyond the spill
+# the store clamp explains may not exceed this (MJ)
+step_residual_tolerance_mj: 1.0e-9
+
+# Whole race, per driver: the same closure over the first to the last sample, before the unobservable-step allowance (MJ)
+total_residual_tolerance_mj: 1.0e-6
+
+# The World resets the per-lap counters when the car's centre passes the line and the exporter accumulates the session
+# counters once per field update, so across a crossing the pre-reset part of one field step is unobservable. This is
+# how many field steps a reset may sit from the lap-number change, and how many are unobservable per crossing.
+crossing_field_steps: 1

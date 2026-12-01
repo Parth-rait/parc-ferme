@@ -1,0 +1,67 @@
+# Defaults of the World's abstract pit stop and tyre-set rules (W3 stream 2). Every value has a status, a source and a reason.
+# The pit lane speed (80 km/h) is NOT here: it is read from the race-control view (race_control_defaults.yaml, FIA B1.6.3a).
+# The World never parses YAML: config/world/pit_defaults.json is generated from this file (parc.world.pit_config).
+schema: parc.pit-defaults/1
+decided_by: owner
+decided_on: "2026-12-01"
+entries:
+  stationary_s:
+    value: 2.5
+    unit: s
+    status: ASSUMED
+    source: "W3 plan 7.3, owner accepted 2026-12-01"
+    reason: "FIA gives no stationary time; fixed in the baseline, an optional seeded spread is off"
+  stationary_spread_s:
+    value: 0.0
+    unit: s
+    status: ASSUMED
+    source: "W3 plan 2.1: stream pit_service only with --pit-variability on"
+    reason: "Half-width of a uniform spread on the stationary time; 0 = off"
+  merge_headway_s:
+    value: 1.0
+    unit: s
+    status: ASSUMED
+    source: "W3 plan 7.3, owner accepted 2026-12-01"
+    reason: "Time headway to a car arriving from behind at the pit exit"
+  max_merge_hold_s:
+    value: 30.0
+    unit: s
+    status: ASSUMED
+    source: "builder choice for the owner-accepted deadlock guard (ChatGPT item 2); confirmed by the owner 2026-12-01"
+    reason: "A car is released after this hold whatever the traffic; the release is recorded as hold_capped"
+  service_box_lane_fraction:
+    value: 0.5
+    unit: fraction of the lane length
+    status: ASSUMED
+    source: "box positions are not in the track data (LLD 5.5 open item 2)"
+    reason: "Where the stationary phase sits in the exported lane samples; it changes no time"
+  hard_sets:
+    value: 2
+    unit: sets
+    status: SOURCED_UNVERIFIED
+    source: "FIA B6.2.4 standard format, W3_FIA_RULES.json p57"
+    reason: "Tyre allocation per driver"
+  medium_sets:
+    value: 3
+    unit: sets
+    status: SOURCED_UNVERIFIED
+    source: "FIA B6.2.4 standard format, p57"
+    reason: "Tyre allocation per driver"
+  soft_sets:
+    value: 8
+    unit: sets
+    status: SOURCED_UNVERIFIED
+    source: "FIA B6.2.4 standard format, p57"
+    reason: "Tyre allocation per driver"
+  max_dry_sets_used:
+    value: 13
+    unit: sets
+    status: SOURCED_UNVERIFIED
+    source: "FIA B6.3.4 standard format, p58"
+    reason: "Most dry sets one driver may use in a Competition"
+  min_distinct_dry_specs:
+    value: 2
+    unit: specs
+    status: SOURCED_UNVERIFIED
+    source: "FIA B6.3.6, p59"
+    reason: "Two different dry specs in the race (wet tyres are unsupported, so always)"

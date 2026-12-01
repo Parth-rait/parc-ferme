@@ -1,0 +1,157 @@
+{
+ "task": "W2-T8",
+ "status": "DRAFT for owner; nothing applied; all values MODELLED/ASSUMED, none calibrated to real data",
+ "basis": {
+  "slid_km_per_lap_rwanda_short": {
+   "FL": 0.099,
+   "FR": 0.101,
+   "RL": 0.121,
+   "RR": 0.12,
+   "note": "3-lap 1-car probe incl. standing start; wearOutKm is one value per compound for both axles, so the rear wears about 20 % faster by itself"
+  },
+  "current_generic_wear": "1.18 %/lap front, 1.55 %/lap rear of wear (0..1); grip = 1-0.06w-0.5*max(0,w-0.5)^2 so about 98.6 % grip after 20 laps: almost no degradation",
+  "current_core_temp_C": "soft x1.0 hysteresis: FL lap-mean 84,91,94,97,98,99 (laps 2-7); window 95-115 reached lap 4 FL / lap 5 RL",
+  "probe_runs": "heat_*.json in work/; 1 car, 8 laps, rwanda_official_short, seed 1, hysteresis multiplier only"
+ },
+ "mass": [
+  {
+   "param": "chassis.totalMassKg",
+   "current": 769,
+   "proposed": 769,
+   "label": "ASSUMED",
+   "reason": "kept; verify-f12026-car.ts asserts 769"
+  },
+  {
+   "param": "mass.minimum_car_724",
+   "current": null,
+   "proposed": 724,
+   "label": "CITED (RI:MIN_MASS, T12 reviews)",
+   "reason": "record as a component; not fed to the sim"
+  },
+  {
+   "param": "mass.nominal_tyre_mass",
+   "current": null,
+   "proposed": null,
+   "label": "OPEN",
+   "reason": "supplier-published, not in the PDFs; blocked on owner 7.4"
+  },
+  {
+   "param": "mass.residual_769_minus_724",
+   "current": null,
+   "proposed": 45,
+   "label": "ASSUMED",
+   "reason": "what 769 holds beyond 724 (tyres + driver margin); mass_status: OPEN until the tyre mass is given"
+  }
+ ],
+ "tyres": [
+  {
+   "param": "soft.thermalData.hysteresis (core heating mult)",
+   "current": "x1.00 (0.0107)",
+   "proposed": "x1.00",
+   "label": "ASSUMED",
+   "reason": "reference; core settles ~99 C, in 95-115 by lap 4-5"
+  },
+  {
+   "param": "medium.thermalData.hysteresis mult",
+   "current": "x1.00",
+   "proposed": "x1.20",
+   "label": "ASSUMED",
+   "reason": "x1.0 gives core 97-100 C (below 100-120 for 6+ laps); x1.2 gives FL 102/106/108/109 and RL 100/103/105/106 laps 4-7: in window from lap 4, settles near the 110 peak"
+  },
+  {
+   "param": "hard.thermalData.hysteresis mult",
+   "current": "x1.00",
+   "proposed": "x1.30",
+   "label": "ASSUMED",
+   "reason": "x1.0 core 95-100 C, never reaches 105-125; x1.3 gives FL 106/110/113/115, RL 104/108/110/112 laps 4-7: in window by lap 5, settles near 115 peak. Intended ordering: heat soft<medium<hard (a harder compound needs more heat)"
+  },
+  {
+   "param": "windows optimalTempC soft/medium/hard",
+   "current": "[95,115]/[100,120]/[105,125]",
+   "proposed": "unchanged",
+   "label": "CITED-shape/ASSUMED",
+   "reason": "from reference lut files; order soft<medium<hard kept"
+  },
+  {
+   "param": "thermalPerformanceCurve soft/medium/hard",
+   "current": "C3/C2/C1_TEMP peaks 105/110/115",
+   "proposed": "unchanged",
+   "label": "as in source data",
+   "reason": "no better source; test only checks order and peak inside window"
+  },
+  {
+   "param": "soft.wear.curve [km slid, % grip of new]",
+   "current": "absent (generic wear, ~98.6 % at 20 laps)",
+   "proposed": "[[0,100],[0.2,99.0],[1.0,97.5],[2.0,95.5],[2.4,92.0],[2.8,84.0],[3.2,70.0]]",
+   "label": "ASSUMED",
+   "reason": "at 0.10 km/lap front: 95.5 % at 20 laps, cliff 24-28, worn out 32. About 0.08 s/lap if 1 % grip ~ 0.4 s (to be measured, not assumed, by test c)"
+  },
+  {
+   "param": "medium.wear.curve",
+   "current": "absent",
+   "proposed": "[[0,100],[0.3,99.3],[1.5,98.0],[3.0,96.0],[3.6,92.5],[4.2,84.5],[4.8,70.5]]",
+   "label": "ASSUMED",
+   "reason": "durability 1.5x soft (96 % at 30 laps)"
+  },
+  {
+   "param": "hard.wear.curve",
+   "current": "absent",
+   "proposed": "[[0,100],[0.4,99.5],[2.0,98.3],[4.0,96.5],[4.8,93.0],[5.6,85.0],[6.4,71.0]]",
+   "label": "ASSUMED",
+   "reason": "durability 2.0x soft (96.5 % at 40 laps)"
+  },
+  {
+   "param": "wear.loadScaled",
+   "current": "n/a",
+   "proposed": "false",
+   "label": "ASSUMED",
+   "reason": "keep the plain sliding-distance rule; simplest"
+  },
+  {
+   "param": "base grip (dyRef/dxRef) per compound",
+   "current": "1.9012/1.8818/1.8624 (S/M/H)",
+   "proposed": "unchanged",
+   "label": "as in source data",
+   "reason": "already ordered soft>medium>hard"
+  }
+ ],
+ "side_effects": [
+  "Telemetry wear % changes meaning: it becomes slid km / worn-out km (soft ~ 0.1/3.2 = 3 % per lap front), not 1.2 %/lap; check anything that reads wear (AI pit logic, race.json end_state, W1 trace columns).",
+  "Hot pressure follows core temperature, and cold pressure is set for the window centre, so a hotter medium/hard moves pressures; the pressure checks in verify-tyre-thermal.ts and verify-tyre-pressure.ts may need a look (the suite asserts soft numbers only).",
+  "Race and race-canonical hashes change (soft hash may not, if the AI uses only soft); the seed-1 hash dcad55fe... is soft-only so it should hold; an explicit medium/hard run changes.",
+  "Rain compounds derive from F1_MEDIUM: the medium change would alter intermediate/wet unless they keep a copy; derive from the unchanged medium.",
+  "slid-km per lap is Rwanda-short specific; other circuits wear faster or slower: the curve is in km, not laps."
+ ],
+ "tests": [
+  {
+   "id": "T8-a monotone wear",
+   "what": "each compound curve: km strictly increasing, grip non-increasing, starts at 100, last point > 0; evaluating at 0..last km never increases"
+  },
+  {
+   "id": "T8-b order",
+   "what": "windows: soft.lo<medium.lo<hard.lo and hi likewise; peak of each thermal curve inside its window; wear 'cliff' km (88-92 % point) soft<medium<hard; new-tyre grip soft>medium>hard"
+  },
+  {
+   "id": "T8-c wear stint probe",
+   "what": "1 car, 1 stint 20 laps per compound: grip multiplier is non-increasing lap to lap; soft at lap 20 is within [93,97] % ; medium/hard still >=97 % at lap 20; lap-time loss over the stint is reported (measured s per 1 % grip) before the curve is accepted"
+  },
+  {
+   "id": "T8-d window stint probe",
+   "what": "per compound, 8 laps: lap-mean core FL and RL are inside optimalTempC by lap 5 and stay below the window top by 5 C; fail with the numbers if not"
+  },
+  {
+   "id": "T8-e mass",
+   "what": "totalMassKg == 769, mass_status OPEN, components list present; 724 equals the bundle value; no number invented for the tyre mass"
+  },
+  {
+   "id": "T8-f parity",
+   "what": "soft hashes: seed-1 race-canonical sha unchanged unless the owner accepts a change; the rules-off medium/hard run differs only through the new fields"
+  }
+ ],
+ "requires_owner": [
+  "accept multipliers 1.2 / 1.3 (they are tuning for a probe target, not data)",
+  "accept grip loss size (the cliff is a modelling choice)",
+  "whether rain compounds keep the old medium",
+  "mass 7.4 answer"
+ ]
+}

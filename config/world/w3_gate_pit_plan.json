@@ -1,0 +1,138 @@
+{
+ "schema": "parc.pit-plan/1",
+ "note": "W3 exit-gate plan: 12 cars (the exporter's field: KIG MUS NYA RUB HUY A06..A12), 58 laps. Even-numbered cars stop once, odd-numbered twice; every car uses at least two dry specs and each set once from the 2H/3M/8S inventory; stop laps are all different; stops on laps 14 and 15 fall in the gate VSC and on laps 31 and 32 in the gate SC (config/world/w3_gate_events.json). A fixed test plan, not a strategy recommendation.",
+ "cars": {
+  "KIG": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 20,
+     "set": "H1"
+    }
+   ]
+  },
+  "MUS": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 12,
+     "set": "M1"
+    },
+    {
+     "lap": 36,
+     "set": "H1"
+    }
+   ]
+  },
+  "NYA": {
+   "start": "M1",
+   "stops": [
+    {
+     "lap": 23,
+     "set": "H1"
+    }
+   ]
+  },
+  "RUB": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 14,
+     "set": "M1"
+    },
+    {
+     "lap": 38,
+     "set": "H1"
+    }
+   ]
+  },
+  "HUY": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 26,
+     "set": "H1"
+    }
+   ]
+  },
+  "A06": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 15,
+     "set": "M1"
+    },
+    {
+     "lap": 40,
+     "set": "H1"
+    }
+   ]
+  },
+  "A07": {
+   "start": "M1",
+   "stops": [
+    {
+     "lap": 31,
+     "set": "H1"
+    }
+   ]
+  },
+  "A08": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 18,
+     "set": "M1"
+    },
+    {
+     "lap": 42,
+     "set": "H1"
+    }
+   ]
+  },
+  "A09": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 32,
+     "set": "H1"
+    }
+   ]
+  },
+  "A10": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 21,
+     "set": "M1"
+    },
+    {
+     "lap": 44,
+     "set": "H1"
+    }
+   ]
+  },
+  "A11": {
+   "start": "M1",
+   "stops": [
+    {
+     "lap": 35,
+     "set": "H1"
+    }
+   ]
+  },
+  "A12": {
+   "start": "S1",
+   "stops": [
+    {
+     "lap": 24,
+     "set": "M1"
+    },
+    {
+     "lap": 46,
+     "set": "H1"
+    }
+   ]
+  }
+ }
+}

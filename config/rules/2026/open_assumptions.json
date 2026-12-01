@@ -1,0 +1,5 @@
+{
+  "entries": [],
+  "note": "Owner assumptions that are still OPEN. assumptions.yaml holds only decided (ASSUMED) values and its loader refuses any other status, so an OPEN entry lives here. When the owner decides, the entry moves to assumptions.yaml with status ASSUMED.",
+  "schema": "parc.open-assumptions/1"
+}

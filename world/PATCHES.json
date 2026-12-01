@@ -1,0 +1,36 @@
+{
+ "note": "Parc Ferm\u00e9 patches to inherited files; every hook is off by default. MANIFEST.sha256 stays the upstream record.",
+ "patches": [
+  {
+   "file": "src/lib/sim/ai-opponents.ts",
+   "hooks": [
+    "raceEvents",
+    "recoveryKeepsTyres"
+   ],
+   "patched_sha256": "2e42bf46db30e3fc0977e1e46516c195acb36763ae1676f5e9d9e09b3bd77f1c",
+   "upstream_sha256": "caedb74a333660bd87360dd740a992c8171274d532c95e8a77303b0f40be438b"
+  },
+  {
+   "file": "src/lib/sim/f12026-car/F12026CarSim.ts",
+   "hooks": [
+    "fuelBurnKgS"
+   ],
+   "patched_sha256": "9062b97a448eda6e1492113da94120e0e07e6b0732d83453869704326736c051",
+   "upstream_sha256": "b8c7980a10a371f580642e668f9cad87202e886539d3e9bfeceb0d5b04ca9d4a"
+  },
+  {
+   "file": "src/lib/sim/f12026-car/VehiclePhysics.ts",
+   "hooks": [
+    "ersCapDcW",
+    "ersBus",
+    "extraEnergyIsRecharge",
+    "iceFuelFlowCapW",
+    "busPeak",
+    "iceCrankW"
+   ],
+   "patched_sha256": "53c80f087829959c69f988d342ef70d242d9c4a14c7b0b713a1e3a93a027f8a0",
+   "upstream_sha256": "daa080c67539d5a3d90d6d28e7a28ed9b140fb6f936e84881f40b09bb31fb7ee"
+  }
+ ],
+ "schema": "parc.world-patches/1"
+}

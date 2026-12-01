@@ -61,6 +61,8 @@ STAGING_TOKEN = "<staging>"
 
 REPORT_RELPATH = "validation/report.json"
 MANIFEST_NAME = "MANIFEST.sha256"
+PATCHES_NAME = "PATCHES.json"
+PATCHES_SCHEMA = "parc.world-patches/1"
 INSTALLED_LOCK = "node_modules/.package-lock.json"
 PARC_SCRIPTS_DIR = "scripts/parc"
 MAX_NAMED = 10
@@ -96,14 +98,72 @@ def _file_sha(path: Path) -> str:
     return h.hexdigest()
 
 
+def patch_set_sha256(world_dir: Path) -> str | None:
+    """Hash of ``PATCHES.json`` (Parc Fermé's patch set), or None when the World has no patches."""
+    path = Path(world_dir) / PATCHES_NAME
+    return content_hash(path.read_bytes()) if path.is_file() else None
+
+
+def _load_patches(
+    world: Path, manifest: Mapping[str, str]
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """The accepted patch entries by relative path, and the problems found in ``PATCHES.json``.
+
+    An entry is accepted only if its path is a manifest file inside the World and its ``upstream_sha256`` is the
+    manifest's own line for that file. ``MANIFEST.sha256`` stays the upstream record; nothing here edits it."""
+    path = world / PATCHES_NAME
+    if not path.is_file():
+        return {}, []
+    try:
+        doc = json.loads(path.read_bytes())
+        if (
+            not isinstance(doc, dict)
+            or doc.get("schema") != PATCHES_SCHEMA
+            or not isinstance(doc.get("patches"), list)
+        ):
+            raise ValueError(f"not a {PATCHES_SCHEMA} document")
+    except (OSError, ValueError) as exc:
+        return {}, [f"{PATCHES_NAME} unreadable or malformed: {exc}"]
+    accepted: dict[str, dict[str, Any]] = {}
+    problems: list[str] = []
+    for entry in doc["patches"]:
+        rel = entry.get("file") if isinstance(entry, dict) else None
+        up, post = (
+            (entry.get("upstream_sha256"), entry.get("patched_sha256"))
+            if isinstance(entry, dict)
+            else (None, None)
+        )
+        if not (isinstance(rel, str) and isinstance(up, str) and isinstance(post, str)):
+            problems.append(f"{PATCHES_NAME}: entry {entry!r} is malformed")
+            continue
+        if not (world / rel).resolve().is_relative_to(world.resolve()):
+            problems.append(f"{rel} ({PATCHES_NAME} path leaves the World)")
+        elif rel not in manifest:
+            problems.append(f"{rel} (listed in {PATCHES_NAME} but not in {MANIFEST_NAME})")
+        elif manifest[rel] != up:
+            problems.append(
+                f"{rel} ({PATCHES_NAME} upstream_sha256 is not the {MANIFEST_NAME} line)"
+            )
+        else:
+            accepted[rel] = entry
+    return accepted, problems
+
+
 def manifest_problems(world_dir: Path) -> list[str]:
-    """Re-hash every file in ``MANIFEST.sha256`` (``<sha256>  <relpath>``); one message naming up to 10."""
+    """Re-hash every file in ``MANIFEST.sha256`` (``<sha256>  <relpath>``); one message naming up to 10.
+
+    A file listed in ``PATCHES.json`` passes only at its post-patch hash (see ``_load_patches``)."""
     world = Path(world_dir)
     try:
         lines = (world / MANIFEST_NAME).read_text().splitlines()
     except OSError as exc:
         return [f"World manifest {MANIFEST_NAME} unreadable: {exc}"]
-    bad: list[str] = []
+    manifest: dict[str, str] = {}
+    for line in lines:
+        digest, sep, rel = line.partition("  ")
+        if line.strip() and sep and rel:
+            manifest[rel] = digest
+    patches, bad = _load_patches(world, manifest)
     total = 0
     for line in lines:
         if not line.strip():
@@ -115,6 +175,15 @@ def manifest_problems(world_dir: Path) -> list[str]:
             bad.append(f"{rel or line!r} (malformed manifest line)")
         elif not target.is_file():
             bad.append(f"{rel} (missing)")
+        elif rel in patches:
+            actual = _file_sha(target)
+            if actual == patches[rel]["patched_sha256"]:
+                continue
+            bad.append(
+                f"{rel} (patch not applied: still upstream)"
+                if actual == digest
+                else f"{rel} (neither upstream nor post-patch)"
+            )
         elif _file_sha(target) != digest:
             bad.append(f"{rel} (changed)")
     if not bad:
@@ -179,6 +248,10 @@ def parc_scripts_sha256(world_dir: Path) -> str:
 
 class WorldRaceEngine:
     engine_id = ENGINE_ID
+    # What a subclass changes: the adapter command, the solver name that selects it and the
+    # solver.options keys it takes. The race_canonical values are the defaults.
+    command_id = COMMAND_ID
+    option_keys: tuple[str, ...] = OPTION_KEYS
     validator_id = V.VALIDATOR_ID
     validator_version = V.VALIDATOR_VERSION
 
@@ -207,16 +280,16 @@ class WorldRaceEngine:
             )
         if request.run_kind != "world_race":
             problems.append(f"run_kind {request.run_kind!r} is not supported; only 'world_race'")
-        if request.solver.name != COMMAND_ID:
-            problems.append(f"solver.name must be {COMMAND_ID!r}, got {request.solver.name!r}")
+        if request.solver.name != self.command_id:
+            problems.append(f"solver.name must be {self.command_id!r}, got {request.solver.name!r}")
         if request.execution.replicate_count != 1:
             problems.append("execution.replicate_count must be 1 (one deterministic race per run)")
         if not _is_int(request.execution.seed, 0, MAX_SEED):
             problems.append(f"execution.seed must be an int in 0..{MAX_SEED}")
 
         options = request.solver.options
-        unknown = sorted(set(options) - set(OPTION_KEYS))
-        missing = sorted(set(OPTION_KEYS) - set(options))
+        unknown = sorted(set(options) - set(self.option_keys))
+        missing = sorted(set(self.option_keys) - set(options))
         if unknown:
             problems.append(
                 f"unknown solver.options key(s) {unknown} (the seed is execution.seed, not an option)"
@@ -224,6 +297,7 @@ class WorldRaceEngine:
         if missing:
             problems.append(f"missing solver.options key(s) {missing}")
         if not missing:
+            problems.extend(self._option_problems(options))
             for key, allowed in (("track", TRACKS), ("car", CARS), ("damage", DAMAGE)):
                 if type(options[key]) is not str or options[key] not in allowed:
                     problems.append(f"solver.options.{key} must be one of {sorted(allowed)}")
@@ -236,6 +310,10 @@ class WorldRaceEngine:
         ):  # the full re-hash is the slow part; only worth doing for a runnable request
             problems.extend(executed_tree_problems(self._world_dir))
         return problems
+
+    def _option_problems(self, options: Mapping[str, Any]) -> list[str]:
+        """Problems with option keys beyond the five race ones (none for race_canonical)."""
+        return []
 
     def execute(self, request: SimulationRequest, run_dir: Path) -> EngineResult:
         run_dir = Path(run_dir)
@@ -305,7 +383,7 @@ class WorldRaceEngine:
             "stable": {
                 "engine_id": ENGINE_ID,
                 "request_hash": request_hash(request),
-                "adapter_command_id": COMMAND_ID,
+                "adapter_command_id": self.command_id,
                 # the staging directory is different every time, so it is replaced by a token
                 "adapter_argv": [a.replace(staging, STAGING_TOKEN) for a in result.argv],
                 "node_executable": node,
@@ -315,6 +393,8 @@ class WorldRaceEngine:
                 "installed_dependencies_sha256": _sha(self._world_dir / INSTALLED_LOCK),
                 "world_commit": self.pinned_commit(),
                 "world_manifest_sha256": _sha(self._world_dir / "MANIFEST.sha256"),
+                # Parc Fermé's patched inherited files (world/PATCHES.json); None when the World has none
+                "world_patches_sha256": patch_set_sha256(self._world_dir),
                 "world_package_lock_sha256": _sha(self._world_dir / "package-lock.json"),
                 "platform": platform.platform(),
                 "machine": platform.machine(),

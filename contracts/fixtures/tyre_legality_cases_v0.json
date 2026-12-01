@@ -1,0 +1,22 @@
+{
+  "schema": "parc.tyre-legality-cases/1",
+  "note": "Parity cases: tyre_legality.py and world/scripts/parc/tyre-sets.ts must give the same findings. Rules: 2H/3M/8S, 13 sets, 2 specs.",
+  "rules": {"hard": 2, "medium": 3, "soft": 8, "max_dry_sets_used": 13, "min_distinct_dry_specs": 2},
+  "cases": [
+    {"name": "legal one stop", "used": ["M1", "H1"], "finished": true, "expect": []},
+    {"name": "legal two stops three specs", "used": ["S1", "M1", "H2"], "finished": true, "expect": []},
+    {"name": "no stop is one spec", "used": ["M1"], "finished": true, "expect": [["one_spec_only", "violation"]]},
+    {"name": "no stop but did not finish", "used": ["M1"], "finished": false, "expect": [["exempt_dnf_one_spec", "info"]]},
+    {"name": "same spec twice is one spec", "used": ["S1", "S2"], "finished": true, "expect": [["one_spec_only", "violation"]]},
+    {"name": "set used twice", "used": ["S1", "M1", "S1"], "finished": true, "expect": [["set_reused", "violation"]]},
+    {"name": "unknown set", "used": ["S9", "M1", "H1"], "finished": true, "expect": [["unknown_set", "violation"]]},
+    {"name": "fourth hard set does not exist", "used": ["H3", "M1", "S1"], "finished": true, "expect": [["unknown_set", "violation"]]},
+    {"name": "wet tyres refused", "used": ["M1", "H1", "W1"], "finished": true, "expect": [["wet_tyres_unsupported", "violation"]]},
+    {"name": "intermediate refused", "used": ["S1", "M1", "I2"], "finished": true, "expect": [["wet_tyres_unsupported", "violation"]]},
+    {"name": "nothing used", "used": [], "finished": true, "expect": [["no_tyres_used", "violation"]]}
+  ],
+  "rules_small": {"hard": 1, "medium": 1, "soft": 1, "max_dry_sets_used": 2, "min_distinct_dry_specs": 2},
+  "cases_small": [
+    {"name": "third dry set over the limit of two", "used": ["H1", "M1", "S1"], "finished": true, "expect": [["too_many_dry_sets", "violation"]]}
+  ]
+}

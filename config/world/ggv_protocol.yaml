@@ -1,0 +1,92 @@
+# g-g-v capability protocol for the pinned World (W1-e). Every setting the exporter uses is here; the code holds no
+# fallback. Each top-level section has a `status` line saying where its values come from.
+# Syntax is a restricted YAML subset (nested mappings, scalars, flow lists, full-line comments) so that the TypeScript
+# exporter (no YAML dependency) and Python's yaml.safe_load read it identically.
+protocol:
+  id: "ggv-flat-pad-v1"
+  exporter_id: "parc.world-ggv-export"
+  exporter_version: "0.2.0"
+  conventions_version: "0.1"
+  decimals: 6
+  status: "APPROVED by the owner on 2026-11-26: protocol chosen by builder B in W1 (GGV_PROTOCOL draft); each section's own status line says where its values come from"
+coordinator_decisions:
+  car_profile: "f12026-car"
+  dimensionality: "per_speed_pure: lateral limit per speed plus measured straight-line drive and brake per speed at zero lateral demand, friction ellipse declared as an assumption, never as measured 2-D data"
+  straight_mode: "unavailable"
+  tyre_state_writes: "allowed as test initial conditions only, never in a race, recorded as context"
+  status: "DECIDED by the coordinator and reviewer for W1; the owner may revise"
+speeds:
+  knots_mps: [15, 25, 35, 45, 55, 65, 75, 85]
+  status: "CHOSEN: the knots of the World's own scripts/ai/measure-ggv.ts so a per-knot comparison with the built-in row is like for like; the top knot is under the car's top speed of about 88 m/s (probe 4)"
+engine:
+  step_hz: 120
+  gravity_mps2: 9.81
+  status: "FROM THE SOURCE: the field loop step 1/120 s (scripts/parc/race-canonical.ts:137) and G = 9.81 (VehiclePhysics.ts:157)"
+pad:
+  id: "flat_pad"
+  length_m: 40000
+  width_m: 3000
+  start_s_m: 1500
+  status: "FROM THE SOURCE: createFlatTestTrack(40_000, 3000) as scripts/ai/measure-ggv.ts:30 and teleportToDistance(1500, ...) as scripts/lib/handling-tests.ts startCar; no wind, no track evolution, grip multiplier 1.0"
+context:
+  car_id: "f12026-car"
+  compound_slot: "soft"
+  compound_id: "soft"
+  setup_id: "garage-default"
+  fuel_delta_kg: 0
+  aero_mode: "Z_MODE"
+  wake: "clean_air"
+  straight_mode: "unavailable"
+  dry: true
+  ers_mode: "RAC"
+  assist_lateral: "pro"
+  assist_straight: "semi_pro"
+  status: "CHOSEN: the World's own defaults (35 kg start fuel, default setup, default RAC mode, aids as measure-ggv.ts uses them); aero mode Z_MODE only because Straight Mode is declared unavailable"
+tyre_initial:
+  temperature_c: 105
+  wear_fraction: 0
+  status: "CHOSEN test initial condition, written directly into the wheel state after placing the car and never used in a race: 105 deg C is the peak of the soft compound's temperature curve (F12026CarConfig.ts:1721, C3_TEMP); the new-car default is 80 deg C (VehiclePhysics.ts:1866-1885); the context records the value"
+speed_hold:
+  kp: 0.6
+  ki: 0.4
+  integral_start: 0.3
+  status: "FROM THE SOURCE: the PI throttle of scripts/lib/handling-tests.ts speedHold"
+steady_state:
+  check_interval_s: 0.25
+  window_s: 1.0
+  accel_tolerance_fraction: 0.01
+  speed_tolerance_mps: 1.5
+  speed_drift_tolerance_mps: 0.2
+  max_settle_s: 8.0
+  average_s: 2.0
+  spin_slip_rad: 0.35
+  status: "CHOSEN: a point is steady when two consecutive 1 s means differ by at most 1 percent of their value and the mean speed stays within 1.5 m/s of the knot and drifts by at most 0.2 m/s between the two windows (at 75 m/s the car cannot hold speed at its lateral limit: it sags about 0.7 m/s in 4 s, probe in GGV_PROTOCOL notes), so the knot is nominal to that tolerance and the mean speed is recorded; the spin limit is scripts/lib/handling-tests.ts SPIN_SLIP_RAD"
+lateral_search:
+  steer_lo: 0.05
+  steer_hi: 1.0
+  steer_tolerance: 0.005
+  max_evaluations: 24
+  ramp_in_s: 1.0
+  status: "CHOSEN: golden-section search of the fixed normalised steer for the largest steady lateral acceleration; the 1 s ramp-in follows GGV_PROTOCOL_draft probe 9; the upper steer bound is above the peak steer of 0.31 at 45 m/s seen there"
+straight_line:
+  pedal_delay_s: 0.15
+  brake_window_s: 0.35
+  drive_window_s: 0.5
+  max_settle_s: 8.0
+  status: "FROM THE SOURCE: the windows of scripts/ai/measure-ggv.ts straightLine (mean over 0.15 s to 0.5 s braking and 0.15 s to 0.65 s driving after the pedal), with the pre-roll replaced by a steady-state speed hold"
+combined:
+  enabled: true
+  lateral_fractions: [0.0, 0.5, 0.8]
+  steer_kp_per_mps2: 0.003
+  steer_ki_per_mps2_s: 0.03
+  tracking_tolerance_mps2: 0.5
+  steady_tolerance_mps2: 0.3
+  max_settle_s: 8.0
+  window_s: 0.35
+  status: "CHOSEN: the closed loop holds the achieved lateral acceleration at a fraction of the measured limit before the pedal goes down; gains tuned in a feasibility run; the closed-loop combined points are raw diagnostics in the sidecar because they do not form a grid on the contract's lateral-fraction axis"
+ellipse:
+  exponent: 2
+  status: "FROM THE SOURCE: COMBINED_EXP in src/lib/sim/ai/speed-plan.ts:37; the planner's assumption, declared in the export, not measured"
+provenance:
+  caveat: "Generated by the Parc Fermé full-physics simulated World; modelled scenario, not real-car telemetry."
+  status: "FROM THE CONTRACT: parc.world.contracts.WORLD_CAVEAT"

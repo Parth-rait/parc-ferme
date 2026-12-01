@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +108,36 @@ class RuleSet:
             ),
         )
 
+    @classmethod
+    def from_bundle(
+        cls,
+        path: str | Path,
+        *,
+        on: date,
+        event: str | None = None,
+        events_dir: str | Path | None = None,
+        allow_open: bool = False,
+        assumptions_path: str | Path | None = None,
+        uses_assumptions: Iterable[str] | None = None,
+    ) -> BundleRuleSet:
+        """Rules from the dated rules bundle (W2). Refuses OPEN values unless allow_open (then not rule-correct).
+
+        The owner's assumptions file is read from assumptions_path, or from assumptions.yaml beside the bundle if
+        that exists, and its values are exposed as `owner_assumptions`. Everything in it is ASSUMED, but an
+        assumption makes the result not rule-correct only when the run uses it: `uses_assumptions` names the ids
+        the run consumes (default none). Naming an id the file does not hold is an error."""
+        from parc.lab.rules_bundle import build_rule_set
+
+        return build_rule_set(
+            path,
+            on=on,
+            event=event,
+            allow_open=allow_open,
+            events_dir=None if events_dir is None else Path(events_dir),
+            assumptions_path=None if assumptions_path is None else Path(assumptions_path),
+            uses_assumptions=None if uses_assumptions is None else tuple(uses_assumptions),
+        )
+
     def for_event(self, *, reduced_recharge_applies: bool = False) -> RuleSet:
         """Return an event-specific rule set when the dated event pack says 7 MJ applies.
 
@@ -173,7 +205,8 @@ def ers_k_cap_kw(
     else:
         cap = _normal_ers_cap(speed_kph, curve)
 
-    if restricted_race_sector:
+    # A rule set whose event has no restricted sectors never applies the restricted-sector cap
+    if restricted_race_sector and getattr(rules, "restricted_sector_cap_applies", True):
         restricted_cap = (
             curve.restricted_sector_cap_kw
             if speed_kph < curve.restricted_sector_apply_below_kph
@@ -211,3 +244,59 @@ def fuel_flow_cap_mj_per_hour(
             + cfg.partial_load_intercept_mj_per_hour
         )
     return max(0.0, min(caps))
+
+
+class OpenRuleError(ValueError):
+    """A rule the run needs is OPEN (or has no entry in force); `rule_ids` names them."""
+
+    def __init__(self, rule_ids: list[str], message: str):
+        super().__init__(message)
+        self.rule_ids = tuple(rule_ids)
+
+
+@dataclass(frozen=True)
+class BundleRuleSet(RuleSet):
+    """A RuleSet read from the rules bundle, with how far it can be trusted as rule-correct."""
+
+    rule_correct: bool = True
+    open_rule_ids: tuple[str, ...] = ()
+    assumed_rule_ids: tuple[str, ...] = ()
+    provenance: dict[str, tuple[str, str]] = field(default_factory=dict, compare=False)
+    # The owner's ASSUMED values (config/rules/2026/assumptions.yaml), by rule id: value, article, reason, who and when.
+    owner_assumptions: dict[str, dict[str, Any]] = field(default_factory=dict, compare=False)
+    # The event's restricted sectors: None = the event does not say (the bundle's cap applies), () = none, so no
+    # restricted-sector cap applies at this event (C5.2.8(iii) is for specified sectors only).
+    restricted_sectors: tuple[str, ...] | None = field(default=None, compare=False)
+    restricted_sector_cap_applies: bool = field(default=True, compare=False)
+    # The event's Overtake detection gap in seconds (B7.2.1b.vii); None if no event value is in force.
+    overtake_detection_gap_s: float | None = field(default=None, compare=False)
+
+
+@dataclass(frozen=True)
+class BundleDryTyreRules(DryTyreRules):
+    rule_correct: bool = True
+    open_rule_ids: tuple[str, ...] = ()
+    assumed_rule_ids: tuple[str, ...] = ()
+    provenance: dict[str, tuple[str, str]] = field(default_factory=dict, compare=False)
+
+
+def load_dry_tyre_rules_from_bundle(
+    path: str | Path,
+    *,
+    on: date,
+    event: str | None = None,
+    events_dir: str | Path | None = None,
+    allow_open: bool = False,
+    competition_format: str = "standard",
+) -> BundleDryTyreRules:
+    """Dry-tyre limits from the rules bundle (W2). Refuses OPEN values unless allow_open."""
+    from parc.lab.rules_bundle import build_dry_tyre_rules
+
+    return build_dry_tyre_rules(
+        path,
+        on=on,
+        event=event,
+        allow_open=allow_open,
+        competition_format=competition_format,
+        events_dir=None if events_dir is None else Path(events_dir),
+    )

@@ -1,0 +1,1779 @@
+{
+ "generated_for": "W2-prep, builder B",
+ "method": "pypdf text extraction (uv run --with pypdf python -I); pdf_page is the 1-based PDF page, equal to the printed C/B page number on every page used",
+ "documents": {
+  "C": {
+   "file": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff"
+  },
+  "B": {
+   "file": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85"
+  }
+ },
+ "counts": {
+  "found": 39,
+  "not_found": 6,
+  "config_value_disagrees_with_fia": 0,
+  "entries": 45,
+  "by_status": {
+   "OPEN": 27,
+   "DISAGREE": 9,
+   "NOT_FOUND": 6,
+   "MATCH": 3
+  },
+  "config_matches": 11,
+  "disagreements_with_world": 8,
+  "quote_failures": 0
+ },
+ "documents_not_available": [
+  "FIA-F1-DOC-034 (vehicle fundamentals, per-event limits)",
+  "FIA-F1-DOC-058 (power limited periods, Boost, SECU, fuel energy procedure)",
+  "FIA-F1-DOC-111 (low grip power curves)",
+  "event information for RISE Motordrome"
+ ],
+ "entries": [
+  {
+   "rule_id": "ERSK_DC_POWER_MAX",
+   "article": "C5.2.7",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "ers_k_dc_power_max",
+     "value": 350,
+     "unit": "kW",
+     "kind": "electrical DC"
+    }
+   ],
+   "conditions_scope": "absolute limit, ERS-K",
+   "quote": "The absolute electrical DC power of the ERS-K may not exceed 350kW.",
+   "comparisons": {
+    "config": {
+     "value": "ers_k.max_power_kw: 350.0",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "350 kW as ERS_MAX_DEPLOY, applied as crank-side mechanical power (pK in W divided by engine omega, then a torque)",
+     "status": "value matches; meaning differs (rule is DC electrical, World cap is on the shaft side)",
+     "ref": "CFG:1105, 1124; VP:3118-3124, 3148; LC:146 (W2_NOTES section 1)"
+    },
+    "docs": {
+     "lld_6_1": "350 kW DC: matches",
+     "mathematical_model_s10": "350 kW DC: matches"
+    }
+   },
+   "status": "OPEN",
+   "question": "Rule limits electrical DC power at the ERS-K; the World caps shaft power before any efficiency. With C5.2.21 (0.97) the shaft-side equivalent is 339.5 kW. Which side does the W2 config cap, and with what efficiency?",
+   "note": null
+  },
+  {
+   "rule_id": "ERSK_CAP_NORMAL",
+   "article": "C5.2.8(i)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "cap_below_340",
+     "formula": "1800 - 5*v",
+     "unit": "kW, v in km/h",
+     "condition": "v < 340"
+    },
+    {
+     "name": "cap_340_to_345",
+     "formula": "6900 - 20*v",
+     "condition": "340 <= v < 345"
+    },
+    {
+     "name": "cap_from_345",
+     "value": 0,
+     "unit": "kW"
+    }
+   ],
+   "conditions_scope": "Overtake not active; subject to B7.2 (the FIA may adjust the curve per circuit, B7.2.1b.i); all of C5.2.7 still applies (350 kW)",
+   "quote": "P(kW) = 1800 – 5 * car speed (kph) when the car speed is below 340kph",
+   "comparisons": {
+    "config": {
+     "value": "ers_k.normal: 1800-5v, 6900-20v, zero from 345; full power until 290 (derived: 1800-5*290=350)",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "f12026-car RAC: 0 kW from 285 km/h (peak 96 kW at 200); lc26 RAC 210 kW at 300, 0 from 320; BAL linear 290->355",
+     "status": "DISAGREE",
+     "ref": "CFG:1146-1167; LC:164-199; W2_NOTES section 2 (probe 8)"
+    },
+    "docs": {
+     "lld_6_1": "same piecewise curve",
+     "mathematical_model_s10": "same, with LC26 mismatch noted"
+    }
+   },
+   "status": "DISAGREE",
+   "question": "Which per-circuit adjustment (B7.2.1b.i) applies to RISE Motordrome? The rule text lets the FIA lower this curve only \"for the sole purpose of ensuring the maximum speed remains compatible with the circuit\".",
+   "note": null
+  },
+  {
+   "rule_id": "ERSK_CAP_OVERTAKE",
+   "article": "C5.2.8(ii)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "cap_below_355",
+     "formula": "7100 - 20*v",
+     "unit": "kW, v in km/h"
+    },
+    {
+     "name": "cap_from_355",
+     "value": 0,
+     "unit": "kW"
+    }
+   ],
+   "conditions_scope": "Overtake active; still limited by 350 kW (C5.2.7) so full power to 337.5 km/h (derived); subject to B7.2",
+   "quote": "P(kW) = 7100 – 20 * car speed (kph) when the car speed is below 355kph",
+   "comparisons": {
+    "config": {
+     "value": "ers_k.overtake: 7100-20v to 355; full until 337.5",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "f12026-car PSH: 350 to 300 km/h, 250 at 320, 150 at 340 held to 360; lc26 PSH 263 at 300, 105 at 320, 0 from 355",
+     "status": "DISAGREE",
+     "ref": "CFG:1161-1167; LC:192; W2_NOTES section 2"
+    },
+    "docs": {
+     "lld_6_1": "7100-20v, 0 from 355",
+     "mathematical_model_s10": "same"
+    }
+   },
+   "status": "DISAGREE",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "ERSK_CAP_RESTRICTED_SECTORS",
+   "article": "C5.2.8(iii)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "cap_below_310",
+     "value": 250,
+     "unit": "kW"
+    },
+    {
+     "name": "above_310",
+     "formula": "1800-5v to 340, 6900-20v to 345, 0 from 345"
+    }
+   ],
+   "conditions_scope": "Race or Sprint session, specified circuit sectors, during any power limited period; sectors set per circuit by the FIA (B7.2.1b.xii)",
+   "quote": "P(kW) = 250 when the car speed is below 310kph",
+   "comparisons": {
+    "config": {
+     "value": "ers_k.restricted_race_sector: cap 250 kW below 310 (the taper above 310 is the normal curve; not written in the file)",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 7"
+    },
+    "docs": {
+     "lld_6_1": "250 below 310 and the normal taper above",
+     "mathematical_model_s10": "250 kW restricted-sector cap, listed"
+    }
+   },
+   "status": "OPEN",
+   "question": "The list of restricted sectors and the \"power limited period\" definition are in FIA-F1-DOC-058 / event information, not in these documents. Where does W2 get the sector list for the RISE circuit?",
+   "note": null
+  },
+  {
+   "rule_id": "ERSK_CAP_LOW_GRIP",
+   "article": "C5.2.8(iv)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "low_grip_curves",
+     "value": null
+    }
+   ],
+   "conditions_scope": "Low Grip Conditions, any power limited period",
+   "quote": "Specific power curves that will be used in Low Grip conditions during any power limited period",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 7"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "\"not yet read\""
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "The curves are in FIA-F1-DOC-111, which is not in references/fia. Needed only if low-grip running is in scope (CLAUDE.md invariant 10 says wet is unsupported).",
+   "note": null
+  },
+  {
+   "rule_id": "MGUK_TORQUE_MAX",
+   "article": "C5.2.11",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "mgu_k_mechanical_torque_max",
+     "value": 500,
+     "unit": "Nm",
+     "reference": "crankshaft speed"
+    }
+   ],
+   "conditions_scope": "MGU-K mechanical torque magnitude, referenced to the crankshaft speed",
+   "quote": "The MGU-K mechanical torque magnitude may not exceed 500Nm.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "f12026-car 495 Nm at the crank (inside); lc26 654 Nm at the crank (exceeds)",
+     "status": "DISAGREE for lc26",
+     "ref": "CFG:1109-1122; LD:592-596; W2_NOTES section 1"
+    },
+    "docs": {
+     "lld_6_1": "MGU-K torque limit 500 Nm",
+     "mathematical_model_s10": "500 Nm"
+    }
+   },
+   "status": "DISAGREE",
+   "question": "Does W2 pin only f12026-car (495 Nm), or must the lc26 654 Nm table be capped at 500 Nm?",
+   "note": null
+  },
+  {
+   "rule_id": "MGUK_MIN_SPEED_START",
+   "article": "C5.2.12",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "mgu_k_min_speed_standing_start",
+     "value": 50,
+     "unit": "km/h"
+    }
+   ],
+   "conditions_scope": "standing start from the grid; exceptions for minimum acceleration and stall prevention",
+   "quote": "During a standing start from the grid the MGU-K may only be used once the car has reached 50 km/h.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "deploy maps are zero below 75 km/h (f12026 RAC/BAL, CFG:1146-1160) and below 100 km/h (lc26 PSH/RAC speed curves, LD:620-650)",
+     "status": "differs",
+     "ref": "CFG:1146-1167; LD:620-650"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "DISAGREE",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "ES_SOC_SWING",
+   "article": "C5.2.9",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "max_minus_min_state_of_charge",
+     "value": 4,
+     "unit": "MJ"
+    }
+   ],
+   "conditions_scope": "any time the car is on the track",
+   "quote": "may not exceed 4MJ at any time the car is on the track.",
+   "comparisons": {
+    "config": {
+     "value": "energy_store.usable_window_mj: 4.0",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "4 MJ store, starts full, RAC floor 0.2 (store stays between 0.8 and 4 MJ)",
+     "status": "value matches; the rule limits the swing, not the absolute levels",
+     "ref": "CFG:1126; CS:1558; VP:3118; probe 4"
+    },
+    "docs": {
+     "lld_6_1": "4 MJ usable window",
+     "mathematical_model_s10": "4 MJ"
+    }
+   },
+   "status": "OPEN",
+   "question": "The rule bounds max minus min SoC only. What absolute SoC does a race start at, and is the World's per-mode floor (0.2 / 0.4) a modelling choice? C5.2.13 also limits garage charging in qualifying to 100 kJ.",
+   "note": null
+  },
+  {
+   "rule_id": "RECHARGE_LAP_LIMIT",
+   "article": "C5.2.10",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "recharge_per_lap_max",
+     "value": 8.5,
+     "unit": "MJ",
+     "measured_at": "CU-K HV DC Bus"
+    }
+   ],
+   "conditions_scope": "each lap; subject to C5.2.10 i to iii and B7.2",
+   "quote": "Recharge, as measured at the CU-K HV DC Bus, must not exceed a limit of 8.5MJ in each lap",
+   "comparisons": {
+    "config": {
+     "value": "energy_store.recharge_per_lap_mj: 8.5",
+     "status": "match (value only; measurement point not recorded)",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "8.5 MJ, counted on the STORE side after the harvest efficiency 0.92 (0.90 lc26); counter resets at the timing line",
+     "status": "DISAGREE on where it is measured",
+     "ref": "VP:3433-3438, 3135, 2139; CFG:1129, 1131; W2_NOTES section 1"
+    },
+    "docs": {
+     "lld_6_1": "8.5 MJ/lap (no measurement point)",
+     "mathematical_model_s10": "8.5 MJ (no measurement point)"
+    }
+   },
+   "status": "DISAGREE",
+   "question": "Rule measures at the CU-K HV DC bus: the DC side of the MGU-K controller, which is neither the shaft nor the store terminals. How are shaft-to-bus and bus-to-store efficiencies split in the World config, given C5.2.21 fixes 0.97 for the Standard ECU?",
+   "note": null
+  },
+  {
+   "rule_id": "RECHARGE_REDUCED_7MJ",
+   "article": "C5.2.10(i)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "recharge_per_lap_max",
+     "value": 7,
+     "unit": "MJ"
+    }
+   ],
+   "conditions_scope": "Competitions where the FIA determines max harvest under braking and partial load is no more than 7MJ; per-event, announced 4 weeks ahead (B7.2.1b.iii)",
+   "quote": "This limit may be reduced to 7MJ at Competitions where the FIA determines",
+   "comparisons": {
+    "config": {
+     "value": "energy_store.reduced_recharge_per_lap_mj: 7.0",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent (8.5 only)",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 1"
+    },
+    "docs": {
+     "lld_6_1": "7 MJ where the event says so",
+     "mathematical_model_s10": "7 MJ"
+    }
+   },
+   "status": "OPEN",
+   "question": "Is RISE Motordrome a 7 MJ competition? That is an event decision (FIA-F1-DOC-034, B7.2.1) not in these documents.",
+   "note": null
+  },
+  {
+   "rule_id": "RECHARGE_QUALIFYING_FLOOR",
+   "article": "C5.2.10(ii)",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "recharge_per_lap_min_reduction",
+     "value": "5 4 (struck 5, inserted 4 in the text)",
+     "unit": "MJ"
+    }
+   ],
+   "conditions_scope": "Sprint Qualifying and Qualifying; at most 12 Competitions per Championship, at most 4 with a limit below 5MJ (B7.2.1c)",
+   "quote": "This limit may be further reduced to no less than 5 4MJ for Sprint Qualifying and Qualifying sessions",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 1"
+    },
+    "docs": {
+     "lld_6_1": "qualifying-specific exceptions need exact sourced interpretation",
+     "mathematical_model_s10": "\"5 4MJ\" flagged Open"
+    }
+   },
+   "status": "OPEN",
+   "question": "The extracted text reads \"5 4MJ\" (change markup). B7.2.1c says \"no more than four (4) may have a Recharge limit of less than 5MJ\", which implies a floor below 5 MJ, so 4 MJ is likely: confirm by viewing the PDF page 65. Qualifying is out of scope for the race layer.",
+   "note": "The text extractor cannot show strike-through; this is an inference from B7.2.1c, not a reading."
+  },
+  {
+   "rule_id": "RECHARGE_EXTRA_0_5MJ",
+   "article": "C5.2.10(iii); B7.2.1b.v",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "additional_recharge_per_lap",
+     "value": 0.5,
+     "unit": "MJ",
+     "kind": "recharge (harvest), not deploy"
+    }
+   ],
+   "conditions_scope": "subject to B7.2: on any lap of a TTCS when Overtake is enabled and activated as the driver crosses the Control Line at the start of the lap",
+   "quote": "Up to 0.5MJ of additional energy may be harvested in each lap subject to the conditions specified in Article B7.2.",
+   "comparisons": {
+    "config": {
+     "value": "absent (no field)",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "+0.5 MJ added to the per-lap DEPLOY allowance for the lap after Overtake is earned",
+     "status": "DISAGREE (deploy vs recharge)",
+     "ref": "src/lib/sim/overtaking-rules.ts:25; CS:1662; VP:3118, 3424"
+    },
+    "docs": {
+     "lld_6_1": "not stated in 6.1",
+     "mathematical_model_s10": "\"up to 0.5 MJ extra under B7.2\" (recharge): matches the rule"
+    }
+   },
+   "status": "DISAGREE",
+   "question": "The World gives Overtake extra DEPLOY energy; the rule gives extra RECHARGE allowance. Confirm the intended model: should W2 raise the recharge cap to 9.0 MJ on the Overtake lap and remove the deploy bonus?",
+   "note": "B7.2.1b.v text (p64): \"the additional Recharge on any lap of any TTCS when Overtake is enabled and activated when the driver crosses the Control Line at the start of the lap\". The B document p64 also states the same."
+  },
+  {
+   "rule_id": "RECHARGE_BEHIND_SC_LOW_GRIP",
+   "article": "C5.2.10",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "recharge_limit",
+     "value": "none"
+    }
+   ],
+   "conditions_scope": "laps carried out behind the safety car in Low Grip conditions",
+   "quote": "No Recharge limit applies to laps carried out behind the safety car in Low Grip conditions.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "no safety car in the World",
+     "status": "ABSENT",
+     "ref": "src/lib/sim/overtaking-rules.ts:13"
+    },
+    "docs": {
+     "lld_6_1": "low-grip SC exceptions need exact sourced interpretation",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Low Grip is out of scope (wet unsupported). Record as not modelled?",
+   "note": null
+  },
+  {
+   "rule_id": "RECHARGE_DEFINITION",
+   "article": "Definition \"Recharge\"",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 201,
+   "values": [
+    {
+     "name": "recharge",
+     "meaning": "harvesting energy using the ERS-K to increase the state of charge of the ES"
+    }
+   ],
+   "conditions_scope": "definition",
+   "quote": "the action of harvesting energy using the ERS-K, for the purpose of increasing the state of charge of the Energy Store",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "harvest counted from shaft power x efficiency into the store",
+     "status": "see RECHARGE_LAP_LIMIT",
+     "ref": "VP:3436-3438"
+    },
+    "docs": {
+     "lld_6_1": "n/a",
+     "mathematical_model_s10": "n/a"
+    }
+   },
+   "status": "OPEN",
+   "question": "Definition does not say whether regenerated energy from the engine (super clipping / part-throttle harvest) counts as Recharge: the C5.2.10 text speaks of harvesting \"under braking and in partial load\".",
+   "note": null
+  },
+  {
+   "rule_id": "ELECTRICAL_TO_MECHANICAL_EFFICIENCY",
+   "article": "C5.2.21",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 66,
+   "values": [
+    {
+     "name": "fixed_efficiency_correction",
+     "value": 0.97,
+     "unit": "1"
+    }
+   ],
+   "conditions_scope": "applied by the Standard ECU when converting electrical to mechanical quantities (and its inverse)",
+   "quote": "A fixed efficiency correction of 0.97, or its inverse where appropriate, will be applied by the Standard ECU software",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "deploy efficiency 0.95, harvest efficiency 0.92 (lc26 0.90); driveline 0.93 / 0.95",
+     "status": "DISAGREE",
+     "ref": "CFG:1130-1131, 1015; LD:603, 688-689"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "DISAGREE",
+   "question": "Should W2 use 0.97 in both directions for the regulation-facing counters, with separate physical losses? The rule applies 0.97 to the monitored quantities, not necessarily to the physical machine.",
+   "note": null
+  },
+  {
+   "rule_id": "LAP_DEFINITION_FOR_ENERGY",
+   "article": "C5.2.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 62,
+   "values": [
+    {
+     "name": "lap_boundary_on_track",
+     "value": "each successive crossing of the timing line"
+    },
+    {
+     "name": "lap_boundary_entering_pits",
+     "value": "lap ends and the next begins at the start of the Pit Lane"
+    }
+   ],
+   "conditions_scope": "applies to every per-lap limit in C5.2 (recharge per lap)",
+   "quote": "when entering the pits the lap will end, and the next one will begin, at the start of the Pit Lane",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "per-lap counters reset at the timing-line crossing of the CG progress; no pits exist; a pit lane crosses the line at s 5086 to 346",
+     "status": "DISAGREE once pits exist",
+     "ref": "VP:2139; track_data.json pitLane"
+    },
+    "docs": {
+     "lld_6_1": "recharge count over a lap as C5.2.10 defines it (checked at W2)",
+     "mathematical_model_s10": "LLD 5.5 default"
+    }
+   },
+   "status": "OPEN",
+   "question": "W3 convention: counters reset at pit entry (start of the Pit Lane), not at a line crossed inside the lane. Confirm and add to LLD 5.5.",
+   "note": null
+  },
+  {
+   "rule_id": "ERS_POLICING_SENSORS",
+   "article": "C5.2.14",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "dc_sensors",
+     "value": 2
+    }
+   ],
+   "conditions_scope": "one DC sensor on the ES HV DC negative pole (all energy into and out of the ES), one on the CU-K HV DC positive pole (all energy and power into and out of the ERS-K)",
+   "quote": "to measure all electrical energy into and out of the Energy Store via the HV DC Bus",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "single store-side counter",
+     "status": "differs",
+     "ref": "VP:3433-3438"
+    },
+    "docs": {
+     "lld_6_1": "n/a",
+     "mathematical_model_s10": "n/a"
+    }
+   },
+   "status": "OPEN",
+   "question": "The rule has two meters (store and CU-K). W2 must say which meter each limit uses: C5.2.8 power and C5.2.10 recharge are stated at the CU-K / HV DC bus.",
+   "note": null
+  },
+  {
+   "rule_id": "DEPLOY_PER_LAP_CAP",
+   "article": "none found",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "deploy_per_lap_cap",
+     "value": null
+    }
+   ],
+   "conditions_scope": "searched Section C and Section B for a per-lap deployment cap (9 MJ / 9000 kJ)",
+   "quote": "No such article found",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "9 MJ per lap store side (the mod's MAX_KJ_PER_LAP 9000)",
+     "status": "World has a cap the rules do not state",
+     "ref": "CFG:1127-1128; VP:3118, 3424"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "The regulations in these two documents have no per-lap deploy cap. The World's 9 MJ is the mod's value. Drop it, or keep as a labelled assumption?",
+   "note": "Searched regex 9MJ|9000 in both PDFs: no hit. The deploy side is bounded indirectly by the 4 MJ swing and the recharge cap.",
+   "quote_note": "negative result: searched both PDFs by text"
+  },
+  {
+   "rule_id": "POWER_REDUCTION_HOLD_1S",
+   "article": "C5.12.4",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 74,
+   "values": [
+    {
+     "name": "max_reduction_at_start_of_power_limited_pending",
+     "value": 150,
+     "unit": "kW"
+    },
+    {
+     "name": "hold_minimum",
+     "value": 1,
+     "unit": "s"
+    },
+    {
+     "name": "low_grip_minimum_reduction",
+     "value": 250,
+     "unit": "kW"
+    }
+   ],
+   "conditions_scope": "driver maximum power demand; exceptions for specified sectors (B7.2.1)",
+   "quote": "the driver maximum power demand cannot be reduced by more than 150kW at the start of any power limited pending period",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "no occurrence in the pinned source"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Is this \"power limited pending / power limited\" logic (defined in FIA-F1-DOC-058, not available) in scope for W2, or only the C5.2.8 caps?",
+   "note": null
+  },
+  {
+   "rule_id": "POWER_REDUCTION_RATE",
+   "article": "C5.12.6",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 74,
+   "values": [
+    {
+     "name": "rate_limit_long_power_limited_distance",
+     "value": 50,
+     "unit": "kW per 1 s"
+    },
+    {
+     "name": "rate_limit_other",
+     "value": 100,
+     "unit": "kW per 1 s"
+    },
+    {
+     "name": "total_reduction_max",
+     "value": 700,
+     "unit": "kW"
+    },
+    {
+     "name": "applies_while_ers_k_above",
+     "value": 100,
+     "unit": "kW"
+    }
+   ],
+   "conditions_scope": "power limited distance above 3500 m uses 50 kW/s (FIA-F1-DOC-034)",
+   "quote": "the driver maximum power demand must not be reduced at any greater than the rates defined below",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "no occurrence in the pinned source"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Same question as POWER_REDUCTION_HOLD_1S; also the power-limited distance of the RISE circuit comes from DOC-034 (not available).",
+   "note": null
+  },
+  {
+   "rule_id": "POWER_REDUCTION_SPEED_THRESHOLD",
+   "article": "C5.12.7",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 74,
+   "values": [
+    {
+     "name": "rate_exception_below_speed",
+     "value": 210,
+     "unit": "km/h"
+    }
+   ],
+   "conditions_scope": "higher threshold may be defined per sector (B7.2.1b.xiii)",
+   "quote": "car speed is below 210kph, except on specified circuit sectors where a higher speed threshold is defined.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "FUEL_FLOW_MAX",
+   "article": "C5.2.3",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "fuel_energy_flow_max",
+     "value": 3000,
+     "unit": "MJ/h"
+    },
+    {
+     "name": "per_cylinder_max",
+     "value": 550,
+     "unit": "MJ/h"
+    }
+   ],
+   "conditions_scope": "under normal operating conditions",
+   "quote": "Fuel energy flow must not exceed 3000MJ/h, with a maximum energy flow per cylinder never exceeding 550MJ/h",
+   "comparisons": {
+    "config": {
+     "value": "fuel_flow.max_mj_per_hour 3000, max_per_cylinder_mj_per_hour 550",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "not implemented; fuel burn is 0.0278 kg/s x throttle x map multiplier (about 100 kg/h at full throttle), independent of rpm and power",
+     "status": "DISAGREE (no energy-flow limit)",
+     "ref": "CS:1711-1716; W2_NOTES section 3"
+    },
+    "docs": {
+     "lld_6_1": "fuel-energy flow limits, including RPM and partial-load conditions (no numbers)",
+     "mathematical_model_s10": "<= 3000 MJ/h, <= 550 MJ/h per cylinder"
+    }
+   },
+   "status": "DISAGREE",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "FUEL_FLOW_LOW_RPM",
+   "article": "C5.2.4",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "ef_below_10500rpm",
+     "formula": "0.27*N + 165",
+     "unit": "MJ/h, N in rpm"
+    }
+   ],
+   "conditions_scope": "below 10500 rpm",
+   "quote": "Below 10500rpm the fuel energy flow must not exceed EF(MJ/h)=0.27*N(rpm)+ 165",
+   "comparisons": {
+    "config": {
+     "value": "fuel_flow.rpm_threshold 10500, intercept 165, slope 0.27",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "not implemented",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 3"
+    },
+    "docs": {
+     "lld_6_1": "RPM condition listed, no numbers",
+     "mathematical_model_s10": "0.27*N+165"
+    }
+   },
+   "status": "DISAGREE",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "FUEL_FLOW_PARTIAL_LOAD",
+   "article": "C5.2.5",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "ef_at_or_below_minus50kW",
+     "value": 380,
+     "unit": "MJ/h"
+    },
+    {
+     "name": "ef_above_minus50kW",
+     "formula": "9.78*P + 869",
+     "unit": "MJ/h, P in kW"
+    }
+   ],
+   "conditions_scope": "partial load; \"engine power\" as used in the article",
+   "quote": "EF (MJ/h) = 9.78 x engine power (kW) + 869 when the engine power is above −50kW",
+   "comparisons": {
+    "config": {
+     "value": "fuel_flow.partial_load_*: threshold -50 kW, floor 380, intercept 869, slope 9.78",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "not implemented",
+     "status": "ABSENT",
+     "ref": "W2_NOTES section 3"
+    },
+    "docs": {
+     "lld_6_1": "partial-load conditions listed, no numbers",
+     "mathematical_model_s10": "380 / 9.78P+869"
+    }
+   },
+   "status": "OPEN",
+   "question": "Is \"engine power\" the ICE crankshaft power (excluding the MGU-K) or the PU output? The article does not say; DOC-058 may.",
+   "note": null
+  },
+  {
+   "rule_id": "FUEL_LHV_TREATMENT",
+   "article": "C5.2.6; C16.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "compliance_conversion",
+     "meaning": "fuel mass flow from the Fuel Flow Meter converted to energy flow using the energy density and the LHV of the fuel as measured by the FIA"
+    },
+    {
+     "name": "fuel_LHV_range",
+     "min": 38.0,
+     "max": 41.0,
+     "unit": "MJ/kg"
+    },
+    {
+     "name": "fuel_density_15C_range",
+     "min": 720.0,
+     "max": 785.0,
+     "unit": "kg/m3"
+    }
+   ],
+   "conditions_scope": "C5.2.6 on p64, specification table on p165",
+   "quote": "converted in the SECU in fuel energy flow rates using the energy density and the LHV of the fuel as measured by the FIA",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "no LHV; density 0.74 kg/L (inside the 720-785 range)",
+     "status": "partial",
+     "ref": "src/lib/sim/car-setup.ts:165"
+    },
+    "docs": {
+     "lld_6_1": "\"fuel lower heating value configured before conversion to mass flow\" (PLAN W2)",
+     "mathematical_model_s10": "n/a"
+    }
+   },
+   "status": "OPEN",
+   "question": "The regulations give an allowed LHV range 38.0-41.0 MJ/kg and let the FIA measure the actual value (FIA-F1-DOC-058, not available). Which LHV does W2 configure, and labelled as what? (At the limit, 3000 MJ/h is 73.2 to 78.9 kg/h: derived, not a rule.)",
+   "note": "Second quote on p165: \"LHV MJ/kg 38.0 41.0 GC\"."
+  },
+  {
+   "rule_id": "MIN_MASS",
+   "article": "C4.1",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 59,
+   "values": [
+    {
+     "name": "minimum_mass_race",
+     "value": 724,
+     "unit": "kg",
+     "plus": "Nominal Tyre Mass"
+    },
+    {
+     "name": "minimum_mass_qualifying",
+     "value": 726,
+     "unit": "kg",
+     "plus": "Nominal Tyre Mass"
+    }
+   ],
+   "conditions_scope": "Car Mass (car with tyres, driver and driver ballast, without fuel) at all times; plus Heat Hazard Mass Increase when declared",
+   "quote": "In all other sessions, the Minimum Mass is 724kg plus the Nominal Tyre Mass.",
+   "comparisons": {
+    "config": {
+     "value": "absent in config/rules; config/lab/model_assumptions.yaml vehicle.mass_without_fuel_kg: 724.0 (labelled regulatory lower-bound component)",
+     "status": "partial",
+     "file": "config/lab/model_assumptions.yaml"
+    },
+    "world": {
+     "value": "769 kg (f12026-car) / 768 kg (lc26) with driver, tyres counted as unsprung mass, without fuel",
+     "status": "differs; cannot be compared until the Nominal Tyre Mass is known",
+     "ref": "CFG:1735; LD:396; W2_NOTES section 4"
+    },
+    "docs": {
+     "lld_6_1": "mass minima and session-specific differences, plus nominal tyre mass treatment",
+     "mathematical_model_s10": "724 kg + nominal tyre mass (race); 726 (qualifying)"
+    }
+   },
+   "status": "OPEN",
+   "question": "What is the Nominal Tyre Mass for the 2026 tyres (C4.7: published by the tyre supplier, not in these documents)? World mass 769 would imply 45 kg, which is unverified.",
+   "note": null
+  },
+  {
+   "rule_id": "CAR_MASS_DEFINITION",
+   "article": "Definition \"Car Mass\"",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 190,
+   "values": [
+    {
+     "name": "car_mass_includes",
+     "value": "tyres, Mass of the Driver and Driver Ballast"
+    },
+    {
+     "name": "excludes",
+     "value": "fuel"
+    }
+   ],
+   "conditions_scope": "definition",
+   "quote": "is the mass of the car, including tyres, plus Mass of the Driver and Driver Ballast (defined in Article C4.3.2), but without fuel",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "dry mass includes driver, excludes fuel (setFuelMass adds fuel separately)",
+     "status": "consistent in structure",
+     "ref": "VP:1899-1906"
+    },
+    "docs": {
+     "lld_6_1": "separate minimum regulatory mass from operating mass",
+     "mathematical_model_s10": "see MIN_MASS"
+    }
+   },
+   "status": "MATCH",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "DRIVER_MASS_MIN",
+   "article": "C4.5.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 60,
+   "values": [
+    {
+     "name": "driver_plus_ballast_min",
+     "value": 82,
+     "unit": "kg"
+    }
+   ],
+   "conditions_scope": "reference mass of the driver plus driver ballast, at any time during the Competition",
+   "quote": "The reference Mass of the Driver plus the mass of any Driver Ballast must not be less than 82kg",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "not separated",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": ">= 82 kg"
+    }
+   },
+   "status": "OPEN",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "HEAT_HAZARD_MASS",
+   "article": "C4.6",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 60,
+   "values": [
+    {
+     "name": "heat_hazard_increase_declared",
+     "value": 5,
+     "unit": "kg"
+    },
+    {
+     "name": "increase_otherwise_at_hazard_competition",
+     "value": 2,
+     "unit": "kg"
+    }
+   ],
+   "conditions_scope": "TTCS with a declared Heat Hazard: 5 kg; other sessions at a Competition where a Heat Hazard was declared for any session: 2 kg",
+   "quote": "The Heat Hazard Mass Increase is 5kg.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "5 kg / 2 kg"
+    }
+   },
+   "status": "OPEN",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "NOMINAL_TYRE_MASS",
+   "article": "C4.7; definition",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 60,
+   "values": [
+    {
+     "name": "nominal_tyre_mass",
+     "value": null,
+     "rule": "mean mass of a sample of 50 new tyres per axle, published by the tyre provider; rounded to the nearest 1 kg"
+    }
+   ],
+   "conditions_scope": "determined once per Championship",
+   "quote": "will be the mean mass of sample of 50 tyres per axle",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "value not found",
+     "mathematical_model_s10": "value not found"
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "The numeric value is published by the tyre supplier after the TCC deadline, not in these documents.",
+   "note": null
+  },
+  {
+   "rule_id": "MASS_DISTRIBUTION_QUALIFYING",
+   "article": "C4.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 59,
+   "values": [
+    {
+     "name": "front_axle_min_factor",
+     "value": 0.44
+    },
+    {
+     "name": "rear_axle_min_factor",
+     "value": 0.54
+    }
+   ],
+   "conditions_scope": "Qualifying and Sprint Qualifying only",
+   "quote": "the mass measured at the front axle must not be less than the Minimum Mass specified in Article C4.1 factored by 0.44.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "front weight fraction 0.455",
+     "status": "n/a (race)",
+     "ref": "CFG:1744"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Qualifying only; probably out of scope.",
+   "note": null
+  },
+  {
+   "rule_id": "FUEL_MASS_LIMIT",
+   "article": "none found",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "race_fuel_mass_limit",
+     "value": null
+    }
+   ],
+   "conditions_scope": "searched Section C and B for a maximum fuel mass or race fuel load",
+   "quote": "No such article found",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "35 kg start; 110 kg tank",
+     "status": "n/a",
+     "ref": "src/lib/sim/car-setup.ts:149"
+    },
+    "docs": {
+     "lld_6_1": "\"indicative 70 kg fuel load is a target, not a regulation\"",
+     "mathematical_model_s10": "70 kg target, not a rule"
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "No maximum race fuel mass is stated in these documents: the 70 kg stays a scenario parameter. Fuel is limited by the energy-flow rules and, indirectly, by the Fuel System rules (not read).",
+   "note": null,
+   "quote_note": "negative result: searched both PDFs by text"
+  },
+  {
+   "rule_id": "PIT_LANE_SPEED_LIMIT",
+   "article": "B1.6.3a",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 10,
+   "values": [
+    {
+     "name": "pit_lane_speed_limit",
+     "value": 80,
+     "unit": "km/h"
+    }
+   ],
+   "conditions_scope": "whole Competition; the Race Director may amend it",
+   "quote": "A speed limit of 80km/h will be imposed in the Pit Lane during the whole Competition.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "no pit lane in the World",
+     "status": "ABSENT",
+     "ref": "track_data.json pitLane unused"
+    },
+    "docs": {
+     "lld_6_1": "pit-lane speeds and event exceptions",
+     "mathematical_model_s10": "80 km/h; Monaco 60 km/h"
+    }
+   },
+   "status": "OPEN",
+   "question": "The 60 km/h at Monaco in the maths document is not in Section B (Monaco appears only for race distance). Treat 60 as event-specific and unsourced here.",
+   "note": null
+  },
+  {
+   "rule_id": "PIT_LANE_SPEED_MONACO",
+   "article": "none found",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 10,
+   "values": [
+    {
+     "name": "monaco_pit_lane_limit",
+     "value": null
+    }
+   ],
+   "conditions_scope": "searched Section B for a Monaco pit-lane limit",
+   "quote": "No such article found",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "Monaco 60 km/h",
+     "mathematical_model_s10": "Monaco 60 km/h (formula1.com)"
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "Only an amendable 80 km/h limit appears; the Race Director may amend it.",
+   "note": null,
+   "quote_note": "negative result: searched both PDFs by text"
+  },
+  {
+   "rule_id": "RACE_DISTANCE",
+   "article": "B2.5.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 24,
+   "values": [
+    {
+     "name": "race_distance_min",
+     "value": 305,
+     "unit": "km",
+     "rule": "least number of complete laps exceeding"
+    },
+    {
+     "name": "monaco",
+     "value": 260,
+     "unit": "km"
+    }
+   ],
+   "conditions_scope": "from the start signal to the end-of-session signal; reduced by laps behind the Safety Car minus one if the formation lap starts behind it",
+   "quote": "shall be equal to the least number of complete laps which exceed a distance of 305km",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "laps set by argument",
+     "status": "n/a",
+     "ref": "scripts/parc/race-canonical.ts"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Not requested by W2 but needed to fix the race length at each circuit.",
+   "note": null
+  },
+  {
+   "rule_id": "TYRE_SPECIFICATIONS",
+   "article": "B6.1.1a; B6.1.2b",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 56,
+   "values": [
+    {
+     "name": "dry_specifications_per_competition",
+     "value": 3
+    },
+    {
+     "name": "mandatory_race_dry_specifications_max",
+     "value": 2
+    }
+   ],
+   "conditions_scope": "three dry specs, one intermediate, one wet at each Competition; mandatory race specs announced two weeks prior",
+   "quote": "three (3) specifications of dry-weather tyre, one (1) specification of intermediate tyre, and one (1) specification of wet-weather tyre",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "three slick slots (soft, medium, hard) and two rain compounds; no event nomination",
+     "status": "differs",
+     "ref": "CFG:1721-1731; W2_NOTES section 5"
+    },
+    "docs": {
+     "lld_6_1": "C1 to C5 as modelled compounds with three nominated per event",
+     "mathematical_model_s10": "C1 to C5 compounds"
+    }
+   },
+   "status": "OPEN",
+   "question": "The regulations say Hard / Medium / Soft specifications; the names C1 to C5 are not in Section B or C (Pirelli naming). Which three of C1-C5 map to Hard/Medium/Soft at RISE?",
+   "note": null
+  },
+  {
+   "rule_id": "TYRE_COMPOUND_NAMES_C1_C5",
+   "article": "none found",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 56,
+   "values": [
+    {
+     "name": "compound_names",
+     "value": null
+    }
+   ],
+   "conditions_scope": "searched Sections B and C for C1..C5 compound names",
+   "quote": "No such article found",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "absent",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "C1 to C5",
+     "mathematical_model_s10": "C1 to C5"
+    }
+   },
+   "status": "NOT_FOUND",
+   "question": "C1 to C5 are not defined by the FIA documents.",
+   "note": null,
+   "quote_note": "negative result: searched both PDFs by text"
+  },
+  {
+   "rule_id": "TYRE_SET_ALLOCATION",
+   "article": "B6.2.4",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 57,
+   "values": [
+    {
+     "name": "standard_format",
+     "hard": 2,
+     "medium": 3,
+     "soft": 8,
+     "intermediate": 5,
+     "wet": 2
+    },
+    {
+     "name": "alternative_format",
+     "hard": 2,
+     "medium": 4,
+     "soft": 6,
+     "intermediate": 6,
+     "wet": 2
+    },
+    {
+     "name": "standard_with_ICTT",
+     "hard": 2,
+     "medium": 3,
+     "soft": 7,
+     "intermediate": 5,
+     "wet": 2
+    }
+   ],
+   "conditions_scope": "per driver, dependent on the Competition format; \"unless otherwise determined by the FIA\"",
+   "quote": "Hard Specification 2 2 2",
+   "comparisons": {
+    "config": {
+     "value": "absent (config has only maximum_dry_sets)",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "no tyre set inventory",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "2 hard, 3 medium, 8 soft (standard)",
+     "mathematical_model_s10": "2 hard, 3 medium, 8 soft"
+    }
+   },
+   "status": "MATCH",
+   "question": null,
+   "note": "Quote is a table row; the full table is in the PDF page. The standard-format column matches the maths document."
+  },
+  {
+   "rule_id": "TYRE_SETS_USED_MAX",
+   "article": "B6.3.4",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 58,
+   "values": [
+    {
+     "name": "dry_sets_usable_standard",
+     "value": 13
+    },
+    {
+     "name": "alternative",
+     "value": 12
+    },
+    {
+     "name": "standard_with_ICTT",
+     "value": 12
+    }
+   ],
+   "conditions_scope": "dry-weather tyres, excluding evaluation or test specifications",
+   "quote": "Dry-Weather Tyres (excluding evaluation or test specifications) 13 12 12",
+   "comparisons": {
+    "config": {
+     "value": "dry_tyres.maximum_dry_sets: 13",
+     "status": "match",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "no inventory",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "standard allocation and mandatory-compound rules",
+     "mathematical_model_s10": "at most 13 dry sets"
+    }
+   },
+   "status": "MATCH",
+   "question": null,
+   "note": null
+  },
+  {
+   "rule_id": "TYRE_TWO_SPECIFICATIONS_RULE",
+   "article": "B6.3.6",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 59,
+   "values": [
+    {
+     "name": "min_different_dry_specifications",
+     "value": 2
+    },
+    {
+     "name": "at_least_one_mandatory_race_specification",
+     "value": 1
+    },
+    {
+     "name": "penalty_if_race_not_suspended",
+     "value": "disqualification"
+    },
+    {
+     "name": "penalty_if_suspended_and_not_restarted",
+     "value": 30,
+     "unit": "s"
+    }
+   ],
+   "conditions_scope": "unless intermediate or wet-weather tyres were used during the Race",
+   "quote": "each driver must use at least two (2) different specifications of dry-weather tyres during the Race",
+   "comparisons": {
+    "config": {
+     "value": "dry_tyres.require_two_dry_compounds: true (the mandatory-specification part is not modelled, per the file comment)",
+     "status": "partial",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "no rule",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "mandatory-compound use",
+     "mathematical_model_s10": "two dry compounds"
+    }
+   },
+   "status": "OPEN",
+   "question": "Mandatory race specification(s) (up to two) are announced per event (B6.1.2b); does W2 model them per event config?",
+   "note": null
+  },
+  {
+   "rule_id": "TYRE_SET_RETURNS_BEFORE_RACE",
+   "article": "B6.3.8a",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 59,
+   "values": [
+    {
+     "name": "sets_not_returned_before_race_mandatory_spec",
+     "value": 2
+    },
+    {
+     "name": "sets_returned_after_FP1",
+     "value": 2
+    },
+    {
+     "name": "sets_returned_after_FP2",
+     "value": 2
+    },
+    {
+     "name": "sets_returned_after_FP3",
+     "value": 2
+    }
+   ],
+   "conditions_scope": "Standard Format Competition without ICTT; electronic returns by FP1, FP2, FP3 deadlines; one Q3-specification set not used or returned before Q3",
+   "quote": "Two (2) sets of the mandatory Race specification(s) (Article B6.1.2b) may not be returned before the Race.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "no inventory",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "standard allocation",
+     "mathematical_model_s10": "13 sets used"
+    }
+   },
+   "status": "OPEN",
+   "question": "How many dry sets per driver remain for the Race after returns? 13 usable is a cap, not the allocation available on race day.",
+   "note": null
+  },
+  {
+   "rule_id": "OVERTAKE_DETECTION_GAP",
+   "article": "B7.2.1b.vii-ix; B7.2.3",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "detection_gap",
+     "value": null,
+     "note": "announced by the FIA per Competition"
+    },
+    {
+     "name": "detection_line",
+     "value": null
+    },
+    {
+     "name": "activation_line",
+     "value": null
+    }
+   ],
+   "conditions_scope": "TTCS: activated at the Activation Line if less than the Detection Gap behind another car at the Detection Line; four weeks before each Competition",
+   "quote": "The value (time) of the “Detection Gap”.",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "Detection gap 1 s, detection at the last DRS-zone detection point; Overtake earned for the following lap",
+     "status": "value 1 s is not in these documents",
+     "ref": "src/lib/sim/overtaking-rules.ts:21, 54-57, 112-135"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "1 s (maths doc / LibreCorsa)"
+    }
+   },
+   "status": "OPEN",
+   "question": "The regulations give no numeric Detection Gap (it is set per Competition). Where does the 1 s come from for W2? Also Activation Line vs the World applying the aid from the detection crossing.",
+   "note": null
+  },
+  {
+   "rule_id": "OVERTAKE_ENABLE_DISABLE",
+   "article": "B7.2.2",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 65,
+   "values": [
+    {
+     "name": "enabled_before_LTCS",
+     "value": true
+    },
+    {
+     "name": "TTCS_enabled_when",
+     "value": "leader has crossed the Detection Line for the first time after the start or resumption"
+    },
+    {
+     "name": "disabled_when_safety_car",
+     "value": true
+    },
+    {
+     "name": "disabled_in_low_grip",
+     "value": true
+    }
+   ],
+   "conditions_scope": "enabling and disabling of Overtake",
+   "quote": "It will be enabled when the leader has crossed the Detection Line for the first time after the start",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-b-issue-09-dry-tyres.yaml"
+    },
+    "world": {
+     "value": "\"not on the first lap until the leader has passed the detection point\"",
+     "status": "consistent in spirit",
+     "ref": "src/lib/sim/overtaking-rules.ts:7"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "The World also disables nothing under a safety car (none exists); needed at W3.",
+   "note": null
+  },
+  {
+   "rule_id": "BOOST_MODE_VS_OVERTAKE",
+   "article": "C5.12.5; B7.2.1g",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_c_technical_-_iss_21_-_2026-10-19.pdf",
+   "document_sha256": "698d14b6c3b340c3a2890096c5ae1e276d90f07f92e3558d625b41ff6dbef2ff",
+   "pdf_page": 74,
+   "values": [
+    {
+     "name": "boost_mode",
+     "meaning": "driver-selected; may raise driver max power demand during a power limited period"
+    }
+   ],
+   "conditions_scope": "Boost mode specified in FIA-F1-DOC-058 (not available); permitted in Low Grip only to inhibit reduction",
+   "quote": "except when the Boost is selected by the driver",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "one \"override\"/PSH mode used for both",
+     "status": "conflated",
+     "ref": "CS:1655-1662"
+    },
+    "docs": {
+     "lld_6_1": "not stated",
+     "mathematical_model_s10": "not stated"
+    }
+   },
+   "status": "OPEN",
+   "question": "Overtake (B7.2, energy) and Boost mode (C5.12.5, power demand) are different mechanisms. Which does the World's PSH model, and does W2 need both?",
+   "note": null
+  },
+  {
+   "rule_id": "EVENT_SPECIFIC_ADJUSTMENTS",
+   "article": "B7.2.1b; B7.2.1d,e",
+   "document": "references/fia/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+   "document_sha256": "5e156f50f1ca529d43551f52e82f5f2872bdfbe088e96fab39b861f6b0704b85",
+   "pdf_page": 64,
+   "values": [
+    {
+     "name": "information_supplied_by_FIA",
+     "value": "per-Competition curve adjustments, recharge limits, detection gap and lines, power reduction sectors, restricted sectors"
+    },
+    {
+     "name": "notice",
+     "value": 4,
+     "unit": "weeks before the Competition"
+    }
+   ],
+   "conditions_scope": "document for the Championship by 30 June of the preceding year, amendments by 15 September; the FIA may amend at any time for safe conduct",
+   "quote": "No less than four (4) weeks prior to the start of a Competition, the FIA will provide all Competitors with",
+   "comparisons": {
+    "config": {
+     "value": "absent",
+     "status": "absent",
+     "file": "config/rules/2026/fia-section-c-issue-21.yaml"
+    },
+    "world": {
+     "value": "constants in code",
+     "status": "ABSENT",
+     "ref": "-"
+    },
+    "docs": {
+     "lld_6_1": "event-specific special rules and effective dates",
+     "mathematical_model_s10": "event overrides"
+    }
+   },
+   "status": "OPEN",
+   "question": "The per-event information is not in references/fia. W2 needs the RISE Motordrome event record: does an owner-written event override file replace it, and is it labelled ASSUMED?",
+   "note": null
+  }
+ ]
+}

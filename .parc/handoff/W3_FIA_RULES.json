@@ -1,0 +1,804 @@
+[
+ {
+  "topic": "safety_car",
+  "article": "B5.13 (intro)",
+  "pdf_page": 45,
+  "quote": "The Safety Car will be used only if Competitors or officials are in immediate physical danger on or near the track, but the circumstances are not such as to necessitate suspending the TTCS.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.1 Deployment of Safety Car",
+  "pdf_page": 45,
+  "quote": "The Safety Car may be brought into operation to neutralise a TTCS upon the order of the Race Director. When the order is given to deploy the Safety Car the message “SAFETY CAR DEPLOYED” will be sent to all Competitors, all FIA light panels will display “SC”, all marshal’s posts will display waved yellow flags and “SC” boards, and the Safety Car will join the track with its orange lights illuminated regardless of where the leader is.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2a",
+  "pdf_page": 45,
+  "quote": "No F1 Car may be driven unnecessarily slowly, erratically or in a manner which could be deemed potentially dangerous to other drivers or any other person. This will apply whether any such F1 Car is being driven on the track, the Pit Entry Road, or the Pit Lane.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2b (gap behind SC)",
+  "pdf_page": 45,
+  "quote": "All F1 Cars must reduce speed and form up in a queue behind the Safety Car no more than the maximum allowable gap of ten (10) car lengths apart.",
+  "numeric_values": {
+   "max_gap_behind_SC": "10 car lengths",
+   "max_gap_low_visibility": "20 car lengths (Race Director discretion, poor visibility)"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2b (minimum time / speed)",
+  "pdf_page": 45,
+  "quote": "from the time at which all Competitors have been sent the “SAFETY CAR DEPLOYED” message until the time that each F1 Car crosses the first safety car line for the second time, drivers must stay above the minimum time set by the FIA ECU at least once in each marshalling sector and at both the first and second safety car lines",
+  "numeric_values": {
+   "minimum_time": "NOT_STATED (set by FIA ECU; no numeric delta in Section B)",
+   "penalty_options": "5 s; 10 s; Drive-Through; Stop-and-Go"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2b (penalty)",
+  "pdf_page": 45,
+  "quote": "The stewards may impose either a 5-Second Penalty, a 10-Second Penalty, a Drive-Through Penalty or a Stop-and-Go Penalty on any driver who fails to stay above the minimum time.",
+  "numeric_values": {
+   "penalty_1": "5 s",
+   "penalty_2": "10 s"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2b (gap behind SC, leader)",
+  "pdf_page": 45,
+  "quote": "Once behind the Safety Car, the first F1 Car in line must stay less than the maximum allowable gap of ten (10) car lengths behind it, except under Article B5.13.6.",
+  "numeric_values": {
+   "max_gap_leader_to_SC": "10 car lengths"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.2c (overtaking under SC)",
+  "pdf_page": 45,
+  "quote": "With the exception of the cases listed under i to viii below, no driver may overtake another F1 Car on the track, including the Safety Car, until they pass the Control Line for the first time after the Safety Car has entered the Pit Entry Road to return to the Pit Lane.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": "OVERTAKE_ENABLE_DISABLE",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.3 (pit lane use under SC)",
+  "pdf_page": 46,
+  "quote": "Other than when the F1 Cars and the Safety Car are required to use the Pit Lane, no F1 Car may enter the pits whilst the Safety Car is deployed unless it is for the purpose of changing tyres.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.4c (lapped cars)",
+  "pdf_page": 46,
+  "quote": "If the Race Director considers it safe to do so, the message “LAPPED CARS MAY NOW OVERTAKE” will be sent to all Competitors, and the green light on the Safety Car will be illuminated to signal to all F1 Cars that have been lapped by the leader that they are required to pass the F1 Cars on the lead lap and the Safety Car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.5b (SC return timing)",
+  "pdf_page": 47,
+  "quote": "Unless the Race Director considers the presence of the Safety Car remains necessary, once the message “LAPPED CARS MAY NOW OVERTAKE” has been sent to all Competitors in accordance with Article B5.13.4c, the Safety Car will return to the pits at the end of the following lap.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.6 (the lap it comes in)",
+  "pdf_page": 47,
+  "quote": "When the Race Director decides it is safe to end the Safety Car period, the message “SAFETY CAR IN THIS LAP” will be sent to all Competitors and the orange lights on the Safety Car will be extinguished. This will be the signal to the Competitors and drivers that it will be entering the Pit Lane at the end of that lap.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.7 (laps counted under SC)",
+  "pdf_page": 47,
+  "quote": "Each lap completed while the Safety Car is deployed will be counted as a lap of the TTCS.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.8 (SC at last lap / end of session)",
+  "pdf_page": 47,
+  "quote": "If the Safety Car is still deployed at the beginning of the last lap, or is deployed during the last lap, unless the Race Director deems the continued presence of the Safety Car after the end-of-session signal is required, it will enter the Pit Lane at the end of the lap and the F1 Cars must proceed to take the end-of-session signal without overtaking before the Control Line.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.13.8 (SC after end-of-session signal)",
+  "pdf_page": 48,
+  "quote": "If the Race Director deems the continued presence of the Safety Car after the end-of-session signal is required the orange lights on the Safety Car will remain illuminated, this being the signal to all drivers that they must follow the Safety Car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B2.5.2a (race laps when formation behind SC)",
+  "pdf_page": 24,
+  "quote": "If the formation lap(s) is started behind the Safety Car (Article B5.10) the number of Race laps will be reduced by the number of laps carried out by the Safety Car minus one.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2 (resumption: 10-minute warning)",
+  "pdf_page": 51,
+  "quote": "As soon as a “Resumption Time” is known all Competitors will be informed using the OMS, in all cases at least ten (10) minutes warning will be given.",
+  "numeric_values": {
+   "resumption_warnings": "10, 5, 3, 1 min and 15 s before resumption"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2d (SC leaves pit lane for restart)",
+  "pdf_page": 51,
+  "quote": "Unless otherwise defined by the Race Director such resumption position will be at the end of the first timing sector.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2f (restart gap)",
+  "pdf_page": 52,
+  "quote": "Once behind the Safety Car, the first F1 Car in line must stay less than the maximum allowable gap of ten (10) car lengths behind it, and all F1 Cars must form up in a queue behind the Safety Car no more than the maximum allowable gap of ten (10) car lengths apart.",
+  "numeric_values": {
+   "max_gap": "10 car lengths",
+   "low_visibility_gap": "20 car lengths"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2f (restart: SC remains on track)",
+  "pdf_page": 52,
+  "quote": "The Safety Car will remain on track until such time as the Race Director decides it is safe to undertake a standing start resumption (Article B5.15.4) or rolling start resumption (Article B5.15.5).",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2g (restart: TTCS resumed / laps)",
+  "pdf_page": 52,
+  "quote": "In the case of a resumption following the suspension of a TTCS (Article B5.14.2) or the suspension of a resumption procedure (Article B5.14.3), the TTCS will be deemed to have resumed when the Pit Lane exit is opened.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.2g (restart: laps counted)",
+  "pdf_page": 52,
+  "quote": "Each lap completed using the procedures set out above will be counted as a lap of the TTCS.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "B5.15.3 (overtaking behind SC at restart)",
+  "pdf_page": 52,
+  "quote": "Overtaking during the laps behind the Safety Car at the resumption is only permitted in the following cases:",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12 (intro)",
+  "pdf_page": 44,
+  "quote": "The Virtual Safety Car will be used when double waved yellow flags are needed on any section of track and Competitors or officials may be in danger, but the circumstances are not such as to warrant use of the Safety Car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.1 Deployment of VSC",
+  "pdf_page": 44,
+  "quote": "The VSC procedure may be initiated to neutralise a TTCS upon the order of the Race Director. When the order is given to initiate the VSC procedure a message “VSC DEPLOYED” will be sent to all Competitors and all FIA light panels will display “VSC”.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.2b (minimum time / delta)",
+  "pdf_page": 44,
+  "quote": "All F1 Cars must reduce speed and stay above the minimum time set by the FIA ECU at least once in each marshalling sector and at both the first and second safety car lines",
+  "numeric_values": {
+   "minimum_time": "NOT_STATED (set by FIA ECU; no numeric delta in Section B)"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.2b (VSC penalty)",
+  "pdf_page": 44,
+  "quote": "When initiated during a TTCS, the stewards may impose either a 5-Second Penalty, a 10-Second Penalty, a Drive-Through Penalty or a Stop-and-Go Penalty on any driver who fails to stay above the minimum time.",
+  "numeric_values": {
+   "penalty_1": "5 s",
+   "penalty_2": "10 s"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.2c (VSC overtaking)",
+  "pdf_page": 44,
+  "quote": "With the exception of the cases listed under i. to iv. below, no driver may overtake another F1 Car on the track whilst the VSC procedure is in use.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.3 (pit stops under VSC)",
+  "pdf_page": 44,
+  "quote": "When initiated during a TTCS, no F1 Car may enter the pits whilst the VSC procedure is in use unless it is for the purpose of changing tyres.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.4 (VSC ending)",
+  "pdf_page": 44,
+  "quote": "When the Race Director decides it is safe to end the VSC procedure the message “VSC ENDING” will be sent to all Competitors and, at any time between 10 and 15 seconds later, “VSC” on the FIA light panels will change to green and drivers may continue the session or continue racing immediately. After 30 seconds the green lights will be extinguished.",
+  "numeric_values": {
+   "green_light_delay": "10 to 15 s after VSC ENDING",
+   "green_extinguished": "30 s"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "B5.12.5 (laps counted under VSC)",
+  "pdf_page": 44,
+  "quote": "Each lap completed whilst the VSC procedure is in use during a TTCS will be counted as a lap.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.3a (speed limit, whole Competition)",
+  "pdf_page": 10,
+  "quote": "A speed limit of 80km/h will be imposed in the Pit Lane during the whole Competition. However, to ensure the safe and orderly conduct of the Competition this limit may be amended by the Race Director.",
+  "numeric_values": {
+   "pit_lane_speed_limit_all_sessions": "80 km/h"
+  },
+  "bundle_rule_id_if_any": "PIT_LANE_SPEED_LIMIT",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.3a.i (practice / quali speeding fine)",
+  "pdf_page": 10,
+  "quote": "Any Competitor whose driver exceeds the limit during any free practice session, qualifying session, or sprint qualifying session will be fined €100 for each km/h above the limit, up to a maximum of €1000.",
+  "numeric_values": {
+   "fine_per_km_h_over": "EUR 100",
+   "fine_max": "EUR 1000"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.3a.iii (TTCS speeding penalty)",
+  "pdf_page": 10,
+  "quote": "During a TTCS, the stewards may impose either a 5-Second Penalty, a 10-Second Penalty, a Drive-Through Penalty or a Stop-and-Go Penalty on any driver who exceeds the limit.",
+  "numeric_values": {
+   "penalty_1": "5 s",
+   "penalty_2": "10 s"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.3e (exit lights)",
+  "pdf_page": 11,
+  "quote": "There will be a green and a red light at the end of the Pit Lane. F1 Cars may only be driven out of the Pit Lane when the light at the end of the Pit Lane is green.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.3e (exit flag)",
+  "pdf_page": 11,
+  "quote": "Additionally, a blue flag and/or a flashing blue light will be shown in the Pit Exit Road to warn drivers leaving the Pit Lane if F1 Cars are approaching on the track.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "Appendix B1: Pit Entry Road (definition)",
+  "pdf_page": 85,
+  "quote": "“Pit Entry Road”, unless otherwise defined by the Race Director, means the section of track leading to the Pit Lane, between the first safety car line and the beginning of the Pit Lane.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "Appendix B1: Pit Exit Road (definition)",
+  "pdf_page": 85,
+  "quote": "“Pit Exit Road”, unless otherwise defined by the Race Director, means the section of track from the end of the Pit Lane leading to the track, between the end of the Pit Lane and the second safety car line, will be designated the Pit Exit Road.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "Appendix B1: Pit Lane (definition, lanes)",
+  "pdf_page": 86,
+  "quote": "“Pit Lane” is defined as the controlled area between the Pit Entry Road and Pit Exit Road, in front the team garages and adjacent to the track. The Pit Lane is comprised of the Fast Lane, the Inner Lane and the signalling area. The entry and exit of the Pit Lane shall be marked by a white line perpendicular to the Fast Lane.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.1e (work lane)",
+  "pdf_page": 9,
+  "quote": "Other than when F1 Cars are at the end of the Pit Lane in accordance with Article B5.3 and Article B5.14, the Inner Lane is the only area where any work can be carried out on an F1 Car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.1c (Fast Lane work)",
+  "pdf_page": 9,
+  "quote": "Work on a car or leave equipment in the Fast Lane, other than when specifically detailed in Articles B5.3.3 and B5.14.4a.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.2b (unsafe release)",
+  "pdf_page": 9,
+  "quote": "F1 Cars must not be released from a garage or Designated Pit Stop Position in an unsafe condition.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.2a (unsafe release, situation)",
+  "pdf_page": 9,
+  "quote": "F1 Cars must not be released from a garage or Designated Pit Stop Position in a manner that creates an unsafe situation for in any way that could endanger Pit Lane personnel or another driver, or a clear and immediate risk of contact with, or that is likely to cause damage to, another car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.4 (pit lane closed)",
+  "pdf_page": 11,
+  "quote": "In exceptional circumstances the Race Director may ask for the pit entry to be closed for safety reasons. At such times drivers may only enter the Pit Lane in order for essential and entirely evident repairs to be carried out to their F1 Car.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B1.6.4b (closed pit lane, TTCS)",
+  "pdf_page": 11,
+  "quote": "During a TTCS, a Stop-and-Go Penalty will be imposed on any driver who, in the opinion of the stewards, entered the Pit Lane for any other reason whilst it was closed.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "pit_lane",
+  "article": "B5.16.1 (timing line on track, not pit lane)",
+  "pdf_page": 55,
+  "quote": "the Control Line is the Control Line on the track, and not in the Pit Lane.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.1.1a (specifications per event)",
+  "pdf_page": 56,
+  "quote": "At each Competition, three (3) specifications of dry-weather tyre, one (1) specification of intermediate tyre, and one (1) specification of wet-weather tyre.",
+  "numeric_values": {
+   "dry_specs": "3",
+   "intermediate_specs": "1",
+   "wet_specs": "1"
+  },
+  "bundle_rule_id_if_any": "TYRE_SPECIFICATIONS",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.1.2b.ii (mandatory race specs)",
+  "pdf_page": 56,
+  "quote": "The mandatory dry-weather tyre specification(s) for the Race, up to a maximum of two (2).",
+  "numeric_values": {
+   "mandatory_race_dry_specs_max": "2"
+  },
+  "bundle_rule_id_if_any": "TYRE_SPECIFICATIONS",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.2.2 (complete set)",
+  "pdf_page": 57,
+  "quote": "A complete set of tyres will be deemed to comprise two (2) front and two (2) rear tyres all of which must be of the same specification.",
+  "numeric_values": {
+   "tyres_per_set": "4"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.2.4 (sets allocated per driver, table intro)",
+  "pdf_page": 57,
+  "quote": "Unless otherwise determined by the FIA and with the agreement of the Tyre Supplier, for each Competition the number of sets of each specification and type of tyre that will be allocated to each driver, dependent upon the format of the competition, is provided in the table below:",
+  "numeric_values": {
+   "Standard Format: hard/medium/soft/intermediate/wet": "2 / 3 / 8 / 5 / 2 sets",
+   "Alternative Format: hard/medium/soft/intermediate/wet": "2 / 4 / 6 / 6 / 2 sets",
+   "Standard Format with ICTT: hard/medium/soft/intermediate/wet": "2 / 3 / 7 / 5 / 2 sets"
+  },
+  "bundle_rule_id_if_any": "TYRE_SET_ALLOCATION",
+  "bundle_status_if_any": "SOURCED_UNVERIFIED"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.2.4 (table row, soft)",
+  "pdf_page": 57,
+  "quote": "Soft Specification 8 6 7",
+  "numeric_values": {
+   "soft_standard": "8 sets",
+   "soft_alternative": "6 sets",
+   "soft_standard_ICTT": "7 sets"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.4 (max sets used, table intro)",
+  "pdf_page": 58,
+  "quote": "For each Competition, the maximum number of sets of each type of tyres that may be used by each driver, dependent upon the format of the competition, is provided in the table below:",
+  "numeric_values": {
+   "max_dry_standard": "13 sets",
+   "max_dry_alternative": "12 sets",
+   "max_dry_standard_ICTT": "12 sets",
+   "max_intermediate": "5 sets (Alt: 5, subject to B6.3.9b)",
+   "max_wet": "2 sets"
+  },
+  "bundle_rule_id_if_any": "TYRE_SETS_USED_MAX",
+  "bundle_status_if_any": "SOURCED_UNVERIFIED"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.6 (two dry specs in Race)",
+  "pdf_page": 59,
+  "quote": "Unless they have used intermediate or wet-weather tyres during the Race, each driver must use at least two (2) different specifications of dry-weather tyres during the Race, at least one (1) of which must be a mandatory dry-weather Race tyre specification (Article B6.1.2).",
+  "numeric_values": {
+   "min_dry_specs_in_race": "2",
+   "min_mandatory_race_spec": "1"
+  },
+  "bundle_rule_id_if_any": "TYRE_TWO_SPECIFICATIONS_RULE",
+  "bundle_status_if_any": "SOURCED_UNVERIFIED"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.8a.i (Q3 set)",
+  "pdf_page": 59,
+  "quote": "One (1) set of the mandatory Q3 tyre specification (Article B6.1.2b) may not be used nor returned before Q3",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.8a.ii (race sets not returned before race)",
+  "pdf_page": 59,
+  "quote": "Two (2) sets of the mandatory Race specification(s) (Article B6.1.2b) may not be returned before the Race.",
+  "numeric_values": {
+   "sets_not_returned_before_race": "2"
+  },
+  "bundle_rule_id_if_any": "TYRE_SET_RETURNS_BEFORE_RACE",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.8a.iii (returns after FP1, Standard Format)",
+  "pdf_page": 59,
+  "quote": "Two (2) sets must be electronically returned no later than two (2) hours after the end of FP1.",
+  "numeric_values": {
+   "returns_after_FP1": "2 sets, within 2 h"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.8a.v (returns after FP3, Standard Format)",
+  "pdf_page": 59,
+  "quote": "Two (2) further sets must be electronically returned no later than two (2) hours after the end of FP3.",
+  "numeric_values": {
+   "returns_after_FP3": "2 sets, within 2 h"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.9a.i (Alternative Format return)",
+  "pdf_page": 60,
+  "quote": "One (1) set must be electronically returned no later than two (2) hours after the end of FP1.",
+  "numeric_values": {
+   "returns_after_FP1_alt": "1 set, within 2 h"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.7 (tyres under SC, wet start/restart)",
+  "pdf_page": 59,
+  "quote": "If the formation lap(s) is started behind the Safety Car in accordance with Article B5.10.1a, or the TTCS is resumed in accordance with Article B5.15.2a, the use of wet-weather tyres until the Safety Car orange lights are extinguished and it returns to the Pit Lane is compulsory.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B6.3.7 (tyre change under SC penalty)",
+  "pdf_page": 59,
+  "quote": "A Stop-and-Go Penalty will be imposed on any driver whose tyre(s) are changed for a different specification or who uses any other specification of tyres whilst the Safety Car is on the track at such times.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B5.14.4a (tyres during suspension, incl. red flag)",
+  "pdf_page": 49,
+  "quote": "F1 Cars may be worked on once they have stopped in the Fast Lane, but any such work is restricted to that listed in i) to x) below and must not impede the resumption of the TTCS.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "tyres",
+  "article": "B5.14.4a.vii (changing wheels and tyres during suspension)",
+  "pdf_page": 49,
+  "quote": "vii. Changing wheels and tyres.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.2 (race distance)",
+  "pdf_page": 24,
+  "quote": "The distance of the Race, from the start signal referred to in Article B5.7.2 to the end-of-session signal referred to in Article B5.16.1, shall be equal to the least number of complete laps which exceed a distance of 305km, with the exception of the two following circumstances:",
+  "numeric_values": {
+   "race_distance_min": "305 km (least number of complete laps exceeding)"
+  },
+  "bundle_rule_id_if_any": "RACE_DISTANCE",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.2b (Monaco race distance)",
+  "pdf_page": 24,
+  "quote": "The distance of the Race in Monaco shall be equal to the least number of complete laps which exceed a distance of 260km.",
+  "numeric_values": {
+   "monaco_race_distance_min": "260 km"
+  },
+  "bundle_rule_id_if_any": "RACE_DISTANCE",
+  "bundle_status_if_any": "OPEN"
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.3 (two-hour limit)",
+  "pdf_page": 24,
+  "quote": "Should two hours elapse from the start signal before the scheduled Race distance is completed, the leader will be shown the end-of-session signal when they cross the Control Line at the end of the lap following the lap during which the two (2) hour period ended, provided this does not result in the scheduled number of laps being exceeded.",
+  "numeric_values": {
+   "max_race_duration": "2 h (leader finishes lap in which 2 h ends)"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.3b (suspension adds time)",
+  "pdf_page": 24,
+  "quote": "Should the Race be suspended (Article B5.14.2), the duration of the suspension will be added to this two (2) hour period up to a maximum total Race duration of three (3) hours",
+  "numeric_values": {
+   "max_race_duration_with_suspension": "3 h"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.5a (winner / classification)",
+  "pdf_page": 26,
+  "quote": "The F1 Car placed first will be the one having covered the scheduled distance in the shortest time, or, where appropriate, passed the Control Line in the lead at the end of two (2) hours (or more under Article B2.5.3).",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.5a (laps then Control Line order)",
+  "pdf_page": 26,
+  "quote": "All F1 Cars will be classified taking into account the number of complete laps they have covered, and for those which have completed the same number of laps, the order in which they crossed the Control Line.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.5b (90% rule)",
+  "pdf_page": 26,
+  "quote": "F1 Cars having covered less than 90% of the number of laps covered by the winner (rounded down to the nearest whole number of laps), will not be classified.",
+  "numeric_values": {
+   "classification_threshold": "90% of winner's laps, rounded down"
+  },
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B2.5.5c (provisional classification)",
+  "pdf_page": 26,
+  "quote": "The provisional classification will be published after the Race.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B5.16.1 (end of race, chequered flag)",
+  "pdf_page": 55,
+  "quote": "A chequered flag will be the end-of-session signal and, subject to the exceptions provided in Article B2.3.3 for the Sprint and B2.5.3 for the Race, will be shown at the Control Line as soon as the leading F1 Car has covered the full distance in accordance with Article B2.3.2 in the case of a Sprint or Article B2.5.2 in the case of a Race.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "B5.16.2 (early end-of-session signal)",
+  "pdf_page": 55,
+  "quote": "Should for any reason the end-of-session signal be given before the leading F1 Car completes the scheduled number of laps, or the prescribed time has been completed, the TTCS will be deemed to have finished when the leading F1 Car last crossed the Control Line before the signal was given.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "red_flag",
+  "article": "B5.14.2 (deployment of red flag / suspension of TTCS)",
+  "pdf_page": 48,
+  "quote": "If the Race Director deems it is necessary to suspend a TTCS, the message “RED FLAG - SPRINT SUSPENDED” or “RED FLAG - RACE SUSPENDED”, as applicable, will be sent to all Competitors, red flags will be shown at all marshal posts and at the Control Line, and the orange lights on the start gantry will be illuminated.",
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null
+ },
+ {
+  "topic": "safety_car",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "SC delta / minimum time numeric value: Section B names no numeric minimum time; it is 'the minimum time set by the FIA ECU' (B5.13.2b). Only the 5 s/10 s penalties and 10/20 car-length gaps are numeric."
+ },
+ {
+  "topic": "virtual_safety_car",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "VSC delta / minimum time numeric value: Same as SC: 'the minimum time set by the FIA ECU' (B5.12.2b). No numeric delta in Section B."
+ },
+ {
+  "topic": "pit_lane",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "separate practice-session pit-lane speed: B1.6.3a gives one 80 km/h limit 'during the whole Competition'; no separate practice value."
+ },
+ {
+  "topic": "pit_lane",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "timing of a lap ending in the pits: NOT_FOUND in Section B. Only B5.16.1 (Control Line is on track, not in Pit Lane) is related. Lap-boundary text 'when entering the pits the lap will end...' is in Section C (C5.2.2), not Section B."
+ },
+ {
+  "topic": "pit_lane",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "pit entry/exit line geometry beyond the white line: NOT_FOUND beyond the single sentence in Appendix B1 (white line perpendicular to Fast Lane); no dimensions or line positions in Section B."
+ },
+ {
+  "topic": "race_distance_classification",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "minimum number of laps (separate from distance): NOT_FOUND as a separate figure. The only rule is the least number of complete laps exceeding 305 km (B2.5.2) / 260 km Monaco."
+ },
+ {
+  "topic": "tyres",
+  "article": "NOT_FOUND",
+  "pdf_page": null,
+  "quote": null,
+  "numeric_values": {},
+  "bundle_rule_id_if_any": null,
+  "bundle_status_if_any": null,
+  "note": "tyre-set limits under red flag beyond B5.14.4a(vii): NOT_FOUND: no separate red-flag tyre-set count in Section B; B5.14.4a(vii) is the only tyre item under suspension."
+ }
+]

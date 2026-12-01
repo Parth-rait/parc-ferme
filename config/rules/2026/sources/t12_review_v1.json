@@ -1,0 +1,962 @@
+{
+ "task": "W2-T12 independent review of the 2026 rules bundle against the FIA PDFs",
+ "reviewer_note": "Read-only; written by an agent that did not author the bundle. Extraction: pypdf (text), PyMuPDF (colours, strike-through drawings, page renders); both run ephemerally via uv run --with, no project dependency changed.",
+ "pdfs": {
+  "section_c_issue_21": "sha256 698d14b6... matches SOURCES.json; 254 pages",
+  "section_b_issue_09": "sha256 5e156f50... matches SOURCES.json; 101 pages",
+  "pdf_page_equals_printed_page": true
+ },
+ "counts": {
+  "entries": 45,
+  "OK": 32,
+  "IMPRECISE": 11,
+  "WRONG": 1,
+  "STATUS_CHANGE": 1,
+  "quotes_verbatim_on_cited_page": 41,
+  "quotes_not_verbatim": [
+   "DEPLOY_PER_LAP_CAP",
+   "FUEL_MASS_LIMIT",
+   "PIT_LANE_SPEED_MONACO",
+   "TYRE_COMPOUND_NAMES_C1_C5 (all four are negative results with a placeholder quote; their negative claims were re-checked by text search: three hold, DEPLOY_PER_LAP_CAP's note is wrong)"
+  ]
+ },
+ "c5_2_10_ii_5_4MJ": {
+  "conclusion": "The current number is 4 MJ ('no less than 4MJ'); 5 is struck through.",
+  "confidence": "about 97 percent",
+  "evidence": [
+   "Page C65 line 'ii. This limit may be further reduced to no less than 5 4MJ for Sprint Qualifying and Qualifying sessions': the span '5 4' has colour #ff00ff (the markup colour on this page), the rest of the line is black.",
+   "Per character: '5' bbox x353.4-359.2 is covered by two thin filled magenta rectangles (y 129.0-129.6 and 130.2-130.8) = double strike-through; ' ' and '4' (x362.6-368.5) have no rectangle.",
+   "The same page strikes 'solely' and 'mandated' the same way and leaves the replacing words unstruck (C5.2.12 i.), so the convention is: struck = deleted, unstruck magenta = inserted.",
+   "Rendered at 140 dpi and read visually: a struck-through 5 followed by 4MJ.",
+   "B7.2.1c (B p65): 'no more than four (4) may have a Recharge limit of less than 5MJ' is only consistent with a floor below 5 MJ."
+  ],
+  "residual_doubt": "Whether the markup shows amendments in force at Issue 21 or pending; the document does not say. For the race layer irrelevant (qualifying only)."
+ },
+ "cross_cutting": [
+  {
+   "id": "X1",
+   "finding": "The energy-flow diagram on C p63 is an image; its text is not in the text layer, so text searches miss it. It states: ES max delta SoC 4MJ (C5.2.9); max power 350kW each way (C5.2.7); 'Max Energy per Lap up to 9MJ from CU-K HV DC Bus (Art. C5.2.10)'; max 1000J storage in the CU-K/MGU-K group (C5.2.16); fuel 3000MJ/h (C5.2.3); EF = 0.27N+165 below 10500rpm (C5.2.4). The 9MJ is the recharge path (8.5 + 0.5), not a deploy cap. Affects DEPLOY_PER_LAP_CAP (WRONG)."
+  },
+  {
+   "id": "X2",
+   "finding": "Issue 21 contains tracked-change markup (magenta text, strike-through drawn as thin rectangles) that pypdf cannot show: deleted and inserted words appear side by side in the text. Affected quotes: RECHARGE_QUALIFYING_FLOOR ('5 4'), ERSK_CAP_LOW_GRIP ('during any power limited period' inserted), MGUK_MIN_SPEED_START exceptions (struck 'solely', 'mandated', 'by'), ERSK_CAP_RESTRICTED_SECTORS ('during any power limited period' inserted). A bundle field recording that the quote spans tracked-change text would stop this recurring."
+  },
+  {
+   "id": "X3",
+   "finding": "C5.1.18 (C p62): 'Unless stated otherwise any numerical values specified in Article C5 will be static values at ambient temperature.' It conditions every C5 value (fuel flow, torque, power curves) and is in none of the entries' conditions."
+  },
+  {
+   "id": "X4",
+   "finding": "Appendix C1 defines 'Boost' (p195) and 'Overtake' (p200); the BOOST_MODE entry treats both as undefined. C5.12.8 (p75) defers only the detailed specification to FIA-F1-DOC-058."
+  },
+  {
+   "id": "X5",
+   "finding": "Page numbers: for every entry with a positive quote, the cited pdf_page is both the PDF page index and the printed page (headers C64, B58, ...). Entries that cite one page for a clause that continues on the next: EVENT_SPECIFIC_ADJUSTMENTS (p64-65), OVERTAKE_ENABLE_DISABLE (p65-66)."
+  },
+  {
+   "id": "X6",
+   "finding": "All 45 entries carry effective_from 2026-01-01 labelled GUESS and effective_to null: honest. No document states an effective date."
+  },
+  {
+   "id": "X7",
+   "finding": "Status honesty: no SOURCED_UNVERIFIED entry has a numeric error. The risk entries are the ones whose application is ambiguous while marked SOURCED: ELECTRICAL_TO_MECHANICAL_EFFICIENCY, MGUK_TORQUE_MAX, ERSK_CAP_NORMAL/OVERTAKE (cap_kw 350 depends on the OPEN ERSK_DC_POWER_MAX). Conversely OPEN entries with an unambiguous number (DRIVER_MASS_MIN, ES_SOC_SWING, PIT_LANE_SPEED_LIMIT, HEAT_HAZARD_MASS, MIN_MASS minus the tyre mass) are conservative, not wrong."
+  }
+ ],
+ "suggested_new_entries": [
+  "C5.2.19 (p66): stationary on the grid prior to a standing start the MGU-K torque may only be negative.",
+  "C5.2.13 (p65): at most 100 kJ may be added to the ES while stationary in the garage in Sprint Qualifying/Qualifying (mentioned in ES_SOC_SWING's question, no entry).",
+  "C5.2.18 (p66): non-ERS stored energy in the PU not above 300 kJ; no more than 20 kJ recovered per lap at a rate above 2 kW.",
+  "C6.4.4 (p87): fuel may not be added to or removed from a car during a Race.",
+  "B2.5.3 (p24): race time limit 2 h, 3 h maximum with suspension.",
+  "Diagram value on C p63: 'up to 9MJ' per lap from the CU-K HV DC bus (= 8.5 + 0.5) as an explicit note on RECHARGE_LAP_LIMIT / RECHARGE_EXTRA_0_5MJ."
+ ],
+ "legacy_yaml_review": {
+  "fia-section-c-issue-21.yaml": {
+   "overall": "values all match the PDF; one metadata gap",
+   "items": [
+    {
+     "key": "source.articles",
+     "verdict": "IMPRECISE",
+     "evidence": "Lists C5.2.7, C5.2.8(i)-(iii), C5.2.9, C5.2.10 but the fuel_flow block comes from C5.2.3, C5.2.4 and C5.2.5, which are not listed."
+    },
+    {
+     "key": "ers_k.max_power_kw 350",
+     "verdict": "OK",
+     "evidence": "C5.2.7 (p64): electrical DC power of the ERS-K; the file does not say DC."
+    },
+    {
+     "key": "ers_k.normal (290, 340, 1800, -5, 345, 6900, -20)",
+     "verdict": "OK",
+     "evidence": "C5.2.8(i) p64. full_power_until_kph 290 is derived ((1800-350)/5), not a stated number."
+    },
+    {
+     "key": "ers_k.overtake (337.5, 355, 7100, -20)",
+     "verdict": "OK",
+     "evidence": "C5.2.8(ii) p64. 337.5 is derived ((7100-350)/20)."
+    },
+    {
+     "key": "ers_k.restricted_race_sector (250 kW below 310 km/h)",
+     "verdict": "OK",
+     "evidence": "C5.2.8(iii) p64; applies only on specified circuit sectors during a power limited period; the file carries no such condition."
+    },
+    {
+     "key": "energy_store.usable_window_mj 4.0",
+     "verdict": "OK",
+     "evidence": "C5.2.9 p64 (max minus min SoC); 'usable window' is the project's gloss."
+    },
+    {
+     "key": "energy_store.recharge_per_lap_mj 8.5",
+     "verdict": "OK",
+     "evidence": "C5.2.10 p64."
+    },
+    {
+     "key": "energy_store.reduced_recharge_per_lap_mj 7.0",
+     "verdict": "OK",
+     "evidence": "C5.2.10(i) p65; per-event."
+    },
+    {
+     "key": "fuel_flow (3000, 550, 10500, 165, 0.27, -50, 380, 869, 9.78)",
+     "verdict": "OK",
+     "evidence": "C5.2.3-C5.2.5 p64, every number matches; max_mj_per_hour and the rpm formula meet at 3000 at 10500 rpm; the partial-load formula meets 380 at -50 kW."
+    }
+   ]
+  },
+  "fia-section-b-issue-09-dry-tyres.yaml": {
+   "overall": "values match; simplification comment slightly off",
+   "items": [
+    {
+     "key": "dry_tyres.maximum_dry_sets 13",
+     "verdict": "OK",
+     "evidence": "B6.3.4 p58 standard format; 12 for Alternative and ICTT formats; B6.2.4 totals agree."
+    },
+    {
+     "key": "dry_tyres.require_two_dry_compounds true",
+     "verdict": "OK",
+     "evidence": "B6.3.6 p59: at least two specifications unless inters/wets were used."
+    },
+    {
+     "key": "comment on B6.3.6",
+     "verdict": "IMPRECISE",
+     "evidence": "Says B6.3.6 'requires a mandatory race specification when the FIA names only one'. The text requires that at least one of the two specifications used be a mandatory dry-weather race specification (the FIA names up to two, B6.1.2b.ii)."
+    },
+    {
+     "key": "source.articles B6.2.4, B6.3.4, B6.3.6",
+     "verdict": "OK",
+     "evidence": "Articles exist at pp57, 58, 59."
+    }
+   ]
+  }
+ },
+ "entries": [
+  {
+   "rule_id": "BOOST_MODE_VS_OVERTAKE",
+   "section": "C",
+   "article": "C5.12.5; B7.2.1g",
+   "pdf_page": 74,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": false
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Quote verbatim on C p74 (C5.12.5). B7.2.1g(i) (B p65) says Boost in Low Grip may only inhibit a reduction: matches conditions. Status OPEN is honest. Imprecision: conditions say Boost is 'specified in FIA-F1-DOC-058 (not available)'. C5.12.8 (C p75) does defer the specification to DOC-058, but Appendix C1 defines both terms in the PDF: 'Boost' (C p195): 'A driver activated mode that maintains or increases the ERS-K power demand'; 'Overtake' (C p200): 'A mode, when activated and in accordance with the FIA F1 Regulations, that allows additional Recharge and an alternative ERS-K maximum power profile'.",
+   "suggested_fix": "Add C5.12.8 (p75) and the App. C1 definitions (p195, p200) as sources. The first half of the open question is answered by the text: Overtake changes the C5.2.8 curve and adds recharge; Boost acts on power demand (C5.12.5). Keep only 'which does the World model, and does W2 need both'."
+  },
+  {
+   "rule_id": "CAR_MASS_DEFINITION",
+   "section": "C",
+   "article": "Definition \"Car Mass\"",
+   "pdf_page": 190,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Definition on C p190 (App. C1) is verbatim; value {includes tyres, driver, driver ballast; excludes fuel} matches. SOURCED_UNVERIFIED is honest.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "DEPLOY_PER_LAP_CAP",
+   "section": "C",
+   "article": "none found",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "WRONG",
+   "checks": {
+    "article_and_page": false,
+    "quote_verbatim_on_cited_page": "n/a (negative result)",
+    "value_units_conditions_scope": "n/a (negative result)",
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "The negative result is false as stated. The notes say 'Searched regex 9MJ|9000 in both PDFs: no hit', but the energy-flow diagram on C p63 (an image, so absent from the text layer; rendered and read) says: 'Max Energy per Lap up to 9MJ from CU-K HV DC Bus (Art. C5.2.10)'. It sits on the CU-K to Energy Store (upward, recharge) arrow, and cites C5.2.10, which is the recharge article, so it is 8.5 MJ + 0.5 MJ extra (C5.2.10 iii), not a deploy cap. So the conclusion 'no per-lap DEPLOY cap in the regulations' still holds, but 9 MJ does appear in the documents and the entry denies it; the cited page (64) is a placeholder and the 9 MJ is on p63. The open question ('the World's 9 MJ is the mod's value') is right in substance: the World's 9 MJ deploy allowance has no deploy-side basis; the only 9 MJ in the PDFs is the maximum possible recharge.",
+   "suggested_fix": "Correct the note: state that p63's diagram shows 'up to 9MJ' on the recharge path (= 8.5 + 0.5 MJ) and nothing on the deploy path; cite C p63. Search images/diagrams, not only the text layer."
+  },
+  {
+   "rule_id": "DRIVER_MASS_MIN",
+   "section": "C",
+   "article": "C4.5.2",
+   "pdf_page": 60,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C4.5.2, C p60, quote verbatim; 82 kg matches. OPEN because 'owner decides use' is a process state, not an ambiguity: the number is unambiguous and could be SOURCED_UNVERIFIED.",
+   "suggested_fix": "(optional) promote to SOURCED_UNVERIFIED with value 82 kg."
+  },
+  {
+   "rule_id": "ELECTRICAL_TO_MECHANICAL_EFFICIENCY",
+   "section": "C",
+   "article": "C5.2.21",
+   "pdf_page": 66,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Quote verbatim on C p66 (C5.2.21); 0.97 matches. The article continues 'when converting electrical physical quantity values into mechanical values'. Two imprecisions: (a) 'or its inverse where appropriate' is never defined, so which of deploy/harvest multiplies and which divides is ambiguous; (b) the rule describes a conversion the Standard ECU applies for compliance, not a physical efficiency of the car, and the entry's 'World deploy 0.95 / harvest 0.92 [DISAGREE]' note compares it as one. By criterion 4 a value whose application is ambiguous should carry an open question.",
+   "suggested_fix": "Add an open_question on direction ('where appropriate'), and state that it is an ECU compliance conversion. Keep SOURCED_UNVERIFIED only for the number 0.97."
+  },
+  {
+   "rule_id": "ERSK_CAP_LOW_GRIP",
+   "section": "C",
+   "article": "C5.2.8(iv)",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": true,
+   "evidence": "C5.2.8(iv), C p64. Quote verbatim, but 'during any power limited period' is tracked-change (magenta #ff00ff) inserted text in Issue 21. Curves are in FIA-F1-DOC-111 (not available): OPEN is right, question is right. B7.2.1b.xiv-xvi (B p65) confirm the Low Grip adjustments are announced per event.",
+   "suggested_fix": "Optionally record that the quote contains tracked-change text."
+  },
+  {
+   "rule_id": "ERSK_CAP_NORMAL",
+   "section": "C",
+   "article": "C5.2.8(i)",
+   "pdf_page": 64,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.8(i), C p64; every breakpoint, slope and intercept is right: 1800-5v below 340 km/h; 6900-20v from 340 to below 345; 0 from 345. Continuity checked: 1800-5*340 = 100 = 6900-20*340; 6900-20*345 = 0; the 350 kW cap binds below 290 km/h (derived). Imprecision: C5.2.8 limits 'the electrical DC power of the ERS-K used to propel the car' (propulsion only, DC side); neither the conditions nor the value say 'electrical DC' or 'propel'. The entry is SOURCED while its cap_kw 350 comes from C5.2.7, which has its own entry marked OPEN (which side to cap), so the two entries disagree about whether the number is settled.",
+   "suggested_fix": "Add 'electrical DC power of the ERS-K, propulsion only' to conditions and value; make the cap_kw reference to C5.2.7 explicit, or lower the status until ERSK_DC_POWER_MAX is resolved."
+  },
+  {
+   "rule_id": "ERSK_CAP_OVERTAKE",
+   "section": "C",
+   "article": "C5.2.8(ii)",
+   "pdf_page": 64,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.8(ii), C p64: 7100-20v below 355 km/h; 0 from 355. At 355: 7100-7100 = 0; full 350 kW until (7100-350)/20 = 337.5 km/h (derived). Value correct. Same imprecision as ERSK_CAP_NORMAL (DC power, propulsion only; the 350 kW cap's own entry is OPEN). Note the PDF wording is 'When Overtake is active up to:'.",
+   "suggested_fix": "As for ERSK_CAP_NORMAL."
+  },
+  {
+   "rule_id": "ERSK_CAP_RESTRICTED_SECTORS",
+   "section": "C",
+   "article": "C5.2.8(iii)",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.8(iii), C p64: 250 kW below 310 km/h, then 1800-5v to 340, 6900-20v to 345, 0 from 345; at 310: 1800-5*310 = 250 so the curve is continuous. Candidate numbers correct. Conditions cite B7.2.1b.xii (B p64: 'for each circuit, the sectors where this limit curve applies'), correct. OPEN is honest and the question is the right one (sector list per circuit is not in the PDFs). Note 'during any power limited period' is tracked-change text.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "ERSK_DC_POWER_MAX",
+   "section": "C",
+   "article": "C5.2.7",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.7, C p64, verbatim: 'The absolute electrical DC power of the ERS-K may not exceed 350kW.' The energy-flow diagram (C p63) also shows 350 kW both ways. The open question (side of the ERS-K to cap, 350*0.97 = 339.5 kW) is the right one.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "ERS_POLICING_SENSORS",
+   "section": "C",
+   "article": "C5.2.14",
+   "pdf_page": 65,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.14a, C p65, verbatim (two DC sensors: ES HV negative pole, CU-K HV positive pole). The question (which meter each limit uses) is right: C5.2.10 says 'measured at the CU-K HV DC Bus', C5.2.9 concerns the ES.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "ES_SOC_SWING",
+   "section": "C",
+   "article": "C5.2.9",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.9, C p64, verbatim; the diagram on C p63 says 'ENERGY STORE (ES) Maximum delta SoC 4MJ (Art. C5.2.9)'. The 4 MJ is unambiguous (max minus min); OPEN is driven by the separate absolute-SoC question, which is the right one.",
+   "suggested_fix": "(optional) split: 4 MJ swing as SOURCED_UNVERIFIED; absolute starting SoC as its own OPEN entry."
+  },
+  {
+   "rule_id": "EVENT_SPECIFIC_ADJUSTMENTS",
+   "section": "B",
+   "article": "B7.2.1b; B7.2.1d,e",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Quote verbatim on B p64 (B7.2.1b). The list of items (b.i-b.xvi) starts on p64 and ends on p65. The conditions ('by 30 June of the preceding year, amendments by 15 September; FIA may amend at any time') come from B7.2.1d and B7.2.1e on B p65, but the entry cites p64 only, so a reader checking p64 cannot find them. The 4-week notice is right.",
+   "suggested_fix": "Cite B p64-65 (pdf_page list) or split d/e into their own entry."
+  },
+  {
+   "rule_id": "FUEL_FLOW_LOW_RPM",
+   "section": "C",
+   "article": "C5.2.4",
+   "pdf_page": 64,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.4, C p64, verbatim. EF = 0.27*N + 165 below 10500 rpm. Continuity: 0.27*10500+165 = 3000 MJ/h, equal to the C5.2.3 cap. The diagram on p63 repeats the formula.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "FUEL_FLOW_MAX",
+   "section": "C",
+   "article": "C5.2.3",
+   "pdf_page": 64,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.3, C p64, verbatim: 3000 MJ/h and 550 MJ/h per cylinder 'under normal operating conditions'. Units and scope correct.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "FUEL_FLOW_PARTIAL_LOAD",
+   "section": "C",
+   "article": "C5.2.5",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.5, C p64, verbatim. 380 MJ/h at or below -50 kW; 9.78*P+869 above -50 kW; at -50: 9.78*(-50)+869 = 380 (continuous). OPEN is honest: 'engine power' (and 'partial load') are not defined in these documents. The question is the right one.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "FUEL_LHV_TREATMENT",
+   "section": "C",
+   "article": "C5.2.6; C16.2",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.6 (p64) verbatim; C16.2 fuel table (C p165): LHV 38.0-41.0 MJ/kg, density 720-785 kg/m3, both match. Arithmetic in the question checks: 3000/41 = 73.2 kg/h, 3000/38 = 78.9 kg/h.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "FUEL_MASS_LIMIT",
+   "section": "C",
+   "article": "none found",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": "n/a (negative result)",
+    "value_units_conditions_scope": "n/a (negative result)",
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Negative result verified: no maximum race fuel mass, tank capacity in kg or fuel load appears in the text layer of either PDF (searched 'fuel load|fuel mass|maximum fuel|capacity|kg ... fuel'). C6.4.4 (C p87) says 'Fuel may not be added to nor removed from a car during a Race' (not in the bundle). The quote is a placeholder and the page (64) is where the flow limits are, not a source of the absent limit; drawings/appendices were not searched (images).",
+   "suggested_fix": "Optionally record C6.4.4 as a separate entry."
+  },
+  {
+   "rule_id": "HEAT_HAZARD_MASS",
+   "section": "C",
+   "article": "C4.6",
+   "pdf_page": 60,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C4.6, C p60, verbatim; 5 kg for a TTCS with a declared Heat Hazard, 2 kg for the other sessions at a Competition where one was declared (C4.6c). Candidates match.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "LAP_DEFINITION_FOR_ENERGY",
+   "section": "C",
+   "article": "C5.2.2",
+   "pdf_page": 62,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.2, C p62 (also readable on the rendered page): 'When the car is on the track a lap will be measured on each successive crossing of the timing line, however, when entering the pits the lap will end, and the next one will begin, at the start of the Pit Lane'. Quote verbatim, candidates right. Question is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "MASS_DISTRIBUTION_QUALIFYING",
+   "section": "C",
+   "article": "C4.2",
+   "pdf_page": 59,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C4.2, C p59, verbatim; front 0.44, rear 0.54 of Minimum Mass, Qualifying and Sprint Qualifying only; scope 'qualifying' correct.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "MGUK_MIN_SPEED_START",
+   "section": "C",
+   "article": "C5.2.12",
+   "pdf_page": 65,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.12, C p65, verbatim: 50 km/h. The exception clauses (positive torque below 50 km/h to maintain minimum vehicle acceleration, or stall prevention) are tracked-change text in Issue 21 (struck 'solely', 'mandated', 'by'; inserted 'requested', 'for the purpose of maintaining'); the conditions summarise the current wording correctly. See also C5.2.19 (not in the bundle): while stationary on the grid the MGU-K torque may only be negative.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "MGUK_TORQUE_MAX",
+   "section": "C",
+   "article": "C5.2.11",
+   "pdf_page": 65,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.11, C p65, verbatim: 500 Nm. The value dict says reference: 'crankshaft speed', copying 'The torque will be referenced to the crankshaft speed'. That sentence is ambiguous (torque expressed at the crankshaft, i.e. after the MGU-K-to-crank ratio? or only referenced for speed?), yet the entry is SOURCED_UNVERIFIED and its note compares to 'World 495 Nm at the crank'.",
+   "suggested_fix": "Add an open_question on what 'referenced to the crankshaft speed' means, or keep the sentence verbatim in conditions and mark the reference interpretation OPEN."
+  },
+  {
+   "rule_id": "MIN_MASS",
+   "section": "C",
+   "article": "C4.1",
+   "pdf_page": 59,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C4.1, C p59, verbatim: 726 kg plus Nominal Tyre Mass in Sprint Qualifying/Qualifying, 724 kg in all other sessions; Heat Hazard increase applies. OPEN is honest (Nominal Tyre Mass not published in these documents); question is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "NOMINAL_TYRE_MASS",
+   "section": "C",
+   "article": "C4.7; definition",
+   "pdf_page": 60,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C4.7, C p60, verbatim 'will be the mean mass of sample of 50 tyres per axle'. Conditions say 'determined once per Championship', but C4.7 continues 'In the case of a change in tyre specification during the Championship, the Nominal Tyre Mass will be adjusted if required.' The note 'rounded to the nearest 1 kg' is correct but comes from the App. C1 definition (C p193), which also defines it as the mass of a SET of new dry-weather tyres, a different page than the cited one.",
+   "suggested_fix": "Conditions: 'determined before the Championship, may be adjusted on a tyre-specification change'. Cite C p193 for rounding and 'set'."
+  },
+  {
+   "rule_id": "OVERTAKE_DETECTION_GAP",
+   "section": "B",
+   "article": "B7.2.1b.vii-ix; B7.2.3",
+   "pdf_page": 64,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B7.2.1b.vii, B p64, verbatim (with curly quotes): the Detection Gap time is announced per Competition; no number in the PDFs. B7.2.3c (B p66) gives the use rule. OPEN is honest; question is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "OVERTAKE_ENABLE_DISABLE",
+   "section": "B",
+   "article": "B7.2.2",
+   "pdf_page": 65,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B7.2.2b, B p65: quote is the start of the sentence and verbatim. The candidate list includes disabled_when_safety_car and disabled_in_low_grip, which are B7.2.2c and B7.2.2d on B p66 (and the Race Director's discretion in 2e), but the entry cites p65 only. Values themselves are right (a: LTCS enabled; b: TTCS enabled after the leader first crosses the Detection Line).",
+   "suggested_fix": "Cite B p65-66."
+  },
+  {
+   "rule_id": "PIT_LANE_SPEED_LIMIT",
+   "section": "B",
+   "article": "B1.6.3a",
+   "pdf_page": 10,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B1.6.3a, B p10, verbatim: 80 km/h, amendable by the Race Director. The Monaco 60 km/h question is right: Monaco appears in Section B only in B2.5.2b (260 km) and podium protocol.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "PIT_LANE_SPEED_MONACO",
+   "section": "B",
+   "article": "none found",
+   "pdf_page": 10,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": "n/a (negative result)",
+    "value_units_conditions_scope": "n/a (negative result)",
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Negative result verified: the only 'Monaco' hits in B are race distance (B2.5.2b, pp24, 95, 100) and podium protocol (pp76, 94). No Monaco pit-lane limit. Quote is a placeholder.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "POWER_REDUCTION_HOLD_1S",
+   "section": "C",
+   "article": "C5.12.4",
+   "pdf_page": 74,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.12.4, C p74, verbatim: reduction capped at 150 kW at the start of a power limited pending period, fixed for at least 1 s; 250 kW minimum in Low Grip specified sectors. 'Except for conforming to Article C5.2.8' is a condition the entry omits but does not change values. Open question is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "POWER_REDUCTION_RATE",
+   "section": "C",
+   "article": "C5.12.6",
+   "pdf_page": 74,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.12.6, C p74, verbatim; 50 kW/1 s if power-limited distance > 3500 m, else 100 kW/1 s; total max 700 kW; applies while ERS-K DC power is above 100 kW. All candidates correct.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "POWER_REDUCTION_SPEED_THRESHOLD",
+   "section": "C",
+   "article": "C5.12.7",
+   "pdf_page": 74,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.12.7, C p74, verbatim; 210 km/h is one of six exceptions (bullet list). B7.2.1b.xiii (B p64) confirms per-circuit higher thresholds. The [FIA] note on the same page confirms the intent.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "RACE_DISTANCE",
+   "section": "B",
+   "article": "B2.5.2",
+   "pdf_page": 24,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B2.5.2, B p24, verbatim (also repeated in the appendix on p100): least number of complete laps exceeding 305 km; Monaco 260 km (B2.5.2b); reduced by SC laps minus one (B2.5.2a). B2.5.3 (not in the bundle): 2 h limit, 3 h with suspension.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "RECHARGE_BEHIND_SC_LOW_GRIP",
+   "section": "C",
+   "article": "C5.2.10",
+   "pdf_page": 65,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.10 trailing sentence, C p65, verbatim.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "RECHARGE_DEFINITION",
+   "section": "C",
+   "article": "Definition \"Recharge\"",
+   "pdf_page": 201,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": false
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "'Recharge' definition, C p201, verbatim: 'the action of harvesting energy using the ERS-K, for the purpose of increasing the state of charge'. The open question's premise (the definition does not say whether engine-sourced harvest counts) is weaker than it reads: by its words any harvesting done by the ERS-K counts, whatever the source. The genuine ambiguity is C5.2.10(i)'s qualifier 'attributable under braking and in partial load' for the 7 MJ determination.",
+   "suggested_fix": "Reword the question around 'under braking and in partial load' in C5.2.10(i) rather than around the definition."
+  },
+  {
+   "rule_id": "RECHARGE_EXTRA_0_5MJ",
+   "section": "C",
+   "article": "C5.2.10(iii); B7.2.1b.v",
+   "pdf_page": 65,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": false,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.10(iii), C p65, verbatim; B7.2.1b.v (B p64) confirms: additional Recharge on any lap of any TTCS when Overtake is enabled and activated as the driver crosses the Control Line at the start of the lap. 0.5 MJ and 'recharge, not deploy' are right. Imprecision: scope is 'all' but the rule applies to TTCS laps only (not LTCS/qualifying), which the conditions text says and the scope field contradicts.",
+   "suggested_fix": "Set scope to the race/sprint (TTCS) sessions."
+  },
+  {
+   "rule_id": "RECHARGE_LAP_LIMIT",
+   "section": "C",
+   "article": "C5.2.10",
+   "pdf_page": 64,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.10, C p64, verbatim: 8.5 MJ per lap, measured at the CU-K HV DC bus. The diagram on p63 shows 'up to 9MJ' on this path, consistent with 8.5 + 0.5 MJ (iii). The note about where the World counts is a modelling disagreement, not a transcription problem.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "RECHARGE_QUALIFYING_FLOOR",
+   "section": "C",
+   "article": "C5.2.10(ii)",
+   "pdf_page": 65,
+   "status_in_bundle": "OPEN",
+   "verdict": "STATUS_CHANGE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": false,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": true,
+   "evidence": "C5.2.10(ii), C p65. Extracted text '5 4MJ' is tracked-change markup. In the PDF the '5' (x 353.4-359.2, y 123-137 pt) is drawn in change-colour magenta (#ff00ff) with a double strike-through (two thin magenta rectangles at y=129.0 and y=130.2), and the '4' is magenta with no strike. The same markup on the same page strikes the words 'solely' and 'mandated' and leaves their replacements ('requested') unstruck. Rendering the page region shows a struck 5 followed by 4MJ. Independent corroboration: B7.2.1b(c) (B p65) says 'no more than four (4) may have a Recharge limit of less than 5MJ', which is impossible if the floor were 5 MJ. So the current text is 'no less than 4MJ' (Issue 21 amends 5 to 4). Confidence about the current wording: high, about 97 percent (the residual: whether Issue 21's tracked changes are in force or proposed, which the document does not state; 'Issue 21 ... approved' per SOURCES.json wmsc_approval 2026-10-19).",
+   "suggested_fix": "Change to SOURCED_UNVERIFIED with value 4 MJ (scope: Sprint Qualifying and Qualifying; at most 12 Competitions per Championship, at most 4 below 5 MJ) and delete the 'cannot see strike-through' note; qualifying remains out of scope for the race layer."
+  },
+  {
+   "rule_id": "RECHARGE_REDUCED_7MJ",
+   "section": "C",
+   "article": "C5.2.10(i)",
+   "pdf_page": 65,
+   "status_in_bundle": "OPEN",
+   "verdict": "IMPRECISE",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "C5.2.10(i), C p65, verbatim: 7 MJ where the FIA determines the maximum harvest under braking and in partial load is no more than 7 MJ. The conditions say the per-event value is announced under B7.2.1b.iii. For race (TTCS) laps the relevant clause is B7.2.1b.iv ('In accordance with Article C5.2.10i, the maximum Recharge on a single lap of any TTCS when Overtake is not active'); B7.2.1b.iii covers 'track running sessions other than TTCS'. The question (is RISE a 7 MJ event) is right.",
+   "suggested_fix": "Cite B7.2.1b.iv for the race."
+  },
+  {
+   "rule_id": "TYRE_COMPOUND_NAMES_C1_C5",
+   "section": "B",
+   "article": "none found",
+   "pdf_page": 56,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": "n/a (negative result)",
+    "value_units_conditions_scope": "n/a (negative result)",
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "Negative result verified: no 'C1'..'C5' compound or Pirelli naming in either PDF (the only 'C1'..'C5' tokens are article numbers such as C4.1, C3.10.10). B6.1.1a/B6.2.4 use only Hard/Medium/Soft specifications. Quote is a placeholder.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "TYRE_SETS_USED_MAX",
+   "section": "B",
+   "article": "B6.3.4",
+   "pdf_page": 58,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B6.3.4, B p58, verbatim row: dry-weather tyres (excluding evaluation or test) 13 / 12 / 12 for Standard / Alternative / Standard with ICTT. Cross-check: B6.2.4 totals 2+3+8 = 13, 2+4+6 = 12, 2+3+7 = 12.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "TYRE_SET_ALLOCATION",
+   "section": "B",
+   "article": "B6.2.4",
+   "pdf_page": 57,
+   "status_in_bundle": "SOURCED_UNVERIFIED",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": null
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B6.2.4, B p57. Table read column by column: Hard 2/2/2, Medium 3/4/3, Soft 8/6/7, Intermediate 5/6/5, Wet 2/2/2 for Standard/Alternative/Standard with ICTT. The value dict matches every cell. 'Unless otherwise determined by the FIA and with the agreement of the Tyre Supplier' is the right condition.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "TYRE_SET_RETURNS_BEFORE_RACE",
+   "section": "B",
+   "article": "B6.3.8a",
+   "pdf_page": 59,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B6.3.8a(ii), B p59, verbatim. Candidates: 2 race-spec sets not returned; 2 returned after each of FP1, FP2, FP3 (the FP2 case has a wet/cancelled exception not listed, harmless while OPEN); one Q3-spec set (i). Question is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "TYRE_SPECIFICATIONS",
+   "section": "B",
+   "article": "B6.1.1a; B6.1.2b",
+   "pdf_page": 56,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B6.1.1a and B6.1.2b, B p56, verbatim; 3 dry, 1 intermediate, 1 wet; mandatory race dry spec up to 2 announced 2 weeks before (b.ii). The Hard/Medium/Soft names appear in the B6.2.4 table on p57, not on p56. The question about mapping to C1-C5 is right.",
+   "suggested_fix": null
+  },
+  {
+   "rule_id": "TYRE_TWO_SPECIFICATIONS_RULE",
+   "section": "B",
+   "article": "B6.3.6",
+   "pdf_page": 59,
+   "status_in_bundle": "OPEN",
+   "verdict": "OK",
+   "checks": {
+    "article_and_page": true,
+    "quote_verbatim_on_cited_page": true,
+    "value_units_conditions_scope": true,
+    "status_honest": true,
+    "open_question_right": true
+   },
+   "tracked_change_markup_in_quote": false,
+   "evidence": "B6.3.6, B p59, verbatim. Candidates: min 2 specs, one a mandatory race spec, disqualification, or +30 s if the race is suspended and not restarted. Exception for inters/wets stated.",
+   "suggested_fix": null
+  }
+ ]
+}

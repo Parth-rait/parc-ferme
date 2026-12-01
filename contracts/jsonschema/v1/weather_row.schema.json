@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/weather_row.schema.json",
+  "title": "Weather row",
+  "description": "Configured or observed environmental state for the run (LLD 5.1). Temperatures are in degrees Celsius, the one unit kept outside SI for alignment with the archived race-table schema; wind is in m/s and rad, humidity, cloud cover and rain intensity are fractions in [0, 1] as the World defines them. The World runs a fixed preset, so there is one row. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `lap` -> `lap_number`; `rainfall` -> `rain_intensity_fraction`; `track_temp_c` -> `track_temperature_c`; `air_temp_c` -> `air_temperature_c`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "weather_state_id",
+    "elapsed_time_s",
+    "lap_number",
+    "weather",
+    "time_of_day",
+    "time_scale",
+    "weather_seed",
+    "air_temperature_c",
+    "track_temperature_c",
+    "humidity_fraction",
+    "wind_speed_mps",
+    "wind_direction_rad",
+    "rain_intensity_fraction",
+    "cloud_cover_fraction",
+    "observed_changed_during_race"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "weather_state_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Key referenced by laps.weather_state_id."
+    },
+    "elapsed_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time from which the state holds."
+    },
+    "lap_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Lap from which the state holds."
+    },
+    "weather": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Configured weather preset."
+    },
+    "time_of_day": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Configured time of day."
+    },
+    "time_scale": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "1",
+      "description": "Configured clock speed-up; 0 means a frozen clock."
+    },
+    "weather_seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-unit": "1",
+      "description": "Configured weather seed."
+    },
+    "air_temperature_c": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "degC",
+      "description": "Air temperature."
+    },
+    "track_temperature_c": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "degC",
+      "description": "Track surface temperature."
+    },
+    "humidity_fraction": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "x-unit": "1",
+      "description": "Relative humidity."
+    },
+    "wind_speed_mps": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "m/s",
+      "description": "Wind speed."
+    },
+    "wind_direction_rad": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "rad",
+      "description": "Wind direction; the reference axis is the World's, stated by the conventions version."
+    },
+    "rain_intensity_fraction": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "x-unit": "1",
+      "description": "Rain intensity as the World defines it, 0 dry to 1 heaviest."
+    },
+    "cloud_cover_fraction": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "x-unit": "1",
+      "description": "Cloud cover, 0 clear to 1 overcast."
+    },
+    "observed_changed_during_race": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-unit": "none",
+      "description": "True if any observed field differs between lights out and the end of the race."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "lap": "lap_number",
+    "rainfall": "rain_intensity_fraction",
+    "track_temp_c": "track_temperature_c",
+    "air_temp_c": "air_temperature_c"
+  }
+}

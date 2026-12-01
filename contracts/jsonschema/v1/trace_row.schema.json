@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/v1/trace_row.schema.json",
+  "title": "Trace sample row",
+  "description": "One high-rate sample per driver (LLD 5.3). This is the primary trace; an OpenF1-shaped 3.7 Hz resampling is a separate derived artifact with its own transform version. distance_m is metres along the reference line from the timing line and resets at each crossing (LLD 5.5), so it is non-decreasing within a lap up to a numerical tolerance in config/world/export_checks.yaml. Accelerations are raw SI, signs defined by the conventions version. Tyre temperature, pressure, wear, wheel loads, suspension travel and any future state travel in `channels`, keyed by the names the manifest declares. Every column is a required key: a value that is unknown is an explicit null and the manifest declares why (availability); it is never 0 or a default (LLD 5.2). Archive mapping (docs/archive/PLAN-2026-11-25.md Task 5, D20; LLD names win where they differ): `event` -> `race_id`; `session` -> `race_id`; `driver` -> `driver_id`; `lap` -> `lap_number`; `x` -> `x_m`; `y` -> `y_m`; `z` -> `z_m`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "race_id",
+    "driver_id",
+    "sample_index",
+    "elapsed_time_s",
+    "lap_number",
+    "distance_m",
+    "cumulative_distance_m",
+    "speed_mps",
+    "x_m",
+    "y_m",
+    "z_m",
+    "yaw_rad",
+    "roll_rad",
+    "pitch_rad",
+    "longitudinal_accel_mps2",
+    "lateral_accel_mps2",
+    "vertical_accel_mps2",
+    "throttle_fraction",
+    "brake_fraction",
+    "steering_input",
+    "gear",
+    "engine_rpm",
+    "mguk_power_kw",
+    "ers_deploy_kw",
+    "ers_harvest_kw",
+    "energy_store_mj",
+    "aero_mode",
+    "channels"
+  ],
+  "properties": {
+    "race_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Race identifier; equals the manifest race_id."
+    },
+    "driver_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Fictional World driver identifier (never a real driver, CLAUDE.md invariant 11)."
+    },
+    "sample_index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-unit": "1",
+      "description": "Sample number for the driver, 0-based; the order of the trace."
+    },
+    "elapsed_time_s": {
+      "type": "number",
+      "minimum": 0,
+      "x-unit": "s",
+      "description": "Race time; strictly increasing within a driver."
+    },
+    "lap_number": {
+      "type": "integer",
+      "minimum": 1,
+      "x-unit": "1",
+      "description": "Race lap counter; never decreases within a driver."
+    },
+    "distance_m": {
+      "type": "number",
+      "x-unit": "m",
+      "description": "Distance along the reference line within the lap; negative before the line at the start of lap 1."
+    },
+    "cumulative_distance_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "Race distance from the timing line, never reset; negative on the grid."
+    },
+    "speed_mps": {
+      "type": "number",
+      "x-unit": "m/s",
+      "description": "Signed speed along the car's forward axis; slightly negative while the World holds a car on the grid."
+    },
+    "x_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "World x position."
+    },
+    "y_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "World y position."
+    },
+    "z_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "World z position."
+    },
+    "yaw_rad": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "rad",
+      "description": "Yaw angle."
+    },
+    "roll_rad": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "rad",
+      "description": "Roll angle."
+    },
+    "pitch_rad": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "rad",
+      "description": "Pitch angle."
+    },
+    "longitudinal_accel_mps2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m/s^2",
+      "description": "Longitudinal acceleration."
+    },
+    "lateral_accel_mps2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m/s^2",
+      "description": "Lateral acceleration."
+    },
+    "vertical_accel_mps2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m/s^2",
+      "description": "Vertical acceleration."
+    },
+    "throttle_fraction": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "x-unit": "1",
+      "description": "Throttle position, 0 to 1."
+    },
+    "brake_fraction": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "x-unit": "1",
+      "description": "Brake application, 0 to 1."
+    },
+    "steering_input": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "1",
+      "description": "Normalised steering command; sign and normalisation are defined by the conventions version."
+    },
+    "gear": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-unit": "1",
+      "description": "Engaged gear."
+    },
+    "engine_rpm": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "rpm",
+      "description": "Engine speed in revolutions per minute (the LLD 5.3 name; the one non-SI speed unit)."
+    },
+    "mguk_power_kw": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "kW",
+      "description": "MGU-K power as the World records it: positive deploy, negative harvest."
+    },
+    "ers_deploy_kw": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "kW",
+      "description": "Deployment power, a magnitude: max(mguk_power_kw, 0). The split rule is declared in the manifest conventions."
+    },
+    "ers_harvest_kw": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "kW",
+      "description": "Harvest power, a magnitude: max(-mguk_power_kw, 0)."
+    },
+    "energy_store_mj": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-unit": "MJ",
+      "description": "Energy-store content."
+    },
+    "aero_mode": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-unit": "none",
+      "description": "Active aero mode."
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "x-unit": "none",
+      "description": "Values of the declared resource channels, keyed by channel name. A channel that is unavailable is null or absent, never 0."
+    }
+  },
+  "x-archive-column-map": {
+    "event": "race_id",
+    "session": "race_id",
+    "driver": "driver_id",
+    "lap": "lap_number",
+    "x": "x_m",
+    "y": "y_m",
+    "z": "z_m"
+  }
+}

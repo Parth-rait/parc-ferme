@@ -280,7 +280,11 @@ CANONICAL_HAS_AUDIT = "audit-out" in SCRIPT_SRC
 
 
 def test_race_canonical_in_default_table():
-    assert set(WorldEngineAdapter().command_ids) == {"race_headless", "race_canonical"}
+    assert set(WorldEngineAdapter().command_ids) == {
+        "race_headless",
+        "race_canonical",
+        "race_export",
+    }
 
 
 def test_race_canonical_argv_exact(fake_popen, tmp_path):
