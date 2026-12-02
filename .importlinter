@@ -15,6 +15,7 @@ source_modules = parc.core
 forbidden_modules =
     parc.data
     parc.features
+    parc.mcp
     parc.lab
     parc.runs
     parc.world
@@ -38,6 +39,7 @@ source_modules =
     parc.data
     parc.features
     parc.strategy
+    parc.mcp
 forbidden_modules =
     parc.lab
     parc.runs
@@ -51,6 +53,7 @@ source_modules =
     parc.data
     parc.features
     parc.strategy
+    parc.mcp
 forbidden_modules =
     fastf1
 ignore_imports =
@@ -78,6 +81,7 @@ source_modules =
     parc.strategy.fitting
     parc.strategy.alternatives
     parc.strategy.weekend
+    parc.mcp
 forbidden_modules =
     parc.strategy.expost
 ignore_imports =
@@ -116,6 +120,7 @@ forbidden_modules =
     parc.data
     parc.features
     parc.strategy
+    parc.mcp
     parc.lab
     parc.runs
     parc.world
@@ -132,6 +137,7 @@ source_modules =
     parc.data
     parc.features
     parc.strategy
+    parc.mcp
     parc.rules.configs
     parc.rules.index
     parc.rules.pdfs
