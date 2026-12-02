@@ -5,6 +5,8 @@
 
 version: 1
 
+backend: baseline_v1          # the StrategyBackend the MCP server builds (Task A4); Track B's name is advanced_ecm_v1
+
 era:
   name: "2022-2025"
   seasons: [2022, 2023, 2024, 2025]

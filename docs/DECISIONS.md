@@ -471,6 +471,13 @@ Scope: Track A. Built under PLAN_TRACK_A.md A3; owner rulings (Neeti) of 30 Nov 
 - **First measurements (retrieval only, no model; not tuned toward targets).** BM25: nDCG@10 0.725, recall@5 0.800; hybrid: 0.761 and 0.875; zero wrong-issue results. The parser was changed after golden failures showed bugs (strike removal, the 2026 splitter); no ranking parameter, weight, model or threshold was changed, and `eval/rag_errors.md` records the runs before and after. The embedding model is the quantised copy; q36 (2025 fastest-lap point) cannot be found by wording because the deleted sentence is gone.
 - **Not done here.** Citation validity and the three answer-time error modes need a model answering (A6); a dense similarity floor is not added (it would be tuning).
 
+### D68 MCP tool server: codes, cut rule and cost (A4)
+
+- **Extra error codes.** Besides a `RefusalCode` and `INVALID_ARGUMENT`, the server returns `UNAVAILABLE` (missing embedding model, rules index, language model, or an unbuildable backend) and `INTERNAL_ERROR` (anything unexpected, no detail). No refusal code fits those. Track B's bridge reads this set.
+- **Views in `parc.mcp.views` (owner, 1 Dec).** `race_state` and `compare_laps` are pure functions of a `RaceStore` and a `Cut`, reusable by A5. `n_runs` outside 1 to 2000 is refused with `INVALID_ARGUMENT` (owner), not clamped; `run_what_if` needs `cut_lap` from 1 to total_laps-1.
+- **Cut rule of `compare_laps` (decided by the owner, 3 Dec).** The cut is the largest selected lap + 1, capped at the race length (`parc.mcp.views.compare_cut_lap`, used by both the view and the server's pre-check). This is a deviation from the plan text "the cut is the largest lap": a rival's lap N has normally ended by the leader's end of lap N+1, so two cars on the same lap N can now be compared. At the last lap of the race only the leader's lap is visible. Reads still go through the `Cut` only: a lap that had not ended at that cut moment (such as a car two laps behind) is still `LapNotVisible` / `FUTURE_LAP_BLOCKED`, and a lap above the race length is still `FUTURE_LAP_BLOCKED`.
+- **Cost on real Monza 2024 data (one stdio client, local, measured 3 Dec).** `get_race_state` 0.5 s, 212 to 239 KB (about 25 to 28k tokens, an ESTIMATE of chars/4); `compare_laps` (two laps) 72 KB, about 18k tokens; `run_what_if` 500 runs about 10.5 s, 2.9 KB; `evaluate_decision` 0.06 s, 2.7 KB; a refusal under 10 ms. `get_race_state` is large for a model's context: A6 should summarise it before use.
+
 ## Build log
 
 One line per entry: date, task, choice.

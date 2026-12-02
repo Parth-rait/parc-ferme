@@ -44,7 +44,7 @@ Changed only by agreement, each in its own section:
 | `data` | A | Track A task A1 |
 | `features` (a module, `features.py`) | A | Track A task A1 |
 | `rules` | A | Track A task A3 |
-| `mcp` | A | Track A task A4 |
+| `mcp` | A | Track A task A4 (`server.py`, `errors.py`; `views.py`, the cut-safe race-state and lap-comparison views) |
 | `agent` | A | Track A task A6 |
 | `api` | A | Track A task A5 |
 | `publication` | A | Track A task A7 (the publication bundle, D50) |

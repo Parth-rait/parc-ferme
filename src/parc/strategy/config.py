@@ -241,6 +241,7 @@ class Points(_Frozen):
 
 class StrategyConfig(_Frozen):
     version: int
+    backend: str = "baseline_v1"  # the backend the MCP server builds (A4)
     era: Era
     compounds: Compounds
     fuel: Fuel
