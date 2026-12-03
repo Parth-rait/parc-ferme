@@ -60,18 +60,26 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 from parc.core import Cut, RefusalCode
 from parc.data.models import RaceNotEligible
 from parc.data.quality import QualityReport, quality_report
-from parc.data.schedule import HOLDOUT_SEASON, ScheduleError, race_starts
+from parc.data.schedule import (
+    DEFAULT_FREEZE,
+    HOLDOUT_SEASON,
+    ScheduleError,
+    _check_freeze,
+    race_starts,
+)
 from parc.data.store import RaceStore
+from parc.mcp import tools
 from parc.mcp.errors import (
     ECHO_LIMIT,
     ToolError,
+    ToolFailure,
     invalid,
     refused,
     to_tool_error,
     unavailable,
     validation_error,
 )
-from parc.rules.answer import answer_rules
+from parc.mcp.tools import MAX_N_RUNS, MAX_SELECTIONS, MIN_SELECTIONS  # noqa: F401
 from parc.rules.index import FastembedEmbedder, ModelMissingError, RuleIndex, build_index
 from parc.rules.pdfs import parse_pdfs, version_articles
 from parc.strategy.baseline import BaselineBackend
@@ -80,11 +88,8 @@ from parc.strategy.config import DEFAULT_PATH, StrategyConfig, load_strategy_con
 log = logging.getLogger("parc.mcp")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-MAX_N_RUNS = 2000  # PLAN_TRACK_A.md A4: the most Monte Carlo runs a what-if may ask for
-MIN_SELECTIONS, MAX_SELECTIONS = 2, 4
 BASELINE_BACKEND = "baseline_v1"
 _RACE_ID = re.compile(r"(\d{4})_[a-z0-9_]+")
-_EVENT = re.compile(r"(\d{4})_[a-z0-9_]+")
 TOKENS_BASIS = "ESTIMATE: characters of the text content / 4, rounded up; not a tokenizer count"
 
 
@@ -100,6 +105,7 @@ class ServerConfig:
     model_dir: Path = REPO_ROOT / "data" / "models" / "bge-small-en-v1.5"
     cache_root: Path = REPO_ROOT / "data" / "fastf1_cache"
     strategy_config: Path = DEFAULT_PATH
+    freeze_path: Path = DEFAULT_FREEZE  # docs/FREEZE.md: the holdout season opens only with it
     index_factory: Callable[[], RuleIndex] | None = None
     llm_factory: Callable[[], Any] | None = None
     metrics_path: Path | None = None
@@ -237,6 +243,22 @@ class Service:
                 f"Only Grand Prix races of {lo} to {hi} are supported in version one.",
             )
 
+    def check_holdout(self, season: int) -> None:
+        """The holdout season (2025) is closed unless docs/FREEZE.md is valid (D48), although
+        config/strategy.yaml lists it: every race-scoped path refuses it with OUT_OF_SCOPE_V1."""
+        if season != HOLDOUT_SEASON:
+            return
+        try:
+            _check_freeze(self.config.freeze_path)
+        except (ScheduleError, OSError, ValueError) as exc:
+            log.info("holdout refused: %s", exc)
+            raise refused(
+                RefusalCode.OUT_OF_SCOPE_V1,
+                f"Season {season} is the holdout and is not open.",
+                "The holdout opens only after the freeze record exists (D48); pick a race of "
+                "2022 to 2024.",
+            ) from exc
+
     # -- races
 
     def supported_races(self) -> list[str]:
@@ -245,9 +267,12 @@ class Service:
         root = self.config.data_root
         for d in sorted(root.iterdir()) if root.is_dir() else []:
             try:
-                if _RACE_ID.fullmatch(d.name) and RaceStore(d).eligibility == "ok":
+                if not _RACE_ID.fullmatch(d.name):
+                    continue
+                self.check_holdout(int(d.name[:4]))  # a closed holdout is not offered either
+                if RaceStore(d).eligibility == "ok":
                     found.append(d.name)
-            except (OSError, ValueError, KeyError):
+            except (OSError, ValueError, KeyError, ToolFailure):
                 continue
         return found
 
@@ -263,6 +288,7 @@ class Service:
                 + self._supported_hint(),
             )
         self.check_season(int(race_id[:4]))
+        self.check_holdout(int(race_id[:4]))
         if race_id not in self._stores:
             root = self.config.data_root / race_id
             if not (root / "manifest.json").is_file() or not (root / "eligibility.json").is_file():
@@ -463,21 +489,7 @@ def build_server(config: ServerConfig) -> ParcServer:
     ) -> dict[str, Any]:
         """The race as it stood at the cut: timing tower, gaps, stints, track status, weather and
         car positions, as labelled figures. Nothing after `cut_lap` is visible."""
-        store = service.store(race_id)
-        service.require_eligible(store)
-        if not 0 <= cut_lap <= store.total_laps:
-            raise invalid(
-                f"cut_lap {cut_lap} is outside the race.",
-                f"cut_lap is from 0 to {store.total_laps} for {race_id}.",
-            )
-        from parc.mcp import views  # written beside this module; read only when a table is needed
-
-        return views.race_state(
-            store,
-            Cut(race_id=store.race_id, lap=cut_lap),
-            weekend_prior_on=service.strategy.weekend_prior != "off",
-            long_runs_params=service.strategy.weekend_params.long_runs,
-        )
+        return tools.get_race_state(service, race_id, cut_lap)
 
     @tool
     def compare_laps(
@@ -490,48 +502,7 @@ def build_server(config: ServerConfig) -> ParcServer:
         breakdown and coasting share. The cut is the largest lap selected plus one, capped at the
         race length, so two cars on the same lap can be compared; a lap that had not ended at that
         cut is refused. At the last lap of the race only the leader's lap is visible."""
-        store = service.store(race_id)
-        service.require_eligible(store)
-        if not MIN_SELECTIONS <= len(selections) <= MAX_SELECTIONS:
-            raise invalid(
-                f"{len(selections)} selections were given.",
-                f"Give {MIN_SELECTIONS} to {MAX_SELECTIONS} selections, each a driver and a lap.",
-            )
-        if any(not s.driver.strip() for s in selections):
-            raise invalid("A selection has no driver.", "Give a driver code such as LEC.")
-        if any(s.lap < 1 for s in selections):
-            raise invalid("A selection's lap is below 1.", "Laps are numbered from 1.")
-        if any(s.lap > store.total_laps for s in selections):
-            raise refused(
-                RefusalCode.FUTURE_LAP_BLOCKED,
-                f"A selected lap is after lap {store.total_laps}, the last lap of {race_id}.",
-                "Select laps that have been run: 1 to the race's laps.",
-            )
-        from parc.mcp import views  # written beside this module; read only when a table is needed
-
-        cut_lap = views.compare_cut_lap([s.lap for s in selections], store.total_laps)
-        cut = Cut(race_id=store.race_id, lap=cut_lap)
-        visible = store.table("laps", cut)
-        known = set(visible["driver"])
-        unknown = sorted({s.driver for s in selections} - known)
-        if unknown:
-            raise invalid(
-                f"No lap of {', '.join(d[:20] for d in unknown)} is visible at lap {cut_lap}.",
-                "Driver codes in this race at that lap: " + ", ".join(sorted(known)) + ".",
-            )
-        shown = set(zip(visible["driver"], visible["lap"].astype(int), strict=True))
-        if any((s.driver, s.lap) not in shown for s in selections):
-            raise refused(
-                RefusalCode.FUTURE_LAP_BLOCKED,
-                f"A selected lap is not visible at the cut, lap {cut_lap}.",
-                "The cut is the largest selected lap plus one (at most the last lap), and a lap "
-                "is visible once it has ended by the leader's end of the cut lap; select earlier "
-                "laps, or a later lap for another driver to raise the cut. At the last lap of "
-                "the race only the leader's lap is visible.",
-            )
-        return views.compare_laps(
-            store, [(s.driver, s.lap) for s in selections], quality=service.quality(store)
-        )
+        return tools.compare_laps(service, race_id, selections)
 
     @tool
     def get_rules(
@@ -547,28 +518,7 @@ def build_server(config: ServerConfig) -> ParcServer:
         """Answer a rules question from the FIA documents in force in the season (or at the event),
         with citations checked in code against the articles retrieved. An unsupported question
         gets a refusal, never a guess."""
-        service.check_season(season)
-        if not query.strip():
-            raise invalid("The query is empty.", "Ask a question about the regulations.")
-        if event is not None:
-            m = _EVENT.fullmatch(event)
-            if not m or int(m[1]) != season:
-                raise invalid(
-                    f"{event[:40]!r} is not an event of season {season}.",
-                    f"Write an event id such as {season}_<event>, or leave event out for the end of "
-                    "the season.",
-                )
-        llm = service.llm()
-        index = service.index()
-        try:
-            answer = answer_rules(index, query, season, event, llm)
-        except ValueError as exc:
-            raise invalid(
-                "The event is unknown for that season.",
-                "Event start times are known for 2022 to 2024; leave event out for the end of "
-                "the season.",
-            ) from exc
-        return answer.model_dump(mode="json")
+        return tools.get_rules(service, query, season, event)
 
     @tool
     def evaluate_decision(
@@ -583,21 +533,7 @@ def build_server(config: ServerConfig) -> ParcServer:
         """Review a stop decision with the configured strategy backend: a verdict worded as the
         model's judgement, from what was known before the decision lap and, once the race is over,
         with hindsight. The backend's result is returned unchanged."""
-        store = service.store(race_id)
-        if store.eligibility == "ok":
-            if not 1 <= decision_lap <= store.total_laps:
-                raise invalid(
-                    f"decision_lap {decision_lap} is outside the race.",
-                    f"decision_lap is from 1 to {store.total_laps} for {race_id}.",
-                )
-            if view_lap is not None and not decision_lap <= view_lap <= store.total_laps:
-                raise invalid(
-                    f"view_lap {view_lap} is not from decision_lap to the last lap.",
-                    f"view_lap is from {decision_lap} to {store.total_laps}, or leave it out.",
-                )
-            service.check_driver(store, driver, decision_lap - 1)
-        result = service.backend(store).evaluate_decision(race_id, driver, decision_lap, view_lap)
-        return result.model_dump(mode="json")
+        return tools.evaluate_decision(service, race_id, driver, decision_lap, view_lap)
 
     @tool
     def run_what_if(
@@ -623,31 +559,9 @@ def build_server(config: ServerConfig) -> ParcServer:
         """Simulate the rest of the race from the cut with the configured strategy backend, the
         baseline plan against an alternative stop, on common random numbers. The backend's result
         is returned unchanged; every figure is MODELLED."""
-        service.check_n_runs(n_runs)
-        store = service.store(race_id)
-        service.check_compound(alt_compound)
-        if alt_stops is not None and alt_stops < 0:
-            raise invalid(
-                "alt_stops is negative.", "alt_stops is the number of further stops, 0 or more."
-            )
-        if store.eligibility == "ok":
-            if not 1 <= cut_lap <= store.total_laps - 1:
-                raise invalid(
-                    f"cut_lap {cut_lap} is outside what can be simulated.",
-                    f"cut_lap must be from 1 to total_laps-1, that is 1 to {store.total_laps - 1} "
-                    f"for {race_id}.",
-                )
-            if alt_pit_lap is not None and not cut_lap < alt_pit_lap <= store.total_laps:
-                raise invalid(
-                    f"alt_pit_lap {alt_pit_lap} is not after the cut (lap {cut_lap}).",
-                    f"alt_pit_lap is from {cut_lap + 1} to {store.total_laps}: a stop comes after "
-                    "the cut.",
-                )
-            service.check_driver(store, driver, cut_lap)
-        result = service.backend(store).run_what_if(
-            race_id, driver, cut_lap, alt_pit_lap, alt_compound, alt_stops, n_runs
+        return tools.run_what_if(
+            service, race_id, driver, cut_lap, alt_pit_lap, alt_compound, alt_stops, n_runs
         )
-        return result.model_dump(mode="json")
 
     return server
 

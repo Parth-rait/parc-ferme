@@ -1,0 +1,1024 @@
+{
+  "components": {
+    "schemas": {
+      "AskRequest": {
+        "additionalProperties": false,
+        "description": "A question for A6's agent, asked at a cut.",
+        "properties": {
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "AskResponse": {
+        "additionalProperties": true,
+        "description": "A6's answer, or `status: \"unavailable\"` with `code: \"UNAVAILABLE\"` until it is wired.",
+        "properties": {
+          "backend_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backend Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "evidence_labels": {
+            "default": [],
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "race_id",
+          "cut_lap"
+        ],
+        "title": "AskResponse",
+        "type": "object"
+      },
+      "CompareRequest": {
+        "additionalProperties": false,
+        "description": "Mirrors `parc.mcp.tools.compare_laps`: 2 to 4 selections.",
+        "properties": {
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "selections": {
+            "items": {
+              "$ref": "#/components/schemas/SelectionIn"
+            },
+            "title": "Selections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "race_id",
+          "selections"
+        ],
+        "title": "CompareRequest",
+        "type": "object"
+      },
+      "CompareResponse": {
+        "additionalProperties": true,
+        "description": "`parc.mcp.views.compare_laps` at the top level.",
+        "properties": {
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "evidence_labels": {
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "backend_name",
+          "evidence_labels"
+        ],
+        "title": "CompareResponse",
+        "type": "object"
+      },
+      "DecisionAuditRequest": {
+        "additionalProperties": false,
+        "description": "Mirrors `parc.mcp.tools.evaluate_decision`.",
+        "properties": {
+          "decision_lap": {
+            "title": "Decision Lap",
+            "type": "integer"
+          },
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "view_lap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Lap"
+          }
+        },
+        "required": [
+          "race_id",
+          "driver",
+          "decision_lap"
+        ],
+        "title": "DecisionAuditRequest",
+        "type": "object"
+      },
+      "EndpointMetrics": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "max_ms": {
+            "title": "Max Ms",
+            "type": "number"
+          },
+          "mean_ms": {
+            "title": "Mean Ms",
+            "type": "number"
+          },
+          "p50_ms": {
+            "title": "P50 Ms",
+            "type": "number"
+          },
+          "p95_ms": {
+            "title": "P95 Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "errors",
+          "mean_ms",
+          "p50_ms",
+          "p95_ms",
+          "max_ms"
+        ],
+        "title": "EndpointMetrics",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "`parc.mcp.errors.ToolError`: `code` is a refusal code or INVALID_ARGUMENT, UNAVAILABLE or\nINTERNAL_ERROR.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "hint"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "MetricsResponse": {
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "endpoints": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EndpointMetrics"
+            },
+            "title": "Endpoints",
+            "type": "object"
+          }
+        },
+        "required": [
+          "endpoints",
+          "cost_usd"
+        ],
+        "title": "MetricsResponse",
+        "type": "object"
+      },
+      "RaceEntry": {
+        "properties": {
+          "eligibility": {
+            "enum": [
+              "ok",
+              "UNSUPPORTED_RACE_CONDITION",
+              "INSUFFICIENT_DATA"
+            ],
+            "title": "Eligibility",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "openable": {
+            "title": "Openable",
+            "type": "boolean"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "UNSUPPORTED_RACE_CONDITION",
+                  "INSUFFICIENT_DATA"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Code"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "race_id",
+          "season",
+          "name",
+          "eligibility",
+          "reason",
+          "refusal_code",
+          "note",
+          "openable"
+        ],
+        "title": "RaceEntry",
+        "type": "object"
+      },
+      "RaceStateResponse": {
+        "additionalProperties": true,
+        "description": "`parc.mcp.views.race_state` flattened at the top level (see its docstring for each key).",
+        "properties": {
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "cut_moment_s": {
+            "title": "Cut Moment S"
+          },
+          "eligibility": {
+            "title": "Eligibility"
+          },
+          "evidence_labels": {
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "gap_trace": {
+            "title": "Gap Trace"
+          },
+          "not_yet_timed": {
+            "title": "Not Yet Timed"
+          },
+          "pace_by_tyre_age": {
+            "title": "Pace By Tyre Age"
+          },
+          "positions": {
+            "title": "Positions"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "race_laps": {
+            "title": "Race Laps"
+          },
+          "stints": {
+            "title": "Stints"
+          },
+          "timing_tower": {
+            "title": "Timing Tower"
+          },
+          "track_outline": {
+            "title": "Track Outline"
+          },
+          "track_status": {
+            "title": "Track Status"
+          },
+          "weather": {
+            "title": "Weather"
+          },
+          "weekend_coverage": {
+            "title": "Weekend Coverage"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "backend_name",
+          "evidence_labels",
+          "race_laps",
+          "cut_moment_s",
+          "eligibility",
+          "timing_tower",
+          "stints",
+          "track_status",
+          "weather",
+          "positions",
+          "weekend_coverage",
+          "gap_trace",
+          "pace_by_tyre_age",
+          "track_outline",
+          "not_yet_timed"
+        ],
+        "title": "RaceStateResponse",
+        "type": "object"
+      },
+      "SelectionIn": {
+        "additionalProperties": false,
+        "description": "One lap of one driver, for compare.",
+        "properties": {
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "driver",
+          "lap"
+        ],
+        "title": "SelectionIn",
+        "type": "object"
+      },
+      "StrategyResponse": {
+        "additionalProperties": true,
+        "description": "A `StrategyBackend` result (`WhatIfResult` or `DecisionAuditResult`) unchanged, with the\nenvelope. `status` is `ok` or `unavailable` (then `refusal` and `reason` say why: HTTP 200).",
+        "properties": {
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "evidence_labels": {
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "backend_name",
+          "evidence_labels",
+          "status"
+        ],
+        "title": "StrategyResponse",
+        "type": "object"
+      },
+      "WhatIfRequest": {
+        "additionalProperties": false,
+        "description": "Mirrors `parc.mcp.tools.run_what_if`; `n_runs` is 1 to 2000.",
+        "properties": {
+          "alt_compound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Compound"
+          },
+          "alt_pit_lap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Pit Lap"
+          },
+          "alt_stops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Stops"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "n_runs": {
+            "default": 500,
+            "title": "N Runs",
+            "type": "integer"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "driver",
+          "cut_lap"
+        ],
+        "title": "WhatIfRequest",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Race strategy at a knowledge cut. Every read takes a cut; every figure carries its evidence label; the simulator makes the numbers, the agents explain them.",
+    "title": "Parc Ferme Pit Wall Replay API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/ask": {
+      "post": {
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "Ask"
+      }
+    },
+    "/api/decision-audit": {
+      "post": {
+        "operationId": "decision_audit_api_decision_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "Decision Audit"
+      }
+    },
+    "/api/race/compare": {
+      "post": {
+        "operationId": "compare_api_race_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "Compare"
+      }
+    },
+    "/api/race/state": {
+      "get": {
+        "operationId": "race_state_api_race_state_get",
+        "parameters": [
+          {
+            "description": "Race id, as listed by /api/races",
+            "in": "query",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "description": "Race id, as listed by /api/races",
+              "title": "Race Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last lap visible; 0 is before the start",
+            "in": "query",
+            "name": "cut_lap",
+            "required": true,
+            "schema": {
+              "description": "Last lap visible; 0 is before the start",
+              "title": "Cut Lap",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "Race State"
+      }
+    },
+    "/api/races": {
+      "get": {
+        "operationId": "list_races_api_races_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RaceEntry"
+                  },
+                  "title": "Response List Races Api Races Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "List Races"
+      }
+    },
+    "/api/what-if": {
+      "post": {
+        "operationId": "what_if_api_what_if_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "What If"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "get_metrics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Metrics"
+      }
+    }
+  }
+}

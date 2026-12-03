@@ -9,6 +9,12 @@ time, gaps, tyre age, coasting) come from `parc.features.feature_view`, the one 
 function, so the A1 skew test repeats through MCP. Car positions come from
 `parc.features.positions_at_cut`.
 
+Dashboard additions to `race_state` (A5): `gap_trace` (gap to leader per lap), `pace_by_tyre_age`
+(clean-lap time against tyre age per stint), `track_outline` (the store's outline, hidden before cut
+1, with the cars of the positions block) and `not_yet_timed` (cars seen in the position samples
+with no lap row visible yet). All are built from the same cut-filtered reads as the rest of the
+view.
+
 Figures. Every number a user sees is a `Figure` (invariant 1) inside a `{label, figure}` pair. Every
 figure here is known at its cut, so its mode is `ex_ante` and its label ends with `[ex_ante]`
 (invariant 4). Timing values (lap and sector times, speed traps, gaps, lap numbers, positions,
@@ -80,6 +86,13 @@ CAVEAT_ZONE_TIME = (
 CAVEAT_COASTING = (
     "Share of samples with throttle below 95, brake off and speed above 180 km/h "
     "(parc.features.coasting_pct; the thresholds are assumed)."
+)
+CAVEAT_CLEAN_LAPS = (
+    "Clean laps only (parc.features.is_clean_lap: green, dry compound, no pit in or out, not lap 1, "
+    "gap ahead above 1.5 s; the thresholds are assumed)."
+)
+CAVEAT_OUTLINE = (
+    "The leader's own lap 1 position samples, drawn as the circuit outline; not an official map."
 )
 CAVEAT_LONG_RUNS = (
     "Stints with enough representative laps (parc.features.long_runs; the thresholds are assumed)."
@@ -208,6 +221,12 @@ def race_state(
         if weekend_prior_on
         else None,
     }
+    # A5 dashboard additions: built from the same cut-filtered reads (fv, pos) and the store's
+    # cut-gated outline, never from a full-race read.
+    out["gap_trace"] = _gap_trace(fv)
+    out["pace_by_tyre_age"] = _pace_by_tyre_age(fv)
+    out["track_outline"] = _track_outline(store, cut, out["positions"])
+    out["not_yet_timed"] = _not_yet_timed(fv, pos, retired, cut)
     return _jsonable(out)
 
 
@@ -424,6 +443,122 @@ def _positions(pos, cut: Cut, has_table: bool) -> dict:
         "no_position_yet": [str(d) for d in pos.attrs.get("no_position", [])],
         "note": None,
     }
+
+
+def _gap_trace(fv: pd.DataFrame) -> list[dict]:
+    """Gap to the leader per lap, from the lap rows visible at the cut (feature_view at the cut):
+    one record per lap number, each listing the drivers whose lap of that number had ended. The
+    last record is the cut lap; empty at cut 0."""
+    out = []
+    for n, g in fv.sort_values(["lap", "driver"], kind="stable").groupby("lap", sort=True):
+        out.append(
+            {
+                "lap": int(n),
+                "gaps": [
+                    {
+                        "driver": str(r.driver),
+                        "gap_to_leader": _fig(
+                            r.gap_leader_s,
+                            "s",
+                            "MEASURED",
+                            "feature_view.gap_leader_s",
+                            f"Gap to leader at the end of lap {int(n)}",
+                        ),
+                    }
+                    for r in g.itertuples(index=False)
+                ],
+            }
+        )
+    return out
+
+
+def _pace_by_tyre_age(fv: pd.DataFrame) -> list[dict]:
+    """Lap time against tyre age per driver and stint, clean laps only (feature_view.is_clean_lap),
+    from the lap rows visible at the cut."""
+    clean = fv[fv["is_clean_lap"].fillna(False).astype(bool)] if len(fv) else fv
+    out = []
+    for d, g in clean.groupby("driver", sort=True):
+        stints = []
+        for s, h in g.sort_values("lap", kind="stable").groupby("stint", sort=True):
+            points = [
+                {
+                    "lap": _fig(r.lap, "lap", "MEASURED", "laps.lap", "Lap"),
+                    "tyre_age": _fig(
+                        r.tyre_age,
+                        "laps",
+                        "INFERRED",
+                        "feature_view.tyre_age",
+                        "Tyre age",
+                        CAVEAT_TYRE_AGE,
+                    ),
+                    "lap_time": _fig(
+                        r.lap_time_s, "s", "MEASURED", "feature_view.lap_time_s", "Lap time"
+                    ),
+                }
+                for r in h.itertuples(index=False)
+            ]
+            stints.append(
+                {
+                    "stint": _fig(s, "stint", "MEASURED", "laps.stint", "Stint"),
+                    "compound": _fig(
+                        h["compound"].iloc[0], "compound", "MEASURED", "laps.compound", "Compound"
+                    ),
+                    "points": points,
+                }
+            )
+        out.append(
+            {
+                "driver": str(d),
+                "label": _label(f"{d}: clean-lap time against tyre age, by stint"),
+                "caveat": CAVEAT_CLEAN_LAPS,
+                "stints": stints,
+            }
+        )
+    return out
+
+
+def _track_outline(store: RaceStore, cut: Cut, positions_block: dict) -> dict:
+    """The circuit outline (the store's `track_outline`, hidden before cut 1) as one tagged series
+    of [x, y] points, and the cars of the positions block."""
+    cars = positions_block["cars"]
+    message = positions_block.get("note")
+    try:
+        ol = store.table("track_outline", cut)
+    except FileNotFoundError:
+        ol = None
+    if ol is None or cut.lap == 0:
+        points = []
+    else:
+        points = [[_clean(x), _clean(y)] for x, y in zip(ol["x_m"], ol["y_m"], strict=True)]
+        points = [p for p in points if None not in p]
+    if ol is None and message is None:
+        message = "no track outline for this race"
+    return {
+        "label": _label("Track map at the cut"),
+        "outline": {
+            "label": _label("Track outline (map x, y)"),
+            "unit": "m",
+            "evidence": "MEASURED",
+            "source": "track_outline (the leader's lap 1 position samples)",
+            "caveat": CAVEAT_OUTLINE,
+            "mode": MODE,
+            "columns": ["x_m", "y_m"],
+            "values": points,
+        },
+        "cars": cars,
+        "message": message,
+    }
+
+
+def _not_yet_timed(fv: pd.DataFrame, pos, retired: dict, cut: Cut) -> list[str]:
+    """Running cars seen in the position samples at the cut that have no lap row visible yet (at
+    cut 1, every car but the leader: they are on lap 1). Empty at cut 0 and with no position
+    data."""
+    if cut.lap == 0 or pos is None:
+        return []
+    seen = set(map(str, pos["driver"])) | set(map(str, pos.attrs.get("no_position", [])))
+    timed = set(map(str, fv["driver"])) if len(fv) else set()
+    return sorted(seen - timed - set(map(str, retired)))
 
 
 def _weekend_coverage(store: RaceStore, cut: Cut, params: LongRunParams | None = None) -> dict:

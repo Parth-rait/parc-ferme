@@ -1,0 +1,849 @@
+// Pure functions that turn API payloads into things to draw. No React, no network, no arithmetic on
+// race numbers: every value comes from the API with its evidence label (invariant 1), and nothing
+// after the knowledge cut is plotted even if a payload carried it (invariant 3, defence in depth).
+
+import type { Layout, PlotData } from "plotly.js";
+import { driverColours, stateDriverCodes } from "./palette";
+import type {
+  Action,
+  DecisionAuditResult,
+  Evidence,
+  Figure,
+  MaybeLabelled,
+  Mode,
+  RaceEntry,
+  RaceState,
+  VerdictCode,
+  WhatIfResult,
+} from "./types";
+
+// ---- palette: greys and one accent; no team colours, no logos, no F1 branding (invariant 12) ----
+
+export const PALETTE = {
+  ink: "#23272b",
+  dark: "#495057",
+  mid: "#868e96",
+  grey: "#adb5bd",
+  light: "#dee2e6",
+  paper: "#f8f9fa",
+  accent: "#0b7285",
+} as const;
+
+/** Compound shades: neutral greys, so a compound is told apart without any brand colour. */
+export const COMPOUND_COLOUR: Record<string, string> = {
+  SOFT: "#ced4da",
+  MEDIUM: "#868e96",
+  HARD: "#343a40",
+};
+export const COMPOUND_ORDER = ["SOFT", "MEDIUM", "HARD"];
+
+export const EVIDENCE_ORDER: Evidence[] = ["MEASURED", "INFERRED", "MODELLED", "CITED", "ASSUMED"];
+
+// ---- figures ----
+
+export type Datum = number | string | null;
+
+/** The value of a `{label, figure}` pair, or null when the API sent none. */
+export function figValue(l: MaybeLabelled | undefined): number | string | null {
+  return l ? l.figure.value : null;
+}
+
+export function numValue(l: MaybeLabelled | undefined): number | null {
+  const v = figValue(l);
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** Whether a lap is inside the knowledge cut. The one place that decides it for every chart. */
+export function visibleLap(lap: number, cut: number): boolean {
+  return lap <= cut;
+}
+
+const INTEGER_UNITS = new Set(["place", "lap", "laps", "stops", "stint"]);
+const SUFFIX: Record<string, string> = { s: " s", points: " points", m: " m", degC: " °C", "%": " %", mbar: " mbar", "m/s": " m/s", deg: "°" };
+const DECIMALS: Record<string, number> = { points: 2, probability: 3, s: 3 };
+
+/** Display rounding only; the value is the API's. */
+export function formatFigure(f: Figure | null | undefined): string {
+  if (!f) return "n/a";
+  const v = f.value;
+  if (typeof v !== "number") return String(v);
+  if (!Number.isFinite(v)) return "n/a";
+  const text = INTEGER_UNITS.has(f.unit)
+    ? String(Math.round(v))
+    : String(Number(v.toFixed(DECIMALS[f.unit] ?? 3)));
+  return text + (SUFFIX[f.unit] ?? "");
+}
+
+// ---- evidence summary (what the footer shows) ----
+
+export interface EvidenceSummary {
+  evidence: Evidence[];
+  modes: Mode[];
+  caveats: string[];
+}
+
+/** The evidence labels, modes and distinct caveats found anywhere in `payload`. */
+export function evidenceSummary(payload: unknown): EvidenceSummary {
+  const evidence = new Set<string>();
+  const modes = new Set<string>();
+  const caveats: string[] = [];
+  const seen = new Set<string>();
+  const addCaveat = (c: unknown) => {
+    if (typeof c === "string" && c.length > 0 && !seen.has(c)) {
+      seen.add(c);
+      caveats.push(c);
+    }
+  };
+  const walk = (o: unknown): void => {
+    if (Array.isArray(o)) {
+      o.forEach(walk);
+    } else if (o && typeof o === "object") {
+      const rec = o as Record<string, unknown>;
+      if (typeof rec.evidence === "string") {
+        evidence.add(rec.evidence);
+        if (typeof rec.mode === "string") modes.add(rec.mode);
+      }
+      addCaveat(rec.caveat);
+      if (Array.isArray(rec.caveats)) rec.caveats.forEach(addCaveat);
+      for (const v of Object.values(rec)) walk(v);
+    }
+  };
+  walk(payload);
+  return {
+    evidence: EVIDENCE_ORDER.filter((e) => evidence.has(e)),
+    modes: (["ex_ante", "ex_post"] as Mode[]).filter((m) => modes.has(m)),
+    caveats,
+  };
+}
+
+// ---- charts ----
+
+export type ChartId =
+  | "gap"
+  | "stints"
+  | "pace"
+  | "speed"
+  | "elapsed"
+  | "zones"
+  | "sectors"
+  | "whatif-gap"
+  | "whatif-position";
+
+export interface ChartSpec {
+  id: ChartId;
+  title: string;
+  data: Partial<PlotData>[];
+  layout: Partial<Layout>;
+  /** Where the laps a chart plots are found: `x` (a lap axis) or `customdata` (x is tyre age). */
+  lapSource: "x" | "customdata";
+  evidence: Evidence[];
+  modes: Mode[];
+  caveats: string[];
+}
+
+function totalLaps(state: RaceState): number {
+  return numValue(state.race_laps) ?? 0;
+}
+
+/** Driver codes in the timing tower's order (the API's), then any other driver seen. */
+function driverOrder(state: RaceState, extra: string[]): string[] {
+  const out: string[] = [];
+  for (const r of state.timing_tower.rows) if (!out.includes(r.driver)) out.push(r.driver);
+  for (const d of extra) if (!out.includes(d)) out.push(d);
+  return out;
+}
+
+function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
+  const cut = state.cut_lap;
+  const total = totalLaps(state);
+  const layout: Partial<Layout> = {
+    autosize: true,
+    margin: { l: 56, r: 12, t: 8, b: 40 },
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: PALETTE.paper,
+    font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink },
+    xaxis: { title: { text: "Lap" }, range: [1, total], gridcolor: PALETTE.light, zeroline: false },
+    yaxis: { title: { text: yTitle }, gridcolor: PALETTE.light, zeroline: false },
+    legend: { orientation: "h", y: -0.2 },
+    shapes: [],
+    annotations: [],
+  };
+  if (cut < total) {
+    // the laps after the cut: greyed and empty
+    layout.shapes = [
+      {
+        type: "rect",
+        xref: "x",
+        yref: "paper",
+        x0: cut,
+        x1: total,
+        y0: 0,
+        y1: 1,
+        fillcolor: PALETTE.light,
+        opacity: 0.6,
+        line: { width: 0 },
+        layer: "below",
+      },
+    ];
+    layout.annotations = [
+      {
+        xref: "x",
+        yref: "paper",
+        x: (cut + total) / 2,
+        y: 0.5,
+        text: cut < 1 ? "race not started" : "after the cut: not known",
+        showarrow: false,
+        font: { color: PALETTE.mid, size: 12 },
+      },
+    ];
+  }
+  return layout;
+}
+
+/** A plain two-axis layout for the charts that are not against the race's laps (compare, what-if). */
+export function plainLayout(xTitle: string, yTitle: string): Partial<Layout> {
+  return {
+    autosize: true,
+    margin: { l: 56, r: 12, t: 8, b: 44 },
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: PALETTE.paper,
+    font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink },
+    xaxis: { title: { text: xTitle }, gridcolor: PALETTE.light, zeroline: false },
+    yaxis: { title: { text: yTitle }, gridcolor: PALETTE.light, zeroline: false },
+    legend: { orientation: "h", y: -0.25 },
+  };
+}
+
+/** Neutral line styles for up to four series: told apart by shade and dash, never by team colour. */
+export const SERIES_STYLE: { color: string; dash: "solid" | "dash" | "dot" | "dashdot" }[] = [
+  { color: PALETTE.accent, dash: "solid" },
+  { color: PALETTE.ink, dash: "dash" },
+  { color: PALETTE.mid, dash: "dot" },
+  { color: PALETTE.grey, dash: "dashdot" },
+];
+
+function buildGapChart(state: RaceState, pinned: string | null): ChartSpec {
+  const cut = state.cut_lap;
+  const colours = driverColours(stateDriverCodes(state));
+  const series = new Map<string, { x: number[]; y: (number | null)[] }>();
+  for (const p of state.gap_trace) {
+    if (!visibleLap(p.lap, cut) || p.lap < 1) continue;
+    for (const g of p.gaps) {
+      const s = series.get(g.driver) ?? { x: [], y: [] };
+      s.x.push(p.lap);
+      s.y.push(numValue(g.gap_to_leader)); // a missing gap stays a gap in the line
+      series.set(g.driver, s);
+    }
+  }
+  const order = driverOrder(state, [...series.keys()]).filter((d) => series.has(d));
+  const rank = (d: string) => (d === pinned ? 1 : 0); // the pinned car is drawn last, on top
+  const data: Partial<PlotData>[] = [...order]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((d) => {
+      const s = series.get(d)!;
+      const isPinned = d === pinned;
+      const colour = colours[d] ?? PALETTE.grey;
+      // the driver's code at the line's last point, so a line can be told without hovering
+      const text = s.x.map((_, i) => (i === s.x.length - 1 ? d : ""));
+      return {
+        type: "scatter",
+        mode: s.x.length === 1 ? "text+lines+markers" : "text+lines", // a lone point (lap 1) must still show
+        marker: { size: 4, color: colour },
+        name: d,
+        x: s.x,
+        y: s.y,
+        text,
+        textposition: "middle right",
+        textfont: { size: isPinned ? 12 : 9, color: colour },
+        cliponaxis: false,
+        connectgaps: false,
+        opacity: pinned === null || isPinned ? 1 : 0.8,
+        line: { color: colour, width: isPinned ? 3.5 : 1.4 },
+        hovertemplate: `${d} lap %{x}: %{y:.3f} s<extra></extra>`,
+      } as Partial<PlotData>;
+    });
+  const layout = baseLayout(state, "Gap to leader (s)");
+  layout.margin = { l: 56, r: 40, t: 8, b: 40 };
+  layout.showlegend = false; // one labelled line per car
+  return {
+    id: "gap",
+    title: "Gap to leader",
+    data,
+    layout,
+    lapSource: "x",
+    ...evidenceSummary(state.gap_trace),
+  };
+}
+
+function buildStintChart(state: RaceState): ChartSpec {
+  const cut = state.cut_lap;
+  const byCompound = new Map<string, { x: (number | null)[]; y: (string | null)[] }>();
+  for (const d of state.stints) {
+    for (const s of d.stints) {
+      const first = numValue(s.first_lap);
+      const lastRaw = numValue(s.last_lap_at_cut);
+      if (first === null || lastRaw === null || !visibleLap(first, cut) || first < 1) continue;
+      const last = Math.min(lastRaw, cut); // never past the cut, whatever the payload said
+      const compound = String(figValue(s.compound) ?? "UNKNOWN");
+      const t = byCompound.get(compound) ?? { x: [], y: [] };
+      t.x.push(first, last, null);
+      t.y.push(d.driver, d.driver, null);
+      byCompound.set(compound, t);
+    }
+  }
+  const names = [...byCompound.keys()].sort((a, b) => {
+    const ia = COMPOUND_ORDER.indexOf(a);
+    const ib = COMPOUND_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const data: Partial<PlotData>[] = names.map((c) => ({
+    type: "scatter",
+    mode: "lines",
+    name: c,
+    x: byCompound.get(c)!.x,
+    y: byCompound.get(c)!.y,
+    connectgaps: false,
+    line: { color: COMPOUND_COLOUR[c] ?? PALETTE.mid, width: 11 },
+    hovertemplate: `${c}: lap %{x}<extra></extra>`,
+  })) as Partial<PlotData>[];
+  const layout = baseLayout(state, "");
+  layout.xaxis = { ...layout.xaxis, range: [0, totalLaps(state)] };
+  layout.yaxis = {
+    type: "category",
+    categoryorder: "array",
+    categoryarray: driverOrder(state, state.stints.map((d) => d.driver)).reverse(),
+    gridcolor: PALETTE.light,
+  };
+  return {
+    id: "stints",
+    title: "Stints and compounds",
+    data,
+    layout,
+    lapSource: "x",
+    ...evidenceSummary(state.stints),
+  };
+}
+
+const COMPOUND_SYMBOL: Record<string, string> = { SOFT: "circle", MEDIUM: "square", HARD: "diamond" };
+
+function buildPaceChart(state: RaceState, pinned: string | null): ChartSpec {
+  const cut = state.cut_lap;
+  const colours = driverColours(stateDriverCodes(state));
+  type Pts = { x: number[]; y: number[]; laps: number[]; who: string[] };
+  const byCompound = new Map<string, Pts>();
+  const pin: Pts = { x: [], y: [], laps: [], who: [] };
+  const push = (p: Pts, age: number, time: number, lap: number, who: string) => {
+    p.x.push(age);
+    p.y.push(time);
+    p.laps.push(lap);
+    p.who.push(who);
+  };
+  for (const d of state.pace_by_tyre_age) {
+    for (const s of d.stints) {
+      const compound = String(figValue(s.compound) ?? "UNKNOWN");
+      for (const pt of s.points) {
+        const lap = numValue(pt.lap);
+        const age = numValue(pt.tyre_age);
+        const time = numValue(pt.lap_time);
+        if (lap === null || age === null || time === null || !visibleLap(lap, cut) || lap < 1) continue;
+        const bucket = byCompound.get(compound) ?? { x: [], y: [], laps: [], who: [] };
+        push(bucket, age, time, lap, d.driver);
+        byCompound.set(compound, bucket);
+        if (d.driver === pinned) push(pin, age, time, lap, d.driver);
+      }
+    }
+  }
+  const names = [...byCompound.keys()].sort((a, b) => {
+    const ia = COMPOUND_ORDER.indexOf(a);
+    const ib = COMPOUND_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  // a point's colour is its driver's; its shape is its compound (told in the legend by grey keys)
+  const trace = (name: string, p: Pts, symbol: string, size: number, legend: boolean, ring: number): Partial<PlotData> =>
+    ({
+      type: "scatter",
+      mode: "markers",
+      name,
+      showlegend: legend,
+      x: p.x,
+      y: p.y,
+      customdata: p.laps,
+      text: p.who,
+      marker: {
+        color: p.who.map((w) => colours[w] ?? PALETTE.mid),
+        symbol,
+        size,
+        opacity: 0.85,
+        line: { color: PALETTE.ink, width: ring },
+      },
+      hovertemplate: "%{text} lap %{customdata}: %{y:.3f} s at tyre age %{x}<extra></extra>",
+    }) as Partial<PlotData>;
+  const data: Partial<PlotData>[] = names.map((c) => trace(c, byCompound.get(c)!, COMPOUND_SYMBOL[c] ?? "circle", 6, false, 0.3));
+  // legend keys: the shape of each compound, in neutral grey (the colour is the driver's)
+  for (const c of names) {
+    data.push({
+      type: "scatter",
+      mode: "markers",
+      name: `${c} (shape)`,
+      x: [null],
+      y: [null],
+      marker: { color: PALETTE.mid, symbol: COMPOUND_SYMBOL[c] ?? "circle", size: 8 },
+      hoverinfo: "skip",
+    } as unknown as Partial<PlotData>);
+  }
+  if (pin.x.length > 0) data.push(trace(`${pinned}`, pin, "circle", 9, true, 1.5));
+  const layout = baseLayout(state, "Clean-lap time (s)");
+  layout.xaxis = { title: { text: "Tyre age (laps)" }, gridcolor: PALETTE.light, zeroline: false };
+  layout.shapes = [];
+  layout.annotations = [];
+  return {
+    id: "pace",
+    title: "Pace against tyre age",
+    data,
+    layout,
+    lapSource: "customdata",
+    ...evidenceSummary(state.pace_by_tyre_age),
+  };
+}
+
+/** The lap-bearing charts of a race state: gap, stints, pace. Laps after the cut are never plotted. */
+export function buildCharts(state: RaceState, pinned: string | null = null): ChartSpec[] {
+  return [buildGapChart(state, pinned), buildStintChart(state), buildPaceChart(state, pinned)];
+}
+
+/** The latest lap actually plotted in a chart (0 when it plots nothing). Reads the plotted arrays. */
+export function maxLapPlotted(fig: ChartSpec): number {
+  let max = 0;
+  for (const t of fig.data) {
+    const laps = (fig.lapSource === "x" ? t.x : t.customdata) as Datum[] | undefined;
+    const ys = t.y as Datum[] | undefined;
+    if (!laps || !ys) continue;
+    laps.forEach((lap, i) => {
+      if (typeof lap === "number" && ys[i] !== null && ys[i] !== undefined && lap > max) max = lap;
+    });
+  }
+  return max;
+}
+
+// ---- track map ----
+
+export interface MapCar {
+  driver: string;
+  x: number;
+  y: number;
+}
+export interface TrackMap {
+  outline: [number, number][];
+  /** The two end points of a straight segment that joins the outline's last sample back to its first,
+   * or null when the ends are already adjacent. Drawing only: no sample is added or moved. */
+  closing: [[number, number], [number, number]] | null;
+  cars: MapCar[];
+  message: string | null;
+  caveat: string | null;
+}
+
+export const NOT_STARTED = "race not started";
+
+/** The outline is one lap's position samples, so its last sample is usually a little short of its first.
+ * When the ends are further apart than this many typical steps between samples, they are joined by one
+ * straight segment for display. */
+export const CLOSE_AFTER_STEPS = 2.5;
+
+export function closingSegment(outline: [number, number][]): [[number, number], [number, number]] | null {
+  if (outline.length < 3) return null;
+  const steps: number[] = [];
+  for (let i = 1; i < outline.length; i++) {
+    const d = Math.hypot(outline[i][0] - outline[i - 1][0], outline[i][1] - outline[i - 1][1]);
+    if (d > 0) steps.push(d); // a repeated sample is no step
+  }
+  if (steps.length === 0) return null;
+  steps.sort((a, b) => a - b);
+  const typical = steps[Math.floor(steps.length / 2)];
+  const first = outline[0];
+  const last = outline[outline.length - 1];
+  const apart = Math.hypot(first[0] - last[0], first[1] - last[1]);
+  return apart > CLOSE_AFTER_STEPS * typical ? [last, first] : null;
+}
+
+export function trackMap(state: RaceState): TrackMap {
+  const block = state.track_outline;
+  if (state.cut_lap < 1) {
+    return { outline: [], closing: null, cars: [], message: block?.message ?? NOT_STARTED, caveat: null };
+  }
+  const outline = (block.outline.values ?? []).filter((p) => p.length >= 2).map((p) => [p[0], p[1]] as [number, number]);
+  const cars: MapCar[] = [];
+  for (const c of block.cars ?? []) {
+    const x = numValue(c.x_m);
+    const y = numValue(c.y_m);
+    if (x !== null && y !== null) cars.push({ driver: c.driver, x, y });
+  }
+  return { outline, closing: closingSegment(outline), cars, message: block.message, caveat: block.outline.caveat };
+}
+
+export interface MapFigure {
+  data: Partial<PlotData>[];
+  layout: Partial<Layout>;
+}
+
+/** Plotly spec for the map: equal axis scale, an outline line, dots in each driver's colour with their three-letter codes. */
+export function buildMapFigure(map: TrackMap, pinned: string | null, colours: Record<string, string> = {}): MapFigure {
+  const colourOf = (d: string) => colours[d] ?? PALETTE.dark;
+  const data: Partial<PlotData>[] = [
+    {
+      type: "scatter",
+      mode: "lines",
+      name: "outline",
+      x: map.outline.map((p) => p[0]),
+      y: map.outline.map((p) => p[1]),
+      line: { color: PALETTE.grey, width: 6 },
+      hoverinfo: "skip",
+    },
+    {
+      type: "scatter",
+      mode: "lines",
+      name: "closing segment",
+      x: map.closing ? map.closing.map((p) => p[0]) : [],
+      y: map.closing ? map.closing.map((p) => p[1]) : [],
+      line: { color: PALETTE.grey, width: 6, dash: "dot" },
+      hoverinfo: "skip",
+    },
+    {
+      type: "scatter",
+      mode: "markers+text",
+      name: "cars",
+      x: map.cars.map((c) => c.x),
+      y: map.cars.map((c) => c.y),
+      text: map.cars.map((c) => c.driver),
+      textposition: "top center",
+      textfont: { size: 10, color: map.cars.map((c) => colourOf(c.driver)) },
+      marker: {
+        size: map.cars.map((c) => (c.driver === pinned ? 14 : 9)),
+        color: map.cars.map((c) => colourOf(c.driver)),
+        line: { color: map.cars.map((c) => (c.driver === pinned ? PALETTE.ink : "#fff")), width: map.cars.map((c) => (c.driver === pinned ? 2.5 : 1)) },
+      },
+      hovertemplate: "%{text}<extra></extra>",
+    },
+  ] as Partial<PlotData>[];
+  const layout: Partial<Layout> = {
+    autosize: true,
+    margin: { l: 8, r: 8, t: 8, b: 8 },
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: PALETTE.paper,
+    showlegend: false,
+    xaxis: { visible: false, constrain: "domain" },
+    yaxis: { visible: false, scaleanchor: "x", scaleratio: 1 },
+    annotations: map.message
+      ? [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, text: map.message, showarrow: false, font: { size: 16, color: PALETTE.mid } }]
+      : [],
+  };
+  return { data, layout };
+}
+
+// ---- timing tower ----
+
+export interface Cell {
+  key: string;
+  label: string;
+  text: string;
+  unit?: string;
+  evidence?: Evidence;
+  mode?: Mode;
+  caveat?: string | null;
+  source?: string;
+}
+
+export interface TowerRowView {
+  driver: string;
+  kind: "timed" | "not_yet_timed" | "quali";
+  status: string;
+  cells: Cell[];
+  /** Set for a car that is on the road but has no timed lap yet. */
+  text?: string;
+}
+
+export interface Column {
+  key: string;
+  header: string;
+  /** One plain sentence for the header tooltip. */
+  help: string;
+}
+
+export const RACE_COLUMNS: Column[] = [
+  { key: "order", header: "Pos", help: "Running order at the cut: laps completed first, then the time the last lap ended. The ordering rule is assumed." },
+  { key: "gap_to_leader", header: "Gap", help: "Time behind the leader at the end of the car's last lap, in seconds." },
+  { key: "last_lap_time", header: "Last lap", help: "Time of the car's most recent completed lap." },
+  { key: "compound", header: "Tyre", help: "The tyre compound the car was on at its last lap: soft, medium or hard." },
+  { key: "tyre_age", header: "Age", help: "Laps run on this set of tyres. Where the timing feed has a gap it is filled in from the stint." },
+  { key: "pit_stops", header: "Stops", help: "Pit stops made so far, counted from the laps seen up to the cut." },
+];
+export const QUALI_COLUMNS: Column[] = [
+  { key: "order", header: "Pos", help: "Ranked by best qualifying lap. This is not the starting grid: penalties are not in the data." },
+  { key: "best_lap_time", header: "Best quali lap", help: "The car's fastest timed qualifying lap." },
+];
+
+export function cellOf(key: string, l: MaybeLabelled | undefined): Cell {
+  if (!l) return { key, label: key, text: "n/a" };
+  const f = l.figure;
+  return {
+    key,
+    label: l.label,
+    text: formatFigure(f),
+    unit: f.unit,
+    evidence: f.evidence,
+    mode: f.mode,
+    caveat: f.caveat,
+    source: f.source,
+  };
+}
+
+export function notYetTimedRows(state: RaceState): { driver: string; text: string }[] {
+  return state.not_yet_timed.map((driver) => ({ driver, text: `on lap ${state.cut_lap}` }));
+}
+
+/** The tower as rows of labelled cells. At cut 0 it is the qualifying classification, as the API
+ * labels it; at cut 1 the cars with no timed lap yet follow the leader as "on lap 1". */
+export function towerRows(state: RaceState): TowerRowView[] {
+  const quali = state.timing_tower.kind === "qualifying_classification" || state.cut_lap === 0;
+  const columns = quali ? QUALI_COLUMNS : RACE_COLUMNS;
+  const rows: TowerRowView[] = state.timing_tower.rows.map((r) => ({
+    driver: r.driver,
+    kind: quali ? "quali" : "timed",
+    status: r.status ?? "",
+    cells: columns.map((c) => cellOf(c.key, (r as unknown as Record<string, MaybeLabelled>)[c.key])),
+  }));
+  if (!quali) {
+    for (const n of notYetTimedRows(state)) {
+      rows.push({ driver: n.driver, kind: "not_yet_timed", status: "running", cells: [], text: n.text });
+    }
+  }
+  return rows;
+}
+
+// ---- race picker ----
+
+export interface RacePick {
+  raceId: string;
+  season: number;
+  name: string;
+  openable: boolean;
+  code: RaceEntry["refusal_code"];
+  reason: string | null;
+  note: string | null;
+}
+
+/** Refused races stay in the list with their refusal code and are not openable. */
+export function racePicker(races: RaceEntry[]): RacePick[] {
+  return races.map((r) => ({
+    raceId: r.race_id,
+    season: r.season,
+    name: r.name,
+    openable: r.openable && r.eligibility === "ok",
+    code: r.refusal_code,
+    reason: r.reason,
+    note: r.note,
+  }));
+}
+
+export function seasonsOf(picks: RacePick[]): number[] {
+  return [...new Set(picks.map((p) => p.season))].sort((a, b) => a - b);
+}
+
+// ---- panels (what-if, audit) ----
+
+export const VERDICT_WORDING: Record<VerdictCode, string> = {
+  good_call: "Good call",
+  unlucky: "Unlucky",
+  lucky: "Lucky",
+  mistake: "Mistake",
+  too_close_to_call: "Too close to call",
+  pending_hindsight: "Pending hindsight",
+};
+
+export interface PanelRow {
+  label: string;
+  figure: Figure | null;
+}
+
+export interface PanelAction {
+  label: string;
+  text: string;
+  /** Pit laps and compounds are not Figures in the API; they carry the response's own label. */
+  evidence?: Evidence;
+}
+
+export interface Panel {
+  title: string;
+  status: "ok" | "unavailable";
+  reason: string | null;
+  /** The model's own distinguishability flag (what-if), null when none was given. */
+  distinguishable: boolean | null;
+  /** The what-if badge, worded as the model's judgement; null when there is no judgement to show. */
+  badge: string | null;
+  priorsDominant: string[];
+  priorSources: { name: string; source: string }[];
+  inventoryUnverified: boolean;
+  verdict?: string;
+  verdictCode?: VerdictCode;
+  rows: PanelRow[];
+  actions: PanelAction[];
+  notes: string[];
+  caveats: string[];
+  evidenceLabels: Evidence[];
+  backend: string;
+  cutLap: number;
+}
+
+export function actionText(a: Action | null | undefined): string {
+  if (!a) return "n/a";
+  if (a.pit_laps.length === 0) return "no further stop";
+  return a.pit_laps.map((lap, i) => `pit on lap ${lap} onto ${a.compounds[i] ?? "?"}`).join(", then ");
+}
+
+function ciRows(ci: Figure[] | null, name: string): PanelRow[] {
+  if (!ci || ci.length === 0) return [];
+  return ci.map((f, i) => ({ label: `${name} (${i === 0 ? "lower" : "upper"} end of 90% interval)`, figure: f }));
+}
+
+function distRows(dist: Record<string, Figure> | null, name: string): PanelRow[] {
+  if (!dist) return [];
+  return Object.keys(dist)
+    .sort((a, b) => Number(a) - Number(b)) // by finishing position, the key
+    .map((k) => ({ label: `${name}: finishes P${k}`, figure: dist[k] }));
+}
+
+export function whatIfPanel(r: WhatIfResult): Panel {
+  const rows: PanelRow[] = [
+    { label: "Expected points, baseline", figure: r.baseline_exp_pts },
+    { label: "Expected points, alternative", figure: r.alt_exp_pts },
+    { label: "Alternative minus baseline", figure: r.delta_pts },
+    ...ciRows(r.ci_90, "Difference"),
+    { label: "Chance the alternative scores more", figure: r.p_alt_better },
+    { label: "Monte Carlo standard error", figure: r.mc_se },
+    { label: "Parameter standard error", figure: r.param_se },
+    ...distRows(r.position_dist_baseline, "Baseline"),
+    ...distRows(r.position_dist_alt, "Alternative"),
+  ].filter((row) => row.figure !== null && row.figure !== undefined);
+  const label = r.evidence_labels[0];
+  const ok = r.status === "ok";
+  const flag = r.distinguishable ?? null;
+  return {
+    title: "What-if",
+    status: r.status,
+    reason: r.reason,
+    distinguishable: flag,
+    badge:
+      ok && flag !== null
+        ? flag
+          ? "Model's judgement: the alternative is distinguishable from the baseline at this number of runs."
+          : "Model's judgement: the alternative is not distinguishable from the baseline at this number of runs."
+        : null,
+    priorsDominant: r.priors_dominant ?? [],
+    priorSources: Object.entries(r.prior_sources ?? {}).map(([name, source]) => ({ name, source })),
+    inventoryUnverified: r.inventory_unverified === true,
+    rows,
+    actions: ok
+      ? [
+          { label: "Baseline plan", text: actionText(r.baseline_action), evidence: label },
+          { label: "Alternative plan", text: actionText(r.alt_action), evidence: label },
+        ]
+      : [],
+    notes: [
+      r.inventory_unverified ? "Tyre-set inventory is unverified." : "",
+      r.priors_dominant.length ? `Priors dominate: ${r.priors_dominant.join(", ")}.` : "",
+    ].filter(Boolean),
+    caveats: r.caveats,
+    evidenceLabels: r.evidence_labels,
+    backend: r.backend_name,
+    cutLap: r.cut_lap,
+  };
+}
+
+export function auditPanel(r: DecisionAuditResult): Panel {
+  const rows: PanelRow[] = [
+    { label: "Regret, ex ante", figure: r.ex_ante_regret_pts },
+    { label: "Regret, ex post", figure: r.ex_post_regret_pts },
+    { label: "Chance of a poor call, ex ante", figure: r.p_poor_ex_ante },
+    { label: "Chance of a poor call, ex post", figure: r.p_poor_ex_post },
+    ...ciRows(r.ci_90, "Ex-ante regret"),
+  ].filter((row) => row.figure !== null && row.figure !== undefined);
+  const label = r.evidence_labels[0];
+  return {
+    title: "Decision audit",
+    status: r.status,
+    reason: r.reason,
+    distinguishable: null,
+    badge: null,
+    priorsDominant: r.priors_dominant ?? [],
+    priorSources: Object.entries(r.prior_sources ?? {}).map(([name, source]) => ({ name, source })),
+    inventoryUnverified: r.inventory_unverified === true,
+    verdict: r.verdict ? VERDICT_WORDING[r.verdict] : undefined,
+    verdictCode: r.verdict ?? undefined,
+    rows,
+    actions:
+      r.status === "ok"
+        ? [
+            { label: "Model's recommended action", text: actionText(r.recommended_action), evidence: label },
+            { label: "Action taken", text: actionText(r.actual_action), evidence: label },
+          ]
+        : [],
+    notes: [r.inventory_unverified ? "Tyre-set inventory is unverified." : ""].filter(Boolean),
+    caveats: r.caveats,
+    evidenceLabels: r.evidence_labels,
+    backend: r.backend_name,
+    cutLap: r.cut_lap,
+  };
+}
+
+/** A table with one column per selection (compare laps): a null cell is a value the API did not send. */
+export interface MatrixPanel {
+  columns: { key: string; label: string }[];
+  rows: { label: string; cells: (Cell | null)[] }[];
+}
+
+/** Every number of a panel as a cell. Each cell has `.evidence`; a figure the API sent without one
+ * comes out with `evidence` undefined, which the tests (and the UI) treat as a defect. Takes the
+ * what-if and audit panels and the compare table alike. */
+export function tableCells(panel: Panel | MatrixPanel): Cell[] {
+  if ("columns" in panel) return panel.rows.flatMap((r) => r.cells.filter((c): c is Cell => c !== null));
+  return rowCells(panel.rows);
+}
+
+/** Panel rows as cells (a row without a figure is left out; the API sends none for it). */
+export function rowCells(rows: PanelRow[]): Cell[] {
+  return rows
+    .filter((r): r is { label: string; figure: Figure } => r.figure !== null)
+    .map((r) => ({
+      key: r.label,
+      label: r.label,
+      text: formatFigure(r.figure),
+      unit: r.figure.unit,
+      evidence: r.figure.evidence,
+      mode: r.figure.mode,
+      caveat: r.figure.caveat,
+      source: r.figure.source,
+    }));
+}
+
+// ---- weekend so far ----
+
+export interface WeekendCell extends Cell {
+  session: string;
+  status: string;
+  reason: string | null;
+}
+
+export function weekendCells(state: RaceState): WeekendCell[] {
+  const out: WeekendCell[] = [];
+  for (const s of state.weekend_coverage?.sessions ?? []) {
+    if (s.status !== "ok") {
+      out.push({ key: s.session, label: s.session, text: "excluded", session: s.session, status: s.status, reason: s.reason });
+      continue;
+    }
+    const add = (key: string, l: MaybeLabelled | undefined) => {
+      if (l) out.push({ ...cellOf(key, l), session: s.session, status: s.status, reason: null });
+    };
+    add("timed_laps", s.timed_laps);
+    for (const [compound, l] of Object.entries(s.long_runs ?? {})) add(compound, l);
+  }
+  return out;
+}
