@@ -1,0 +1,32 @@
+{
+  "name": "parc-ferme-pit-wall-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Pit Wall Replay dashboard (Track A, A5). Talks to the API only; computes no numbers.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5173 --strictPort",
+    "test": "vitest run",
+    "gen:api": "openapi-typescript openapi.json -o src/api.gen.ts"
+  },
+  "dependencies": {
+    "plotly.js-basic-dist-min": "2.35.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-plotly.js": "2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.9.0",
+    "@types/plotly.js": "2.35.0",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@types/react-plotly.js": "2.6.3",
+    "@vitejs/plugin-react": "4.3.4",
+    "openapi-typescript": "7.4.4",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vitest": "2.1.8"
+  }
+}

@@ -1,0 +1,12 @@
+# The Parc Ferme stack (Track A). A5 adds the `ui` service: the built dashboard served by nginx.
+# The API and the model service are added by A6 and the platform task; until then run the API on the
+# host (ui/README.md). The API's CORS allows only http://localhost:5173, so the UI is published there.
+services:
+  ui:
+    build:
+      context: ./ui
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:8080"
+    restart: unless-stopped

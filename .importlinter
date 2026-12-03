@@ -40,6 +40,7 @@ source_modules =
     parc.features
     parc.strategy
     parc.mcp
+    parc.api
 forbidden_modules =
     parc.lab
     parc.runs
@@ -54,6 +55,7 @@ source_modules =
     parc.features
     parc.strategy
     parc.mcp
+    parc.api
 forbidden_modules =
     fastf1
 ignore_imports =
@@ -82,6 +84,7 @@ source_modules =
     parc.strategy.alternatives
     parc.strategy.weekend
     parc.mcp
+    parc.api
 forbidden_modules =
     parc.strategy.expost
 ignore_imports =
@@ -109,8 +112,8 @@ source_modules =
 forbidden_modules =
     parc.strategy
 
-# A3 (M1). parc.rules imports only parc.core among the parc packages. parc.mcp, parc.agent,
-# parc.api and parc.publication join forbidden_modules when A4 to A7 create them.
+# A3 (M1). parc.rules imports only parc.core among the parc packages. parc.mcp and parc.api are forbidden here; parc.agent
+# and parc.publication join forbidden_modules when A6 and A7 create them.
 [importlinter:contract:rules-imports-only-core]
 name = parc.rules imports no package but parc.core
 type = forbidden
@@ -121,6 +124,7 @@ forbidden_modules =
     parc.features
     parc.strategy
     parc.mcp
+    parc.api
     parc.lab
     parc.runs
     parc.world
@@ -138,9 +142,42 @@ source_modules =
     parc.features
     parc.strategy
     parc.mcp
+    parc.api
     parc.rules.configs
     parc.rules.index
     parc.rules.pdfs
     parc.rules.answer
 forbidden_modules =
+    parc.rules.approval
+
+# A5 (D55). Nothing imports parc.api: it is the outermost Track A layer (invariant 9). Its own
+# rules: it never imports parc.rules.approval (invariant 8; also listed in
+# only-the-cli-imports-approval above) or Track B (track-a-never-imports-track-b above). It may
+# import parc.core, parc.data, parc.mcp and parc.strategy; parc.agent joins when A6 exists.
+[importlinter:contract:nothing-imports-api]
+name = Nothing imports parc.api
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy
+    parc.rules
+    parc.mcp
+    parc.lab
+    parc.runs
+    parc.world
+forbidden_modules =
+    parc.api
+
+# parc.api reaches parc.rules only through parc.mcp.
+[importlinter:contract:api-imports-no-track-b-and-no-approval]
+name = parc.api imports no Track B package and not parc.rules.approval
+type = forbidden
+source_modules =
+    parc.api
+forbidden_modules =
+    parc.lab
+    parc.runs
+    parc.world
     parc.rules.approval

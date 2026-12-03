@@ -1,0 +1,183 @@
+"""The five tools' bodies as plain functions over a `Service` (A4; split out for A5).
+
+`parc.mcp.server` wraps each one as an MCP tool and `parc.api` calls them directly, so both
+surfaces share one set of argument checks and the same `ToolError` refusals. Each returns the
+payload dict a tool result carries and raises `parc.mcp.errors.ToolError` (or the errors
+`to_tool_error` maps). Parameter names are the tools' argument names. The simulator and the views
+produce every number; these functions check arguments and pass the answer through (invariant 1).
+"""
+
+import re
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, Protocol
+
+from parc.core import Cut, RefusalCode
+from parc.mcp.errors import invalid, refused
+from parc.rules.answer import answer_rules
+
+if TYPE_CHECKING:
+    from parc.mcp.server import Service
+
+MAX_N_RUNS = 2000  # PLAN_TRACK_A.md A4: the most Monte Carlo runs a what-if may ask for
+MIN_SELECTIONS, MAX_SELECTIONS = 2, 4
+_EVENT = re.compile(r"(\d{4})_[a-z0-9_]+")
+
+
+class SelectionLike(Protocol):
+    """One lap of one driver: `server.Selection` or any object with these two fields."""
+
+    driver: str
+    lap: int
+
+
+def get_race_state(service: "Service", race_id: str, cut_lap: int) -> dict[str, Any]:
+    store = service.store(race_id)
+    service.require_eligible(store)
+    if not 0 <= cut_lap <= store.total_laps:
+        raise invalid(
+            f"cut_lap {cut_lap} is outside the race.",
+            f"cut_lap is from 0 to {store.total_laps} for {race_id}.",
+        )
+    from parc.mcp import views  # written beside this module; read only when a table is needed
+
+    return views.race_state(
+        store,
+        Cut(race_id=store.race_id, lap=cut_lap),
+        weekend_prior_on=service.strategy.weekend_prior != "off",
+        long_runs_params=service.strategy.weekend_params.long_runs,
+    )
+
+
+def compare_laps(
+    service: "Service", race_id: str, selections: Sequence[SelectionLike]
+) -> dict[str, Any]:
+    store = service.store(race_id)
+    service.require_eligible(store)
+    if not MIN_SELECTIONS <= len(selections) <= MAX_SELECTIONS:
+        raise invalid(
+            f"{len(selections)} selections were given.",
+            f"Give {MIN_SELECTIONS} to {MAX_SELECTIONS} selections, each a driver and a lap.",
+        )
+    if any(not s.driver.strip() for s in selections):
+        raise invalid("A selection has no driver.", "Give a driver code such as LEC.")
+    if any(s.lap < 1 for s in selections):
+        raise invalid("A selection's lap is below 1.", "Laps are numbered from 1.")
+    if any(s.lap > store.total_laps for s in selections):
+        raise refused(
+            RefusalCode.FUTURE_LAP_BLOCKED,
+            f"A selected lap is after lap {store.total_laps}, the last lap of {race_id}.",
+            "Select laps that have been run: 1 to the race's laps.",
+        )
+    from parc.mcp import views  # written beside this module; read only when a table is needed
+
+    cut_lap = views.compare_cut_lap([s.lap for s in selections], store.total_laps)
+    cut = Cut(race_id=store.race_id, lap=cut_lap)
+    visible = store.table("laps", cut)
+    known = set(visible["driver"])
+    unknown = sorted({s.driver for s in selections} - known)
+    if unknown:
+        raise invalid(
+            f"No lap of {', '.join(d[:20] for d in unknown)} is visible at lap {cut_lap}.",
+            "Driver codes in this race at that lap: " + ", ".join(sorted(known)) + ".",
+        )
+    shown = set(zip(visible["driver"], visible["lap"].astype(int), strict=True))
+    if any((s.driver, s.lap) not in shown for s in selections):
+        raise refused(
+            RefusalCode.FUTURE_LAP_BLOCKED,
+            f"A selected lap is not visible at the cut, lap {cut_lap}.",
+            "The cut is the largest selected lap plus one (at most the last lap), and a lap "
+            "is visible once it has ended by the leader's end of the cut lap; select earlier "
+            "laps, or a later lap for another driver to raise the cut. At the last lap of "
+            "the race only the leader's lap is visible.",
+        )
+    return views.compare_laps(
+        store, [(s.driver, s.lap) for s in selections], quality=service.quality(store)
+    )
+
+
+def get_rules(
+    service: "Service", query: str, season: int, event: str | None = None
+) -> dict[str, Any]:
+    service.check_season(season)
+    if not query.strip():
+        raise invalid("The query is empty.", "Ask a question about the regulations.")
+    if event is not None:
+        m = _EVENT.fullmatch(event)
+        if not m or int(m[1]) != season:
+            raise invalid(
+                f"{event[:40]!r} is not an event of season {season}.",
+                f"Write an event id such as {season}_<event>, or leave event out for the end of "
+                "the season.",
+            )
+    llm = service.llm()
+    index = service.index()
+    try:
+        answer = answer_rules(index, query, season, event, llm)
+    except ValueError as exc:
+        raise invalid(
+            "The event is unknown for that season.",
+            "Event start times are known for 2022 to 2024; leave event out for the end of "
+            "the season.",
+        ) from exc
+    return answer.model_dump(mode="json")
+
+
+def evaluate_decision(
+    service: "Service",
+    race_id: str,
+    driver: str,
+    decision_lap: int,
+    view_lap: int | None = None,
+) -> dict[str, Any]:
+    store = service.store(race_id)
+    if store.eligibility == "ok":
+        if not 1 <= decision_lap <= store.total_laps:
+            raise invalid(
+                f"decision_lap {decision_lap} is outside the race.",
+                f"decision_lap is from 1 to {store.total_laps} for {race_id}.",
+            )
+        if view_lap is not None and not decision_lap <= view_lap <= store.total_laps:
+            raise invalid(
+                f"view_lap {view_lap} is not from decision_lap to the last lap.",
+                f"view_lap is from {decision_lap} to {store.total_laps}, or leave it out.",
+            )
+        service.check_driver(store, driver, decision_lap - 1)
+    result = service.backend(store).evaluate_decision(race_id, driver, decision_lap, view_lap)
+    return result.model_dump(mode="json")
+
+
+def run_what_if(
+    service: "Service",
+    race_id: str,
+    driver: str,
+    cut_lap: int,
+    alt_pit_lap: int | None = None,
+    alt_compound: str | None = None,
+    alt_stops: int | None = None,
+    n_runs: int = 500,
+) -> dict[str, Any]:
+    service.check_n_runs(n_runs)
+    store = service.store(race_id)
+    service.check_compound(alt_compound)
+    if alt_stops is not None and alt_stops < 0:
+        raise invalid(
+            "alt_stops is negative.", "alt_stops is the number of further stops, 0 or more."
+        )
+    if store.eligibility == "ok":
+        if not 1 <= cut_lap <= store.total_laps - 1:
+            raise invalid(
+                f"cut_lap {cut_lap} is outside what can be simulated.",
+                f"cut_lap must be from 1 to total_laps-1, that is 1 to {store.total_laps - 1} "
+                f"for {race_id}.",
+            )
+        if alt_pit_lap is not None and not cut_lap < alt_pit_lap <= store.total_laps:
+            raise invalid(
+                f"alt_pit_lap {alt_pit_lap} is not after the cut (lap {cut_lap}).",
+                f"alt_pit_lap is from {cut_lap + 1} to {store.total_laps}: a stop comes after "
+                "the cut.",
+            )
+        service.check_driver(store, driver, cut_lap)
+    result = service.backend(store).run_what_if(
+        race_id, driver, cut_lap, alt_pit_lap, alt_compound, alt_stops, n_runs
+    )
+    return result.model_dump(mode="json")

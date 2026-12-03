@@ -26,3 +26,8 @@ reports/*
 
 # Archives of data are never committed
 *.zip
+
+# Track A dashboard (ui/)
+ui/node_modules/
+ui/dist/
+ui/screenshots/

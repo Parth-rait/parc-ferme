@@ -36,7 +36,7 @@ TESTS_A  = $(wildcard tests/core tests/data tests/strategy tests/rules tests/mcp
 # Linted but not collected as tests: the shared fixtures and the synthetic generators.
 SUPPORT_A = $(wildcard tests/conftest.py tests/synth.py)
 
-.PHONY: sync test lint data coverage
+.PHONY: sync test lint data coverage ui-install ui-test ui-build up down
 
 sync:
 	$(UV) sync --inexact --extra track-a --extra lab --extra dev
@@ -54,3 +54,21 @@ data:
 
 coverage:
 	$(A_RUN) python -m parc.data.coverage
+
+# ---- Track A dashboard (ui/, A5). `make ui-install` once; the API is started as ui/README.md says. ----
+ui-install:
+	cd ui && npm install
+
+ui-test:
+	cd ui && npm test
+
+ui-build:
+	cd ui && npm run build
+
+# The stack (PLAN_TRACK_A.md Make targets). Today compose.yaml has the ui service only; A6 and the
+# platform task add the API and the model service to it.
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
