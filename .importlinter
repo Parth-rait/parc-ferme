@@ -16,6 +16,7 @@ forbidden_modules =
     parc.data
     parc.features
     parc.mcp
+    parc.agent
     parc.lab
     parc.runs
     parc.world
@@ -41,6 +42,7 @@ source_modules =
     parc.strategy
     parc.mcp
     parc.api
+    parc.agent
 forbidden_modules =
     parc.lab
     parc.runs
@@ -56,6 +58,7 @@ source_modules =
     parc.strategy
     parc.mcp
     parc.api
+    parc.agent
 forbidden_modules =
     fastf1
 ignore_imports =
@@ -85,6 +88,7 @@ source_modules =
     parc.strategy.weekend
     parc.mcp
     parc.api
+    parc.agent
 forbidden_modules =
     parc.strategy.expost
 ignore_imports =
@@ -112,8 +116,8 @@ source_modules =
 forbidden_modules =
     parc.strategy
 
-# A3 (M1). parc.rules imports only parc.core among the parc packages. parc.mcp and parc.api are forbidden here; parc.agent
-# and parc.publication join forbidden_modules when A6 and A7 create them.
+# A3 (M1). parc.rules imports only parc.core among the parc packages. parc.mcp, parc.api and
+# parc.agent (A6) are forbidden here; parc.publication joins forbidden_modules when A7 creates it.
 [importlinter:contract:rules-imports-only-core]
 name = parc.rules imports no package but parc.core
 type = forbidden
@@ -125,6 +129,7 @@ forbidden_modules =
     parc.strategy
     parc.mcp
     parc.api
+    parc.agent
     parc.lab
     parc.runs
     parc.world
@@ -132,7 +137,7 @@ forbidden_modules =
 # A3 (M1, invariant 8). Only the command line may import parc.rules.approval: no other Track A
 # package may. The rules modules are listed one by one because parc.rules cannot be both source and
 # the forbidden package; tests/rules/test_approval.py scans every module of src/ as well. parc.mcp,
-# parc.agent, parc.api and parc.publication join when they exist.
+# parc.agent (A6) is listed; parc.publication joins when it exists.
 [importlinter:contract:only-the-cli-imports-approval]
 name = Nothing imports parc.rules.approval
 type = forbidden
@@ -143,6 +148,7 @@ source_modules =
     parc.strategy
     parc.mcp
     parc.api
+    parc.agent
     parc.rules.configs
     parc.rules.index
     parc.rules.pdfs
@@ -153,7 +159,7 @@ forbidden_modules =
 # A5 (D55). Nothing imports parc.api: it is the outermost Track A layer (invariant 9). Its own
 # rules: it never imports parc.rules.approval (invariant 8; also listed in
 # only-the-cli-imports-approval above) or Track B (track-a-never-imports-track-b above). It may
-# import parc.core, parc.data, parc.mcp and parc.strategy; parc.agent joins when A6 exists.
+# import parc.core, parc.data, parc.mcp, parc.strategy and parc.agent (A6).
 [importlinter:contract:nothing-imports-api]
 name = Nothing imports parc.api
 type = forbidden
@@ -164,6 +170,7 @@ source_modules =
     parc.strategy
     parc.rules
     parc.mcp
+    parc.agent
     parc.lab
     parc.runs
     parc.world
@@ -181,3 +188,39 @@ forbidden_modules =
     parc.runs
     parc.world
     parc.rules.approval
+
+# A6 (invariant 7, invariant 9). parc.agent imports only parc.core among the parc packages: it
+# reaches the tools through an MCP client, never by importing parc.mcp, parc.strategy, parc.data
+# or parc.rules (so never parc.rules.approval either, invariant 8), and never Track B.
+[importlinter:contract:agent-imports-only-core]
+name = parc.agent imports no package but parc.core
+type = forbidden
+source_modules =
+    parc.agent
+forbidden_modules =
+    parc.data
+    parc.features
+    parc.strategy
+    parc.rules
+    parc.mcp
+    parc.api
+    parc.lab
+    parc.runs
+    parc.world
+
+# A6. Nothing imports parc.agent except parc.api, the outermost layer.
+[importlinter:contract:only-api-imports-agent]
+name = Only parc.api imports parc.agent
+type = forbidden
+source_modules =
+    parc.core
+    parc.data
+    parc.features
+    parc.strategy
+    parc.rules
+    parc.mcp
+    parc.lab
+    parc.runs
+    parc.world
+forbidden_modules =
+    parc.agent

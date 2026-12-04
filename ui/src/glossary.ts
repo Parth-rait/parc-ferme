@@ -103,7 +103,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   },
   {
     title: "Map and gap chart",
-    body: "The map shows where each car was at the cut, on an outline drawn from one lap of position data (not an official map). The gap chart shows each car's time behind the leader, lap by lap, up to the cut: a line going up is a car losing time to the leader.",
+    body: "The map shows where each car was at the cut, on an outline drawn from one lap of position data (not an official map). The gap chart shows each car's time behind the leader lap by lap, up to the cut, the leader's 0 s at the top: a line going down is a car losing time to the leader. While Play runs, each line grows toward the current lap's point in step with the lap clock.",
   },
   {
     title: "Tags on every number",

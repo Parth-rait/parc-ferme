@@ -7,12 +7,13 @@ Two layers, both on synthetic data (no cache, no network, nothing from 2025):
 - the data loop of `scripts/compare_weekend_prior.py`, on the strategy fixture races of
   tests/synth.py, with a handful of runs (`smoke=True`: a harness test that cannot decide).
 
-The script and its metrics module are not a package, so they are put on `sys.path` (last, like the
-tests folder in conftest.py) and imported by name.
+The script and its metrics module are not a package, so they are loaded from their file paths with
+importlib (scripts/ is not put on `sys.path`, where it would shadow tests/rules).
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import sys
@@ -24,11 +25,30 @@ import pytest
 from .helpers import ROOT
 
 SCRIPTS = ROOT / "scripts"
-if str(SCRIPTS) not in sys.path:
-    sys.path.append(str(SCRIPTS))
 
-import compare_weekend_prior as cw  # noqa: E402
-import weekend_prior_metrics as wm  # noqa: E402
+
+def _load_script(name: str):
+    """Load scripts/<name>.py by file path, without putting scripts/ on sys.path."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_BARE_NAMES = ("weekend_prior_metrics", "compare_weekend_prior")
+_had = {n: sys.modules.get(n) for n in _BARE_NAMES}
+try:
+    # the compare script imports the metrics module by bare name, so register it first
+    wm = _load_script("weekend_prior_metrics")
+    cw = _load_script("compare_weekend_prior")
+finally:
+    # leave sys.modules as found, so nothing leaks into other tests
+    for _n, _old in _had.items():
+        if _old is None:
+            sys.modules.pop(_n, None)
+        else:
+            sys.modules[_n] = _old
 
 TOY = "2024_toy_rules"  # 36 laps, AAA stops on 10 and 24: laps 6 to 9 are left after cut 5
 

@@ -22,16 +22,22 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.link { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0 6px; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
-.topbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 8px 12px; background: var(--ink); color: var(--white); }
+.topbar { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 8px 12px; background: var(--ink); color: var(--white); }
+.topbar-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-width: 0; }
+.topbar-row1 .modes { margin-left: auto; flex-wrap: wrap; }
+.topbar-row2 .transport { flex: 1 1 480px; min-width: 0; }
+.topbar-row2 .curtain { flex: 0 1 auto; }
 .topbar select, .topbar button { color: var(--ink); }
 .brand { font-weight: 700; letter-spacing: 0.02em; }
-.transport { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 240px; }
-.transport input[type="range"] { flex: 1; accent-color: var(--accent); }
-.lapnum { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.transport { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; flex-wrap: wrap; }
+.speeds { display: flex; gap: 2px; }
+.speeds .tab { padding: 2px 6px; }
+.transport input[type="range"] { flex: 1 1 260px; min-width: 160px; accent-color: var(--accent); }
+.lapnum { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; min-width: 7.5em; }
 .modes { display: flex; gap: 2px; }
 .tab { border-radius: 3px 3px 0 0; }
 .tab.active { background: var(--accent); color: var(--white); border-color: var(--accent); }
-.curtain { flex: 1 1 100%; background: var(--accent); color: var(--white); padding: 5px 10px; font-weight: 700; letter-spacing: 0.06em; border-radius: 3px; }
+.curtain { flex: 0 1 auto; background: var(--accent); color: var(--white); padding: 5px 10px; font-weight: 700; letter-spacing: 0.06em; border-radius: 3px; }
 .curtain .loading, .curtain .redraw { font-weight: 400; letter-spacing: 0; opacity: 0.85; }
 
 .error { background: #fbe9eb; border-left: 4px solid var(--warn); color: var(--warn); padding: 8px 12px; margin: 8px 12px 0; }
@@ -156,3 +162,9 @@ table.tower th[title], .gloss-row dt[title] { text-decoration: underline dotted 
 table.matrix th { white-space: nowrap; }
 td.code { white-space: nowrap; }
 table.tower td { white-space: nowrap; }
+.compound-chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #23272b; vertical-align: baseline; flex: none; }
+.tyre-line { font-weight: 400; font-size: 11px; color: var(--dark); margin-top: 2px; white-space: nowrap; }
+
+/* Play must not move the page: the map note and the clock line keep their height from lap to lap. */
+[data-testid="map-panel"] .panel-foot p.note { min-height: 9em; }
+.lap-clock { min-height: 1.4em; margin: 0 0 4px; }

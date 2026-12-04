@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "./api";
+import { defaultDecisionLap } from "./auditor";
 import { racePicker } from "./charts";
 import { AuditorPanel, type AuditorEntry } from "./components/AuditorPanel";
 import { ErrorBanner } from "./components/ErrorBanner";
@@ -8,9 +9,10 @@ import { TimingTower } from "./components/TimingTower";
 import { TopBar } from "./components/TopBar";
 import { MODE_VIEWS } from "./modes";
 import type { ModeId } from "./modes/types";
+import { createLapBuffer, prefetchTarget } from "./playbuffer";
+import { loadSpeed, playStepDelayMs, prefersReducedMotion, saveSpeed, type MotionStatus, type Speed } from "./trail";
 import type { RaceEntry, RaceState } from "./types";
 
-const STEP_MS = 600; // pause between laps while playing, after the previous lap has been drawn
 
 function initialParams(): { race: string | null; lap: number } {
   try {
@@ -42,6 +44,18 @@ export function App() {
   const [entry, setEntry] = useState<AuditorEntry | null>(null);
   const [busy, setBusy] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [speed, setSpeedState] = useState<Speed>(() => loadSpeed());
+  const [motion, setMotion] = useState<{ cut: number; status: MotionStatus } | null>(null);
+  // Play reads one lap ahead into this buffer (src/playbuffer.ts); it is never drawn until its cut is the shown cut.
+  const buffer = useRef(createLapBuffer());
+  const [bufTick, setBufTick] = useState(0);
+  const shownRef = useRef<RaceState | null>(null); // the state on screen, kept in step with `state`
+  const playStart = useRef<number | null>(null);
+  const peekPositions = useCallback((rid: string, c: number) => buffer.current.positions(rid, c), []);
+  const setSpeed = useCallback((s: Speed) => {
+    setSpeedState(s);
+    saveSpeed(s);
+  }, []);
 
   // ---- the race list
   useEffect(() => {
@@ -68,6 +82,11 @@ export function App() {
   const t0 = useRef(0);
   useEffect(() => {
     if (!raceId) return;
+    const on = shownRef.current;
+    if (on && on.race_id === raceId && on.cut_lap === requestedLap) {
+      setLoading(false); // Play already put this cut on screen from the read-ahead buffer
+      return;
+    }
     const ctl = new AbortController();
     setLoading(true);
     t0.current = performance.now();
@@ -75,6 +94,7 @@ export function App() {
     client
       .getRaceState(raceId, requestedLap, ctl.signal)
       .then((r) => {
+        shownRef.current = r.data;
         setState(r.data);
         setError(null);
         setLoading(false);
@@ -109,24 +129,90 @@ export function App() {
 
   // ---- play: one lap per step, redrawn from the API
   const total = state ? Number(state.race_laps.figure.value) : 0;
+  const shownCut = state && state.race_id === raceId ? state.cut_lap : null;
+
+  // Read the next lap ahead while a lap animates: only while playing, one lap, never past the last lap. A
+  // pause, a scrub, a new cut or a new race clears the buffer. Each request carries its own cut to the API.
+  useEffect(() => {
+    const b = buffer.current;
+    const target = prefetchTarget({ playing, raceId, shownCut, requestedCut: requestedLap, total });
+    if (!raceId || shownCut === null || target === null) {
+      b.clear();
+      return;
+    }
+    b.anchor(raceId, shownCut, target);
+    if (b.ready(raceId, target)) return;
+    const ctl = new AbortController();
+    const settle = (kind: "state" | "positions") => (e: unknown) => {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      b.fail(raceId, target, kind);
+      setBufTick((t) => t + 1);
+    };
+    if (!b.state(raceId, target)) {
+      client
+        .getRaceState(raceId, target, ctl.signal)
+        .then((r) => {
+          b.putState(raceId, target, r.data);
+          setBufTick((t) => t + 1);
+        })
+        .catch(settle("state"));
+    }
+    if (!b.positions(raceId, target)) {
+      client
+        .getPositions(raceId, target, ctl.signal)
+        .then((r) => {
+          b.putPositions(raceId, target, r.data);
+          setBufTick((t) => t + 1);
+        })
+        .catch(settle("positions"));
+    }
+    return () => ctl.abort();
+  }, [client, raceId, playing, shownCut, requestedLap, total]);
+
+  useEffect(() => {
+    playStart.current = playing ? requestedLap : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
+
   useEffect(() => {
     if (!playing || loading || !state || state.cut_lap !== requestedLap) return;
     if (requestedLap >= total) {
       setPlaying(false);
       return;
     }
-    const id = window.setTimeout(() => setRequestedLap((l) => l + 1), STEP_MS);
+    const next = requestedLap + 1;
+    // Real time: in Replay the next lap starts the moment this lap's animation is done, if its data is in the buffer.
+    const wait = playStepDelayMs({
+      replay: mode === "replay",
+      reducedMotion: prefersReducedMotion(),
+      status: motion && motion.cut === requestedLap ? motion.status : "none",
+      ready: !!raceId && buffer.current.ready(raceId, next),
+      first: playStart.current === requestedLap,
+    });
+    if (wait === null) return;
+    const id = window.setTimeout(() => {
+      // The buffered lap goes on screen in one step (state and samples together); no loading state in between.
+      const b = buffer.current;
+      const st = raceId ? b.state(raceId, next) : null;
+      if (raceId && st) {
+        b.commit(raceId, next);
+        shownRef.current = st;
+        setState(st);
+      }
+      setRequestedLap(next);
+    }, wait);
     return () => window.clearTimeout(id);
-  }, [playing, loading, state, requestedLap, total]);
+  }, [playing, loading, state, requestedLap, total, mode, motion, bufTick, raceId]);
 
-  useEffect(() => setDecisionOverride(null), [state?.cut_lap]);
+  useEffect(() => setDecisionOverride(null), [state?.cut_lap, pinned]);
 
   const cut = state?.cut_lap ?? requestedLap;
-  const decisionLap = decisionOverride ?? Math.max(1, cut - 2);
+  const decisionLap = decisionOverride ?? (state ? defaultDecisionLap(state, pinned) : Math.max(1, cut - 2));
 
   const openRace = useCallback((id: string) => {
     setRaceId(id);
     setRequestedLap(0);
+    shownRef.current = null;
     setState(null);
     setPinned(null);
     setEntry(null);
@@ -183,6 +269,8 @@ export function App() {
         onRace={openRace}
         playing={playing}
         onPlay={() => setPlaying((p) => !p)}
+        speed={speed}
+        onSpeed={setSpeed}
         requestedLap={requestedLap}
         maxLap={total}
         onLap={(n) => {
@@ -218,7 +306,7 @@ export function App() {
         </div>
         <div className="centre">
           {state ? (
-            <View client={client} raceId={state.race_id} cutLap={state.cut_lap} state={state} pinned={pinned} onPin={setPinned} decisionLap={decisionLap} onDecisionLap={setDecisionOverride} setMode={setMode} />
+            <View client={client} raceId={state.race_id} cutLap={state.cut_lap} state={state} pinned={pinned} onPin={setPinned} decisionLap={decisionLap} onDecisionLap={setDecisionOverride} setMode={setMode} playing={playing} speed={speed} onMotion={setMotion} peekPositions={peekPositions} />
           ) : (
             <p className="muted">{loading ? "Loading the race state..." : raceId ? "No state loaded." : "Choose a race."}</p>
           )}
@@ -226,6 +314,7 @@ export function App() {
         <div className="right">
           <AuditorPanel
             client={client}
+            state={state}
             entry={entry}
             busy={busy}
             pinned={pinned}
@@ -234,6 +323,7 @@ export function App() {
             raceId={raceId}
             question={question}
             onQuestion={setQuestion}
+            onDecisionLap={setDecisionOverride}
             onAsk={() => ask(question.trim())}
             onJudge={judge}
           />

@@ -30,6 +30,7 @@ code), `duration_ms` (the tool's wall time), `response_bytes` (the serialised re
 defaults: `--data-root` (`PARC_DATA_ROOT`, the clean tables), `--rules-root` (`PARC_RULES_ROOT`, the
 FIA documents and their manifest), `--model-dir` (`PARC_MODEL_DIR`, the embedding model),
 `--cache-root` (`PARC_CACHE_ROOT`, the FastF1 cache, for the race start times of 2022 to 2024),
+`--index-cache` (`PARC_INDEX_CACHE`, the rules index built by `scripts/build_rules_index.py`),
 `--strategy-config` (`PARC_STRATEGY_CONFIG`, `config/strategy.yaml`, which names the `backend`).
 `--index-factory` and `--llm-factory` (`PARC_MCP_INDEX_FACTORY`, `PARC_MCP_LLM_FACTORY`) take
 `module:callable` and replace the rules index and the language model; tests use them for doubles
@@ -49,6 +50,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -67,6 +69,7 @@ from parc.data.schedule import (
     _check_freeze,
     race_starts,
 )
+from parc.data.sessions import load_race_configs
 from parc.data.store import RaceStore
 from parc.mcp import tools
 from parc.mcp.errors import (
@@ -80,8 +83,8 @@ from parc.mcp.errors import (
     validation_error,
 )
 from parc.mcp.tools import MAX_N_RUNS, MAX_SELECTIONS, MIN_SELECTIONS  # noqa: F401
-from parc.rules.index import FastembedEmbedder, ModelMissingError, RuleIndex, build_index
-from parc.rules.pdfs import parse_pdfs, version_articles
+from parc.rules.index import FastembedEmbedder, ModelMissingError, RuleIndex, assemble_index
+from parc.rules.index_cache import index_key, load_index_cache, model_identity
 from parc.strategy.baseline import BaselineBackend
 from parc.strategy.config import DEFAULT_PATH, StrategyConfig, load_strategy_config
 
@@ -104,11 +107,16 @@ class ServerConfig:
     rules_root: Path = REPO_ROOT / "data" / "sources" / "fia"
     model_dir: Path = REPO_ROOT / "data" / "models" / "bge-small-en-v1.5"
     cache_root: Path = REPO_ROOT / "data" / "fastf1_cache"
+    races_dir: Path = REPO_ROOT / "config" / "races"  # the race ids `get_rules` accepts as events
+    index_cache: Path = (
+        REPO_ROOT / "data" / "models" / "rules_index"
+    )  # scripts/build_rules_index.py
     strategy_config: Path = DEFAULT_PATH
     freeze_path: Path = DEFAULT_FREEZE  # docs/FREEZE.md: the holdout season opens only with it
     index_factory: Callable[[], RuleIndex] | None = None
     llm_factory: Callable[[], Any] | None = None
     metrics_path: Path | None = None
+    coverage_path: Path | None = None  # None: reports/coverage.json beside data/ (see Service)
 
 
 def _resolve(spec: str) -> Callable[..., Any]:
@@ -134,6 +142,7 @@ def parse_args(argv: Sequence[str], env: Mapping[str, str] | None = None) -> Ser
         ("--rules-root", "PARC_RULES_ROOT", d.rules_root),
         ("--model-dir", "PARC_MODEL_DIR", d.model_dir),
         ("--cache-root", "PARC_CACHE_ROOT", d.cache_root),
+        ("--index-cache", "PARC_INDEX_CACHE", d.index_cache),
         ("--strategy-config", "PARC_STRATEGY_CONFIG", d.strategy_config),
     ):
         p.add_argument(flag, type=Path, default=Path(env.get(var, default)))
@@ -146,6 +155,7 @@ def parse_args(argv: Sequence[str], env: Mapping[str, str] | None = None) -> Ser
         rules_root=a.rules_root,
         model_dir=a.model_dir,
         cache_root=a.cache_root,
+        index_cache=a.index_cache,
         strategy_config=a.strategy_config,
         index_factory=_resolve(a.index_factory) if a.index_factory else None,
         llm_factory=_resolve(a.llm_factory) if a.llm_factory else None,
@@ -213,21 +223,33 @@ class Service:
         self._quality: dict[str, QualityReport | None] = {}
         self._backend: BaselineBackend | None = None
         self._index: RuleIndex | None = None
+        self._race_dates: dict[str, date | None] | None = None
         self._llm: Any = None
+        # The SDK runs sync tools on worker threads and the API's /ask runs outside its lock, so
+        # concurrent calls reach the lazy builders below. Each is built once (double-checked under
+        # its own lock); reads that are already built never wait, so read-only calls stay concurrent.
+        self._lock_strategy = threading.Lock()
+        self._lock_stores = threading.Lock()
+        self._lock_quality = threading.Lock()
+        self._lock_backend = threading.Lock()
+        self._lock_index = threading.Lock()
+        self._lock_llm = threading.Lock()
 
     # -- settings
 
     @property
     def strategy(self) -> StrategyConfig:
         if self._strategy is None:
-            try:
-                self._strategy = load_strategy_config(self.config.strategy_config)
-            except (OSError, ValueError) as exc:
-                log.error("the strategy settings cannot be loaded: %s", exc)
-                raise unavailable(
-                    "The strategy settings cannot be loaded.",
-                    "Ask the person running the server to check config/strategy.yaml.",
-                ) from exc
+            with self._lock_strategy:
+                if self._strategy is None:
+                    try:
+                        self._strategy = load_strategy_config(self.config.strategy_config)
+                    except (OSError, ValueError) as exc:
+                        log.error("the strategy settings cannot be loaded: %s", exc)
+                        raise unavailable(
+                            "The strategy settings cannot be loaded.",
+                            "Ask the person running the server to check config/strategy.yaml.",
+                        ) from exc
         return self._strategy
 
     def _seasons(self) -> tuple[int, int]:
@@ -261,6 +283,17 @@ class Service:
 
     # -- races
 
+    def race_date(self, race_id: str) -> date | None:
+        """The date of a configured race (config/races), or None when `race_id` is not one."""
+        if self._race_dates is None:
+            try:
+                configs = load_race_configs(self.config.races_dir)
+            except (OSError, ValueError) as exc:
+                log.error("the race configuration cannot be read: %s", exc)
+                configs = {}
+            self._race_dates = {rid: r.race_date for rid, r in configs.items()}
+        return self._race_dates.get(race_id)
+
     def supported_races(self) -> list[str]:
         """The race ids in the data folder that are eligible, sorted."""
         found = []
@@ -280,6 +313,46 @@ class Service:
         races = self.supported_races()
         return "Supported races: " + (", ".join(races) if races else "none found") + "."
 
+    def catalogue_verdict(self, race_id: str) -> tuple[RefusalCode, list[str]] | None:
+        """The refusal of a catalogue race that has no clean folder (D54), or None when no source
+        records one. A refused race is built nowhere (the pipeline and the coverage run write no
+        clean folder for it), so its verdict is read from, in order: `<data_root>/<id>.status.json`
+        (the pipeline's clean stage), `<data_root>/../eligibility/<id>.json` (its eligibility
+        stage) and the coverage run's report (`reports/coverage.json` beside `data/`, or
+        `ServerConfig.coverage_path`). Only the two refusal codes count; a source that is absent,
+        unreadable or says ok gives None, so the caller keeps its own answer."""
+        root = self.config.data_root
+        codes = {RefusalCode.UNSUPPORTED_RACE_CONDITION.value, RefusalCode.INSUFFICIENT_DATA.value}
+
+        def read(path: Path) -> Any:
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+
+        def found(code: Any, reasons: Any) -> tuple[RefusalCode, list[str]] | None:
+            if code not in codes:
+                return None
+            return RefusalCode(code), [str(r) for r in reasons or [] if isinstance(r, str)]
+
+        doc = read(root / f"{race_id}.status.json")
+        if isinstance(doc, dict) and doc.get("status") == "refused":
+            if hit := found(doc.get("code"), doc.get("reasons")):
+                return hit
+        doc = read(root.parent / "eligibility" / f"{race_id}.json")
+        if isinstance(doc, dict) and doc.get("race") != "ok":
+            if hit := found(doc.get("race"), doc.get("reasons")):
+                return hit
+        path = self.config.coverage_path or root.parent.parent / "reports" / "coverage.json"
+        doc = read(path)
+        rows = doc.get("races") if isinstance(doc, dict) else None
+        for row in rows if isinstance(rows, list) else []:
+            if isinstance(row, dict) and row.get("race_id") == race_id:
+                if row.get("status") == "refused":
+                    return found(row.get("code"), row.get("reasons"))
+                break
+        return None
+
     def store(self, race_id: str) -> RaceStore:
         if not _RACE_ID.fullmatch(race_id):
             raise invalid(
@@ -292,20 +365,27 @@ class Service:
         if race_id not in self._stores:
             root = self.config.data_root / race_id
             if not (root / "manifest.json").is_file() or not (root / "eligibility.json").is_file():
+                verdict = self.catalogue_verdict(race_id)
+                if verdict is not None:  # refused at every cut with its code, never "not available"
+                    raise RaceNotEligible(verdict[0])
                 raise invalid(
                     f"Race {race_id[:ECHO_LIMIT]} is not available.", self._supported_hint()
                 )
-            self._stores[race_id] = RaceStore(root)
+            with self._lock_stores:
+                if race_id not in self._stores:
+                    self._stores[race_id] = RaceStore(root)
         return self._stores[race_id]
 
     def quality(self, store: RaceStore) -> QualityReport | None:
         """One quality report per race, built on first use (None when the race has no car data)."""
         key = store.race_id
         if key not in self._quality:
-            has_car = (store.root / "car_data_clean.parquet").is_file()
-            self._quality[key] = (
-                quality_report(store.root.parent, [store.root.name]) if has_car else None
-            )
+            with self._lock_quality:
+                if key not in self._quality:
+                    has_car = (store.root / "car_data_clean.parquet").is_file()
+                    self._quality[key] = (
+                        quality_report(store.root.parent, [store.root.name]) if has_car else None
+                    )
         return self._quality[key]
 
     @staticmethod
@@ -341,7 +421,9 @@ class Service:
                 f"Set backend: {BASELINE_BACKEND} in config/strategy.yaml.",
             )
         if self._backend is None:
-            self._backend = BaselineBackend(store, self.strategy)
+            with self._lock_backend:
+                if self._backend is None:
+                    self._backend = BaselineBackend(store, self.strategy)
         return self._backend
 
     def _build_index(self) -> RuleIndex:
@@ -351,28 +433,42 @@ class Service:
                 "The FIA documents are not available on this server.",
                 "Ask the person running the server to place them in the rules folder.",
             )
+        # The corpus is never parsed or embedded inside a tool call (that took over 30 minutes and
+        # several GB): a person builds the index once with scripts/build_rules_index.py and the
+        # server loads it. A missing or stale cache answers UNAVAILABLE at once.
+        loaded = load_index_cache(
+            cfg.index_cache, index_key(cfg.rules_root, model_identity(cfg.model_dir))
+        )
+        if isinstance(loaded, str):
+            log.error("the rules index cache cannot be used: %s", loaded)
+            raise unavailable(
+                "The rules index has not been built for this corpus and model.",
+                "Ask the person running the server to run scripts/build_rules_index.py.",
+            )
+        versions, vectors = loaded
         embedder = FastembedEmbedder(cfg.model_dir)  # ModelMissingError when it is not there
-        versions = version_articles(parse_pdfs(cfg.rules_root))
         starts = {}
         for season in self.strategy.era.seasons:
             if season == HOLDOUT_SEASON:
                 continue  # the holdout season stays closed (D48)
             for event, start in race_starts(season, cfg.cache_root).items():
                 starts[(season, event)] = start
-        return build_index(versions, cfg.model_dir, embedder=embedder, event_starts=starts)
+        return assemble_index(versions, vectors, embedder, starts)
 
     def index(self) -> RuleIndex:
         if self._index is None:
-            try:
-                factory = self.config.index_factory
-                self._index = factory() if factory is not None else self._build_index()
-            except (ModelMissingError, ScheduleError, OSError) as exc:
-                log.error("the rules index cannot be built: %s", exc)
-                raise unavailable(
-                    "The rules index is not available on this server.",
-                    "Ask the person running the server to check the embedding model and the FIA "
-                    "documents.",
-                ) from exc
+            with self._lock_index:
+                if self._index is None:
+                    try:
+                        factory = self.config.index_factory
+                        self._index = factory() if factory is not None else self._build_index()
+                    except (ModelMissingError, ScheduleError, OSError) as exc:
+                        log.error("the rules index cannot be built: %s", exc)
+                        raise unavailable(
+                            "The rules index is not available on this server.",
+                            "Ask the person running the server to check the embedding model and "
+                            "the FIA documents.",
+                        ) from exc
         return self._index
 
     def llm(self) -> Any:
@@ -382,7 +478,9 @@ class Service:
                     "No language model is configured for rules answers.",
                     "Ask the person running the server to start it with a language model.",
                 )
-            self._llm = self.config.llm_factory()
+            with self._lock_llm:
+                if self._llm is None:
+                    self._llm = self.config.llm_factory()
         return self._llm
 
     # -- the tools' checks that need the strategy settings

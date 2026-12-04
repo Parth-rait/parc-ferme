@@ -65,10 +65,28 @@ ui-test:
 ui-build:
 	cd ui && npm run build
 
-# The stack (PLAN_TRACK_A.md Make targets). Today compose.yaml has the ui service only; A6 and the
-# platform task add the API and the model service to it.
+# The sealed stack (compose.yaml, D51): model, app and ui on an internal network; a proxy on 127.0.0.1.
+.PHONY: seal-check bench rules-index
+
 up:
 	docker compose up -d --build
 
 down:
 	docker compose down
+
+# Proves the app container cannot reach the outside. Needs `make up`; writes reports/seal_check.txt.
+seal-check:
+	@docker compose ps --status running --services | grep -qx app || { echo "The stack is not up: run 'make up' first."; exit 1; }
+	bash scripts/seal_break.sh
+
+# The local models against the agent's question set: five runs each, mechanical pass conditions, the
+# ledger in reports/ledger.json (A6). Needs a reachable Ollama endpoint (PARC_LLM_BASE_URL, default
+# http://localhost:11434); exits non-zero with none. The API model runs only with
+# `make bench BENCH_ARGS=--include-api` (unsealed profile). Never part of `make test`.
+bench:
+	$(A_RUN) python scripts/bench.py $(BENCH_ARGS)
+
+# Builds the rules index cache in data/models/rules_index (about 16 minutes of embedding, 1 GB peak; D71).
+# Run by a person, again after any edit to src/parc/rules/index.py or pdfs.py, before sealing or building the container.
+rules-index:
+	$(A_RUN) python scripts/build_rules_index.py

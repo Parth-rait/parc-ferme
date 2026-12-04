@@ -8,6 +8,7 @@ import type {
   CompareResponse,
   DecisionAuditResult,
   MetricsResponse,
+  PositionSamplesPayload,
   RaceEntry,
   RaceState,
   WhatIfResult,
@@ -143,6 +144,8 @@ export function createClient(baseUrl: string = apiBaseFromEnv(), fetchImpl?: Fet
     getRaces: (signal?: AbortSignal) => call<RaceEntry[]>("/api/races", { signal }),
     getRaceState: (raceId: string, cutLap: number, signal?: AbortSignal) =>
       call<RaceState>("/api/race/state", { params: { race_id: raceId, cut_lap: cutLap }, signal }),
+    getPositions: (raceId: string, cutLap: number, signal?: AbortSignal) =>
+      call<PositionSamplesPayload>("/api/race/positions", { params: { race_id: raceId, cut_lap: cutLap }, signal }),
     compare: (body: Schemas["CompareRequest"], signal?: AbortSignal) =>
       call<CompareResponse>("/api/race/compare", { body, signal }),
     whatIf: (body: Schemas["WhatIfRequest"], signal?: AbortSignal) =>

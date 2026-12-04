@@ -45,6 +45,8 @@ cd ui && npm run gen:api && npm run build
 - `src/compare.ts`, `src/whatif.ts`, `src/fullrace.ts` pure functions for the three other modes (lap picker, requests, tables, traces, audit sides).
 - `src/palette.ts` driver colours; `src/glossary.ts` the plain-English help text (glossary, verdict meanings, "How to read this").
 - `src/modes/` one view per mode, registered in `src/modes/index.tsx`: Replay, What-If, Compare Laps and Full Race.
+- `src/trail.ts` the map's measured position samples and the real-time animation: the clock runs on the samples' own `t_s` for the API's window length divided by the speed (1x, 1.5x, 2x, 3x, 5x, 10x; chosen in the top bar next to Play, remembered in localStorage, default 1x). Play moves to the next lap when the lap's animation has finished; reduced motion jumps to the lap end. Tests: `src/trail.test.ts`, `src/speed.test.ts`.
+- `src/playbuffer.ts` Play's one-lap read-ahead: while (and only while) Play runs, the next lap's state and positions are fetched during the current lap and put on screen together when its cut is reached, with no rest between laps. A pause, scrub, new cut or race clears it; nothing buffered is drawn before its own cut. `src/components/useReplayMotion.ts` is the one lap clock shared by the map and the gap line (the line grows from the lap N-1 point to the lap N point with the clock, display only). Tests: `src/smooth.test.ts`.
 
 `src/fixtures.ts` holds synthetic test fixtures with the real payload shapes (no real timing data is committed).
 Screenshots go to `ui/screenshots/` (gitignored).

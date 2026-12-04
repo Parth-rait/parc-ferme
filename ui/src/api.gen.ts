@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/race/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Race Positions */
+        get: operations["race_positions_api_race_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/race/state": {
         parameters: {
             query?: never;
@@ -269,6 +286,40 @@ export interface components {
             endpoints: {
                 [key: string]: components["schemas"]["EndpointMetrics"];
             };
+        };
+        /**
+         * PositionSamplesResponse
+         * @description `parc.mcp.views.position_samples` at the top level (D69): `lap`, `from_lap`, `label`,
+         *     `window_start_s`, `window_end_s`, `sampling`, `drivers` (each with `samples` as
+         *     `[t_s, x_m, y_m]` rows and `gaps_before`) and `message`.
+         */
+        PositionSamplesResponse: {
+            /** Backend Name */
+            backend_name: string;
+            /** Cut Lap */
+            cut_lap: number;
+            /** Drivers */
+            drivers: unknown[];
+            /** Evidence Labels */
+            evidence_labels: ("MEASURED" | "INFERRED" | "MODELLED" | "CITED" | "ASSUMED")[];
+            /** From Lap */
+            from_lap: number | null;
+            /** Label */
+            label: string;
+            /** Lap */
+            lap: number;
+            /** Message */
+            message: string | null;
+            /** Race Id */
+            race_id: string;
+            /** Sampling */
+            sampling: unknown;
+            /** Window End S */
+            window_end_s: unknown;
+            /** Window Start S */
+            window_start_s: unknown;
+        } & {
+            [key: string]: unknown;
         };
         /** RaceEntry */
         RaceEntry: {
@@ -520,6 +571,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description INVALID_ARGUMENT or a refusal code */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    race_positions_api_race_positions_get: {
+        parameters: {
+            query: {
+                /** @description Race id, as listed by /api/races */
+                race_id: string;
+                /** @description Lap N: samples from the end of lap N-1 to the end of lap N */
+                cut_lap: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionSamplesResponse"];
                 };
             };
             /** @description INVALID_ARGUMENT or a refusal code */

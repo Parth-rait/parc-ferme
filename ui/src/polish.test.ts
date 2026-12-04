@@ -64,8 +64,10 @@ describe("driver colours", () => {
     const gap = buildCharts(stateAtLap20, "BBB").find((c) => c.id === "gap")!;
     for (const t of gap.data) expect((t.line as { color: string }).color).toBe(colours[t.name as string]);
     const pace = buildCharts(stateAtLap20, "BBB").find((c) => c.id === "pace")!;
-    const pin = pace.data.find((t) => t.name === "BBB")!;
-    expect((pin.marker?.color as string[]).every((c) => c === colours.BBB)).toBe(true);
+    // the pinned car's stints are drawn in its own colour (the points are filled by compound since the review)
+    const pins = pace.data.filter((t) => t.name === "BBB");
+    expect(pins.length).toBeGreaterThan(0);
+    for (const pin of pins) expect((pin.line as { color: string }).color).toBe(colours.BBB);
   });
 
   test("a gap line is labelled at its last point with the driver's code", () => {

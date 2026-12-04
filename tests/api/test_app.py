@@ -419,8 +419,7 @@ def test_the_api_imports_no_approval_and_no_track_b():
         "parc.runs",
         "parc.world",
         "parc.bridge",
-        "parc.agent",
-    ):
+    ):  # parc.agent is allowed since A6: the API wires the agent (.importlinter: only parc.api)
         assert not re.search(rf"^\s*(from|import)\s+{re.escape(banned)}\b", src, re.M), banned
 
 
@@ -661,3 +660,103 @@ def test_ui_openapi_json_matches_the_api():
         "ui/openapi.json is out of date: run "
         "`uv run --extra track-a python scripts/export_openapi.py`"
     )
+
+
+# ---- GET /api/race/positions (D69) ----------------------------------------------------------
+# The strategy fixtures carry no position samples, so these tests use the synthetic race (16 laps,
+# 20 cars, with telemetry) in a clean root of its own.
+
+POS_RACE = "2024_fixture"
+
+
+@pytest.fixture(scope="module")
+def pos_root(tmp_path_factory, synthetic_race):
+    root = tmp_path_factory.mktemp("pos_root")
+    shutil.copytree(synthetic_race.root, root / POS_RACE)
+    return root
+
+
+@pytest.fixture(scope="module")
+def pos_client(pos_root, races_dir):
+    return make_client(pos_root, races_dir)
+
+
+def _positions(c, lap, race=POS_RACE):
+    return c.get("/api/race/positions", params={"race_id": race, "cut_lap": lap})
+
+
+def test_positions_endpoint_returns_the_window_of_the_cut(pos_client):
+    r = _positions(pos_client, 8)
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["race_id"] == POS_RACE and b["cut_lap"] == 8 == b["lap"] and b["from_lap"] == 7
+    assert b["backend_name"] == "baseline_v1"
+    assert "MEASURED" in b["evidence_labels"] and set(b["evidence_labels"]) <= EVIDENCE
+    assert len(b["drivers"]) == 20 and b["message"] is None
+    span = b["window_end_s"]["figure"]["value"] - b["window_start_s"]["figure"]["value"]
+    for d in b["drivers"]:
+        s = d["samples"]
+        assert s["columns"] == ["t_s", "x_m", "y_m"] and s["evidence"] == "MEASURED"
+        t = [v[0] for v in s["values"]]
+        assert t == sorted(t) and 0 < t[0] and t[-1] <= span + 1e-6
+
+
+def test_positions_at_cut_zero(pos_client):
+    r = _positions(pos_client, 0)
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["drivers"] == [] and b["message"] == "race not started" and b["cut_lap"] == 0
+
+
+@pytest.mark.parametrize("cut", ["999", "17", "-1", "abc", "2.5"])
+def test_positions_invalid_cut_is_a_structured_422(pos_client, cut):
+    assert_error(_positions(pos_client, cut), 422, "INVALID_ARGUMENT")
+
+
+def test_positions_refusals(client, holdout_root, races_dir, tmp_path):
+    assert_error(_positions(client, 5, "2024_wet_fixture"), 422, "UNSUPPORTED_RACE_CONDITION")
+    assert_error(_positions(client, 5, "2024_thin_fixture"), 422, "INSUFFICIENT_DATA")
+    assert_error(_positions(client, 5, "2019_monza"), 422, "OUT_OF_SCOPE_V1")
+    assert_error(_positions(client, 5, "nonsense"), 422, "INVALID_ARGUMENT")
+    closed = holdout_client(holdout_root, races_dir, tmp_path / "FREEZE.md")
+    b = assert_error(_positions(closed, 10, HOLDOUT), 422, "OUT_OF_SCOPE_V1")
+    assert "holdout" in b["message"].lower() and "drivers" not in b
+
+
+def test_positions_without_a_position_table(client):
+    b = _positions(client, 20, MONZA).json()  # the strategy fixture has no positions table
+    assert b["drivers"] == [] and b["message"] == "no position data for this race"
+
+
+def test_positions_are_cut_safe_through_http(
+    pos_client, synthetic_race, races_dir, tmp_path_factory
+):
+    import synth
+
+    root = tmp_path_factory.mktemp("pos_scrambled")
+    synth.scramble_after(synthetic_race.root, 8, root / POS_RACE, 11)
+    other = make_client(root, races_dir)
+    a, b = _positions(pos_client, 8), _positions(other, 8)
+    assert a.status_code == 200 and b.status_code == 200, (a.text, b.text)
+    assert a.content == b.content
+    # the next lap reads the scrambled samples, so the scramble was real
+    assert _positions(pos_client, 9).content != _positions(other, 9).content
+
+
+def test_positions_cache_is_per_cut_and_counted(pos_root, races_dir):
+    c = make_client(pos_root, races_dir)
+    first, again = _positions(c, 12), _positions(c, 12)
+    assert first.status_code == 200 and first.content == again.content
+    assert _positions(c, 13).content != first.content
+    assert len(c.app.state.positions_cache) == 2
+    assert _positions(c, 9999).status_code == 422
+    assert len(c.app.state.positions_cache) == 2  # errors are not cached
+    row = c.get("/metrics").json()["endpoints"]["/api/race/positions"]
+    assert row["count"] == 4 and row["errors"] == 1
+
+
+def test_openapi_lists_the_positions_endpoint(client):
+    spec = client.get("/openapi.json").json()
+    assert "/api/race/positions" in spec["paths"]
+    props = spec["components"]["schemas"]["PositionSamplesResponse"]["properties"]
+    assert {"race_id", "cut_lap", "lap", "from_lap", "drivers", "window_start_s"} <= set(props)
