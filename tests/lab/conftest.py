@@ -68,3 +68,16 @@ def test_track():
     kappa[145:158] = 0.008
     kappa[205:216] = -0.012
     return TrackLine(ds, kappa, name="synthetic test loop")
+
+
+@pytest.fixture
+def w5_study():
+    """The registered (not yet frozen) W5 study; tests read tolerances from it, never hard-code them."""
+    import json
+
+    return json.loads((ROOT / "config" / "lab" / "w5_study.json").read_text())
+
+
+@pytest.fixture
+def capability_path():
+    return ROOT / "tests" / "world" / "fixtures" / "ggv" / "ggv_capability.json"

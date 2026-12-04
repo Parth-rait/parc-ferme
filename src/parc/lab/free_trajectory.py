@@ -14,6 +14,7 @@ import numpy as np
 
 from parc.lab.envelope import GGVEnvelope
 from parc.lab.qss import solve_qss
+from parc.lab.styles import DrivingStyle
 from parc.lab.track import TrackCorridor
 
 
@@ -30,6 +31,8 @@ class FreeTrajectoryResult:
     dynamics_residual_max_m2ps2: float
     solver_status: str
     iterations: int
+    style_name: str = "qualifying"
+    grip_cap: float = 1.0
 
 
 def solve_free_trajectory_min_time(
@@ -37,9 +40,13 @@ def solve_free_trajectory_min_time(
     envelope: GGVEnvelope,
     *,
     boundary_margin_m: float = 0.25,
+    car_half_width_m: float = 0.0,
+    style: DrivingStyle | None = None,
+    initial_offsets_m: np.ndarray | None = None,
     minimum_frenet_scale: float = 0.20,
     initial_speed_fraction: float = 0.995,
     line_smoothing_weight: float = 1e-4,
+    curvature_rate_weight: float = 0.0,
     tolerance: float = 1e-7,
     max_iterations: int = 1500,
 ) -> FreeTrajectoryResult:
@@ -62,12 +69,21 @@ def solve_free_trajectory_min_time(
     banking, elevation, wind, kerbs, runoff, obstacles or transient driver lag.
     Those belong to the World/track model and must enter its exported geometry
     and envelope before using this as an event-level ideal line.
+
+    ``car_half_width_m`` is added to ``boundary_margin_m`` so the car's side, not only its centre, stays inside
+    the corridor (ASSUMED value chosen by the caller). ``style`` adds constraints and objective terms (styles.py).
+    ``initial_offsets_m`` is a starting guess for the offset (Lab frame, positive left) for multi-start studies.
     """
     try:
         import casadi as ca
     except ImportError as exc:  # pragma: no cover - optional package
         raise RuntimeError("install the 'optim' extra to use CasADi/IPOPT") from exc
 
+    if car_half_width_m < 0 or not np.isfinite(car_half_width_m):
+        raise ValueError("car_half_width_m must be finite and non-negative")
+    boundary_margin_m = boundary_margin_m + car_half_width_m
+    style = style or DrivingStyle(name="qualifying", energy_end="free_floor")
+    grip_cap = style.grip_cap
     if boundary_margin_m < 0 or not np.isfinite(boundary_margin_m):
         raise ValueError("boundary_margin_m must be finite and non-negative")
     if not 0 < minimum_frenet_scale < 1:
@@ -95,6 +111,7 @@ def solve_free_trajectory_min_time(
     accel0 = (np.roll(w0, -1) - w0) / (2.0 * track.ds_m)
 
     token = uuid.uuid4().hex
+    ellipse = envelope.combined_law == "ellipse2"
     ay_interp = ca.interpolant(
         f"pf_free_ay_{token}",
         "linear",
@@ -113,6 +130,19 @@ def solve_free_trajectory_min_time(
         [envelope.speed_mps.tolist(), envelope.lateral_fraction.tolist()],
         envelope.brake_ax_mps2.flatten(order="F").tolist(),
     )
+
+    if ellipse:
+        # Smooth friction-ellipse form: r_i = sqrt(1 - q_i^2) is a node variable tied by q_i^2 + r_i^2 = 1 (so
+        # q_i <= 1) and r_i >= sqrt(1 - cap^2) (so q_i <= cap). IPOPT stalls on the square root's slope at q = 1.
+        d_interp = ca.interpolant(
+            f"pf_free_d_{token}", "linear", [envelope.speed_mps.tolist()],
+            envelope.drive_ax_mps2[:, 0].tolist(),
+        )
+        b_interp = ca.interpolant(
+            f"pf_free_b_{token}", "linear", [envelope.speed_mps.tolist()],
+            envelope.brake_ax_mps2[:, 0].tolist(),
+        )
+        share = ca.MX.sym("ellipse_share", n_nodes)
 
     # Normalised decision variables improve IPOPT conditioning: offsets,
     # squared speed and acceleration otherwise differ by several orders.
@@ -173,8 +203,12 @@ def solve_free_trajectory_min_time(
         speed = ca.sqrt(w[i])
         lateral_demand = ca.fabs(k_path) * w[i]
         q = lateral_demand / ay_interp(speed)
-        constraints.append(q - 1.0)
-        lower_constraints.append(-np.inf)
+        if ellipse:
+            constraints.append(q**2 + share[i] ** 2 - 1.0)
+            lower_constraints.append(0.0)
+        else:
+            constraints.append(q - grip_cap)
+            lower_constraints.append(-np.inf)
         upper_constraints.append(0.0)
 
     for i in range(n_nodes):
@@ -182,12 +216,16 @@ def solve_free_trajectory_min_time(
         ds_path = float(ds[i]) * 0.5 * (path_scale[i] + path_scale[j])
         v_i, v_j = ca.sqrt(w[i]), ca.sqrt(w[j])
         k_i, k_j = path_curvature[i], path_curvature[j]
-        q_i = ca.fabs(k_i) * w[i] / ay_interp(v_i)
-        q_j = ca.fabs(k_j) * w[j] / ay_interp(v_j)
-        drive_i = drive_interp(ca.vertcat(v_i, q_i))
-        drive_j = drive_interp(ca.vertcat(v_j, q_j))
-        brake_i = brake_interp(ca.vertcat(v_i, q_i))
-        brake_j = brake_interp(ca.vertcat(v_j, q_j))
+        if ellipse:
+            drive_i, drive_j = d_interp(v_i) * share[i], d_interp(v_j) * share[j]
+            brake_i, brake_j = b_interp(v_i) * share[i], b_interp(v_j) * share[j]
+        else:
+            q_i = ca.fabs(k_i) * w[i] / ay_interp(v_i)
+            q_j = ca.fabs(k_j) * w[j] / ay_interp(v_j)
+            drive_i = drive_interp(ca.vertcat(v_i, q_i))
+            drive_j = drive_interp(ca.vertcat(v_j, q_j))
+            brake_i = brake_interp(ca.vertcat(v_i, q_i))
+            brake_j = brake_interp(ca.vertcat(v_j, q_j))
 
         # Trapezoidal average matches the fixed-line Heun/QSS discretisation.
         constraints.append((w[j] - w[i] - 2.0 * ax[i] * ds_path) / speed_scale**2)
@@ -196,8 +234,8 @@ def solve_free_trajectory_min_time(
         drive_average = 0.5 * (drive_i + drive_j)
         brake_average = 0.5 * (brake_i + brake_j)
         for residual in (
-            (ax[i] - drive_average) / accel_scale,
-            (-ax[i] - brake_average) / accel_scale,
+            (ax[i] - grip_cap * drive_average) / accel_scale,
+            (-ax[i] - grip_cap * brake_average) / accel_scale,
         ):
             constraints.append(residual)
             lower_constraints.append(-np.inf)
@@ -220,9 +258,23 @@ def solve_free_trajectory_min_time(
         / n_nodes
     )
     objective = ca.sum1(ca.vertcat(*segment_time)) / time_scale
+    if style.tyre_weight:
+        total_len = float(np.sum(ds))
+        utilisation_sq = [
+            (path_curvature[i] ** 2) * w[i] ** 2 / ay_interp(ca.sqrt(w[i])) ** 2 * float(ds[i])
+            for i in range(n_nodes)
+        ]
+        objective += style.tyre_weight * ca.sum1(ca.vertcat(*utilisation_sq)) / total_len
     if line_smoothing_weight:
         objective += line_smoothing_weight * curvature_smoothing
-    decision = ca.vertcat(offset_scaled, w_scaled, ax_scaled)
+    if curvature_rate_weight:
+        # Penalise node-to-node jumps of the path's own curvature (in units of 0.01 1/m). A line whose curvature
+        # changes faster than the mesh can represent looks fast on the mesh and slow on a finer re-evaluation.
+        rate = [
+            (path_curvature[(i + 1) % n_nodes] - path_curvature[i]) / 0.01 for i in range(n_nodes)
+        ]
+        objective += curvature_rate_weight * ca.sumsqr(ca.vertcat(*rate)) / n_nodes
+    decision = ca.vertcat(offset_scaled, w_scaled, ax_scaled, *([share] if ellipse else []))
     nlp = {"x": decision, "f": objective, "g": ca.vertcat(*constraints)}
     solver = ca.nlpsol(
         f"pf_free_line_{token}",
@@ -241,25 +293,62 @@ def solve_free_trajectory_min_time(
     speed_upper = np.full(n_nodes, envelope.max_speed_mps)
     if track.speed_limit_mps is not None:
         speed_upper = np.minimum(speed_upper, track.speed_limit_mps)
+    v_floor_sq = max(1e-4, float(envelope.speed_mps[0]) ** 2)
+    offset_lo = -right_available.copy()
+    offset_hi = left_available.copy()
+    s_nodes = np.concatenate([[0.0], np.cumsum(ds)[:-1]])
+    for band in style.lateral_bands:
+        inside = (s_nodes >= band.s_start_m) & (s_nodes <= band.s_end_m)
+        offset_lo[inside] = np.maximum(offset_lo[inside], band.min_offset_m)
+        offset_hi[inside] = np.minimum(offset_hi[inside], band.max_offset_m)
+    if np.any(offset_lo > offset_hi):
+        raise ValueError("a lateral band leaves no feasible offset inside the corridor")
+    if initial_offsets_m is None:
+        offset0 = np.clip(np.zeros(n_nodes), offset_lo, offset_hi)
+    else:
+        offset0 = np.clip(np.asarray(initial_offsets_m, dtype=float), offset_lo, offset_hi)
+        if offset0.shape != (n_nodes,):
+            raise ValueError("initial_offsets_m must have one value per node")
     x0 = np.concatenate(
         [
-            np.zeros(n_nodes),
+            offset0 / width_scale,
             w0 / speed_scale**2,
             accel0 / accel_scale,
+            *(
+                [
+                    np.sqrt(
+                        np.maximum(
+                            1.0
+                            - np.minimum(
+                                np.abs(kappa)
+                                * w0
+                                / np.array([envelope.lateral_limit(float(u)) for u in np.sqrt(w0)]),
+                                1.0,
+                            )
+                            ** 2,
+                            0.0,
+                        )
+                    )
+                ]
+                if ellipse
+                else []
+            ),
         ]
     )
     lbx = np.concatenate(
         [
-            -right_available / width_scale,
-            np.full(n_nodes, 1e-4 / speed_scale**2),
+            offset_lo / width_scale,
+            np.full(n_nodes, v_floor_sq / speed_scale**2),
             np.full(n_nodes, -1.0),
+            *([np.full(n_nodes, np.sqrt(1.0 - grip_cap**2))] if ellipse else []),
         ]
     )
     ubx = np.concatenate(
         [
-            left_available / width_scale,
+            offset_hi / width_scale,
             speed_upper**2 / speed_scale**2,
             np.full(n_nodes, 1.0),
+            *([np.ones(n_nodes)] if ellipse else []),
         ]
     )
     solution = solver(
@@ -270,22 +359,35 @@ def solve_free_trajectory_min_time(
         ubg=np.asarray(upper_constraints),
     )
     stats = solver.stats()
+    status = str(stats.get("return_status", "unknown"))
     if not stats.get("success", False):
         iters = stats.get("iterations", {})
 
         def last(key: str):
             return iters.get(key, [None])[-1] if iters.get(key) else None
 
-        raise RuntimeError(
-            f"IPOPT did not converge: {stats.get('return_status', 'unknown')}; "
-            f"iterations={stats.get('iter_count', 'n/a')}; "
-            f"final_inf_pr={last('inf_pr')}; final_inf_du={last('inf_du')}"
-        )
+        # IPOPT sometimes reports Restoration_Failed at a point that already satisfies its own KKT tolerances.
+        # Accept that only when primal and dual infeasibility are both tiny, and say so in the status string.
+        inf_pr, inf_du = last("inf_pr"), last("inf_du")
+        if (
+            status == "Restoration_Failed"
+            and inf_pr is not None
+            and inf_du is not None
+            and inf_pr <= 1e-8
+            and inf_du <= 1e-6
+        ):
+            status = "Restoration_Failed_at_KKT_point"
+        else:
+            raise RuntimeError(
+                f"IPOPT did not converge: {status}; "
+                f"iterations={stats.get('iter_count', 'n/a')}; "
+                f"final_inf_pr={inf_pr}; final_inf_du={inf_du}"
+            )
 
     solved = np.asarray(solution["x"], dtype=float).reshape(-1)
     offset_out = solved[:n_nodes] * width_scale
     w_out = solved[n_nodes : 2 * n_nodes] * speed_scale**2
-    ax_out = solved[2 * n_nodes :] * accel_scale
+    ax_out = solved[2 * n_nodes : 3 * n_nodes] * accel_scale
     speed_out = np.sqrt(np.maximum(w_out, 0.0))
     scale_out = np.sqrt(
         (1.0 - track.curvature_inv_m * offset_out) ** 2
@@ -341,7 +443,7 @@ def solve_free_trajectory_min_time(
 
     if residual_max > 1e-5:
         raise RuntimeError(f"free-line state-transition residual too large: {residual_max:g}")
-    if float(np.max(utilisation)) > 1.0 + 1e-6:
+    if float(np.max(utilisation)) > grip_cap + 1e-6:
         raise RuntimeError("free-line solution exceeds the World lateral envelope")
     if np.any(offset_out > left_available + 1e-5) or np.any(offset_out < -right_available - 1e-5):
         raise RuntimeError("free-line solution leaves the track corridor")
@@ -355,7 +457,7 @@ def solve_free_trajectory_min_time(
         lim_j = envelope.longitudinal_limits(float(speed_out[j]), float(lateral[j]))
         drive_avg = 0.5 * (lim_i.drive_mps2 + lim_j.drive_mps2)
         brake_avg = 0.5 * (lim_i.brake_mps2 + lim_j.brake_mps2)
-        if ax_out[i] > drive_avg + 1e-4 or -ax_out[i] > brake_avg + 1e-4:
+        if ax_out[i] > grip_cap * drive_avg + 1e-4 or -ax_out[i] > grip_cap * brake_avg + 1e-4:
             raise RuntimeError("free-line solution exceeds the combined-slip longitudinal envelope")
 
     path_ds.setflags(write=False)
@@ -371,6 +473,8 @@ def solve_free_trajectory_min_time(
         max_lateral_utilisation=float(np.max(utilisation)),
         minimum_frenet_scale=float(np.min(A_out)),
         dynamics_residual_max_m2ps2=residual_max,
-        solver_status=str(stats.get("return_status", "unknown")),
+        solver_status=status,
         iterations=int(stats.get("iter_count", 0)),
+        style_name=style.name,
+        grip_cap=grip_cap,
     )

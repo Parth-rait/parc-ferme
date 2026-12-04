@@ -30,6 +30,9 @@ class GGVEnvelope:
     brake_ax_mps2: np.ndarray
     source: str = "world"
     world_commit: str = "unknown"
+    # "table": bilinear interpolation of the two surfaces. "ellipse2": drive and brake are the r = 0 column
+    # (straight-line values) times sqrt(1 - r^2), evaluated exactly (the World's declared ASSUMED friction ellipse).
+    combined_law: str = "table"
 
     def __post_init__(self) -> None:
         speed = np.array(self.speed_mps, dtype=float, copy=True)
@@ -48,6 +51,8 @@ class GGVEnvelope:
             array.setflags(write=False)
 
     def validate(self) -> None:
+        if self.combined_law not in ("table", "ellipse2"):
+            raise ValueError("combined_law must be 'table' or 'ellipse2'")
         if self.speed_mps.ndim != 1 or len(self.speed_mps) < 2:
             raise ValueError("speed_mps must be a 1D axis with at least two values")
         if self.lateral_fraction.ndim != 1 or len(self.lateral_fraction) < 2:
@@ -110,6 +115,13 @@ class GGVEnvelope:
         if lateral_mps2 > ay_max * (1.0 + 1e-8):
             raise ValueError("lateral demand exceeds the World g-g-v envelope")
         frac = min(1.0, lateral_mps2 / ay_max)
+        if self.combined_law == "ellipse2":
+            share = float(np.sqrt(max(0.0, 1.0 - frac * frac)))
+            return LongitudinalLimits(
+                drive_mps2=float(np.interp(v, self.speed_mps, self.drive_ax_mps2[:, 0])) * share,
+                brake_mps2=float(np.interp(v, self.speed_mps, self.brake_ax_mps2[:, 0])) * share,
+                lateral_max_mps2=ay_max,
+            )
         drive_by_speed = np.array(
             [np.interp(frac, self.lateral_fraction, row) for row in self.drive_ax_mps2]
         )
@@ -133,4 +145,5 @@ class GGVEnvelope:
             brake_ax_mps2=np.asarray(raw["brake_ax_mps2"], dtype=float),
             source=raw.get("source", "unknown"),
             world_commit=raw.get("world_commit", "unknown"),
+            combined_law=raw.get("combined_law", "table"),
         )
