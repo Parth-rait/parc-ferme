@@ -262,6 +262,10 @@ For now the World races 12 cars, the inherited runner's limit, because of comput
 
 Upstream LibreCorsa after `70b4bf7` (AGPL-3.0) may be read to learn and get ideas. Parc Fermé writes its own code and never copies code from it; D13's ban on merging it stands. Decided by Parth on 26 November 2026. Scope: Track B.
 
+### D47 F1 branding in the World's UI
+
+The World is a local, non-commercial demo, so its menus, HUD and results may use real F1 team names, driver names, codes, numbers, team colours and "F1"/"Grand Prix" wording. They come from a display-only map (`world/src/data/team-looks.ts`) over the field's fictional names, so the field data, run ids and race hashes do not change. Logo and photo artwork appears only from files the owner puts in `world/public/brand/`. Asset licences (D41) still decide which models, liveries and textures the World may carry. Decided by Parth on 2 December 2026. Replaces the branding half of invariant 12. Scope: Track B, World UI.
+
 ## Build log
 
 One line per entry: date, task, choice.
