@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { decisionNoun } from "../auditor";
 import { QUALI_COLUMNS, RACE_COLUMNS, evidenceSummary, towerRows } from "../charts";
 import type { RaceState } from "../types";
 import { driverColours, stateDriverCodes } from "../palette";
@@ -82,7 +83,7 @@ export function TimingTower(p: TowerProps) {
           <strong>{p.pinned}</strong> pinned
           <div className="pin-actions">
             <label className="decision">
-              pit call at lap{" "}
+              decision at lap{" "}
               <input
                 type="number"
                 min={1}
@@ -102,7 +103,7 @@ export function TimingTower(p: TowerProps) {
                   : "Audits this driver's pit call at the lap shown; the audit needs the decision lap plus two laps visible."
               }
             >
-              Judge pit call at lap {p.decisionLap}
+              Judge {decisionNoun(p.state, p.pinned, p.decisionLap)} at lap {p.decisionLap}
             </button>
             <button onClick={p.onWhatIf} title="Opens the What-If mode for the pinned driver at the current cut" data-testid="run-whatif">
               Run what-if

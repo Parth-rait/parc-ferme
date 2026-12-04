@@ -10,12 +10,14 @@ export function PlotlyChart(props: {
   layout: Partial<Layout>;
   height: number;
   testId?: string;
+  /** Stays the same across laps, so a redraw swaps the data and keeps the view (Plotly's uirevision). */
+  revision?: string;
 }) {
   return (
-    <div data-testid={props.testId} className="chart">
+    <div data-testid={props.testId} className="chart" style={{ minHeight: props.height }}>
       <Plot
         data={props.data}
-        layout={{ ...props.layout, height: props.height }}
+        layout={{ uirevision: props.revision ?? props.testId ?? "chart", ...props.layout, height: props.height }}
         config={{ displayModeBar: false, responsive: true, staticPlot: false }}
         useResizeHandler
         style={{ width: "100%", height: props.height }}

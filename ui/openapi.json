@@ -317,6 +317,98 @@
         "title": "MetricsResponse",
         "type": "object"
       },
+      "PositionSamplesResponse": {
+        "additionalProperties": true,
+        "description": "`parc.mcp.views.position_samples` at the top level (D69): `lap`, `from_lap`, `label`,\n`window_start_s`, `window_end_s`, `sampling`, `drivers` (each with `samples` as\n`[t_s, x_m, y_m]` rows and `gaps_before`) and `message`.",
+        "properties": {
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "drivers": {
+            "items": {},
+            "title": "Drivers",
+            "type": "array"
+          },
+          "evidence_labels": {
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "from_lap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Lap"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "sampling": {
+            "title": "Sampling"
+          },
+          "window_end_s": {
+            "title": "Window End S"
+          },
+          "window_start_s": {
+            "title": "Window Start S"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "backend_name",
+          "evidence_labels",
+          "lap",
+          "from_lap",
+          "label",
+          "window_start_s",
+          "window_end_s",
+          "sampling",
+          "drivers",
+          "message"
+        ],
+        "title": "PositionSamplesResponse",
+        "type": "object"
+      },
       "RaceEntry": {
         "properties": {
           "eligibility": {
@@ -800,6 +892,78 @@
           }
         },
         "summary": "Compare"
+      }
+    },
+    "/api/race/positions": {
+      "get": {
+        "operationId": "race_positions_api_race_positions_get",
+        "parameters": [
+          {
+            "description": "Race id, as listed by /api/races",
+            "in": "query",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "description": "Race id, as listed by /api/races",
+              "title": "Race Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lap N: samples from the end of lap N-1 to the end of lap N",
+            "in": "query",
+            "name": "cut_lap",
+            "required": true,
+            "schema": {
+              "description": "Lap N: samples from the end of lap N-1 to the end of lap N",
+              "title": "Cut Lap",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionSamplesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INVALID_ARGUMENT or a refusal code"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "UNAVAILABLE"
+          }
+        },
+        "summary": "Race Positions"
       }
     },
     "/api/race/state": {

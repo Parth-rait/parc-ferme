@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { racePicker, seasonsOf } from "../charts";
 import { MODE_LIST, type ModeId } from "../modes/types";
+import { SPEEDS, speedLabel, type Speed } from "../trail";
 import type { RaceEntry } from "../types";
 
 export interface TopBarProps {
@@ -11,6 +12,8 @@ export interface TopBarProps {
   onRace: (id: string) => void;
   playing: boolean;
   onPlay: () => void;
+  speed: Speed;
+  onSpeed: (s: Speed) => void;
   requestedLap: number;
   maxLap: number;
   onLap: (n: number) => void;
@@ -30,6 +33,7 @@ export function TopBar(p: TopBarProps) {
   const inSeason = picks.filter((r) => r.season === p.season);
   return (
     <div className="topbar" data-testid="topbar">
+      <div className="topbar-row topbar-row1">
       <div className="brand">Parc Ferme &middot; Pit Wall Replay</div>
       <button className={p.helpOpen ? "helpbtn open" : "helpbtn"} onClick={p.onHelp} data-testid="help-button" aria-expanded={p.helpOpen} title="What the cut, the tower columns, the map and the grey rows mean">
         ? How to read this
@@ -57,25 +61,6 @@ export function TopBar(p: TopBarProps) {
         </select>
       </label>
 
-      <div className="transport">
-        <button onClick={p.onPlay} disabled={!p.canPlay} data-testid="play" title="One lap per step, redrawn from the API">
-          {p.playing ? "Pause" : "Play"}
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={p.maxLap}
-          value={p.requestedLap}
-          onChange={(e) => p.onLap(Number(e.target.value))}
-          disabled={!p.canPlay}
-          aria-label="Lap"
-          data-testid="lap-slider"
-        />
-        <span className="lapnum" data-testid="lap-number">
-          lap {p.requestedLap} / {p.maxLap}
-        </span>
-      </div>
-
       <nav className="modes" aria-label="Mode">
         {MODE_LIST.map((m) => (
           <button
@@ -88,11 +73,46 @@ export function TopBar(p: TopBarProps) {
           </button>
         ))}
       </nav>
+      </div>
+
+      <div className="topbar-row topbar-row2">
+      <div className="transport">
+        <button onClick={p.onPlay} disabled={!p.canPlay} data-testid="play" title="One lap per step, redrawn from the API">
+          {p.playing ? "Pause" : "Play"}
+        </button>
+        <div className="speeds" role="group" aria-label="Replay speed" data-testid="speeds" title="1x is real time: a lap takes as long as it did">
+          {SPEEDS.map((v) => (
+            <button
+              key={v}
+              className={v === p.speed ? "tab active" : "tab"}
+              aria-pressed={v === p.speed}
+              onClick={() => p.onSpeed(v)}
+              data-testid={`speed-${v}`}
+            >
+              {speedLabel(v)}
+            </button>
+          ))}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={p.maxLap}
+          value={p.requestedLap}
+          onChange={(e) => p.onLap(Number(e.target.value))}
+          disabled={!p.canPlay}
+          aria-label="Lap"
+          data-testid="lap-slider"
+        />
+        <span className="lapnum" data-testid="lap-number">
+          Lap {p.requestedLap} of {p.maxLap}
+        </span>
+      </div>
 
       <div className="curtain" data-testid="curtain">
         {p.lockedLap === null ? "NO RACE OPEN" : `KNOWLEDGE CUT LOCKED AT LAP ${p.lockedLap}`}
         {p.loading && <span className="loading"> &middot; loading lap {p.requestedLap}</span>}
         {p.redrawMs !== null && !p.loading && <span className="redraw"> &middot; redraw {Math.round(p.redrawMs)} ms</span>}
+      </div>
       </div>
     </div>
   );
