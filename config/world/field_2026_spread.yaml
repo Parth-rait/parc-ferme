@@ -1,0 +1,230 @@
+# W3C field variant `field_2026_spread` (agent proposal 2026-12-02, NOT owner-accepted). Derived from field_2026.yaml by scripts/w3/make_field_variants.py.
+# option (i): widest car-level gap that keeps every driver's order (spread 3.47%)
+schema: parc.world-field/1
+decided_by: proposed
+decided_on: '2026-12-02'
+status: 'PROPOSED variant, not owner-accepted: option (i): widest car-level gap that keeps every driver''s order (spread 3.47%)'
+sources:
+  driver_elo:
+    status: CITED
+    source: 'Owner-pasted driver Elo table ''Current Elo Ratings (during the 2025 season)'', last updated 2025-08-04: Global Elo per driver'
+  peak_race_elo:
+    status: CITED
+    source: Owner-pasted 'Top 30 F1 Drivers of All Time - Race Performance' (peak Race Elo)
+  elo_method:
+    status: CITED
+    source: 'Owner-pasted Elo formula: start 1500, K = 64, E = 1 / (1 + 10^((opponent - player) / 400)), new = old + K x (actual - expected); teammates compared head-to-head; Global = 30% qualifying + 70%
+      race changes'
+  team_points:
+    status: CITED
+    source: 'Owner-pasted 2026 constructors'' standings: Mercedes 709, Ferrari 531, Red Bull 456, McLaren 456, Racing Bulls 116, Alpine 87, Haas 31, Audi 29, Williams 16, Aston Martin 7, Cadillac 0'
+formulas:
+  1_rating:
+    rule: rating = (current Global Elo + peak Race Elo) / 2 when the driver has a listed peak; else rating = current Global Elo
+    status: ASSUMED
+    why: 'owner: include all-time Elo (one bad season does not make a slow driver); applied to every listed driver for consistency'
+  2_owner_2026_form:
+    rule: a driver the owner places above a teammate for 2026 gets rating = teammate's rating + 23
+    derivation: '23 = one head-to-head win in the cited formula: K 64, a 100-point gap gives E = 0.64, 64 x (1 - 0.64) = 23'
+    applied:
+      ANT: 'RUS + 23 (owner: the 2026 champion is above his teammate)'
+      HAM: 'LEC + 23 (owner: LEC under-performed HAM in the same car in 2026)'
+    status: ASSUMED (owner call)
+  3_driver_pace:
+    rule: driver_pace = 0.940 + 0.035 x (clamp(rating, 1450, 2050) - 1450) / 600
+    unit: fraction of the car's limit the driver runs at (the World's AiDriverDef.pace)
+    why: 0.940..0.975 is the pace range the upstream World's AI drivers are tuned and tested at (ai-opponents.ts AI_DRIVERS and AI_RESERVE_DRIVERS)
+    status: ASSUMED
+  4_car_level:
+    rule: car_level = 1 - 0.025 x (1 - sqrt(team_points / 709))
+    why: 0.025 = assumed pace gap from the champion team (709 points) to a 0-point team; sqrt keeps the front close together and spreads the back (a linear scale would put a 16-point team level with a 0-point
+      one)
+    status: ASSUMED
+  5_final_pace:
+    rule: final_pace = clamp(driver_pace x car_level, 0.936, 0.975)
+    why: '0.936..0.975 is the upstream AI''s tested range: a stability floor, to be lifted only if a race without it shows no extra spins, contacts or retirements'
+    status: ASSUMED
+  6_variation:
+    rule: consistency_bias (the World's AiDriverDef.consistencyBias, -0.1..+0.1; negative = larger lap-to-lap variation) is 0 unless given
+    applied:
+      LEC: '-0.05 (owner inference: more errors than his teammate in the same car in 2026)'
+    status: ASSUMED (owner call)
+variant:
+  of: field_2026.yaml
+  status: 'option (i): widest car-level gap that keeps every driver''s order (spread 3.47%)'
+  car_gap: 0.031
+  car_scale: 1.001699
+  pace_clamp:
+  - 0.936
+  - 0.975
+  styles:
+    scheme: sha256_code_rank_v1
+    status: ASSUMED
+    max_abs: 0.4
+    rule: codes ranked by sha256('parc-style-v1|' + fictional display code); evenly spaced -0.4..+0.4 in that order; no link to the real inspirations, teams, pace or grid slot (CLAUDE.md invariant 11)
+teams:
+- inspiration: Mercedes
+  points: 709
+  car_level: 1.0017
+  display_name: Silberpfeil Racing
+  display_colour: '#00a19c'
+- inspiration: Ferrari
+  points: 531
+  car_level: 0.9975
+  display_name: Scuderia Rosso
+  display_colour: '#dc0000'
+- inspiration: Red Bull
+  points: 456
+  car_level: 0.9955
+  display_name: Raging Bull Racing
+  display_colour: '#1e3a8a'
+- inspiration: McLaren
+  points: 456
+  car_level: 0.9955
+  display_name: Papaya GP
+  display_colour: '#ff8000'
+- inspiration: Williams
+  points: 16
+  car_level: 0.9753
+  display_name: Grove Racing
+  display_colour: '#2563eb'
+- inspiration: Aston Martin
+  points: 7
+  car_level: 0.9737
+  display_name: Viridian Racing
+  display_colour: '#004225'
+drivers:
+- inspiration: VER
+  team: Red Bull
+  global_elo: 2021
+  peak_race_elo: 2045
+  rating: 2033
+  driver_pace: 0.974
+  final_pace: 0.9696
+  consistency_bias: 0
+  display_code: VRS
+  display_name: Mads Verstrand
+  aggression: -0.33
+- inspiration: ANT
+  team: Mercedes
+  global_elo: 1453
+  peak_race_elo: null
+  rating: 1916
+  driver_pace: 0.9672
+  final_pace: 0.9688
+  consistency_bias: 0
+  display_code: ANO
+  display_name: Nico Antonetti
+  aggression: -0.11
+- inspiration: RUS
+  team: Mercedes
+  global_elo: 1897
+  peak_race_elo: 1889
+  rating: 1893
+  driver_pace: 0.9658
+  final_pace: 0.9674
+  consistency_bias: 0
+  display_code: RSL
+  display_name: Gregor Rossel
+  aggression: 0.4
+- inspiration: HAM
+  team: Ferrari
+  global_elo: 1616
+  peak_race_elo: 1897
+  rating: 1807
+  driver_pace: 0.9608
+  final_pace: 0.9584
+  consistency_bias: 0
+  display_code: HMD
+  display_name: Louis Hammond
+  aggression: 0.33
+- inspiration: LEC
+  team: Ferrari
+  global_elo: 1762
+  peak_race_elo: 1805
+  rating: 1784
+  driver_pace: 0.9595
+  final_pace: 0.9571
+  consistency_bias: -0.05
+  display_code: LCL
+  display_name: Carlo Leclair
+  aggression: -0.04
+- inspiration: NOR
+  team: McLaren
+  global_elo: 1655
+  peak_race_elo: 1766
+  rating: 1710
+  driver_pace: 0.9552
+  final_pace: 0.9509
+  consistency_bias: 0
+  display_code: NRR
+  display_name: Lenny Norrie
+  aggression: 0.25
+- inspiration: PIA
+  team: McLaren
+  global_elo: 1610
+  peak_race_elo: null
+  rating: 1610
+  driver_pace: 0.9493
+  final_pace: 0.945
+  consistency_bias: 0
+  display_code: PST
+  display_name: Oskar Piastrin
+  aggression: -0.4
+- inspiration: ALO
+  team: Aston Martin
+  global_elo: 1741
+  peak_race_elo: 2018
+  rating: 1880
+  driver_pace: 0.9651
+  final_pace: 0.9397
+  consistency_bias: 0
+  display_code: ALZ
+  display_name: Fernán Alonzo
+  aggression: -0.18
+- inspiration: ALB
+  team: Williams
+  global_elo: 1828
+  peak_race_elo: 1854
+  rating: 1841
+  driver_pace: 0.9628
+  final_pace: 0.939
+  consistency_bias: 0
+  display_code: ALN
+  display_name: Alec Albin
+  aggression: 0.18
+- inspiration: HAD
+  team: Red Bull
+  global_elo: 1501
+  peak_race_elo: null
+  rating: 1501
+  driver_pace: 0.943
+  final_pace: 0.9388
+  consistency_bias: 0
+  display_code: HDJ
+  display_name: Isaac Hadjer
+  aggression: 0.11
+- inspiration: SAI
+  team: Williams
+  global_elo: 1582
+  peak_race_elo: null
+  rating: 1582
+  driver_pace: 0.9477
+  final_pace: 0.936
+  consistency_bias: 0
+  display_code: SNZ
+  display_name: Carlo Sanz
+  note: floored; unclamped 0.9243
+  aggression: -0.25
+- inspiration: STR
+  team: Aston Martin
+  global_elo: 1476
+  peak_race_elo: null
+  rating: 1476
+  driver_pace: 0.9415
+  final_pace: 0.936
+  consistency_bias: 0
+  display_code: STL
+  display_name: Lars Stroller
+  note: floored; unclamped 0.9167
+  aggression: 0.04

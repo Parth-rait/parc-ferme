@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -99,7 +100,7 @@ export const ChallengePanel: React.FC<ChallengePanelProps> = ({
         ) : (
           <p className="m-0 flex items-start gap-2 text-[14px] leading-snug font-medium text-lc-caution">
             <Icon name="warning" className="mt-0.5" />
-            This copy of the game doesn&apos;t have this week&apos;s circuit or car. Play it on librecorsa.org.
+            This copy of the game doesn&apos;t have this week&apos;s circuit or car.
           </p>
         )}
       </Card>

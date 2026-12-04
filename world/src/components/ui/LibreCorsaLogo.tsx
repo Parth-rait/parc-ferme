@@ -1,50 +1,41 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 import React from "react";
-import {
-  EMBLEM,
-  EMBLEM_GRADIENTS,
-  EMBLEM_MONO,
-  EMBLEM_MONO_SMALL,
-  EMBLEM_SMALL,
-  EMBLEM_VIEWBOX,
-  GLYPH_TRANSFORM,
-  LOGO_TAGLINE,
-  MASK_COLORS,
-  WORDMARK,
-  type EmblemDrawing,
-  type LogoLayer,
-  type LogoTone,
-  type MonoEmblem,
-  type Paint,
-} from "./logo/geometry";
 
-export type { LogoTone };
+/*
+ * Parc Fermé's wordmark and mark: plain text in the display font, no image files and no marks of any series or team.
+ * The file keeps the name and the exports it had (`LibreCorsaLogo`, `LibreCorsaMark`, `LogoTone`) so every place that
+ * draws the logo is unchanged; the drawing is new. The old emblem and outlined wordmark live on in ./logo/geometry.ts,
+ * which `scripts/build-brand.ts` still reads.
+ */
+
+export type LogoTone = "on-dark" | "on-light" | "mono";
 
 export interface LibreCorsaLogoProps {
   /**
-   * - "full": emblem + LIBRECORSA wordmark + bars and tagline
-   * - "compact": emblem + wordmark (headers, the HUD)
-   * - "mark": the emblem alone (favicon, wheel badge)
+   * - "full": mark + PARC FERMÉ wordmark + the product line
+   * - "compact": mark + wordmark (headers, the HUD)
+   * - "mark": the "PF" mark alone (wheel badge)
    */
   variant?: "full" | "compact" | "mark";
   /** Overall size of the lock-up (the mark alone is sized by className) */
   size?: "sm" | "md" | "lg";
   className?: string;
   subtitle?: string;
-  /** "on-dark" (default), "on-light" (LIBRE in void) or "mono" (everything in the current text colour) */
+  /** "on-dark" (default), "on-light" (wordmark in void) or "mono" (everything in the current text colour) */
   tone?: LogoTone;
 }
 
 export interface LibreCorsaMarkProps {
   className?: string;
-  /** Accessible name; an empty string makes the emblem decorative */
+  /** Accessible name; an empty string makes the mark decorative */
   title?: string;
   tone?: LogoTone;
-  /**
-   * "auto" (default) draws the small emblem (no kerb, no streaks, heavier L and C) when the mark is under 32 px wide
-   * and the full one from 32 px up; "full" and "small" force one.
-   */
+  /** Kept for callers of the old emblem; the text mark has one drawing */
   detail?: "auto" | "full" | "small";
 }
+
+/** The product line under the full lock-up */
+export const PRODUCT_LINE = "A 2026 F1 race-strategy world";
 
 const SIZES = {
   sm: { mark: "h-8 w-8", word: "text-lg", gap: "gap-2.5" },
@@ -57,150 +48,44 @@ const SIZES = {
   },
 } as const;
 
-const TONES: Record<LogoTone, { libre: string; corsa: string; word: string; bars: readonly string[]; tagline: string }> = {
+const TONES: Record<LogoTone, { tile: string; letters: string; word: string; shadow: string; tagline: string }> = {
   "on-dark": {
-    libre: "fill-lc-chalk",
-    corsa: "fill-lc-volt",
+    tile: "fill-lc-carbon stroke-lc-keyline",
+    letters: "fill-lc-chalk",
+    word: "text-lc-chalk",
     // keeps the wordmark legible where the lock-up sits over the scene
-    word: "drop-shadow-[0_2px_18px_color-mix(in_srgb,var(--color-lc-void)_60%,transparent)]",
-    bars: ["bg-lc-volt", "bg-lc-cyan", "bg-lc-crimson"],
+    shadow: "drop-shadow-[0_2px_18px_color-mix(in_srgb,var(--color-lc-void)_60%,transparent)]",
     tagline: "text-lc-slate",
   },
   "on-light": {
-    libre: "fill-lc-void",
-    corsa: "fill-lc-volt",
-    word: "",
-    bars: ["bg-lc-volt", "bg-lc-cyan", "bg-lc-crimson"],
+    tile: "fill-lc-chalk stroke-lc-void",
+    letters: "fill-lc-void",
+    word: "text-lc-void",
+    shadow: "",
     tagline: "text-lc-slate",
   },
-  mono: { libre: "fill-current", corsa: "fill-current", word: "", bars: ["bg-current", "bg-current", "bg-current"], tagline: "" },
+  mono: { tile: "fill-none stroke-current", letters: "fill-current", word: "text-current", shadow: "", tagline: "" },
 };
 
-const paint = (p: Paint | undefined, ns: string) =>
-  p === undefined ? undefined : typeof p === "string" ? p : `url(#${ns}-${p.gradient})`;
-
-const Layer = ({ l, ns }: { l: LogoLayer; ns: string }) => (
-  <path
-    d={l.d}
-    fill={paint(l.fill, ns)}
-    stroke={paint(l.stroke, ns)}
-    strokeWidth={l.strokeWidth}
-    strokeOpacity={l.strokeOpacity}
-    strokeDasharray={l.dash}
-    strokeLinecap={l.round ? "round" : undefined}
-  />
-);
-
-const ColourEmblem = ({ d, ns }: { d: EmblemDrawing; ns: string }) => (
-  <>
-    <defs>
-      {EMBLEM_GRADIENTS.map((g) => (
-        <linearGradient key={g.id} id={`${ns}-${g.id}`} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} gradientUnits="userSpaceOnUse">
-          {g.stops.map((s) => (
-            <stop key={s.offset} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity} />
-          ))}
-        </linearGradient>
-      ))}
-    </defs>
-    {d.badge.map((l, i) => (
-      <Layer key={i} l={l} ns={ns} />
-    ))}
-    <g transform={GLYPH_TRANSFORM}>
-      {d.glyphs.map((l, i) => (
-        <Layer key={i} l={l} ns={ns} />
-      ))}
-    </g>
-  </>
-);
-
-/** The badge in the current colour with the glyphs cut out of it */
-const MonoEmblemDrawing = ({ m, ns }: { m: MonoEmblem; ns: string }) => (
-  <>
-    <defs>
-      <mask id={`${ns}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
-        <rect width="128" height="128" fill={MASK_COLORS.keep} />
-        <g fill="none" transform={GLYPH_TRANSFORM}>
-          {m.glyphs.map((g, i) => (
-            <path
-              key={i}
-              d={g.d}
-              fill={g.strokeWidth ? undefined : MASK_COLORS[g.op]}
-              stroke={g.strokeWidth ? MASK_COLORS[g.op] : undefined}
-              strokeWidth={g.strokeWidth}
-              strokeDasharray={g.dash}
-              strokeLinecap={g.round ? "round" : undefined}
-            />
-          ))}
-        </g>
-      </mask>
-    </defs>
-    <path d={m.shape} fill="currentColor" mask={`url(#${ns}-mask)`} />
-  </>
-);
-
-function EmblemSvg({
-  small,
-  tone,
-  ns,
-  className,
-  a11y,
-}: {
-  small: boolean;
-  tone: LogoTone;
-  ns: string;
-  className: string;
-  a11y?: React.SVGAttributes<SVGSVGElement>;
-}) {
-  return (
-    <svg viewBox={EMBLEM_VIEWBOX} fill="none" xmlns="http://www.w3.org/2000/svg" className={className} {...(a11y ?? { "aria-hidden": true })}>
-      {tone === "mono" ? (
-        <MonoEmblemDrawing m={small ? EMBLEM_MONO_SMALL : EMBLEM_MONO} ns={ns} />
-      ) : (
-        <ColourEmblem d={small ? EMBLEM_SMALL : EMBLEM} ns={ns} />
-      )}
-    </svg>
-  );
-}
-
-/**
- * The LC emblem: a forward-leaning volt "L" with a white "C" nested in its corner like a car taking an apex. The C's
- * apex is painted as a red / white kerb and a cyan streak leaves the exit. Under 32 px it switches to the small
- * drawing by itself (a container query on its own width), so HUD badges stay sharp.
- */
-export const LibreCorsaMark: React.FC<LibreCorsaMarkProps> = ({
-  className = "h-10 w-10",
-  title = "LibreCorsa",
-  tone = "on-dark",
-  detail = "auto",
-}) => {
-  const uid = `lc${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
-  const a11y = title
-    ? ({ role: "img", "aria-label": title } as const)
-    : ({ "aria-hidden": true } as const);
-  if (detail !== "auto") return <EmblemSvg small={detail === "small"} tone={tone} ns={uid} className={className} a11y={a11y} />;
-  return (
-    // Square from its height alone: the size container gives the span no width of its own, unlike the bare SVG
-    <span className={`@container inline-block aspect-square ${className}`} {...a11y}>
-      <EmblemSvg small={false} tone={tone} ns={`${uid}f`} className="block size-full @max-[32px]:hidden" />
-      <EmblemSvg small tone={tone} ns={`${uid}s`} className="hidden size-full @max-[32px]:block" />
-    </span>
-  );
-};
-
-/** LIBRECORSA as outlines (Orbitron 900, slanted 12 degrees): one em tall, so the text size class sizes it */
-const Wordmark = ({ tone }: { tone: LogoTone }) => {
+/** The "PF" mark: a rounded tile with the two letters in the display font */
+export const LibreCorsaMark: React.FC<LibreCorsaMarkProps> = ({ className = "h-10 w-10", title = "Parc Fermé", tone = "on-dark" }) => {
   const t = TONES[tone];
+  const a11y = title ? ({ role: "img", "aria-label": title } as const) : ({ "aria-hidden": true } as const);
   return (
-    <svg
-      viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.em}`}
-      xmlns="http://www.w3.org/2000/svg"
-      className={`block h-[1em] shrink-0 overflow-visible ${t.word}`}
-      style={{ width: `${WORDMARK.width / WORDMARK.em}em` }}
-      role="img"
-      aria-label="LibreCorsa"
-    >
-      <path d={WORDMARK.libre} className={t.libre} />
-      <path d={WORDMARK.corsa} className={t.corsa} />
+    <svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" className={className} {...a11y}>
+      <rect x="6" y="6" width="116" height="116" rx="22" strokeWidth="4" className={t.tile} />
+      <text
+        x="64"
+        y="84"
+        textAnchor="middle"
+        fontSize="60"
+        fontWeight="700"
+        fontStyle="italic"
+        className={t.letters}
+        style={{ fontFamily: 'var(--font-chakra), "Segoe UI", system-ui, sans-serif' }}
+      >
+        PF
+      </text>
     </svg>
   );
 };
@@ -209,7 +94,7 @@ export const LibreCorsaLogo: React.FC<LibreCorsaLogoProps> = ({
   variant = "full",
   size,
   className = "",
-  subtitle = LOGO_TAGLINE,
+  subtitle = PRODUCT_LINE,
   tone = "on-dark",
 }) => {
   if (variant === "mark") return <LibreCorsaMark className={className || "h-10 w-10"} tone={tone} />;
@@ -221,17 +106,16 @@ export const LibreCorsaLogo: React.FC<LibreCorsaLogoProps> = ({
       <LibreCorsaMark className={`${s.mark} shrink-0`} title="" tone={tone} />
       <div className="flex min-w-0 flex-col justify-center">
         <div className={s.word}>
-          <Wordmark tone={tone} />
+          <span
+            role="img"
+            aria-label="Parc Fermé"
+            className={`lc-disp block whitespace-nowrap leading-none tracking-[0.04em] ${t.word} ${t.shadow}`}
+          >
+            Parc Fermé
+          </span>
         </div>
         {variant === "full" ? (
-          <div className="mt-2 flex items-center gap-2">
-            <span className="flex -skew-x-12 items-center gap-[3px]" aria-hidden>
-              {t.bars.map((b, i) => (
-                <span key={i} className={`h-[5px] w-4 ${b}`} />
-              ))}
-            </span>
-            <span className={`font-lc-mono text-[11px] font-bold tracking-[0.24em] text-balance uppercase ${t.tagline}`}>{subtitle}</span>
-          </div>
+          <span className={`mt-2 font-lc-mono text-[11px] font-bold tracking-[0.24em] text-balance uppercase ${t.tagline}`}>{subtitle}</span>
         ) : null}
       </div>
     </div>

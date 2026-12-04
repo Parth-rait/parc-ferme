@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from parc.lab.casadi_ggv import make_interpolants
 from parc.lab.envelope import GGVEnvelope
 from parc.lab.qss import TrackLine, solve_qss
 
@@ -61,35 +62,20 @@ def solve_fixed_line_min_time_ocp(
     n = len(track.ds_m)
     if n < 3:
         raise ValueError("a closed track requires at least three segments")
+    if envelope.combined_law == "ellipse2":
+        return _solve_ellipse(track, envelope, tolerance, max_iterations)
 
     # A QSS solution is a physically feasible initial guess for the same
     # envelope and track, and generally places IPOPT near a useful basin.
     qss = solve_qss(track, envelope)
     if not qss.converged:
         raise RuntimeError("QSS initialiser did not converge; OCP was not started")
-    w0 = np.maximum(qss.speed_mps**2, 1e-4)
+    w0 = np.maximum((0.995 * qss.speed_mps) ** 2, 1e-4)
     next_w0 = np.roll(w0, -1)
     accel0 = (next_w0 - w0) / (2.0 * track.ds_m)
 
     token = uuid.uuid4().hex
-    ay_interp = ca.interpolant(
-        f"pf_ay_{token}",
-        "linear",
-        [envelope.speed_mps.tolist()],
-        envelope.lateral_max_mps2.tolist(),
-    )
-    drive_interp = ca.interpolant(
-        f"pf_drive_{token}",
-        "linear",
-        [envelope.speed_mps.tolist(), envelope.lateral_fraction.tolist()],
-        envelope.drive_ax_mps2.flatten(order="F").tolist(),
-    )
-    brake_interp = ca.interpolant(
-        f"pf_brake_{token}",
-        "linear",
-        [envelope.speed_mps.tolist(), envelope.lateral_fraction.tolist()],
-        envelope.brake_ax_mps2.flatten(order="F").tolist(),
-    )
+    ay_interp, drive_interp, brake_interp = make_interpolants(envelope, "linear")
 
     w = ca.MX.sym("squared_speed", n)
     ax = ca.MX.sym("longitudinal_acceleration", n)
@@ -189,13 +175,120 @@ def solve_fixed_line_min_time_ocp(
     if float(np.max(lateral_util)) > 1.0 + 1e-6:
         raise RuntimeError("OCP returned a line speed outside the lateral g-g-v envelope")
 
-    return FixedLineDriverResult(
+    result = FixedLineDriverResult(
         lap_time_s=lap_time,
         speed_mps=speed,
         longitudinal_accel_mps2=accel,
         lateral_accel_mps2=lateral,
         max_lateral_utilisation=float(np.max(lateral_util)),
         dynamics_residual_max_m2ps2=residual_max,
+        solver_status=str(stats.get("return_status", "unknown")),
+        iterations=int(stats.get("iter_count", 0)),
+    )
+    return result
+
+
+
+def _solve_ellipse(
+    track: TrackLine, envelope: GGVEnvelope, tolerance: float, max_iterations: int
+) -> FixedLineDriverResult:
+    """Fixed-line OCP for the straight-line + friction-ellipse envelope, in a smooth form.
+
+    An auxiliary node variable ``r_i = sqrt(1 - q_i^2)`` (the share of straight-line authority left at lateral
+    utilisation ``q_i``) carries the ellipse as the equality ``q_i^2 + r_i^2 = 1`` with ``r_i >= 0``; this implies
+    ``q_i <= 1`` and avoids the square root's infinite slope at q = 1 and the kinks of a 2-D table, on which
+    IPOPT stalls. Segment limits use the end-node average, as the QSS does.
+    """
+    import casadi as ca
+
+    n = len(track.ds_m)
+    qss = solve_qss(track, envelope)
+    if not qss.converged:
+        raise RuntimeError("QSS initialiser did not converge; OCP was not started")
+    token = uuid.uuid4().hex
+    knots = envelope.speed_mps.tolist()
+    ay_f = ca.interpolant(f"pf_ay_{token}", "linear", [knots], envelope.lateral_max_mps2.tolist())
+    d_f = ca.interpolant(f"pf_d_{token}", "linear", [knots], envelope.drive_ax_mps2[:, 0].tolist())
+    b_f = ca.interpolant(f"pf_b_{token}", "linear", [knots], envelope.brake_ax_mps2[:, 0].tolist())
+    w_scale = envelope.max_speed_mps**2
+    a_scale = 2.0 * max(float(np.max(envelope.drive_ax_mps2)), float(np.max(envelope.brake_ax_mps2)), 1.0)
+    t_scale = max(track.length_m / max(envelope.max_speed_mps, 1.0), 1.0)
+    ws, as_, rs = ca.MX.sym("w", n), ca.MX.sym("a", n), ca.MX.sym("r", n)
+    w, a = ws * w_scale, as_ * a_scale
+    v = [ca.sqrt(w[i]) for i in range(n)]
+    kappa = np.abs(track.curvature_inv_m)
+    g: list = []
+    lo: list[float] = []
+    hi: list[float] = []
+    times = []
+    for i in range(n):
+        q = float(kappa[i]) * w[i] / ay_f(v[i])
+        g.append(q**2 + rs[i] ** 2 - 1.0)
+        lo.append(0.0)
+        hi.append(0.0)
+    for i in range(n):
+        j = (i + 1) % n
+        ds = float(track.ds_m[i])
+        g.append((w[j] - w[i] - 2.0 * a[i] * ds) / w_scale)
+        lo.append(0.0)
+        hi.append(0.0)
+        drive = 0.5 * (d_f(v[i]) * rs[i] + d_f(v[j]) * rs[j])
+        brake = 0.5 * (b_f(v[i]) * rs[i] + b_f(v[j]) * rs[j])
+        for res in ((a[i] - drive) / a_scale, (-a[i] - brake) / a_scale):
+            g.append(res)
+            lo.append(-np.inf)
+            hi.append(0.0)
+        times.append(2.0 * ds / (v[i] + v[j]))
+    nlp = {"x": ca.vertcat(ws, as_, rs), "f": ca.sum1(ca.vertcat(*times)) / t_scale, "g": ca.vertcat(*g)}
+    solver = ca.nlpsol(
+        f"pf_ideal_driver_ellipse_{token}",
+        "ipopt",
+        nlp,
+        {
+            "ipopt.print_level": 0,
+            "ipopt.sb": "yes",
+            "ipopt.max_iter": int(max_iterations),
+            "ipopt.tol": float(tolerance),
+            "ipopt.acceptable_tol": max(float(tolerance) * 10.0, 1e-7),
+            "print_time": False,
+        },
+    )
+    w0 = np.maximum((0.995 * qss.speed_mps) ** 2, envelope.speed_mps[0] ** 2)
+    ay0 = np.array([envelope.lateral_limit(float(x)) for x in np.sqrt(w0)])
+    q0 = np.minimum(kappa * w0 / ay0, 1.0)
+    r0 = np.sqrt(np.maximum(1.0 - q0**2, 0.0))
+    a0 = (np.roll(w0, -1) - w0) / (2.0 * track.ds_m)
+    solution = solver(
+        x0=np.concatenate([w0 / w_scale, a0 / a_scale, r0]),
+        lbx=np.concatenate(
+            [np.full(n, max(1e-4, envelope.speed_mps[0] ** 2) / w_scale), np.full(n, -1.0), np.zeros(n)]
+        ),
+        ubx=np.ones(3 * n),
+        lbg=np.asarray(lo),
+        ubg=np.asarray(hi),
+    )
+    stats = solver.stats()
+    if not stats.get("success", False):
+        raise RuntimeError(f"IPOPT did not converge: {stats.get('return_status', 'unknown')}")
+    x = np.asarray(solution["x"], dtype=float).reshape(-1)
+    speed = np.sqrt(np.maximum(x[:n] * w_scale, 0.0))
+    accel = x[n : 2 * n] * a_scale
+    next_speed = np.roll(speed, -1)
+    lap_time = float(np.sum(2.0 * track.ds_m / (speed + next_speed)))
+    lateral = kappa * speed**2
+    util = lateral / np.array([envelope.lateral_limit(float(u)) for u in speed])
+    residual = float(np.max(np.abs(np.roll(speed**2, -1) - speed**2 - 2.0 * accel * track.ds_m)))
+    if residual > max(1e-5, tolerance * 1000):
+        raise RuntimeError(f"OCP state-transition residual too large: {residual:g}")
+    if float(np.max(util)) > 1.0 + 1e-6:
+        raise RuntimeError("OCP returned a line speed outside the lateral g-g-v envelope")
+    return FixedLineDriverResult(
+        lap_time_s=lap_time,
+        speed_mps=speed,
+        longitudinal_accel_mps2=accel,
+        lateral_accel_mps2=lateral,
+        max_lateral_utilisation=float(np.max(util)),
+        dynamics_residual_max_m2ps2=residual,
         solver_status=str(stats.get("return_status", "unknown")),
         iterations=int(stats.get("iter_count", 0)),
     )

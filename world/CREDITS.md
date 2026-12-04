@@ -91,7 +91,9 @@ Ported from Assetto Corsa FMOD Studio `.bank` (`FSB5`) sound mods into LibreCors
 
 Latin subsets as served by Google Fonts, each under the [SIL Open Font License 1.1](https://openfontlicense.org), licence text alongside:
 
-* **Titillium Web** — Accademia di Belle Arti di Urbino
+* **Big Shoulders Display** — The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders): the interface's display face (`src/app/fonts/big-shoulders-display-variable.woff2`, the Latin variable file as served by Google Fonts); added by Parc Fermé's design pass
+* **Titillium Web** — Accademia di Belle Arti di Urbino and students of MA course of Visual design: the interface's text face (`src/app/fonts/titillium-web-{400,600,700}.woff2`, the Latin files as served by Google Fonts); added by Parc Fermé's design pass
+* **Saira** — The Saira Project Authors (https://github.com/Omnibus-Type/Saira): the interface's heading face, set at its Semi Expanded width (`src/app/fonts/saira-variable.woff2`, the Latin variable file as served by Google Fonts); added by Parc Fermé's design pass
 * **Orbitron** — The Orbitron Project Authors (The League of Moveable Type); Reserved Font Name "Orbitron"
 * **JetBrains Mono** — The JetBrains Mono Project Authors
 

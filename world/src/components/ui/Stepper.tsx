@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useRef } from "react";
@@ -113,8 +114,8 @@ export function Stepper({ value, onChange, min, max, step = 1, format, forceCurs
       className={cx(
         "relative inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-lc-void p-1 inset-ring inset-ring-lc-line pointer-coarse:h-12",
         // On its own the control rings itself; in a row the row does
-        row ? undefined : "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-lc-volt",
-        row ? undefined : "data-cursor:outline-2 data-cursor:outline-offset-2 data-cursor:outline-lc-volt",
+        row ? undefined : "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-lc-chalk",
+        row ? undefined : "data-cursor:outline-2 data-cursor:outline-offset-2 data-cursor:outline-lc-chalk",
         disabled ? "cursor-not-allowed opacity-40" : undefined,
         MOTION,
         className,

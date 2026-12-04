@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): F1 24-style stage background, red tag and italic title, description panel; no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -346,20 +347,35 @@ export function SettingsScreen({ env, initialCategory = "driving", initialTab, o
 
   const advancedOnly = detail === "simple" && tab.advancedOnly;
 
+  /** The hint of the row the cursor is on, shown in a panel at the bottom (the game's description panel) */
+  const [rowHelp, setRowHelp] = useState("");
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const row = (e.target as Element | null)?.closest?.("[data-setting-row]");
+      const hint = row?.querySelector(".lc-hint")?.textContent;
+      if (row) setRowHelp(hint ?? "");
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   return (
     <div
       ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label="Settings"
-      className="lc-menu-screen lc-ui-zoom pointer-events-auto fixed inset-0 z-(--z-lc-menu) flex flex-col overflow-y-auto bg-lc-void/90 pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] backdrop-blur-md sm:pr-[max(2.5rem,env(safe-area-inset-right))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] short:pt-[max(0.75rem,env(safe-area-inset-top))]"
+      className="lc-menu-screen lc-ui-zoom pointer-events-auto fixed inset-0 z-(--z-lc-menu) flex flex-col overflow-y-auto f1-stage pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] short:pt-[max(0.75rem,env(safe-area-inset-top))]"
     >
       <SettingsEnvProvider value={env}>
         <SettingsDetailProvider value={detail}>
           <AdvancedPresenceProvider value={reportAdvanced}>
           <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5 short:gap-3">
-            <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-lc-line pb-4 short:pb-2.5">
-              <h2 className="lc-h1 m-0">Settings</h2>
+            <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-1">
+              <h2 className="f1-title m-0 flex items-center gap-3 text-[clamp(26px,3vw,40px)]">
+                <span className="f1-tag text-[13px]">Options</span>
+                Settings
+              </h2>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex items-center gap-2.5">
                   <span aria-hidden className="inline-flex pointer-coarse:hidden">
@@ -388,7 +404,7 @@ export function SettingsScreen({ env, initialCategory = "driving", initialTab, o
               </div>
             </header>
 
-            <div className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)] short:gap-3">
+            <div className="lc-panel grid flex-1 grid-cols-1 items-start gap-6 p-4 lg:grid-cols-[minmax(200px,240px)_minmax(0,1fr)_minmax(220px,300px)] short:gap-3">
               <div
                 className="lg:sticky lg:top-0"
                 onClickCapture={(e) => {
@@ -434,9 +450,15 @@ export function SettingsScreen({ env, initialCategory = "driving", initialTab, o
                   </div>
                 </section>
               </div>
+              <aside aria-label="About the selected setting" className="lc-desc hidden min-h-24 rounded-lg p-4 lg:sticky lg:top-0 lg:block" role="status">
+                <p className="lc-body m-0 text-[15px]">{rowHelp || "Move over a setting to read what it does."}</p>
+              </aside>
             </div>
 
-            <PromptBar prompts={prompts} className="phone:hidden" />
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 phone:hidden">
+              <span className="lc-hint text-[13px]">Settings are saved in this browser.</span>
+              <PromptBar prompts={prompts} rule={false} />
+            </div>
           </div>
           </AdvancedPresenceProvider>
           {/* The screen scrolls as a whole and blurs what is behind it, so a fixed toast region would scroll with it:

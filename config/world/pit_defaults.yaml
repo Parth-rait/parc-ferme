@@ -23,6 +23,12 @@ entries:
     status: ASSUMED
     source: "W3 plan 7.3, owner accepted 2026-12-01"
     reason: "Time headway to a car arriving from behind at the pit exit"
+  merge_exit_accel_mps2:
+    value: 8.0
+    unit: m/s^2
+    status: ASSUMED
+    source: "builder choice after the W3 gate run (A12 spun at the exit with a car 212 m behind at 74 m/s); accepted by the lead under owner delegation 2026-12-01"
+    reason: "A car released at the lane speed is caught by a fast car arriving from behind; the exit stays closed until the gap covers the catch-up while the released car accelerates at this rate"
   max_merge_hold_s:
     value: 30.0
     unit: s

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): the race picture's finishing effects (render/cinematic-fx.ts: sharpen, speed blur, filmic grade, vignette, grain) and a fuller bloom; rendering only, no change to the simulation; see world/UPSTREAM.md.
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { SunLight } from "three/examples/jsm/lights/SunLight.js";
@@ -15,6 +16,7 @@ import {
 } from "postprocessing";
 import { patchShader } from "./shader-patch";
 import { PhysicalSky } from "./physical-sky";
+import { CinematicFx } from "./cinematic-fx";
 import type { CloudsEffect } from "@takram/three-clouds";
 
 /*
@@ -104,6 +106,9 @@ const EXPOSURE = 1.15;
 /** Display-referred grade after AgX (DisplayGradeEffect): contrast and saturation gain */
 const GRADE_CONTRAST = 0.12;
 const GRADE_SATURATION = 0.18;
+/** Parc Fermé's grade (cinematic-fx.ts): S-curve strength (mid-tone slope 1 + this / 2) and saturation gain */
+const CINEMATIC_CONTRAST = 0.38;
+const CINEMATIC_SATURATION = 0.14;
 const SKY_TURBIDITY = 2.8;
 const SKY_RAYLEIGH = 1.8;
 /** Minimum time between environment re-bakes (s) */
@@ -169,6 +174,8 @@ export interface PostFx {
   setCamera(camera: THREE.Camera): void;
   /** Graphics preset: MSAA samples and bloom on / off */
   setQuality(quality: "low" | "medium" | "high"): void;
+  /** The player's speed this frame (m/s, 0 when not driving), for the speed blur at the screen edges (Parc Fermé) */
+  setSpeed(speedMs: number, dtSeconds: number): void;
   /** Puts the physical sky's clouds into the chain, right after the scene render (once; later calls are no-ops) */
   setClouds(sky: { readonly clouds: CloudsEffect; readonly cloudsActive: boolean }): void;
   dispose(): void;
@@ -683,8 +690,9 @@ export function createPostFx(
     mipmapBlur: true,
     luminanceThreshold: 1.1,
     luminanceSmoothing: 0.1,
-    intensity: 0.4,
-    radius: 0.7,
+    // Parc Fermé: a little fuller and wider than the original 0.4 / 0.7 (the sun, wet spray and lights glow)
+    intensity: 0.5,
+    radius: 0.78,
     levels: 5,
   });
 
@@ -696,23 +704,34 @@ export function createPostFx(
   // white specks). The grade had a pass of its own; here it runs the same code without the round trip through a
   // half-float buffer (whose rounding was the only difference), a full-screen write and read saved per frame,
   // multisampled on High and Medium.
+  // Parc Fermé: the cinematic grade replaces the plain one, and the lens effect (sharpen,
+  // speed blur) leads the High and Medium passes. Low keeps the grade only
+  const cinematic = new CinematicFx(CINEMATIC_CONTRAST, CINEMATIC_SATURATION);
+  const classicGrade = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("grade") === "classic";
   const toneMapAndGrade = () => [
     new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
-    new DisplayGradeEffect(GRADE_CONTRAST, GRADE_SATURATION),
+    classicGrade ? new DisplayGradeEffect(GRADE_CONTRAST, GRADE_SATURATION) : cinematic.gradeEffect(),
   ];
-  const bloomPass = new EffectPass(camera, bloom, ...toneMapAndGrade());
+  // The inherited chain as it was (no lens effect, plain grade) with `?grade=classic`, for comparison
+  const lens = (): Effect[] => (classicGrade ? [] : [cinematic.lensEffect()]);
+  const bloomPass = new EffectPass(camera, ...lens(), bloom, ...toneMapAndGrade());
   // Low and Medium have no bloom: the same pass without it. Bloom at intensity 0 left the picture as it was but still
   // ran its luminance pass and mip-chain blur every frame
   const plainPass = new EffectPass(camera, ...toneMapAndGrade());
   plainPass.enabled = false;
+  // Medium: the plain pass with the lens effect in front (Parc Fermé)
+  const mediumPass = new EffectPass(camera, ...lens(), ...toneMapAndGrade());
+  mediumPass.enabled = false;
   // Both end the chain and one runs at a time (setQuality), so each draws to the screen itself. Set before they are
   // added, this also stops the composer moving the screen output to whichever pass is last
   bloomPass.renderToScreen = true;
   plainPass.renderToScreen = true;
+  mediumPass.renderToScreen = true;
 
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
   composer.addPass(plainPass);
+  composer.addPass(mediumPass);
 
   return {
     composer,
@@ -733,12 +752,19 @@ export function createPostFx(
       if (cloudsPass) cloudsPass.mainCamera = next;
       bloomPass.mainCamera = next;
       plainPass.mainCamera = next;
+      mediumPass.mainCamera = next;
     },
 
     setQuality(quality: "low" | "medium" | "high"): void {
       composer.multisampling = quality === "high" ? 4 : quality === "medium" ? 2 : 0;
       bloomPass.enabled = quality === "high";
-      plainPass.enabled = !bloomPass.enabled;
+      mediumPass.enabled = quality === "medium";
+      plainPass.enabled = quality === "low";
+      cinematic.setQuality(quality);
+    },
+
+    setSpeed(speedMs: number, dtSeconds: number): void {
+      cinematic.setSpeed(speedMs, dtSeconds);
     },
 
     setClouds(next): void {
@@ -759,6 +785,7 @@ export function createPostFx(
       cloudsPass?.dispose();
       bloomPass.dispose();
       plainPass.dispose();
+      mediumPass.dispose();
       composer.dispose();
     },
   };

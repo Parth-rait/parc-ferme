@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -40,7 +41,7 @@ function ColourRow() {
                 "inline-flex size-9 cursor-pointer items-center justify-center rounded-full border-[1.5px] pointer-coarse:size-11",
                 MOTION,
                 chosen ? CHOSEN_TILE : "border-transparent",
-                "outline-none focus-visible:outline-none focus:border-lc-volt focus:shadow-lc-focus",
+                "outline-none focus-visible:outline-none focus:border-lc-chalk focus:shadow-lc-focus",
               )}
             >
               {/* ui-allow: hex-in-style the swatch is the driver colour itself (data) */}
@@ -217,7 +218,7 @@ function PortRow() {
           if (Number.isInteger(n) && n >= 1024 && n <= 65535) env.update((s) => ({ ...s, wheel: { ...s.wheel, telemetryPort: n } }));
         }}
         onBlur={() => setText(String(w.telemetryPort))}
-        className="lc-mono h-10 w-28 rounded-full border border-lc-line bg-lc-well px-4 text-right text-[14px] text-lc-chalk outline-none focus:border-lc-volt focus:shadow-lc-focus disabled:cursor-not-allowed disabled:opacity-40"
+        className="lc-mono h-10 w-28 rounded-full border border-lc-line bg-lc-well px-4 text-right text-[14px] text-lc-chalk outline-none focus:border-lc-chalk focus:shadow-lc-focus disabled:cursor-not-allowed disabled:opacity-40"
       />
     </SettingRow>
   );

@@ -384,6 +384,72 @@ check('matrix: CHEQUERED is terminal, SC never goes to VSC or GREEN directly', V
   rem.start(0, 1000);
   rem.step(dt, [{ id: 'A', distM: 1000, speedMps: 50 }, { id: 'B', distM: 900, speedMps: 50, removed: true }, { id: 'C', distM: 800, speedMps: 50 }]);
   check('sc arbiter: a removed car is skipped (the next car follows the one ahead of it) and has no gap entry', rem.gapsM().has('C') && !rem.gapsM().has('B') && Math.abs((rem.gapsM().get('C') as number) - (1000 - 800 - 5)) < 1e-9);
+  // regression (HPC race, seed 2, KIG into MUS): a lapped car sits at the back of the race-order queue, so the old law (cap against the
+  // race-order predecessor only) left it uncapped (its predecessor is far away) while it closed on a lead-lap car 17 m ahead ON TRACK at 66 m/s.
+  {
+    const reg = createScArbiter(scCfg);
+    const p = 3000;
+    reg.start(0, p + 400);
+    const lead = { id: 'MUS', distM: p, speedMps: 41, removed: false }; // lead-lap car at SC pace
+    const mid = { id: 'MID', distM: p - 1500, speedMps: 41, removed: false }; // the lapped car's race-order predecessor, 1.5 km behind MUS and far from KIG on track
+    const lapped = { id: 'KIG', distM: p - 17 - L, speedMps: 66, removed: false }; // one lap down: race distance one lap less, 17 m behind MUS on track
+    const cs = [mid, lead, lapped];
+    for (let f = 0; f < 60; f++) reg.step(1 / 120, cs); // half a second: the cap falls at most 20 m/s^2, so it is below 66 and finite only if the physical car is seen
+    const phys = reg.physicalGapsM().get('KIG');
+    check('sc arbiter: a lapped car 17 m behind a lead-lap car on track is capped below its closing speed (the race-order-only law left it at the free speed)', Number.isFinite(reg.capMs('KIG')) && reg.capMs('KIG') < 66 - 1, `cap ${reg.capMs('KIG').toFixed(2)} m/s`);
+    check('sc arbiter: the lapped car keeps its race-order gap (far) and the physical gap (17 m - 5 m car length = 12 m) is reported apart', (reg.gapsM().get('KIG') as number) > 300 && phys !== undefined && Math.abs(phys - 12) < 0.5, `race-order ${(reg.gapsM().get('KIG') as number).toFixed(0)} m, physical ${phys?.toFixed(2)} m`);
+    // run it on: KIG must not touch MUS. From 12 m (nose to tail) closing at 25 m/s no law can hold 4 m: stopping the closing speed takes
+    // 25^2 / (2 * 20) = 15.6 m with the cap falling at the 20 m/s^2 limit (10.4 m even at the test car's 30 m/s^2), against the 8 m there is. So here only contact is asserted
+    let minG = Infinity;
+    for (let f = 0; f < 120 * 30; f++) {
+      reg.step(1 / 120, cs);
+      lapped.speedMps += Math.max(-30 / 120, Math.min(10 / 120, Math.min(66, reg.capMs('KIG')) - lapped.speedMps));
+      lapped.distM += lapped.speedMps / 120;
+      lead.distM += lead.speedMps / 120;
+      minG = Math.min(minG, lead.distM - (lapped.distM + L) - 5);
+    }
+    check('sc arbiter: the lapped car, already 12 m behind and closing at 25 m/s, does not run into the lead-lap car ahead on track', minG > 0, `smallest gap ${minG.toFixed(2)} m`);
+  }
+  // the incident as it happened: the lapped car comes up from 250 m behind a lead-lap car at 47 m/s, wanting 66 m/s; the cap must hold the minimum gap
+  // (4 m) all the way to the queue, at the 120 Hz of the other cases and at the 10 Hz of a coarse step (the predicted-gap term covers the step)
+  for (const hz of [120, 10]) {
+    const reg = createScArbiter(scCfg);
+    const p = 3000;
+    reg.start(0, p + 400);
+    const lead = { id: 'MUS', distM: p, speedMps: 47, removed: false };
+    const mid = { id: 'MID', distM: p - 1500, speedMps: 47, removed: false };
+    const lapped = { id: 'KIG', distM: p - 250 - 5 - L, speedMps: 66, removed: false };
+    const cs = [mid, lead, lapped];
+    let minG = Infinity;
+    let last = Infinity;
+    for (let f = 0; f < hz * 60; f++) {
+      reg.step(1 / hz, cs);
+      lapped.speedMps += Math.max(-30 / hz, Math.min(10 / hz, Math.min(66, reg.capMs('KIG')) - lapped.speedMps));
+      lapped.distM += lapped.speedMps / hz;
+      lead.distM += lead.speedMps / hz;
+      last = lead.distM - (lapped.distM + L) - 5;
+      minG = Math.min(minG, last);
+    }
+    check(`sc arbiter: a lapped car closing from 250 m behind a lead-lap car on track never gets nearer than the 4 m minimum gap (${hz} Hz)`, minG >= scCfg.minGapM, `smallest gap ${minG.toFixed(2)} m, settles at ${last.toFixed(2)} m`);
+  }
+  // the car ahead brakes hard: -8 m/s^2 from 50 m/s to a stop, the follower starting at the 12 m target gap and 50 m/s
+  for (const hz of [120, 10]) {
+    const br = createScArbiter(scCfg);
+    br.start(0, 1000);
+    const ahead = { id: 'A', distM: 800, speedMps: 50, removed: false };
+    const fol = { id: 'B', distM: 800 - 5 - 12, speedMps: 50, removed: false };
+    const cs = [ahead, fol];
+    let minG = Infinity;
+    for (let f = 0; f < hz * 30; f++) {
+      br.step(1 / hz, cs);
+      ahead.speedMps = Math.max(0, ahead.speedMps - 8 / hz);
+      ahead.distM += ahead.speedMps / hz;
+      fol.speedMps += Math.max(-30 / hz, Math.min(10 / hz, Math.min(66, br.capMs('B')) - fol.speedMps));
+      fol.distM += fol.speedMps / hz;
+      minG = Math.min(minG, ahead.distM - fol.distM - 5);
+    }
+    check(`sc arbiter: the car ahead braking at 8 m/s^2 from 50 m/s to a stop leaves the follower at least the 4 m minimum gap (${hz} Hz)`, minG >= scCfg.minGapM, `smallest gap ${minG.toFixed(2)} m`);
+  }
   rem.stop();
   check('sc arbiter: stop lifts every cap', rem.capMs('A') === Infinity && !rem.active());
 }

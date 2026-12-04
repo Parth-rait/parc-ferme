@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): seal-tape hatching on the empty state, no change to the simulation; see world/UPSTREAM.md.
 import React from "react";
 import { cx } from "./styles";
 
@@ -15,6 +16,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, children, action, className }: EmptyStateProps) {
   return (
     <div className={cx("flex flex-col items-center gap-3.5 px-6 py-9 text-center", className)}>
+      <span aria-hidden className="lc-hatch-rule w-24" />
       <span
         aria-hidden
         className="inline-flex size-12 items-center justify-center rounded-full bg-lc-titanium text-lc-slate inset-ring inset-ring-lc-line [&_svg]:size-6"

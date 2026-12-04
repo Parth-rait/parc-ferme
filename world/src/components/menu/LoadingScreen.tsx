@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens; Horizon pass load screen (the Blender studio car in the livery raced, event card, ring spinner) with the player's team car (static render) and team line, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +8,13 @@ import { formatMegabytes, useAssetProgress, type AssetTask } from "@/lib/loading
 import { connectedPads } from "@/lib/input/device-input";
 import { enterFullscreenOnTouch } from "@/lib/install-app";
 import { padPressTracker } from "./useMenuNav";
-import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
+import { withBasePath } from "@/lib/base-path";
+import { liveryArt, teamLiveryId } from "@/data/livery-renders";
+import { TeamCar } from "@/components/home/TeamsPanel";
+import { useBrandFile } from "@/components/ui/BrandMark";
+import { FIELD_TEAMS, type FieldTeam } from "@/data/field";
+import { lookForDriver, lookForTeam } from "@/data/team-looks";
+import { loadPlayerSettings } from "@/lib/settings/player-settings";
 import { Meter } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { PadGlyph } from "@/components/ui/prompts";
@@ -16,7 +23,7 @@ import { useUnits } from "@/lib/settings/ui-prefs";
 import { DISTANCE_LABEL, distanceIn } from "@/lib/settings/units";
 
 const TIPS = [
-  "Esc pauses: the Garage, corner practice, AI races and multiplayer are all there.",
+  "Esc pauses: the Garage, corner practice and AI races are all there.",
   "Brake in a straight line, then trail off the pedal as you turn into the apex.",
   "Press C to cycle cameras: cockpit, T-cam, chase and trackside TV.",
   "The racing line turns red where you need to brake. Press R to hide it once you know the circuit.",
@@ -46,12 +53,12 @@ function statusLine(tasks: readonly AssetTask[]): string {
 const ContinuePrompt: React.FC = () => {
   const { family } = useInputMode();
   return (
-    <div className="flex flex-col gap-2">
-      <span className="lc-disp lc-breathe text-[24px] text-lc-volt sm:text-[30px] phone:text-[22px]">
+    <div className="flex flex-col items-end gap-2 text-right">
+      <span className="fh-title fh-pulse text-[clamp(24px,4vh,44px)]">
         <span className="pointer-coarse:hidden">Press any key to enter the track</span>
         <span className="hidden pointer-coarse:inline">Tap to enter the track</span>
       </span>
-      <span className="lc-hint inline-flex flex-wrap items-center gap-1.5">
+      <span className="inline-flex flex-wrap items-center justify-end gap-1.5 text-[clamp(12px,1.5vh,15px)] font-semibold text-white/80">
         <span className="pointer-coarse:hidden">A key, a click,</span>
         <span className="hidden pointer-coarse:inline">A tap, a key,</span>
         <PadGlyph button="a" family={family} />
@@ -203,9 +210,26 @@ export const LoadingScreen: React.FC<{
   const litLights = ready ? 0 : Math.min(LIGHTS, Math.floor(shown * LIGHTS + 0.001));
   const lengthKm = (track.pointToPoint?.finishS ?? track.totalLengthM) / 1000;
 
+  const tipText = tips[tip % tips.length];
+  // The car on this screen: the team whose livery the player picked (player settings), else none
+  const [heroTeam, setHeroTeam] = useState<FieldTeam | null>(null);
+  // Horizon pass: the livery raced, for the Blender studio render of the car in it
+  const [heroLivery, setHeroLivery] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const id = loadPlayerSettings().liveryId ?? "";
+      setHeroTeam(FIELD_TEAMS.find((t) => `team-${t.slug}` === id) ?? null);
+      setHeroLivery(id || null);
+    } catch {
+      // No saved settings: no car on this screen
+    }
+  }, []);
+  const studio = liveryArt(heroLivery ?? (heroTeam ? teamLiveryId(heroTeam.slug) : "librecorsa"), "side");
+  const teamLook = heroTeam ? lookForTeam(heroTeam) : null;
+  const photo = useBrandFile(heroTeam ? [`photos/${heroTeam.slug}.jpg`, `photos/${heroTeam.slug}.webp`, "photos/loading.jpg", "photos/loading.webp"] : ["photos/loading.jpg", "photos/loading.webp"]);
   return (
     <div
-      className={`lc-ui-zoom pointer-events-auto fixed inset-0 z-50 flex flex-col overflow-y-auto bg-lc-void text-lc-chalk transition-opacity duration-500 ${
+      className={`lc-ui-zoom f1-stage pointer-events-auto fixed inset-0 z-50 flex flex-col overflow-hidden text-lc-chalk transition-opacity duration-500 ${
         leaving ? "opacity-0" : "opacity-100"
       }`}
     >
@@ -213,132 +237,127 @@ export const LoadingScreen: React.FC<{
       <span className="sr-only" aria-live="polite">
         {ready ? "Ready. Press any key, click, tap or press a controller button to enter the track." : ""}
       </span>
-      {/* The circuit's own outline echoed in faint contour rings behind the drawing */}
-      <svg
+
+      {/* The circuit drawing itself, large on the right, where the circuit's picture sits on a console loading screen */}
+      {/* Parc Fermé design pass 3: the player's car in its team livery (the static team render), on a glow in the team colour */}
+      {/* The owner's own photo (public/brand/photos/, listed in the brand manifest) fills the screen when there is one */}
+      {/* Horizon pass: the studio render of the car fills the screen behind, blurred like FH5's menus, unless the owner's photo is there */}
+      {/* Horizon pass: else the Blender studio car in the livery raced, side on, full screen */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
         aria-hidden
-        viewBox="-60 -60 220 220"
-        className="pointer-events-none fixed top-1/2 left-1/2 h-[170vmax] w-[170vmax] -translate-x-1/2 -translate-y-1/2 lg:left-[74%] lg:h-[150vmin] lg:w-[150vmin]"
-      >
-        <g fill="none" stroke="var(--color-lc-carbon)" strokeWidth="1">
-          {[
-            { k: 1.05, r: 8 },
-            { k: 1.3, r: 4 },
-            { k: 1.6, r: 0 },
-          ].map(({ k, r }) => (
-            <path
-              key={k}
-              d={outline}
-              vectorEffect="non-scaling-stroke"
-              transform={`translate(50 50) scale(${k}) rotate(${r}) translate(-50 -50)`}
-            />
-          ))}
-        </g>
-      </svg>
-
-      <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(clamp(28px,4.4vh,48px),env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))] lg:pl-[max(4rem,env(safe-area-inset-left))] lg:pr-[max(4rem,env(safe-area-inset-right))]">
-        <div className="grid flex-1 grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-10 short:grid-cols-[minmax(0,1fr)_auto] short:gap-6">
-          <div className="order-2 flex max-w-[560px] min-w-0 flex-col gap-[clamp(20px,3.6vh,36px)] lg:order-1 short:order-1">
-            <LibreCorsaLogo variant="full" size="lg" />
-
-            {/* Percentage and the start lights as the progress indicator */}
-            <div className="flex flex-wrap items-end gap-x-7 gap-y-4 short:gap-x-5">
-              <span className="lc-disp text-[clamp(72px,12vw,168px)] tracking-[-0.02em] text-lc-chalk tabular-nums phone:text-[48px]">
-                {Math.round(shown * 100)}%
-              </span>
-              <div
-                role="img"
-                aria-label={ready ? "Start lights out: ready" : `Start lights: ${litLights} of ${LIGHTS}`}
-                className="mb-2 flex gap-2 rounded-full border border-lc-line bg-lc-carbon px-3 py-2.5 sm:mb-7.5 short:mb-2"
-              >
-                {Array.from({ length: LIGHTS }, (_, i) => (
-                  <LightColumn key={i} lit={i < litLights} ready={ready} />
-                ))}
-              </div>
-            </div>
-
-            {/* What is arriving now: the overall progress and one line of status; once all of it is in, compact screens drop it for the pinned prompt */}
-            <div className={`flex flex-col gap-2.5 ${ready ? "compact:hidden" : ""}`}>
-              <Meter label={ready ? "Ready" : statusLine(progress.tasks)} value={shown} tone={ready ? "good" : "info"} stacked />
-              {progress.anyFailed ? (
-                <p className="m-0 flex items-start gap-2 text-[13px] leading-snug text-lc-caution">
-                  <Icon name="warning" className="mt-px" />
-                  Some assets did not load; I am using the built-in geometry instead.
-                </p>
-              ) : null}
-            </div>
-
-            <div className={`min-h-[60px] ${ready ? "compact:hidden" : ""}`}>
-              {ready ? (
-                <ContinuePrompt />
-              ) : (
-                <p key={tip} className="lc-body m-0 max-w-[60ch] text-[15px] sm:text-base">
-                  {tips[tip % tips.length]}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* The circuit drawing itself in Corsa Volt */}
-          <div className="order-1 mx-auto flex w-full max-w-[min(280px,32vh)] items-center justify-center lg:order-2 lg:max-w-[min(640px,100%,calc(100vh_-_12rem))] short:order-2 short:w-[min(220px,45vh)] short:max-w-none">
-            <svg
-              viewBox="-8 -8 116 116"
-              className="h-auto w-full overflow-visible"
-              role="img"
-              aria-label={`${trackInfo.name} drawing itself as it loads`}
-            >
-              <path d={outline} fill="none" stroke="var(--color-lc-carbon)" strokeWidth="5.6" strokeLinejoin="round" />
-              <path d={outline} fill="none" stroke="var(--color-lc-titanium)" strokeWidth="1.6" strokeLinejoin="round" />
-              <path
-                d={outline}
-                pathLength={1}
-                fill="none"
-                stroke="var(--color-lc-volt)"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                strokeDasharray="1 1"
-                strokeDashoffset={1 - shown}
-                style={{ transition: "stroke-dashoffset 300ms ease-out" }}
-              />
-              {!ready && comet ? (
-                <circle
-                  cx={comet[0]}
-                  cy={comet[1]}
-                  r="1.6"
-                  fill="var(--color-lc-chalk)"
-                  className="lc-breathe"
-                />
-              ) : null}
-              {sf ? (
-                  <line
-                    x1={sf.x - sf.nx * 3.4}
-                    y1={sf.y - sf.ny * 3.4}
-                    x2={sf.x + sf.nx * 3.4}
-                    y2={sf.y + sf.ny * 3.4}
-                    stroke="var(--color-lc-chalk)"
-                    strokeWidth="1.1"
-                    strokeLinecap="round"
-                  />
-              ) : null}
-            </svg>
-          </div>
-        </div>
-
-        <footer className={`lc-hint mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-lc-line pt-3.5 short:hidden ${ready ? "compact:hidden" : ""}`}>
-          <span>
-            {trackInfo.name}, {distanceIn(lengthKm, units.speed).toFixed(2)} {DISTANCE_LABEL[units.speed]}, {TURN_METADATA.length} turns
-          </span>
-        </footer>
-      </div>
-
-      {/* Compact screens: the prompt stays pinned to the bottom instead of falling below the fold */}
-      {ready ? (
-        <div className="sticky bottom-0 hidden border-t border-lc-line bg-lc-void/92 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md compact:block sm:pl-[max(2.5rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))]">
-          <div className="mx-auto max-w-[1440px]">
-            <ContinuePrompt />
-          </div>
+        src={photo ?? studio ?? withBasePath("/menu-art/whatif-side.webp")}
+        alt=""
+        className={`fh-load-photo pointer-events-none ${photo ? "opacity-70" : studio ? "opacity-80" : "opacity-45 blur-md"}`}
+      />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-black/45" />
+      {photo ? <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" /> : null}
+      {!photo && !studio && teamLook && heroTeam ? (
+        <div aria-hidden className="pointer-events-none absolute right-[2%] bottom-[8%] left-[34%] h-[58%] max-lg:left-[4%] max-lg:opacity-60">
+          <div className="f1-glow absolute inset-x-[6%] bottom-0 h-2/3" style={{ ["--team-glow" as string]: teamLook.primary }} />
+          <TeamCar team={heroTeam} eager className="relative mx-auto h-full w-auto max-w-full object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.75)]" />
         </div>
       ) : null}
+      <div className="pointer-events-none absolute top-[10%] right-[4%] h-[34%] w-[30%] flex items-center justify-center max-lg:hidden">
+        <svg viewBox="-8 -8 116 116" className="h-full max-h-[70vh] w-auto overflow-visible" role="img" aria-label={`${trackInfo.name} drawing itself as it loads`}>
+          <path d={outline} fill="none" stroke="var(--color-lc-carbon)" strokeWidth="5.6" strokeLinejoin="round" />
+          <path d={outline} fill="none" stroke="var(--color-lc-keyline)" strokeWidth="1.6" strokeLinejoin="round" />
+          <path
+            d={outline}
+            pathLength={1}
+            fill="none"
+            stroke="var(--color-lc-volt)"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            strokeDasharray="1 1"
+            strokeDashoffset={1 - shown}
+            style={{ transition: "stroke-dashoffset 300ms ease-out" }}
+          />
+          {!ready && comet ? <circle cx={comet[0]} cy={comet[1]} r="1.6" fill="var(--color-lc-chalk)" className="lc-breathe" /> : null}
+          {sf ? (
+            <line x1={sf.x - sf.nx * 3.4} y1={sf.y - sf.ny * 3.4} x2={sf.x + sf.nx * 3.4} y2={sf.y + sf.ny * 3.4} stroke="var(--color-lc-chalk)" strokeWidth="1.1" strokeLinecap="round" />
+          ) : null}
+        </svg>
+      </div>
+
+      {/* Top left: LOADING... in a pill with its spinner, the percentage, and the start lights */}
+      <div className="absolute top-[max(1.5rem,env(safe-area-inset-top))] left-[max(1.5rem,env(safe-area-inset-left))] flex flex-wrap items-center gap-3">
+        <span className="fh-chip h-10">
+          <span aria-hidden className="fh-chip-mark" data-tone={ready ? "teal" : undefined}>
+            {ready ? "GO" : "..."}
+          </span>
+          {ready ? "Ready" : "Loading"}
+          <span className="lc-mono text-white/70">{Math.round(shown * 100)}%</span>
+        </span>
+        <div
+          role="img"
+          aria-label={ready ? "Start lights out: ready" : `Start lights: ${litLights} of ${LIGHTS}`}
+          className="flex gap-1.5 rounded-full border border-white/15 bg-black/60 px-2 py-1.5 max-sm:hidden"
+        >
+          {Array.from({ length: LIGHTS }, (_, i) => (
+            <LightColumn key={i} lit={i < litLights} ready={ready} />
+          ))}
+        </div>
+      </div>
+      <div className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))]">
+        <span className="fh-brand">
+          <span aria-hidden className="fh-brand-mark" />
+          Parc Fermé
+        </span>
+      </div>
+
+      {/* Bottom left: a tip, a thin rule, the circuit's name big, and the mode and the conditions */}
+      <div className="absolute bottom-[max(2.5rem,env(safe-area-inset-bottom))] left-[max(1.5rem,env(safe-area-inset-left))] flex max-w-[min(46rem,92%)] flex-col gap-3">
+        <div>
+          <span className="fh-label">Grand Prix</span>
+          <h1 className="fh-title pt-2 text-[clamp(40px,8.5vh,100px)]">{trackInfo.name}</h1>
+          <p className="m-0 pt-1 text-[clamp(16px,1.8vw,24px)] font-bold tracking-wide uppercase">
+            Drive <span aria-hidden className="mx-2 text-fh-pink">|</span> Dry
+            <span className="lc-mono ml-4 text-[13px] font-normal tracking-normal text-lc-slate normal-case">
+              {distanceIn(lengthKm, units.speed).toFixed(2)} {DISTANCE_LABEL[units.speed]}, {TURN_METADATA.length} turns
+            </span>
+          </p>
+        </div>
+        {teamLook && heroTeam ? (
+          <div className="fh-panel flex items-center gap-3 border-l-4 py-1.5 pr-4 pl-3" style={{ borderLeftColor: teamLook.primary }}>
+            <span className="fh-label">Your car</span>
+            <span className="text-[14px] font-bold uppercase">{teamLook.name}</span>
+            <span className="text-[13px] text-lc-fog">{heroTeam.drivers.map((d) => lookForDriver(d).name).join(", ")}</span>
+          </div>
+        ) : null}
+        <div key={tip} className={`fh-panel fh-fade-in max-w-[40rem] ${ready ? "max-sm:hidden" : ""}`}>
+          <h2 className="fh-panel-head fh-panel-head--plum m-0">Tip</h2>
+          <p className="m-0 px-3 py-2.5 text-[clamp(13px,1.7vh,17px)] leading-snug">{tipText}</p>
+        </div>
+        {progress.anyFailed ? (
+          <p className="m-0 flex items-start gap-2 text-[13px] leading-snug text-lc-caution">
+            <Icon name="warning" className="mt-px" />
+            Some assets did not load; I am using the built-in geometry instead.
+          </p>
+        ) : null}
+        <span className="sr-only">
+          <Meter label={statusLine(progress.tasks)} value={shown} tone="info" stacked />
+        </span>
+      </div>
+
+      {/* Bottom right: the prompt, as on every screen */}
+      <div className="absolute right-[max(1.5rem,env(safe-area-inset-right))] bottom-[max(2.5rem,env(safe-area-inset-bottom))] flex w-[min(24rem,40vw)] flex-col items-end gap-3 max-sm:left-[max(1.5rem,env(safe-area-inset-left))] max-sm:w-auto">
+        {ready ? (
+          <ContinuePrompt />
+        ) : (
+          <span className="flex items-center gap-3">
+            <span className="text-right">
+              <span className="block font-[family-name:var(--font-tile)] text-[clamp(18px,2.8vh,30px)] font-extrabold uppercase">Loading</span>
+              <span className="block max-w-[20rem] truncate text-[clamp(11px,1.4vh,14px)] text-white/70">{statusLine(progress.tasks)}</span>
+            </span>
+            <span aria-hidden className="fh-ring" />
+          </span>
+        )}
+        <div aria-hidden className="fh-bar w-full">
+          <span style={{ width: `${Math.round(shown * 100)}%` }} />
+        </div>
+      </div>
     </div>
   );
 };

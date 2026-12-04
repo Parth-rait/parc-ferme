@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -22,7 +23,7 @@ import { currentInputMode, useInputMode } from "./input-mode";
 import { focusables, useMoveHandler } from "./useFocusNav";
 import { carTakesPhysicsSwitch } from "@/lib/cars/f1-mod-physics";
 import { TyreBrakeGrid } from "@/components/hud/TyreBrakeWidget";
-import { LIVERIES } from "@/lib/track-data";
+import { SELECTABLE_LIVERIES } from "@/lib/track-data";
 import { FACTORY_LIVERY_NOTE, carById, carClass, carTakesLivery } from "@/lib/cars/car-registry";
 import { vehicleModelSpec } from "@/lib/cars/vehicle-models";
 
@@ -424,7 +425,7 @@ export const EngineersGarage: React.FC<
             {car.skins?.length ? (
               <CarSkinPicker carId={p.carId} surface="var(--color-lc-carbon)" />
             ) : carTakesLivery(p.carId) ? (
-              <LiveryPicker liveries={LIVERIES} value={p.selectedLivery} onChange={p.onChangeLivery} surface="var(--color-lc-carbon)" />
+              <LiveryPicker liveries={SELECTABLE_LIVERIES} value={p.selectedLivery} onChange={p.onChangeLivery} surface="var(--color-lc-carbon)" />
             ) : null}
           </SettingRow>
         </Card>

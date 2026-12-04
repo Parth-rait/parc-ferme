@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (W5): optional makeDrivePlanFromTargets hook (a Lab control plan used as given); unused unless a car carries labTargets, see world/UPSTREAM.md.
 /**
  * What an AI car is asked to drive: a lateral offset and a speed per AI grid point (`ai-track.ts`), with the path's
  * own curvature for the steering feed-forward. The autopilots track it as given (they no longer re-derive a path and
@@ -40,4 +41,30 @@ export function makeDrivePlan(track: AiTrack, offsets: ArrayLike<number>, limits
     dnds[i] = (b - a) / (2 * track.ds);
   }
   return { track, n, v: plan.vLimit, vOpen: plan.vOpen ?? plan.vLimit, vExpected: plan.v, kappa: plan.geometry.kappa, dnds, limits, lapS: plan.lapS };
+}
+
+/**
+ * Parc Fermé W5: a plan whose offsets and speeds are the Lab's, used as given. `offsets` are lateral offsets (m, + right)
+ * and `speeds` the speed the car may carry (m/s), both on the AI grid. The limits are still the car's own (the tracker's
+ * pedal feed-forward reads them); the plan's speeds are not re-derived from them. The Lab refuses a plan whose hashes do
+ * not match this World before it ever gets here (src/parc/lab/plan.py).
+ */
+export function makeDrivePlanFromTargets(
+  track: AiTrack,
+  offsets: ArrayLike<number>,
+  speeds: ArrayLike<number>,
+  limits: CarLimits
+): AiDrivePlan {
+  if (offsets.length !== track.n || speeds.length !== track.n) throw new Error('Lab plan does not match the AI grid');
+  const n = Float64Array.from(offsets);
+  const v = Float64Array.from(speeds);
+  const geometry = pathGeometry(track, n);
+  const dnds = new Float64Array(track.n);
+  let lapS = 0;
+  for (let i = 0; i < track.n; i++) {
+    const a = n[(i - 1 + track.n) % track.n], b = n[(i + 1) % track.n];
+    dnds[i] = (b - a) / (2 * track.ds);
+    lapS += geometry.seg[i] / Math.max(1, v[i]);
+  }
+  return { track, n, v, vOpen: v, vExpected: v, kappa: geometry.kappa, dnds, limits, lapS };
 }

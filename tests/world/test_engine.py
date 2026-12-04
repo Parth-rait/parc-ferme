@@ -3,6 +3,7 @@
 import copy
 import json
 import math
+import platform
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,7 +23,18 @@ S = RunStatus
 UPSTREAM = json.loads((WORLD_DIR / "UPSTREAM.json").read_text())
 COMMIT = UPSTREAM["pinned_sha"]
 H = "sha256:" + "a" * 64
-SEED1_HASH = "sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f"
+CANONICAL_HASHES = json.loads((WORLD_DIR.parent / "config/world/canonical_hashes.json").read_text(encoding="utf-8"))
+
+
+def canonical_seed1_hash() -> str:
+    """The canonical race hash for this platform (config/world/canonical_hashes.json); an unlisted platform fails."""
+    key = f"{platform.system().lower()}-{platform.machine().lower()}"
+    entry = CANONICAL_HASHES["platforms"].get(key)
+    assert entry is not None, f"no canonical race hash for platform {key}: add it to config/world/canonical_hashes.json"
+    return entry["seed1"]
+
+
+SEED1_HASH = canonical_seed1_hash()
 OPTIONS = {
     "track": "rwanda_official_short",
     "car": "f12026-car",

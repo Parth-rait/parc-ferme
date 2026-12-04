@@ -1,5 +1,7 @@
+// Modified by Parc Fermé (design): the result is a translucent panel with a label, a rule and the white-bracketed player row; driver names and codes through the display map (src/data/team-looks.ts), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
+import { lookForDriver } from "@/data/team-looks";
 import React, { useEffect, useRef, useState } from "react";
 import { useFocusNav } from "@/components/menu/useFocusNav";
 import { useHudModeRef } from "./hud-mode";
@@ -135,10 +137,11 @@ export const RaceResults: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-label="Race result"
-        className="lc-glass pointer-events-auto flex max-h-full w-full max-w-[760px] flex-col gap-4 overflow-hidden rounded-lc-sheet p-5 text-lc-chalk shadow-lc-sheet sm:px-6 short:gap-3 short:p-3.5"
+        className="lc-panel pointer-events-auto flex max-h-full w-full max-w-[960px] flex-col gap-4 overflow-hidden p-5 text-lc-chalk shadow-lc-sheet backdrop-blur-md sm:px-6 short:gap-3 short:p-3.5"
       >
+        <span className="lc-label -mb-2">Race result</span>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 className="lc-h2 min-w-0 truncate" title={trackName}>
+          <h2 className="lc-tile-title m-0 min-w-0 truncate text-[clamp(24px,3vw,40px)]" title={trackName}>
             {trackName}
           </h2>
           <span className="flex flex-wrap items-center gap-1.5">
@@ -175,6 +178,7 @@ export const RaceResults: React.FC<{
           </p>
         ) : null}
 
+        <span aria-hidden className="lc-rule -mt-1" />
         {me ? <PlayerSummary me={me} fieldSize={ordered.length} fastest={isFastest(me)} /> : null}
 
         <div className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1 short:gap-3">
@@ -212,7 +216,7 @@ export const RaceResults: React.FC<{
                     key={`${r.position}-${r.driverCode}-${i}`}
                     aria-current={r.isPlayer ? "true" : undefined}
                     className={`h-11 border-b border-white/5 last:border-b-0 short:h-9 ${
-                      r.isPlayer ? "bg-lc-volt/8 shadow-[inset_2px_0_0_var(--color-lc-volt)]" : ""
+                      r.isPlayer ? "bg-white/8 shadow-[inset_3px_0_0_var(--color-lc-chalk)]" : ""
                     }`}
                   >
                     <td className="px-2">
@@ -228,9 +232,9 @@ export const RaceResults: React.FC<{
                         {/* The team's colour: data, the one place it shows */}
                         <span aria-hidden className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: r.teamColorHex }} />
                         {r.name !== r.driverCode ? (
-                          <span className="lc-mono w-8 shrink-0 text-[12px] font-bold tracking-[0.08em] text-lc-slate">{r.driverCode}</span>
+                          <span className="lc-mono w-8 shrink-0 text-[12px] font-bold tracking-[0.08em] text-lc-slate">{lookForDriver({ code: r.driverCode, name: r.name }).code}</span>
                         ) : null}
-                        <span className="truncate text-[14px] font-semibold">{r.name}</span>
+                        <span className="truncate text-[14px] font-semibold">{r.isPlayer ? r.name : lookForDriver({ code: r.driverCode, name: r.name }).name}</span>
                         {r.isPlayer && !isYou(r.name) ? <PlayerTag size="sm" /> : null}
                       </span>
                     </td>
@@ -260,7 +264,7 @@ export const RaceResults: React.FC<{
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2.5 border-t border-lc-line pt-3.5 short:pt-2.5">
           <PromptBar
             rule={false}
-            className="mr-auto max-sm:hidden"
+            className="max-sm:hidden"
             prompts={[
               { action: "select", label: "Select" },
               { action: "back", label: "Close" },
@@ -332,7 +336,7 @@ const PlayerSummary: React.FC<{ me: RaceResultEntry; fieldSize: number; fastest:
   return (
     <div className="grid grid-cols-3 gap-2.5 short:hidden" aria-label="Your race">
       <Well className={cell}>
-        <span className={`lc-mono text-[22px] leading-tight font-bold ${me.dnf ? "text-lc-loss" : "text-lc-volt"}`}>
+        <span className={`lc-mono text-[22px] leading-tight font-bold ${me.dnf ? "text-lc-loss" : "text-lc-volt-ink"}`}>
           {me.dnf ? "DNF" : `P${me.position}`}
         </span>
         <span className={after}>{me.dnf ? "Out of the race" : `of ${fieldSize}`}</span>

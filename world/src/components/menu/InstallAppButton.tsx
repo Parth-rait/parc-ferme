@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -11,11 +12,11 @@ import { isFramed } from "./EmbeddedBadge";
 const HIDDEN_KEY = "librecorsa.install-hint";
 
 const APPLE_STEPS = {
-  title: "Add LibreCorsa to your Home Screen",
+  title: "Add Parc Fermé to your Home Screen",
   body: "Opened from there, it runs full screen without the browser's bars. Tap Share, then Add to Home Screen. If you can't see Share, it's in the menu behind the three dots. The Home Screen app keeps its own settings and laps, apart from the browser's.",
 };
 const OTHER_STEPS = {
-  title: "Install LibreCorsa",
+  title: "Install Parc Fermé",
   body: "Installed, it opens full screen without the browser's bars. Open the browser's menu and choose Install app or Add to Home screen.",
 };
 

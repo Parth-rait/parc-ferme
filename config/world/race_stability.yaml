@@ -1,0 +1,20 @@
+# Settings for the W3 gate's race_stability check (parc.world.w3_gate). Every value is a threshold of the
+# checker, not a rule or a physics value; the loader refuses a missing or unlabelled entry.
+status: "ASSUMED: gate thresholds chosen by the owner's direction, not taken from the rules text or measured from real data"
+
+# DNF + DNS (counted from classify_drivers) may not exceed this for the declared race.
+max_retirements:
+  value: 2
+  status: "ASSUMED: 2 of 12 cars for a 58-lap dry race. Reason: real dry F1 races average about 1-3 retirements, so more than 2 of 12 says the World is wrecking cars, not racing them."
+  field: 12
+  laps: 58
+  dry: true
+
+# Pace sanity for every car still running: the median of its green-flag laps must stay within this percentage
+# of its own median over laps 2-4 (the same lap filter applies to both medians).
+pace_drift:
+  max_pct:
+    value: 3.0
+    status: "ASSUMED: 3%. Reason: fuel burn (faster) and tyre wear (slower) trade off over a race, so a healthy car's green pace stays within a few percent of its opening laps; the 1 s gap per 98 s lap that 3% allows is far above that noise."
+  baseline_laps: [2, 4]
+  baseline_status: "ASSUMED: laps 2-4 are the opening laps after the standing start (lap 1 is excluded) and before the first stops; they are the car's own reference pace."

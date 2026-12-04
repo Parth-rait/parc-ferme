@@ -1,0 +1,113 @@
+{
+  "schema": "parc.pit-repair-defaults/1",
+  "note": "Tuning of the optional unscheduled damage stop (world/scripts/parc/pit-repair.ts, race-export.ts --pit-repair on; off by default). Every value is ASSUMED: none is an FIA number and none is fitted to real data. A car with heavy non-terminal damage that runs clearly slower than the field takes one extra abstract pit stop, where its damage is repaired. Revised 2026-12-02 (owner-approved): the repair is selective (wings and bodywork only), the tyre policy is a switch, and the report thresholds are listed below.",
+  "defaults": {
+    "repair_stationary_s": 10,
+    "damage_threshold": 0.15,
+    "slow_fraction": 0.1,
+    "slow_laps": 2,
+    "ref_first_lap": 2,
+    "ref_last_lap": 4,
+    "ref_min_laps": 6,
+    "max_repairs_per_car": 1,
+    "repair_tyres": "repair_only",
+    "report_contact_window_s": 5,
+    "report_unsafe_gap_s": 2,
+    "report_unsafe_gap_m": 20,
+    "report_near_contact_long_m": 5,
+    "report_near_contact_lat_m": 2,
+    "report_pass_window_laps": 1
+  },
+  "entries": {
+    "repair_stationary_s": {
+      "unit": "s",
+      "status": "ASSUMED",
+      "source": "no source: a general observation that a front-wing change in a real F1 stop is a few seconds longer than a tyre-only stop (roughly 8 to 12 s stationary); not an FIA number",
+      "reason": "the stationary time of an unscheduled damage stop (the planned stop's 2.5 s is for tyres only); the lane time is the pit model's own"
+    },
+    "damage_threshold": {
+      "unit": "fraction (World CarDamage.overall, 0 as new, 1 out)",
+      "status": "ASSUMED",
+      "source": "no source: chosen below the 0.85 at which the World parks a wrecked AI car (ai-opponents.ts applyDamage, read, not copied)",
+      "reason": "light damage is not worth a stop; the slow-lap test below is the main gate"
+    },
+    "slow_fraction": {
+      "unit": "fraction",
+      "status": "ASSUMED",
+      "source": "no source: a lap this much slower than the field's own reference lap",
+      "reason": "the damaged convoy head in outputs/rec/base_off_s1 ran about 20% slow; traffic alone costs a few percent"
+    },
+    "slow_laps": {
+      "unit": "laps",
+      "status": "ASSUMED",
+      "source": "no source",
+      "reason": "consecutive clean green laps over the slow fraction before the stop is called, so one bad lap in traffic does not"
+    },
+    "ref_first_lap": {
+      "unit": "lap",
+      "status": "ASSUMED",
+      "source": "no source: the lap 2 to 4 reference of the acceptance targets",
+      "reason": "lap 1 is the standing start"
+    },
+    "ref_last_lap": {
+      "unit": "lap",
+      "status": "ASSUMED",
+      "source": "no source: as ref_first_lap",
+      "reason": "see ref_first_lap"
+    },
+    "ref_min_laps": {
+      "unit": "laps",
+      "status": "ASSUMED",
+      "source": "no source",
+      "reason": "how many clean field laps in the reference window are needed before any stop is called; the reference is the FIELD median of them, not the car's own (a car damaged on lap 1 has a slow own lap 2 to 4)"
+    },
+    "max_repairs_per_car": {
+      "unit": "stops",
+      "status": "ASSUMED",
+      "source": "no source",
+      "reason": "one repair per car per race; this is also the ASSUMED limit on a retrigger when unrepairable suspension damage leaves the car slow after the stop: it is not called in again"
+    },
+    "repair_tyres": {
+      "unit": "policy: repair_only | repair_plus_tyres",
+      "status": "ASSUMED",
+      "source": "owner decision 2026-12-02 (a policy choice, not a measured quantity); --repair-tyres overrides it",
+      "reason": "repair_only keeps the car's current set (the repair changes bodywork, not tyres); repair_plus_tyres also fits a fresh legal set. A punctured tyre forces a tyre change under either policy (it cannot be repaired in place)"
+    },
+    "report_contact_window_s": {
+      "unit": "s",
+      "status": "ASSUMED",
+      "source": "owner brief 2026-12-02",
+      "reason": "contacts within this time before pit entry and after rejoin are listed in repair_report.json"
+    },
+    "report_unsafe_gap_s": {
+      "unit": "s",
+      "status": "ASSUMED",
+      "source": "owner brief 2026-12-02",
+      "reason": "a rejoin is unsafe when another car is within this time gap behind at release while closing (its speed above the lane speed)"
+    },
+    "report_unsafe_gap_m": {
+      "unit": "m",
+      "status": "ASSUMED",
+      "source": "owner brief 2026-12-02",
+      "reason": "as report_unsafe_gap_s, the distance gap alternative"
+    },
+    "report_near_contact_long_m": {
+      "unit": "m",
+      "status": "ASSUMED",
+      "source": "no source: about one car length of 5 m",
+      "reason": "trace-proximity test for a near contact: another running car within this longitudinal gap ..."
+    },
+    "report_near_contact_lat_m": {
+      "unit": "m",
+      "status": "ASSUMED",
+      "source": "no source: about one car width of 2 m",
+      "reason": "... and within this lateral gap, in the window around pit entry and rejoin"
+    },
+    "report_pass_window_laps": {
+      "unit": "laps",
+      "status": "ASSUMED",
+      "source": "owner brief 2026-12-02",
+      "reason": "passes by and on the repairing car are counted from rejoin until it has covered this many laps"
+    }
+  }
+}

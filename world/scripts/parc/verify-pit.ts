@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { checkUsage, type TyreRules } from './tyre-sets';
 import { PitPlanRefusal, validatePlan } from './pit-plan';
-import { PitController, counterfactualFromMarks, derivePitConfig, laneSamples, laneTimeS, loadPitDefaults, mergeBlockers, type CarPlan, type PitCarView, type PitConfig } from './pit-stop';
+import { PitController, lapBoundaryM, counterfactualFromMarks, derivePitConfig, laneSamples, laneTimeS, loadPitDefaults, mergeBlockers, type CarPlan, type PitCarView, type PitConfig } from './pit-stop';
 import type { RaceControlView } from './race-control-types';
 
 const argv = process.argv.slice(2);
@@ -38,6 +38,7 @@ const rules: TyreRules = { hard: 2, medium: 3, soft: 8, max_dry_sets_used: 13, m
 check('track pitLane is 5086 -> 346 on 5340 m', cfg.entryS === 5086 && cfg.exitS === 346 && cfg.trackLengthM === L, JSON.stringify(cfg));
 check('lane length 600 m derived from the pitLane', cfg.laneLengthM === 600);
 check('lane time 600 m at 80 km/h = 27.0 s exactly', laneTimeS(cfg) === 27.0, String(laneTimeS(cfg)));
+check('defaults: catch-up acceleration 8 m/s^2 (ASSUMED)', defaults.merge_exit_accel_mps2 === 8);
 check('defaults: stationary 2.5, headway 1.0 (ASSUMED values)', defaults.stationary_s === 2.5 && defaults.merge_headway_s === 1.0 && defaults.stationary_spread_s === 0);
 const samples = laneSamples(cfg, 2.5);
 check('lane samples never exceed the limit and end at the lane length', Math.max(...samples.map((s) => s.speed_kph)) <= 80 && near(samples[samples.length - 1].lane_m, 600, 1e-9) && near(samples[samples.length - 1].t_s, 29.5, 1e-9));
@@ -54,7 +55,7 @@ function makeCar(code: string, s: number, v: number, lapsDone = 1): Stub {
     sim: {
       sMeters: s, vxMs: v, tireCompound: 'soft',
       teleportToDistance(ns: number, sp?: number) { car.teleports.push({ s: ns, speed: sp ?? 0 }); car.sim.sMeters = ns; car.sim.vxMs = sp ?? 0; },
-      vehicle: { fuelMassKg: 50, ersEnergyJ: 2e6, lapDeployJ: 1e6, lapHarvestJ: 5e5, resetLapEnergy() { car.resets++; car.sim.vehicle.lapDeployJ = 0; car.sim.vehicle.lapHarvestJ = 0; } },
+      vehicle: { fuelMassKg: 50, ersEnergyJ: 2e6, lapDeployJ: 1e6, lapHarvestJ: 5e5, resetLapEnergy() { car.resets++; car.sim.vehicle!.lapDeployJ = 0; car.sim.vehicle!.lapHarvestJ = 0; } },
       telemetry: { tireWearPct: [10, 10, 12, 12] },
     },
   } as unknown as Stub;
@@ -150,10 +151,18 @@ const plan = (lap: number, set = 'H1'): ReadonlyMap<string, CarPlan> => new Map(
 }
 // no re-entry ahead of a car that was ahead in race progress (pure)
 {
-  const q = { exitS: 346, trackLengthM: L, headwayS: 1, exitSpeedMs: 22.2, ourExitProgressM: 4 * L + 346, aheadAtEntry: new Set(['X']) };
+  const q = { exitS: 346, trackLengthM: L, headwayS: 1, exitSpeedMs: 22.2, exitAccelMps2: 8, ourExitProgressM: 4 * L + 346, aheadAtEntry: new Set(['X']) };
   check('never re-enter ahead of a car that was ahead and has not got there (no_leapfrog)', mergeBlockers(q, [{ id: 'X', sM: 4000, speedMs: 20, progressM: 4 * L + 100 }]).includes('no_leapfrog'));
   check('once that car is past our re-entry progress it no longer blocks', mergeBlockers(q, [{ id: 'X', sM: 1000, speedMs: 70, progressM: 5 * L + 1000 }]).length === 0);
   check('a car just ahead pulling away blocks; a slower car ahead does not', mergeBlockers(q, [{ id: 'Y', sM: 350, speedMs: 70, progressM: 9e9 }]).includes('ahead_pulling_away') && mergeBlockers(q, [{ id: 'Y', sM: 350, speedMs: 10, progressM: 9e9 }]).length === 0);
+}
+// the W3 gate case: a car 212 m behind the exit at 74 m/s (2.9 s away) caught the released car (A12 spun, then RUB hit it)
+{
+  const q = { exitS: 346, trackLengthM: L, headwayS: 1, exitSpeedMs: 80 / 3.6, exitAccelMps2: 8, ourExitProgressM: 4 * L + 346, aheadAtEntry: new Set<string>() };
+  check('a fast car 212 m behind at 74 m/s (2.9 s) blocks the release (catch-up rule)', mergeBlockers(q, [{ id: 'R', sM: 346 - 212, speedMs: 74, progressM: 0 }]).includes('behind_arriving'));
+  check('the same car 300 m behind (4 s) does not', mergeBlockers(q, [{ id: 'R', sM: 346 - 300, speedMs: 74, progressM: 0 }]).length === 0);
+  check('a slower car 100 m behind at 15 m/s needs only the plain headway', mergeBlockers(q, [{ id: 'R', sM: 346 - 100, speedMs: 15, progressM: 0 }]).length === 0);
+  check('with the catch-up off (accel 0) the old rule is the plain 1.0 s headway', mergeBlockers({ ...q, exitAccelMps2: 0 }, [{ id: 'R', sM: 346 - 212, speedMs: 74, progressM: 0 }]).length === 0);
 }
 // two stops share the lane: one headway apart
 {
@@ -209,6 +218,37 @@ const plan = (lap: number, set = 'H1'): ReadonlyMap<string, CarPlan> => new Map(
   refuse({ default: { start: 'M1', stops: [{ lap: 1, set: 'H1' }] } }, 'stop_lap_out_of_range', 'stop on lap 1 refused (no loss reference)');
   refuse({ default: { start: 'M1', stops: [{ lap: 30, set: 'H1' }, { lap: 20, set: 'S1' }] } }, 'stop_laps_not_increasing', 'stops out of order refused');
   refuse({ cars: { ZZZ: { start: 'M1', stops: [] } }, default: { start: 'M1', stops: [{ lap: 5, set: 'H1' }] } }, 'unknown_car', 'a car not in the field refused');
+}
+
+// ---- 8. the lap boundary at pit entry survives floating point (W4 follow-up: Monza, L = 5793.169, entry on lap 3)
+{
+  // L * n / L is not n for 5793.169, n = 3 (2.9999999999999996); the World's LapClock floors it, so the lap would not end at the entry
+  const LM = 5793.169;
+  check('premise: 3 * 5793.169 / 5793.169 floors to 2 in floating point', Math.floor((LM * 3) / LM) === 2);
+  check('lapBoundaryM floors to the lap number for every lap 1..200 on Monza', Array.from({ length: 200 }, (_, k) => k + 1).every((n) => Math.floor(lapBoundaryM(LM, n - 1) / LM) === n));
+  check('lapBoundaryM moves the Monza boundary by less than 1e-9 m', Math.abs(lapBoundaryM(LM, 2) - 3 * LM) < 1e-9);
+  const same = [5340, 5895, 5337.4, 5890.3, 7004.9, 4656.4, 4318.3].every((len) => Array.from({ length: 200 }, (_, k) => k).every((k) => Math.floor((len * (k + 1)) / len) !== k + 1 || lapBoundaryM(len, k) === len * (k + 1)));
+  check('where L * n / L is exact, lapBoundaryM is L * n unchanged (byte-identical)', same);
+  check('the Rwanda lengths 5340 and 5895 never need the nudge for laps 1..200', [5340, 5895].every((len) => Array.from({ length: 200 }, (_, k) => k).every((k) => lapBoundaryM(len, k) === len * (k + 1))));
+  // end to end on the synthetic field: a car on lap 3 of a 5793.169 m track stops; the lap must end at the entry frame, the energy reset follows one frame later
+  const cfgM: PitConfig = derivePitConfig({ totalLengthM: LM, pitLane: { entryS: 5553, exitS: 400 } }, defaults, 80);
+  const car = makeCar('AAA', 5300, 70, 2);
+  car.clock.distM = 2 * LM + 5300;
+  const ctl = new PitController(cfgM, { plans: plan(3), rules, raceLaps: 58, seed: 1 });
+  let lapAtEntry = -1, resetFrame = -1, entryFrame = -1;
+  for (let i = 0; i * DT < 40; i++) {
+    const t = i * DT;
+    ctl.beforeFrame(t, [car], view('GREEN'));
+    if (entryFrame < 0 && car.removed) entryFrame = i;
+    if (resetFrame < 0 && car.resets > 0) resetFrame = i;
+    if (!car.removed) car.v = 70;
+    if (!car.removed && car.v > 0) { car.sim.sMeters = (car.sim.sMeters + car.v * DT) % LM; car.sim.vxMs = car.v; car.clock.distM += car.v * DT; }
+    car.clock.lapsDone = Math.floor(car.clock.distM / LM);
+    car.clock.prevS = car.sim.sMeters;
+    if (entryFrame >= 0 && lapAtEntry < 0) lapAtEntry = car.clock.lapsDone;
+  }
+  check('Monza lap 3 stop: the lap ends at the entry frame (lapsDone 3, not 2)', lapAtEntry === 3, `lapsDone at entry ${lapAtEntry}`);
+  check('Monza lap 3 stop: the energy reset follows the entry by one frame', entryFrame >= 0 && resetFrame === entryFrame + 1, `entry ${entryFrame} reset ${resetFrame}`);
 }
 
 console.log(failed === 0 ? 'ALL PASS' : `${failed} FAILED`);

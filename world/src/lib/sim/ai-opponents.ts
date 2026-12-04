@@ -1,4 +1,4 @@
-// Modified by Parc Fermé (W3): optional hooks raceEvents and recoveryKeepsTyres; off by default, see world/UPSTREAM.md.
+// Modified by Parc Fermé (W3, W5): optional hooks raceEvents, recoveryKeepsTyres and labTargets; off by default, see world/UPSTREAM.md.
 /**
  * AI opponents: full-physics LC26 cars driven by the racing-line AI, with a standing start behind
  * the five start lights, traffic awareness (follow or pass on the free side, give room alongside),
@@ -54,7 +54,7 @@ import {
 import { RaceIncidents } from '@/lib/sim/race-incidents';
 import { aiTrackFor, sampleGrid, type AiTrack } from '@/lib/sim/ai/ai-track';
 import { carLimitsFor } from '@/lib/sim/ai/ggv';
-import { makeDrivePlan, type AiDrivePlan } from '@/lib/sim/ai/drive-plan';
+import { makeDrivePlan, makeDrivePlanFromTargets, type AiDrivePlan } from '@/lib/sim/ai/drive-plan';
 import { DEFAULT_PLANNER_WEIGHTS, PLAN_DT, PLAN_STEPS, planLocal, type PlannerResult, type PredictedCar } from '@/lib/sim/ai/local-planner';
 import type { AiGridOrder, PlayerGridSlot } from '@/lib/sim/race-setup';
 import { F12026_CAR_CONFIG } from '@/lib/sim/f12026-car/F12026CarConfig';
@@ -908,9 +908,17 @@ export class AiOpponentField {
     const reach = this.started && car.clock.lapsDone === 0 ? 0 : this.mods.gripReach;
     const planGrip = PLAN_GRIP + (ceiling - PLAN_GRIP) * reach;
     const grip = Math.round(planGrip * car.pace * car.pace * weather * weather * damaged * 200) / 200;
+    // Parc Fermé W5: a car given Lab targets keeps them whatever its grip does; they are never re-derived
+    const labTargets = (sim as unknown as { labTargets?: { offsetsM: ArrayLike<number>; speedsMps: ArrayLike<number> } }).labTargets;
+    if (labTargets && sim.aiPlan) return;
     if (sim.aiPlan && grip === car.planGrip) return;
     this.aiTrack ??= aiTrackFor(this.track);
     const t = this.aiTrack;
+    if (labTargets) {
+      sim.aiPlan = makeDrivePlanFromTargets(t, labTargets.offsetsM, labTargets.speedsMps, carLimitsFor(sim.vehicleId, grip));
+      car.planGrip = grip;
+      return;
+    }
     const lineId = sim.racingLineId ?? 'f1';
     let line = this.classLines.get(lineId);
     if (!line) {

@@ -1,0 +1,14 @@
+{
+  "schema": "parc.canonical-hashes/1",
+  "note": "The canonical race hash for each platform. The same race (the World's race-canonical script with the same arguments, seed 1) gives a different hash on each platform: the difference is floating-point behaviour of each platform's JavaScript engine, not a different race. Same script, same arguments: the Mac run recorded in the W4 gate gives dcad55fe..., the HPC runs give a484ec01... (job 19792 and job 19937). Each platform's entry is checked by tests/world/test_engine.py and test_export_engine.py; a platform not listed here fails the tests.",
+  "platforms": {
+    "darwin-arm64": {
+      "seed1": "sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f",
+      "measured_on": "Mac, Apple silicon (darwin/arm64), W4 gate runs 2026-12-03"
+    },
+    "linux-x86_64": {
+      "seed1": "sha256:a484ec013ced848fdb8a4738044c2eba686d68126f60b0c87f56b0d256b4bd44",
+      "measured_on": "HPC cluster (linux/x86_64), job 19792 and job 19937, 2026-12-03"
+    }
+  }
+}

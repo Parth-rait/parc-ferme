@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -283,7 +284,7 @@ export const MultiplayerPanel: React.FC<MultiplayerPanelProps> = ({
     const url = getInviteUrl();
     if (!url || typeof navigator === "undefined" || typeof navigator.share !== "function") return;
     try {
-      await navigator.share({ title: "LibreCorsa race", text: "Join my race", url });
+      await navigator.share({ title: "Parc Fermé race", text: "Join my race", url });
     } catch {
       // Share sheet dismissed or unavailable
     }

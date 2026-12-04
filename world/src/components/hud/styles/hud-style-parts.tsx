@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
@@ -147,8 +148,8 @@ export { HUD_GLASS, HUD_LBL };
 /** The cursor: the volt fill with void ink and the halo (focus-visible, and any focus with a pad) */
 const HUD_CURSOR = cx(
   "outline-none focus-visible:outline-none",
-  "focus-visible:bg-lc-volt focus-visible:text-lc-void focus-visible:inset-ring-transparent focus-visible:shadow-lc-focus",
-  "in-data-[input=pad]:focus:bg-lc-volt in-data-[input=pad]:focus:text-lc-void in-data-[input=pad]:focus:inset-ring-transparent",
+  "focus-visible:bg-lc-chalk focus-visible:text-lc-void focus-visible:inset-ring-transparent focus-visible:shadow-lc-focus",
+  "in-data-[input=pad]:focus:bg-lc-chalk in-data-[input=pad]:focus:text-lc-void in-data-[input=pad]:focus:inset-ring-transparent",
 );
 /** On a touch screen the hit area grows to 44 px round a drawing as small as 24 px */
 const HUD_HIT = "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:content-['']";

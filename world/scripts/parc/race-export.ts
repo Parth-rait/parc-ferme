@@ -29,9 +29,18 @@ import { vehicleModelSpec } from '../../src/lib/cars/vehicle-models';
 import { lc26OnRigidBody } from '../../src/lib/cars/lc26-engine';
 import { F12026CarSim } from '../../src/lib/sim/f12026-car/F12026CarSim';
 import { loadRulesProfile } from './rules-profile';
+// Optional per-car speed caps against crashes in a dense field (off by default; nothing here runs without --traffic-safety on)
+import { composeRaceEventsHooks, createTrafficSafety, loadTrafficSafetyTuning } from './traffic-safety';
+// W3C: the lapped-car blue flag (off by default) and the AI racecraft tuning (off by default)
+import { createBlueFlag, loadBlueFlagTuning, BLUE_FLAG_JSON } from './blue-flag';
+import { loadRacecraftTuning, RACECRAFT_JSON } from './racecraft-tuning';
+// W3 root-cause diagnostics (2026-12-03): every flag off by default; read-only except --diag-no-car-contact and --diag-solo (see the module)
+import { parseDiagOptions, W3RootCauseDiag, type DiagOptions } from './diag-w3rc';
 // W3 stream 1 (race control): the hook, the defaults and the export rows; nothing here runs with --race-events off
 import { createRaceEventsHook, loadScTuning } from './race-events-hook';
 // W3 stream 2 (abstract pit stops, tyre sets): nothing here runs without --pit-plan
+import { REPAIR_TYRES, loadPitRepairTuning, type RepairTyres } from './pit-repair';
+import { buildRepairReport, type ProximitySeries } from './repair-report';
 import { PitController, derivePitConfig, loadPitDefaults, PIT_DEFAULTS_JSON, worldPitCars, type CarPlan, type PitCarView } from './pit-stop';
 import { PitPlanRefusal, legalityAfterRace, validatePlan, type RawPlan } from './pit-plan';
 import { buildPitsJson } from './export-pits';
@@ -282,7 +291,7 @@ interface ChannelDef {
   unit: string;
   sign: string;
   definition: string;
-  timeBasis: 'instantaneous' | 'mean_over_sample_interval' | 'cumulative_since_start' | 'per_lap';
+  timeBasis: 'instantaneous' | 'mean_over_sample_interval' | 'max_over_sample_interval' | 'cumulative_since_start' | 'per_lap';
   sampling: string;
   validity: { min: number | null; max: number | null; condition: string | null };
   source: string;
@@ -425,11 +434,11 @@ const CAR_KINDS = ['lc26', 'f12026-car', 'amg-gt3', 'liana', 'mtr-496r', 'lc-lmd
 type CarKind = (typeof CAR_KINDS)[number];
 const DAMAGE_LEVELS = ['off', 'reduced', 'full'] as const;
 type Damage = (typeof DAMAGE_LEVELS)[number];
-const ALLOWED = ['track', 'car', 'laps', 'cars', 'seed', 'damage', 'out-dir', 'trace-hz', 'trace-format', 'request-hash', 'double-read', 'rules-profile', 'bus-peak-reset', 'race-events', 'race-events-file', 'pit-plan'] as const;
+const ALLOWED = ['track', 'car', 'laps', 'cars', 'seed', 'damage', 'out-dir', 'trace-hz', 'trace-format', 'request-hash', 'double-read', 'rules-profile', 'bus-peak-reset', 'race-events', 'race-events-file', 'pit-plan', 'test-stall', 'progress-laps', 'traffic-safety', 'field', 'wreck-recovery', 'pit-repair', 'repair-tyres', 'blue-flags', 'racecraft', 'diag-tick-log', 'diag-tick-until-s', 'diag-events', 'diag-stop-s', 'diag-solo', 'diag-no-car-contact'] as const;
 
 function fail(message: string): never {
   console.error(`race-export: ${message}`);
-  console.error(`usage: race-export.ts [--track ID] [--car ${CAR_KINDS.join('|')}] [--laps N] [--cars N] [--seed S] [--damage ${DAMAGE_LEVELS.join('|')}] --out-dir DIR [--trace-hz HZ] [--trace-format objects|arrays] [--request-hash sha256:HEX] [--rules-profile off|rules_2026_v1] [--race-events off|scripted|random] [--race-events-file EVENTS.json (with scripted)] [--pit-plan FILE]`);
+  console.error(`usage: race-export.ts [--track ID] [--car ${CAR_KINDS.join('|')}] [--laps N] [--cars N] [--seed S] [--damage ${DAMAGE_LEVELS.join('|')}] --out-dir DIR [--trace-hz HZ] [--trace-format objects|arrays] [--request-hash sha256:HEX] [--rules-profile off|rules_2026_v1] [--race-events off|scripted|random] [--race-events-file EVENTS.json (with scripted)] [--pit-plan FILE] [--traffic-safety on|off] [--field FILE] [--wreck-recovery on|off] [--pit-repair on|off (needs --pit-plan)] [--repair-tyres repair_only|repair_plus_tyres (needs --pit-repair on; default repair_only)] [--blue-flags on|off] [--racecraft on|off]`);
   process.exit(2);
 }
 
@@ -525,7 +534,74 @@ function makeTemplate(): SimulatorCar {
   return vehicleModelSpec('lc26').createSim(track, root);
 }
 
+/**
+ * `--field FILE` (default: none): the drivers of a field file (config/world/field_2026.json, schema parc.world-field-json/1) in grid order replace the
+ * 5 upstream drivers plus the made-up ones below. Without the flag `drivers` is unchanged and every output is byte-identical.
+ */
+const fieldArg = a['field'];
+let fieldDrivers: AiDriverDef[] | null = null;
+let fieldSha = '';
+if (fieldArg !== undefined) {
+  const fieldPath = resolve(__dirname, '..', '..', '..', fieldArg);
+  if (!existsSync(fieldPath)) fail(`--field ${fieldArg} does not exist`);
+  const fieldBytes = readFileSync(fieldPath);
+  fieldSha = createHash('sha256').update(fieldBytes).digest('hex');
+  const doc = JSON.parse(fieldBytes.toString('utf8')) as { schema?: string; drivers?: Array<{ code?: unknown; teamColorHex?: unknown; pace?: unknown; aggression?: unknown; consistencyBias?: unknown }> };
+  if (doc.schema !== 'parc.world-field-json/1' || !Array.isArray(doc.drivers)) fail(`--field ${fieldArg} is not a parc.world-field-json/1 file`);
+  const listed = doc.drivers as NonNullable<typeof doc.drivers>;
+  if (listed.length < nCars) fail(`--field ${fieldArg} lists ${listed.length} drivers, --cars is ${nCars}`);
+  const seen = new Set<string>();
+  fieldDrivers = listed.slice(0, nCars).map((d, i) => {
+    const bad = (what: string): never => fail(`--field ${fieldArg} driver ${i}: ${what}`);
+    if (typeof d.code !== 'string' || !/^[A-Za-z0-9_]+$/.test(d.code) || seen.has(d.code)) bad('code is missing, not a safe file name or repeated');
+    seen.add(d.code as string);
+    if (typeof d.pace !== 'number' || !(d.pace > 0.5 && d.pace < 1.1)) bad('pace must be a number in (0.5, 1.1)');
+    if (typeof d.aggression !== 'number' || !(d.aggression >= -1 && d.aggression <= 1)) bad('aggression must be a number in [-1, 1]');
+    if (typeof d.consistencyBias !== 'number' || !(d.consistencyBias >= -0.1 && d.consistencyBias <= 0.1)) bad('consistencyBias must be a number in [-0.1, 0.1]');
+    if (typeof d.teamColorHex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(d.teamColorHex)) bad('teamColorHex must be #rrggbb');
+    return { code: d.code as string, teamColorHex: d.teamColorHex as string, pace: d.pace as number, aggression: d.aggression as number, consistencyBias: d.consistencyBias as number };
+  });
+}
+/** `--traffic-safety on|off` (default off): the per-car speed caps of traffic-safety.ts on top of the World's own traffic rules */
+const trafficArg = a['traffic-safety'] ?? 'off';
+if (trafficArg !== 'on' && trafficArg !== 'off') fail(`--traffic-safety ${trafficArg} is not on or off`);
+const trafficOn = trafficArg === 'on';
+/** `--wreck-recovery on|off` (default off): a retired car the World has not taken away is removed from the track after `marshal_clear_s` (traffic_safety_defaults.json) and traffic-safety stops treating it as a hazard then */
+const recoveryArg = a['wreck-recovery'] ?? 'off';
+if (recoveryArg !== 'on' && recoveryArg !== 'off') fail(`--wreck-recovery ${recoveryArg} is not on or off`);
+const recoveryOn = recoveryArg === 'on';
+/** `--pit-repair on|off` (default off): an unscheduled abstract stop that repairs a heavily damaged, slow car (pit-repair.ts; needs --pit-plan) */
+const repairArg = a['pit-repair'] ?? 'off';
+if (repairArg !== 'on' && repairArg !== 'off') fail(`--pit-repair ${repairArg} is not on or off`);
+if (repairArg === 'on' && a['pit-plan'] === undefined) fail('--pit-repair on needs --pit-plan');
+const repairOn = repairArg === 'on';
+/** `--repair-tyres repair_only|repair_plus_tyres` (default repair_only, config/world/pit_repair_defaults.json): whether a repair stop also fits a fresh set; a puncture forces a change either way */
+const repairTyresArg = a['repair-tyres'];
+if (repairTyresArg !== undefined && !REPAIR_TYRES.includes(repairTyresArg as RepairTyres)) fail(`--repair-tyres ${repairTyresArg} is not ${REPAIR_TYRES.join(' or ')}`);
+if (repairTyresArg !== undefined && !repairOn) fail('--repair-tyres needs --pit-repair on');
+const repairTuning = repairOn ? loadPitRepairTuning(undefined, repairTyresArg as RepairTyres | undefined) : null;
+/** `--blue-flags on|off` (default off): a lapped car is flagged and gently held below the lapping car's speed on a straight (blue-flag.ts; config/world/blue_flag_defaults.json, ASSUMED) */
+const blueArg = a['blue-flags'] ?? 'off';
+if (blueArg !== 'on' && blueArg !== 'off') fail(`--blue-flags ${blueArg} is not on or off`);
+const blueOn = blueArg === 'on';
+const blueTuning = blueOn ? loadBlueFlagTuning() : null;
+const blueSha = blueOn ? createHash('sha256').update(readFileSync(BLUE_FLAG_JSON)).digest('hex') : '';
+/** `--racecraft on|off` (default off): the AI's following distance and overtake willingness, set through the World's own `AiFieldOptions.racecraft` (racecraft-tuning.ts; config/world/racecraft_defaults.json, ASSUMED). No World file is edited */
+const racecraftArg = a['racecraft'] ?? 'off';
+if (racecraftArg !== 'on' && racecraftArg !== 'off') fail(`--racecraft ${racecraftArg} is not on or off`);
+const racecraftOn = racecraftArg === 'on';
+const racecraftParams = racecraftOn ? loadRacecraftTuning() : null;
+const racecraftSha = racecraftOn ? createHash('sha256').update(readFileSync(RACECRAFT_JSON)).digest('hex') : '';
+/** W3 root-cause diagnostics (diag-w3rc.ts): null unless a --diag-* flag is given */
+let diagOpts: DiagOptions | null = null;
+try {
+  diagOpts = parseDiagOptions(a);
+} catch (e) {
+  fail((e as Error).message);
+}
+
 function drivers(n: number): AiDriverDef[] {
+  if (fieldDrivers) return fieldDrivers.slice(0, n);
   const out = AI_DRIVERS.slice(0, n);
   const palette = ['#52e252', '#ff87bc', '#6692ff', '#ffd700', '#c0c0c0', '#00a19c', '#9b0000'];
   for (let i = out.length; i < n; i++) {
@@ -579,7 +655,14 @@ if (pitOn && pitDefaults && pitRules) {
     throw e;
   }
 }
-const raceId = `w-${createHash('sha256').update(canonicalJson({ commit: upstream.pinned_sha, track: trackId, car: carKind, laps, cars: nCars, seed, damage, ...(rulesProfile ? { rules_profile: rulesProfile.id, rules_car_config_sha256: rulesProfile.configSha256 } : {}), ...(raceEventsOn ? { race_events: raceEventsMode } : {}), ...(pitOn ? { pit_plan_sha256: pitPlanSha } : {}) })).digest('hex').slice(0, 16)}`;
+/** Test hook (verify-race-export.ts), CODE:SECONDS: at that race time the car is brought to a permanent halt with the World's own control (brake held, as a wrecked car), without marking it retired, so the stuck-car net must act */
+const testStall = a['test-stall'] === undefined ? null : { code: (a['test-stall'] as string).split(':')[0], atS: Number((a['test-stall'] as string).split(':')[1]) };
+if (testStall !== null && !(testStall.atS >= 0)) fail(`--test-stall ${a['test-stall']} is not CODE:SECONDS`);
+/** Progress line to stderr every N leader laps (laps, race time, cars still running, stuck cars); changes no output file */
+const progressLaps = a['progress-laps'] === undefined ? 0 : Number(a['progress-laps']);
+if (!Number.isInteger(progressLaps) || progressLaps < 0) fail(`--progress-laps ${a['progress-laps']} is not a non-negative integer`);
+let progressLastLap = 0;
+const raceId = `w-${createHash('sha256').update(canonicalJson({ commit: upstream.pinned_sha, track: trackId, car: carKind, laps, cars: nCars, seed, damage, ...(rulesProfile ? { rules_profile: rulesProfile.id, rules_car_config_sha256: rulesProfile.configSha256 } : {}), ...(raceEventsOn ? { race_events: raceEventsMode } : {}), ...(pitOn ? { pit_plan_sha256: pitPlanSha } : {}), ...(fieldDrivers ? { field_sha256: fieldSha } : {}), ...(trafficOn ? { traffic_safety: 'on' } : {}), ...(recoveryOn ? { wreck_recovery: 'on' } : {}), ...(repairOn ? { pit_repair: 'on', repair_tyres: repairTuning?.repairTyres } : {}), ...(blueOn ? { blue_flags: 'on', blue_flag_sha256: blueSha } : {}), ...(racecraftOn ? { racecraft: 'on', racecraft_sha256: racecraftSha } : {}) })).digest('hex').slice(0, 16)}`;
 const WEATHER_STATE_ID = 'wx-0';
 
 const template = makeTemplate();
@@ -616,6 +699,14 @@ if (rulesProfile) {
   );
 }
 const env = new TrackEnvironment(track, { ...DEFAULT_SESSION_CONDITIONS, weather });
+/** Lap-position mask: true where the road is straight (|curvature| below `maxK` 1/m). One lookup per track sample; `track.samples[i].s` is the lap position */
+function straightMask(maxK: number): (sM: number) => boolean {
+  const n = track.samples.length;
+  const flags = track.samples.map((p) => Math.abs(p.curvature) < maxK);
+  return (sM) => flags[Math.min(n - 1, Math.floor((((sM % L) + L) % L) / L * n))];
+}
+// --diag-no-car-contact on: the World's car-to-car contact step is replaced by a no-op on its prototype (this process only)
+if (diagOpts?.noCarContact) (AiOpponentField.prototype as unknown as { resolveContacts: () => void }).resolveContacts = () => {};
 const field = new AiOpponentField(track, template, drivers(nCars), env, {
   skill: SKILL,
   seed,
@@ -624,6 +715,7 @@ const field = new AiOpponentField(track, template, drivers(nCars), env, {
   trackId,
   gridOrder,
   damage,
+  ...(racecraftParams ? { racecraft: racecraftParams } : {}),
 });
 field.raceLaps = laps;
 field.startRace(true);
@@ -631,7 +723,13 @@ field.startRace(true);
 if (rulesProfile) for (const s of field.sims()) rulesProfile.install(s as F12026CarSim);
 // W3 S1: the race-control hook (null by default); installed after startRace, read by the field before each traffic plan
 const raceEventsHook = raceEventsRun ? createRaceEventsHook({ run: raceEventsRun, sectorEndsM: raceEventsSectorEnds, tuning: loadScTuning() }) : null;
-if (raceEventsHook) field.raceEvents = raceEventsHook;
+const trafficTuning = trafficOn || recoveryOn ? loadTrafficSafetyTuning() : null;
+const trafficHook = trafficOn && trafficTuning ? createTrafficSafety(trafficTuning, L, { wreckRecovery: recoveryOn }) : null;
+// W3C blue flags: straight where the centreline curvature is below the tuning's limit (a mask over the track samples, built once)
+const blueHook = blueTuning ? createBlueFlag(blueTuning, L, { mode: () => (raceEventsHook ? raceEventsHook.view().mode : 'GREEN'), straightAt: straightMask(blueTuning.straightCurvatureMaxPerM) }) : null;
+let baseHook = raceEventsHook && trafficHook ? composeRaceEventsHooks(raceEventsHook, trafficHook) : (raceEventsHook ?? trafficHook);
+if (blueHook) baseHook = baseHook ? composeRaceEventsHooks(baseHook, blueHook) : blueHook;
+if (baseHook) field.raceEvents = baseHook;
 // W3 S2: a marshal recovery must not be a free tyre set (the World's teleport resets wear); on whenever race events or pit stops are on
 if (raceEventsOn || pitOn) (field as unknown as { recoveryKeepsTyres: boolean }).recoveryKeepsTyres = true;
 
@@ -661,6 +759,17 @@ function worldWheelView(sim: SimulatorCar): WheelView | null {
   return sim instanceof F12026CarSim ? sim.vehicle.wheels : null;
 }
 const fcars = worldFieldView(field).cars;
+// --diag-solo CODE: after the start (every car's start is drawn by startRace), the other cars are removed and retired
+const diag: W3RootCauseDiag | null = diagOpts ? new W3RootCauseDiag(diagOpts, track as never, L) : null;
+if (diagOpts?.solo) {
+  const solo = diagOpts.solo;
+  if (!fcars.some((c) => c.code === solo)) fail(`--diag-solo ${solo} is not a car of this field`);
+  for (const c of fcars) {
+    if (c.code === solo) continue;
+    (c as unknown as { removed: boolean; retired: boolean }).removed = true;
+    (c as unknown as { removed: boolean; retired: boolean }).retired = true;
+  }
+}
 const sims = field.sims();
 if (sims.length !== nCars || fcars.length !== nCars) throw new Error('race-export: the field does not list one car per roster driver');
 fcars.forEach((c, i) => {
@@ -822,7 +931,11 @@ if (pitOn && pitPlans && pitDefaults && pitRules) {
   pitCars = worldPitCars(field);
   const rawPit = JSON.parse(readFileSync(trackFile, 'utf8')) as { pitLane: { entryS: number; exitS: number } };
   const pitLaneKph = raceEventsHook ? raceEventsHook.view().laneSpeedKph : loadRaceControlDefaults().pitLaneSpeedLimitKph;
-  pitCtl = new PitController(derivePitConfig({ totalLengthM: L, pitLane: rawPit.pitLane }, pitDefaults, pitLaneKph), { plans: pitPlans, rules: pitRules, raceLaps: laps, seed });
+  pitCtl = new PitController(derivePitConfig({ totalLengthM: L, pitLane: rawPit.pitLane }, pitDefaults, pitLaneKph), { plans: pitPlans, rules: pitRules, raceLaps: laps, seed, ...(repairTuning ? { repair: repairTuning } : {}),
+    exitPose: (sM: number) => {
+      const sample = track.getSampleAtDistance(sM);
+      return { x: sample.position.x, z: sample.position.z, yawRad: Math.atan2(sample.tangent.x, sample.tangent.z) };
+    } });
   pitCtl.applyStartSets(pitCars);
 }
 const gridInfo = fcars.map((c) => ({ startDistM: c.clock.startDistM, startLateralM: c.sim.lateralOffsetM, compound: c.sim.tireCompound }));
@@ -833,8 +946,25 @@ let hazardActive = false;
 let t = 0;
 let step = 0; // field updates since the first racing step
 const limitS = 30 + laps * 180;
-while (field.phase !== 'finished' && t < limitS) {
+// W3 S2 safety net (found in the W3 gate run): the World ends a spectated race only when EVERY car has taken the flag, so one
+// car that is wrecked (terminal damage, retired) or stuck for good would keep it running to the time limit. A car that stands
+// still for more than STUCK_S of race time outside the pit lane is retired by the World's own retire path and recorded as a
+// `stuck_car` finding; the race ends when every car has finished or is retired.
+const STUCK_S = 120;
+interface RetirableCar { retired: boolean; retiredAtS: number | null; removed: boolean; control?: { retire?: () => void } | null }
+const stuckAcc = new Map<string, number>();
+const retiredSeenAtS = new Map<string, number>(); // wreck recovery only
+const marshalCleared: { driver_id: string; t_s: number; lap_distance_m: number; speed_mps: number }[] = []; // wreck recovery only
+const stuckCars: { driver_id: string; t_s: number; lap_number: number; lap_distance_m: number; speed_mps: number; action: string }[] = [];
+/** repair report only: a 10 Hz in-memory proximity series (never written; the trace files are not re-read) */
+const prox: ProximitySeries | null = repairOn ? { t: [], dist: fcars.map(() => []), x: fcars.map(() => []), z: fcars.map(() => []), active: fcars.map(() => []) } : null;
+const raceOver = (): boolean => fcars.every((c) => c.clock.finishTimeS !== null || (c as unknown as RetirableCar).retired);
+while (field.phase !== 'finished' && t < limitS && !(field.phase !== 'lights' && raceOver()) && !diag?.stopReached(field.timeS)) {
   // W3 S2: the abstract pit stop acts on the cars before the frame (it is not a reader)
+  if (testStall !== null && field.phase !== 'lights' && field.timeS >= testStall.atS) {
+    const v = fcars.find((c) => c.code === testStall.code) as unknown as { control?: { retire?: () => void } | null } | undefined;
+    v?.control?.retire?.();
+  }
   if (pitCtl && field.phase !== 'lights') pitCtl.beforeFrame(field.timeS, pitCars, raceEventsHook ? raceEventsHook.view() : null);
   env.update(DT, field.sims());
   field.update(DT);
@@ -842,6 +972,44 @@ while (field.phase !== 'finished' && t < limitS) {
 
   // ---- Sampler: reads only, after the update ----
   if (field.phase === 'lights') continue;
+  // W3 root-cause diagnostics (off unless a --diag-* flag is given): reads only
+  diag?.onStep(field as unknown as Parameters<W3RootCauseDiag['onStep']>[0], fcars as unknown as Parameters<W3RootCauseDiag['onStep']>[1]);
+  if (progressLaps > 0) {
+    const leaderLap = Math.max(...fcars.map((c) => c.clock.lapsDone)) + 1;
+    if (leaderLap !== progressLastLap && (leaderLap - 1) % progressLaps === 0 && leaderLap > 1) {
+      progressLastLap = leaderLap;
+      const running = fcars.filter((c) => c.clock.finishTimeS === null && !(c as unknown as RetirableCar).retired).length;
+      console.error(`progress: leader on lap ${Math.min(leaderLap, laps)} of ${laps}, race time ${field.timeS.toFixed(0)} s, ${running}/${fcars.length} cars running, ${stuckCars.length} stuck_car finding(s)${stuckCars.length ? ': ' + stuckCars.map((x) => x.driver_id).join(',') : ''}`);
+    }
+  }
+  for (const car of fcars) {
+    const r = car as unknown as RetirableCar;
+    if (car.clock.finishTimeS !== null || r.retired || r.removed) {
+      stuckAcc.delete(car.code);
+      continue;
+    }
+    const still = Math.abs(car.sim.vxMs) < 0.5 ? (stuckAcc.get(car.code) ?? 0) + DT : 0;
+    stuckAcc.set(car.code, still);
+    if (still > STUCK_S) {
+      stuckCars.push({ driver_id: car.code, t_s: field.timeS, lap_number: car.clock.lapsDone + 1, lap_distance_m: car.sim.sMeters, speed_mps: car.sim.vxMs, action: 'retired by the exporter safety net (stationary for more than 120 s of race time outside the pit lane)' });
+      r.retired = true;
+      r.retiredAtS = field.timeS;
+      r.control?.retire?.();
+      stuckAcc.delete(car.code);
+    }
+  }
+  // Wreck recovery (off by default): the marshals take a retired car the World has not removed off the track after marshal_clear_s
+  // (the World does it itself after 20 s only for a car with damage that has stopped; a car retired by the net above, or still rolling, would stay)
+  if (recoveryOn && trafficTuning) {
+    for (const car of fcars) {
+      const r = car as unknown as RetirableCar;
+      if (r.retired && !retiredSeenAtS.has(car.code)) retiredSeenAtS.set(car.code, r.retiredAtS ?? field.timeS);
+      if (r.retired && !r.removed && field.timeS - (retiredSeenAtS.get(car.code) as number) > trafficTuning.marshalClearS) {
+        r.removed = true;
+        marshalCleared.push({ driver_id: car.code, t_s: field.timeS, lap_distance_m: car.sim.sMeters, speed_mps: car.sim.vxMs });
+      }
+    }
+  }
   const elapsedS = field.timeS;
   step++;
   const hazard = worldFieldView(field).yellowS.length > 0;
@@ -853,6 +1021,16 @@ while (field.phase !== 'finished' && t < limitS) {
       lap_distance_m: hazard ? worldFieldView(field).yellowS[0] : null,
     });
     hazardActive = hazard;
+  }
+  if (prox && step % STEPS_PER_SAMPLE === 0) {
+    prox.t.push(elapsedS);
+    for (let k = 0; k < fcars.length; k++) {
+      const c = fcars[k] as unknown as RetirableCar & { sim: { worldPosition: { x: number; z: number } }; clock: { distM: number; finishTimeS: number | null } };
+      prox.dist[k].push(c.clock.distM);
+      prox.x[k].push(c.sim.worldPosition.x);
+      prox.z[k].push(c.sim.worldPosition.z);
+      prox.active[k].push(!c.removed && !c.retired && c.clock.finishTimeS === null ? 1 : 0);
+    }
   }
   for (let k = 0; k < fcars.length; k++) {
     const car = fcars[k];
@@ -991,7 +1169,7 @@ const raceDoc = {
   },
   final_order: [...report.cars].sort((x, y) => x.position - y.position).map((c) => c.code),
   sim_end_time_s: t,
-  finished: field.phase === 'finished',
+  finished: field.phase === 'finished' || raceOver(),
   cars: report.cars.map((c, i) => {
     const sim = sims[i];
     const tel = sim.telemetry;
@@ -1151,7 +1329,7 @@ if (pitCtl && pitRules) {
   const finishedBy = new Map(fcars.map((c) => [c.code, c.clock.finishTimeS !== null] as [string, boolean]));
   pitsDoc = buildPitsJson({
     track: trackId, cfg: ctl.cfg, controller: ctl, legality: legalityAfterRace(ctl.setHistory, finishedBy, pitRules),
-    assumed: { stationary_s: 'ASSUMED 2.5 s', merge_headway_s: 'ASSUMED 1.0 s', max_merge_hold_s: 'ASSUMED 30 s, owner confirmed', service_box_lane_fraction: 'ASSUMED 0.5', tyre_sets: 'FIA B6.2.4 / B6.3.4 / B6.3.6, SOURCED_UNVERIFIED' },
+    assumed: { stationary_s: 'ASSUMED 2.5 s', merge_headway_s: 'ASSUMED 1.0 s', max_merge_hold_s: 'ASSUMED 30 s, owner confirmed', service_box_lane_fraction: 'ASSUMED 0.5', tyre_sets: 'FIA B6.2.4 / B6.3.4 / B6.3.6, SOURCED_UNVERIFIED', ...(repairOn ? { damage_repair: 'ASSUMED (config/world/pit_repair_defaults.json): an unscheduled stop repairs the wings and bodywork of a heavily damaged, slow car (suspension is not repaired; a puncture forces a tyre change), stationary 10 s; tyre policy ' + (repairTuning?.repairTyres ?? '') } : {}) },
   });
   pitsDoc.defaults_file_sha256 = (JSON.parse(readFileSync(PIT_DEFAULTS_JSON, 'utf8')) as { yaml_sha256: string }).yaml_sha256;
   pitsDoc.plan_sha256 = pitPlanSha;
@@ -1261,8 +1439,29 @@ if (raceEventsHook && raceEventsRun) {
   );
 }
 
+// W3 S2 safety net: only written when a car was retired by it (so a normal run is byte-identical)
+if (stuckCars.length > 0) writeText('stuck_cars.json', canonicalJson({ schema: 'parc.stuck-cars/0', stuck_seconds: STUCK_S, findings: stuckCars }) + '\n', null);
+
+// Wreck recovery: only written when a car was cleared (so a run with it off is byte-identical)
+if (marshalCleared.length > 0) writeText('marshal_cleared.json', canonicalJson({ schema: 'parc.marshal-cleared/0', marshal_clear_s: trafficTuning?.marshalClearS ?? null, label: 'ASSUMED marshal time (config/world/traffic_safety_defaults.json); the cars are MODELLED', findings: marshalCleared }) + '\n', null);
+
 // W3 S2: the full pit document for pit_audit.py (frozen state, lane samples, counterfactual, legality)
 if (pitsDoc) writeText('pit_stops.json', canonicalJson(pitsDoc) + '\n', null);
+
+// W3C blue flags: the signal / yield / pass / clear log
+if (blueHook) writeText('blue_flag_report.json', canonicalJson(blueHook.report()) + '\n', null);
+
+// Repair stops: the rejoin-safety report (contacts, merge guard, unsafe rejoins, passes, time lost, damage, tyre legality)
+let repairReport: Record<string, unknown> | null = null;
+if (pitCtl && prox && repairTuning && pitsDoc) {
+  repairReport = buildRepairReport({
+    tuning: repairTuning, raceLaps: laps, trackLengthM: L, codes: fcars.map((c) => c.code), records: pitCtl.records,
+    penalties: (raceDoc.race_control ?? []) as { at_s: number; kind: string; text: string; detail?: string }[], series: prox,
+    lapsOf: (code) => pitCtl.lapsOf(code), referenceLapS: pitCtl.referenceLapS(), legality: pitsDoc.tyre_legality as Record<string, unknown>,
+    skipped: pitCtl.skipped, raceEndS: t,
+  });
+  writeText('repair_report.json', canonicalJson(repairReport) + '\n', null);
+}
 
 // ---- manifest (the shape contracts/jsonschema/v1/manifest.schema.json defines; no clock, host or path in it)
 const CONTRACT_DIR = resolve(WORLD_ROOT, '..', 'contracts', 'jsonschema', 'v1');
@@ -1380,7 +1579,7 @@ const manifest = {
     availability: ch.unavailable ? { status: ch.unavailable.status, reason: ch.unavailable.reason } : { status: 'available', reason: null },
   })),
   replay: {
-    inputs: { track: trackId, car: carKind, laps, cars: nCars, seed, damage, learning: false, skill: SKILL, weather, grid_order: gridOrder, track_length_m: L, lc26_on_rigid_body: lc26OnRigidBody(), rules_profile: rulesProfileName, ...(raceEventsOn ? { race_events: raceEventsMode } : {}), ...(pitOn ? { pit_plan_sha256: pitPlanSha } : {}) },
+    inputs: { track: trackId, car: carKind, laps, cars: nCars, seed, damage, learning: false, skill: SKILL, weather, grid_order: gridOrder, track_length_m: L, lc26_on_rigid_body: lc26OnRigidBody(), rules_profile: rulesProfileName, ...(raceEventsOn ? { race_events: raceEventsMode } : {}), ...(pitOn ? { pit_plan_sha256: pitPlanSha } : {}), ...(fieldDrivers ? { field_sha256: fieldSha } : {}), ...(trafficOn ? { traffic_safety: 'on' } : {}), ...(recoveryOn ? { wreck_recovery: 'on' } : {}), ...(repairOn ? { pit_repair: 'on' } : {}), ...(blueOn ? { blue_flags: 'on', blue_flag_sha256: blueSha } : {}), ...(racecraftOn ? { racecraft: 'on', racecraft_sha256: racecraftSha, ...Object.fromEntries(Object.entries(racecraftParams ?? {}).map(([k, v]) => [`racecraft_${k}`, v])), ai_aggression: fcars.map((c) => `${c.code}:${(c as unknown as { aggression: number }).aggression}`).join(',') } : {}) },
     // Read from the World configuration at run time; the exporter holds none of these numbers
     world_parameters: {
       field_update_step_s: DT,
@@ -1396,10 +1595,14 @@ const manifest = {
       ...(rulesProfile ? rulesProfile.facts : {}),
       ...(raceEventsHook ? { race_events: raceEventsMode, race_events_file: 'race_control_params.json' } : {}),
       ...(pitsDoc ? { pit_stops_file: 'pit_stops.json' } : {}),
+      ...(blueHook ? { blue_flag_report_file: 'blue_flag_report.json' } : {}),
+      ...(repairReport ? { repair_report_file: 'repair_report.json', repair_tyres: repairTuning?.repairTyres } : {}),
+      ...(stuckCars.length > 0 ? { stuck_cars: stuckCars.length, stuck_cars_file: 'stuck_cars.json' } : {}),
+      ...(marshalCleared.length > 0 ? { marshal_cleared: marshalCleared.length, marshal_cleared_file: 'marshal_cleared.json' } : {}),
     },
     drivers: codes,
     sim_end_time_s: t,
-    finished: field.phase === 'finished',
+    finished: field.phase === 'finished' || raceOver(),
     race_result: { file: 'race.json', sha256: sha256Text(raceSha), note: 'the race-canonical document for the same inputs, byte for byte; its hash equals race-canonical.ts race.json' },
     trace: {
       field_update_hz: FIELD_HZ,
@@ -1437,6 +1640,7 @@ const manifest = {
   },
 };
 const manifestText = `${JSON.stringify(manifest, null, 1)}\n`;
+diag?.write(outDir); // W3 root-cause diagnostics only (no-op when every --diag-* flag is off); never part of the manifest
 const mpath = join(outDir, 'manifest.json');
 writeFileSync(`${mpath}.tmp`, manifestText, { flag: 'wx' });
 renameSync(`${mpath}.tmp`, mpath);

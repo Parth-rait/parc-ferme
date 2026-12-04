@@ -31,3 +31,9 @@ reports/*
 ui/node_modules/
 ui/dist/
 ui/screenshots/
+
+# HPC weekend-prior shard outputs
+/outputs/weekend_prior/
+/logs/shard_*.log
+/logs/parc-wp-*.out
+/logs/parc-wp-*.err

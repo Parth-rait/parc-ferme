@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour, radius and type tokens, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React from "react";
@@ -6,7 +7,11 @@ import { focusOnHover } from "@/components/menu/useFocusNav";
 import { cx, MOTION } from "./styles";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "lg" | "md" | "sm";
+export type ButtonSize = "xl" | "lg" | "md" | "sm";
+
+/** Greyed out without a reason: dim ink on titanium (4.8:1), where 40 % opacity left the label under 4:1 */
+const DISABLED_QUIET =
+  "disabled:bg-lc-titanium disabled:text-lc-dim disabled:inset-ring disabled:inset-ring-lc-line disabled:shadow-none aria-disabled:bg-lc-titanium aria-disabled:text-lc-dim aria-disabled:inset-ring aria-disabled:inset-ring-lc-line aria-disabled:shadow-none";
 
 /**
  * Variant looks. Primary is the screen's main action (volt); its cursor is the volt edge and halo around it. The rest
@@ -15,33 +20,33 @@ export type ButtonSize = "lg" | "md" | "sm";
 const VARIANT: Record<ButtonVariant, string> = {
   primary: cx(
     "bg-lc-volt text-lc-void shadow-lc-focus hover:bg-lc-volt-hi active:bg-lc-volt-dim",
-    "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lc-volt",
-    "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-3 in-data-[input=pad]:focus:outline-lc-volt",
-    "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-3 data-cursor:outline-lc-volt",
+    "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lc-chalk",
+    "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-3 in-data-[input=pad]:focus:outline-lc-chalk",
+    "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-3 data-cursor:outline-lc-chalk",
     // Greyed out, never a dimmed volt: a disabled main action must not look like the cursor
     "disabled:bg-lc-titanium disabled:text-lc-slate disabled:shadow-none disabled:inset-ring disabled:inset-ring-lc-line",
     "aria-disabled:bg-lc-titanium aria-disabled:text-lc-slate aria-disabled:shadow-none aria-disabled:inset-ring aria-disabled:inset-ring-lc-line",
   ),
   secondary: cx(
-    "bg-lc-titanium text-lc-chalk inset-ring inset-ring-lc-line hover:bg-lc-line hover:inset-ring-lc-keyline active:bg-lc-carbon",
+    "bg-transparent text-lc-chalk inset-ring inset-ring-lc-keyline hover:bg-white/6 hover:inset-ring-lc-chalk/50 active:bg-white/3",
     "outline-none focus-visible:outline-none",
-    "focus:bg-lc-volt focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
-    "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus",
-    "disabled:opacity-40 aria-disabled:opacity-40",
+    "focus:bg-lc-chalk focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
+    "data-cursor:bg-lc-chalk data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus",
+    DISABLED_QUIET,
   ),
   ghost: cx(
     "bg-transparent text-lc-slate hover:bg-white/4 hover:text-lc-chalk active:bg-white/2",
     "outline-none focus-visible:outline-none",
-    "focus:bg-lc-volt focus:text-lc-void focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
-    "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:shadow-lc-focus",
-    "disabled:opacity-40 aria-disabled:opacity-40",
+    "focus:bg-lc-chalk focus:text-lc-void focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
+    "data-cursor:bg-lc-chalk data-cursor:text-lc-void data-cursor:shadow-lc-focus",
+    DISABLED_QUIET,
   ),
   danger: cx(
     "bg-transparent text-lc-crimson inset-ring inset-ring-lc-crimson/60 hover:bg-lc-crimson/10 active:bg-lc-crimson/20",
     "outline-none focus-visible:outline-none",
     "focus:bg-lc-crimson focus:text-lc-void focus:inset-ring-transparent focus:ring-5 focus:ring-lc-crimson/15 focus:active:bg-lc-crimson/80",
     "data-cursor:bg-lc-crimson data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:ring-5 data-cursor:ring-lc-crimson/15",
-    "disabled:opacity-40 aria-disabled:opacity-40",
+    DISABLED_QUIET,
   ),
 };
 
@@ -51,12 +56,14 @@ const VARIANT: Record<ButtonVariant, string> = {
  */
 const WITH_REASON = cx(
   "bg-lc-titanium text-lc-slate inset-ring inset-ring-lc-line shadow-none",
-  "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lc-volt",
-  "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-3 in-data-[input=pad]:focus:outline-lc-volt",
-  "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-3 data-cursor:outline-lc-volt",
+  "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lc-chalk",
+  "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-3 in-data-[input=pad]:focus:outline-lc-chalk",
+  "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-3 data-cursor:outline-lc-chalk",
 );
 
 const SIZE: Record<ButtonSize, { box: string; label: string; withPrompt: string; icon: string }> = {
+  // The arcade RACE button: huge, with its own glow (.lc-race-glow)
+  xl: { box: "lc-race-glow h-[4.5rem] gap-4 px-12 phone:h-14 phone:px-8", label: "text-[44px] font-black tracking-[0.02em] phone:text-[30px]", withPrompt: "pl-3", icon: "[&_svg]:size-9 phone:[&_svg]:size-6" },
   lg: { box: "h-13 gap-3 px-6.5 phone:h-11 phone:px-5", label: "text-[20px] phone:text-[17px]", withPrompt: "pl-2.5", icon: "[&_svg]:size-5" },
   md: { box: "h-11 gap-2.5 px-5", label: "text-[16px]", withPrompt: "pl-2", icon: "[&_svg]:size-5" },
   sm: { box: "h-9 gap-2 px-4 pointer-coarse:h-11", label: "text-[14px]", withPrompt: "pl-1.5", icon: "[&_svg]:size-4" },
@@ -106,7 +113,7 @@ export type ButtonProps = CommonProps & (NativeButton | NativeLink);
 
 /** The three dots of a loading button */
 const Dots: React.FC = () => (
-  <span aria-hidden className="absolute inset-0 flex items-center justify-center gap-1.5">
+  <span aria-hidden className="lc-unslant absolute inset-0 flex items-center justify-center gap-1.5">
     <span className="lc-dot size-1.5 rounded-full bg-current" />
     <span className="lc-dot size-1.5 rounded-full bg-current" />
     <span className="lc-dot size-1.5 rounded-full bg-current" />
@@ -115,7 +122,7 @@ const Dots: React.FC = () => (
 
 /**
  * The one button: `primary` (the screen's main action), `secondary`, `ghost` and `danger`, in `lg` 52, `md` 44 and
- * `sm` 36 px pills. With `href` it is a link with the same look.
+ * `sm` 36 px small rectangles. With `href` it is a link with the same look.
  */
 export function Button(props: ButtonProps) {
   const {
@@ -136,7 +143,7 @@ export function Button(props: ButtonProps) {
   // A link has no disabled state; a button greyed out with a reason wears the readable recipe
   const withReason = Boolean(disabledReason) && rest.href === undefined;
   const classes = cx(
-    "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full whitespace-nowrap select-none",
+    "lc-slant relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lc-btn whitespace-nowrap select-none",
     "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
     MOTION,
     withReason ? WITH_REASON : VARIANT[variant],
@@ -148,8 +155,8 @@ export function Button(props: ButtonProps) {
   );
   const inner = (
     <>
-      {prompt ? <span className="inline-flex shrink-0 items-center pointer-coarse:hidden">{prompt}</span> : null}
-      <span className={cx("inline-flex min-w-0 items-center gap-2.5", loading ? "invisible" : undefined)}>
+      {prompt ? <span className="lc-unslant inline-flex shrink-0 items-center pointer-coarse:hidden">{prompt}</span> : null}
+      <span className={cx("lc-unslant inline-flex min-w-0 items-center gap-2.5", loading ? "invisible" : undefined)}>
         {icon ? <span className="inline-flex shrink-0" aria-hidden>{icon}</span> : null}
         <span className={cx("lc-title truncate leading-none", s.label)}>{children}</span>
       </span>

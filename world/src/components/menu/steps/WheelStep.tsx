@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -334,7 +335,7 @@ function CopyHidDiagnostics() {
     try {
       report = await webHidFfb.diagnose();
     } catch (e) {
-      report = `LibreCorsa WebHID diagnostics failed: ${e instanceof Error ? e.message : String(e)}`;
+      report = `Parc Fermé WebHID diagnostics failed: ${e instanceof Error ? e.message : String(e)}`;
     }
     if (!alive.current) return;
     try {
@@ -665,7 +666,7 @@ export function WheelSetup({ first }: { first?: boolean }) {
             <SettingRow
               key={id}
               label={label}
-              className={listening ? "bg-lc-volt/6" : undefined}
+              className={listening ? "bg-lc-chalk/10" : undefined}
               disabled={noWheel !== null}
               disabledReason={noWheel ?? undefined}
             >

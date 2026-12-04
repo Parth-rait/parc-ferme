@@ -1,3 +1,5 @@
+// Modified by Parc Fermé (design): the Horizon pass's look for the drive setup (FH5 step list, labels, tiles and dock,
+// with the Blender studio car in the chosen livery); the steps, keys, settings and what each button does are unchanged.
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +14,8 @@ import { AssistsStep } from "./steps/AssistsStep";
 import { CarStep } from "./steps/CarStep";
 import type { SetupStepProps } from "./steps/types";
 import { isTouchDevice } from "@/lib/input/touch-input";
-import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
+import { LiveryTurntable } from "@/components/home/LiveryTurntable";
+import { hasLiveryRender } from "@/data/livery-renders";
 import { Button, SettingsDetailProvider } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { KeyCap, PadGlyph, PromptBar } from "@/components/ui/prompts";
@@ -144,67 +147,71 @@ export const FirstRunWizard: React.FC<FirstRunWizardProps> = (props) => {
         ? "max-w-[640px]"
         : "max-w-[800px]";
 
+  const livery = props.selectedLivery;
+  const deviceName = touchFirst && touchPicked ? "Touch" : SETUP_TITLES[device];
   return (
-    <div
-      ref={rootRef}
-      className="lc-ui-zoom pointer-events-auto fixed inset-0 z-40 flex bg-linear-to-r from-lc-void/96 via-lc-void/88 to-lc-void/20"
-    >
+    <div ref={rootRef} className="pf-wizard lc-ui-zoom pointer-events-auto fixed inset-0 z-40 flex">
+      <span aria-hidden className="pf-wizard-wash" />
       <SettingsEnvProvider value={env}>
         <SettingsDetailProvider value="simple">
-          <div className="flex h-full w-full flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="flex min-h-0 flex-1 gap-10">
-              {/* Step rail (roomy screens): where the player is in the setup */}
-              <aside className="hidden w-56 shrink-0 flex-col gap-9 not-compact:flex">
-                <LibreCorsaLogo variant="compact" size="sm" />
-                <nav aria-label="Setup steps" className="flex flex-col">
+          <div className="relative flex h-full w-full flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {/* Top bar: the brand, and what this screen is */}
+            <div className="flex items-center justify-between gap-4">
+              <span className="fh-brand">
+                <span aria-hidden className="fh-brand-mark" />
+                Parc Fermé
+              </span>
+              <span className="fh-chip max-sm:hidden">
+                <span aria-hidden className="fh-chip-mark" data-tone="sun" />
+                {mode === "first-run" ? "Drive: quick setup" : "Controls setup"}
+              </span>
+            </div>
+
+            <div className="mt-[2.4vh] flex min-h-0 flex-1 gap-[2.4vw] short:mt-2">
+              {/* Step list (roomy screens): where the player is; a finished step can be clicked to go back to it */}
+              <aside className="hidden w-[clamp(220px,16vw,300px)] shrink-0 flex-col not-compact:flex">
+                <span className="fh-label mb-3">Setup</span>
+                <nav aria-label="Setup steps" className="flex flex-col gap-1">
                   {steps.map((s, i) => {
                     const done = i < stepIndex;
                     const current = i === stepIndex;
-                    return (
-                      <React.Fragment key={s}>
-                        {i > 0 ? (
-                          <span aria-hidden className={cx("ml-3.5 h-6 w-0.5 rounded-full", i <= stepIndex ? "bg-lc-fog" : "bg-lc-line")} />
-                        ) : null}
-                        <div aria-current={current ? "step" : undefined} className="flex min-h-11 items-center gap-3.5">
-                          <span
-                            className={cx(
-                              "lc-mono inline-flex size-7.5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
-                              current ? "bg-lc-chalk text-lc-void" : done ? "bg-lc-line text-lc-chalk" : "text-lc-slate inset-ring-2 inset-ring-lc-line",
-                            )}
-                          >
-                            {done ? <Icon name="check" label="Done" /> : i + 1}
-                          </span>
-                          <span className={cx("text-[16px] leading-tight", current ? "font-semibold text-lc-chalk" : done ? "text-lc-fog" : "text-lc-slate")}>
-                            {stepTitle(s)}
-                          </span>
-                        </div>
-                      </React.Fragment>
+                    const inner = (
+                      <>
+                        <span className="pf-step-num">{done ? <Icon name="check" label="Done" /> : i + 1}</span>
+                        <span className="pf-step-name">{stepTitle(s)}</span>
+                      </>
+                    );
+                    return done ? (
+                      <button key={s} type="button" className="pf-step" data-state="done" onClick={() => setStepIndex(i)}>
+                        {inner}
+                      </button>
+                    ) : (
+                      <div key={s} aria-current={current ? "step" : undefined} className="pf-step" data-state={current ? "current" : "todo"}>
+                        {inner}
+                      </div>
                     );
                   })}
                 </nav>
               </aside>
 
               <div className={cx("flex min-w-0 flex-1 flex-col", mainWidth)}>
-                <span className="not-compact:hidden">
-                  <LibreCorsaLogo variant="compact" size="sm" className="hidden sm:inline-flex" />
+                <span className="fh-label">
+                  Step {stepIndex + 1} of {steps.length}
                 </span>
-                <h1 className="lc-h1 mt-3 short:mt-1">{info.title}</h1>
-                <p className="lc-body mt-2 text-[15px] short:hidden">{info.detail}</p>
+                <h1 className="fh-title mt-2 text-[clamp(30px,5.4vh,60px)] short:mt-1">{info.title}</h1>
+                <p className="m-0 mt-2 text-[clamp(14px,1.7vh,17px)] font-semibold text-white/80 short:hidden">{info.detail}</p>
 
-                {/* Progress (phones and short windows, where the step rail is hidden) */}
+                {/* Progress (phones and short windows, where the step list is hidden) */}
                 <div className="mt-4 flex items-center gap-1.5 not-compact:hidden short:mt-2" aria-hidden>
                   {steps.map((s, i) => (
-                    <span
-                      key={s}
-                      className={cx("h-1.5 flex-1 rounded-full", i < stepIndex ? "bg-lc-fog" : i === stepIndex ? "bg-lc-chalk" : "bg-lc-line")}
-                    />
+                    <span key={s} className={cx("h-1.5 flex-1", i < stepIndex ? "bg-white/70" : i === stepIndex ? "bg-fh-pink" : "bg-white/15")} />
                   ))}
-                  <span className="lc-mono ml-1.5 shrink-0 text-[11px] text-lc-slate">
+                  <span className="lc-mono ml-1.5 shrink-0 text-[11px] text-white/70">
                     {stepIndex + 1} of {steps.length}
                   </span>
                 </div>
 
-                <div ref={bodyRef} className="-mx-1.5 mt-4 min-h-0 flex-1 overflow-y-auto px-1.5 pt-1 pb-2 not-compact:mt-6 short:mt-2">
+                <div ref={bodyRef} className="pf-wizard-body -mx-1.5 mt-4 min-h-0 flex-1 overflow-y-auto px-1.5 pt-1 pb-2 not-compact:mt-6 short:mt-2">
                   {step === "device" ? (
                     <DeviceStep pickedRef={devicePickedRef} touch={touchFirst ? { picked: touchPicked, onPick: setTouchPicked } : null} />
                   ) : null}
@@ -215,9 +222,28 @@ export const FirstRunWizard: React.FC<FirstRunWizardProps> = (props) => {
                   {step === "car" ? <CarStep {...props} /> : null}
                 </div>
               </div>
+
+              {/* Wide screens: the car the player takes out, as FH5's event card shows it (the Blender studio car in the livery) */}
+              {hasLiveryRender(livery.id) && !(step === "setup" && device === "wheel") ? (
+                <aside aria-label="Your car" className="hidden w-[clamp(280px,22vw,400px)] shrink-0 flex-col justify-end min-[1280px]:flex">
+                  <div className="fh-panel">
+                    <div className="fh-panel-head">Your car</div>
+                    <LiveryTurntable key={livery.id} liveryId={livery.id} label={`Your car in the ${livery.name} livery, turning`} className="h-[clamp(120px,17vh,190px)] w-full" />
+                    <dl className="fh-dl pb-1">
+                      <dt>Livery</dt>
+                      <dd>{livery.name}</dd>
+                      <dt>Team</dt>
+                      <dd>{livery.team}</dd>
+                      <dt>Input</dt>
+                      <dd>{deviceName}</dd>
+                    </dl>
+                  </div>
+                  <div className="fh-callout mt-1">{last ? "Lights out puts you on the grid." : "Pick a livery on the last step."}</div>
+                </aside>
+              ) : null}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3.5 border-t border-lc-line pt-4 short:mt-2 short:pt-2">
+            <div className="fh-dock mt-4 flex flex-wrap items-center justify-between gap-3.5 pt-4 short:mt-2 short:pt-2">
               <div className="flex items-center gap-3">
                 <Button variant="secondary" onClick={back} prompt={pad ? <PadGlyph button="b" family={family} /> : <KeyCap>Esc</KeyCap>}>
                   {stepIndex === 0 ? (mode === "first-run" ? "Main menu" : "Close") : "Back"}

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useId } from "react";
@@ -64,7 +65,7 @@ export function TextField({
         className={cx(
           "flex min-w-0 gap-2.5 rounded-lc-row border bg-lc-well px-3.5 transition-[border-color,box-shadow] duration-200 ease-lc",
           multiline ? "items-start py-2.5" : "h-11 items-center",
-          "focus-within:border-lc-volt focus-within:shadow-lc-focus data-cursor:border-lc-volt data-cursor:shadow-lc-focus",
+          "focus-within:border-lc-volt focus-within:shadow-lc-focus data-cursor:border-lc-chalk data-cursor:shadow-lc-focus",
           error ? "border-lc-loss" : "border-lc-line hover:border-lc-keyline",
           disabled ? "cursor-not-allowed opacity-40" : undefined,
           "[&_svg]:size-4 [&_svg]:shrink-0",

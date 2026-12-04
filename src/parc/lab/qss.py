@@ -77,9 +77,9 @@ def _corner_speed_cap(kappa: float, envelope: GGVEnvelope, extra_cap: float) -> 
     return lo
 
 
-def _drive_limit(v: float, kappa: float, envelope: GGVEnvelope) -> float:
+def _drive_limit(v: float, kappa: float, envelope: GGVEnvelope, bonus: float = 0.0) -> float:
     ay = abs(kappa) * v * v
-    return envelope.longitudinal_limits(v, ay).drive_mps2
+    return envelope.longitudinal_limits(v, ay).drive_mps2 + bonus
 
 
 def _brake_limit(v: float, kappa: float, envelope: GGVEnvelope) -> float:
@@ -94,15 +94,17 @@ def _forward_cap(
     k_start: float,
     k_end: float,
     envelope: GGVEnvelope,
+    bonus_start: float = 0.0,
+    bonus_end: float = 0.0,
 ) -> float:
     """Largest end speed satisfying the trapezoidal drive-envelope step."""
     upper = float(current_end_speed)
     if upper <= start_speed:
         return upper
-    a_start = _drive_limit(start_speed, k_start, envelope)
+    a_start = _drive_limit(start_speed, k_start, envelope, bonus_start)
 
     def feasible(candidate: float) -> bool:
-        a_end = _drive_limit(candidate, k_end, envelope)
+        a_end = _drive_limit(candidate, k_end, envelope, bonus_end)
         return candidate**2 - start_speed**2 <= ds * (a_start + a_end) + 1e-10
 
     if feasible(upper):
@@ -147,12 +149,54 @@ def _backward_cap(
     return low
 
 
+def _forward_cap_heun(
+    start_speed: float,
+    current_end_speed: float,
+    ds: float,
+    k_start: float,
+    k_end: float,
+    envelope: GGVEnvelope,
+    bonus_start: float = 0.0,
+    bonus_end: float = 0.0,
+) -> float:
+    """Explicit Heun step in w = v^2: Euler predictor, then the trapezoid of the two endpoint limits."""
+    upper = float(current_end_speed)
+    if upper <= start_speed:
+        return upper
+    a_start = _drive_limit(start_speed, k_start, envelope, bonus_start)
+    v_pred = min(float(np.sqrt(max(start_speed**2 + 2.0 * a_start * ds, 0.0))), upper)
+    a_end = _drive_limit(v_pred, k_end, envelope, bonus_end)
+    w_new = start_speed**2 + ds * (a_start + a_end)
+    return min(upper, float(np.sqrt(max(w_new, 0.0))))
+
+
+def _backward_cap_heun(
+    end_speed: float,
+    current_start_speed: float,
+    ds: float,
+    k_start: float,
+    k_end: float,
+    envelope: GGVEnvelope,
+) -> float:
+    """Explicit Heun step in w = v^2 run backwards in distance with the braking limits."""
+    upper = float(current_start_speed)
+    if upper <= end_speed:
+        return upper
+    b_end = _brake_limit(end_speed, k_end, envelope)
+    v_pred = min(float(np.sqrt(max(end_speed**2 + 2.0 * b_end * ds, 0.0))), upper)
+    b_start = _brake_limit(v_pred, k_start, envelope)
+    w_new = end_speed**2 + ds * (b_start + b_end)
+    return min(upper, float(np.sqrt(max(w_new, 0.0))))
+
+
 def solve_qss(
     track: TrackLine,
     envelope: GGVEnvelope,
     *,
     tolerance_mps: float = 1e-7,
     max_iterations: int = 500,
+    integrator: str = "implicit_trapezoid",
+    drive_bonus_mps2: np.ndarray | None = None,
 ) -> QSSResult:
     """Solve a closed-lap speed profile with implicit Heun forward/backward passes.
 
@@ -166,11 +210,28 @@ def solve_qss(
 
     The time integral ``2 ds / (v_i + v_(i+1))`` is exact for the segment's
     constant average longitudinal acceleration.
+
+    ``integrator`` is ``"implicit_trapezoid"`` (the default, the scheme above) or ``"explicit_heun"``
+    (D09's scheme: an Euler predictor in v^2, then the trapezoid of the two end-point limits). Which one the
+    Lab keeps is an owner decision (D44); the halving test in tests/lab/test_w5_qss_oracles.py is its evidence.
+
+    ``drive_bonus_mps2`` (>= 0 per node) adds a longitudinal acceleration to the drive limit at each node. It is
+    a sensitivity probe for the energy stage (seconds per extra unit of drive), not a car model.
     """
+    if integrator not in ("implicit_trapezoid", "explicit_heun"):
+        raise ValueError("integrator must be 'implicit_trapezoid' or 'explicit_heun'")
     if tolerance_mps <= 0 or max_iterations < 1:
         raise ValueError("positive tolerance and max_iterations are required")
 
     n = len(track.ds_m)
+    if drive_bonus_mps2 is None:
+        bonus = np.zeros(n)
+    else:
+        bonus = np.asarray(drive_bonus_mps2, dtype=float)
+        if bonus.shape != (n,) or not np.all(np.isfinite(bonus)) or np.any(bonus < 0):
+            raise ValueError("drive_bonus_mps2 must be finite, non-negative and match the track")
+    forward = _forward_cap if integrator == "implicit_trapezoid" else _forward_cap_heun
+    backward = _backward_cap if integrator == "implicit_trapezoid" else _backward_cap_heun
     extra = (
         np.full(n, envelope.max_speed_mps)
         if track.speed_limit_mps is None
@@ -194,13 +255,15 @@ def solve_qss(
             j = (i + 1) % n
             speed[j] = min(
                 speed[j],
-                _forward_cap(
+                forward(
                     float(speed[i]),
                     float(corner_cap[j]),
                     float(track.ds_m[i]),
                     float(track.curvature_inv_m[i]),
                     float(track.curvature_inv_m[j]),
                     envelope,
+                    float(bonus[i]),
+                    float(bonus[j]),
                 ),
             )
 
@@ -209,7 +272,7 @@ def solve_qss(
             j = (i + 1) % n
             speed[i] = min(
                 speed[i],
-                _backward_cap(
+                backward(
                     float(speed[j]),
                     float(corner_cap[i]),
                     float(track.ds_m[i]),

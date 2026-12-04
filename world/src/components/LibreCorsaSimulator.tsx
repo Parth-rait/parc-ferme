@@ -1,7 +1,8 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DEFAULT_TRACK_ID, getActivePointToPoint, getActiveTrackData, LIVERIES } from "@/lib/track-data";
+import { DEFAULT_TRACK_ID, getActivePointToPoint, getActiveTrackData, SELECTABLE_LIVERIES } from "@/lib/track-data";
 import { FfbPairPrompt } from "@/components/hud/FfbPairPrompt";
 import { DualSensePairPrompt } from "@/components/hud/DualSensePairPrompt";
 import { isVehicleModelId, vehicleModelsFor } from "@/lib/cars/vehicle-models";
@@ -225,7 +226,7 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
   const gamepadAssist = settings.gamepadAssist;
   const autoGearbox = settings.autoGearbox;
   const mouseSteerEnabled = settings.mouseSteer;
-  const selectedLivery = useMemo(() => LIVERIES.find((l) => l.id === settings.liveryId) ?? LIVERIES[0], [settings.liveryId]);
+  const selectedLivery = useMemo(() => SELECTABLE_LIVERIES.find((l) => l.id === settings.liveryId) ?? SELECTABLE_LIVERIES[0], [settings.liveryId]);
   const cameraMode: CameraMode = settings.camera ?? "chase";
   const setPreference = useCallback(<K extends keyof PlayerSettings>(key: K, value: PlayerSettings[K]) => {
     setSettings((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));

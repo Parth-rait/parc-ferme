@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): a car whose livery has a What-If Lab race model (lib/whatif-car-model.ts) races in that model, its steering wheel turning and holding the driver figure's hands; looks only
 import * as THREE from "three";
 import { createGltfLoader } from "@/lib/render/gltf-loader";
 import { sharpenCarMaps } from "@/lib/render/ported-car-materials";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/render/corner-rig";
 import { singlePassTransparency } from "@/lib/render/static-scene";
 import { createSuspensionArms, type ArmHub } from "@/lib/render/suspension-arms";
+import { COMPOUND_BAND, WHATIF_BAND_MATERIAL, preloadWhatifTemplates, whatifTemplateNow } from "@/lib/whatif-car-model";
 
 /**
  * The 2026 Prototype's body (`public/cars/f12026/model/f12026.glb`): Qvist Designs' 2026 concept, ported by
@@ -75,8 +77,22 @@ const templatePromises = new Map<string, Promise<THREE.Group | null>>();
 // Kept out of userData: Object3D.clone() JSON-serialises userData, which would encode every texture per car
 const templateAssets = new WeakMap<THREE.Object3D, TemplateAssets>();
 
-/** `task`: the loading-screen task its download counts toward (the player's car, or the opponents' when it differs) */
-export function loadLc26Template(modelUrl: string = LC26_MODEL_URL, task: AssetTaskId = "car"): Promise<THREE.Group | null> {
+/**
+ * `task`: the loading-screen task its download counts toward (the player's car, or the opponents' when it differs).
+ * Parc Fermé: the LC26 body also waits for the What-If race models of every rendered livery (unless `whatif` is
+ * false), so a car set to one of those liveries swaps to its model the moment the livery is set.
+ */
+export function loadLc26Template(
+  modelUrl: string = LC26_MODEL_URL,
+  task: AssetTaskId = "car",
+  options: { whatif?: boolean } = {}
+): Promise<THREE.Group | null> {
+  const body = loadLc26Body(modelUrl, task);
+  if (options.whatif === false || modelUrl !== LC26_MODEL_URL) return body;
+  return Promise.all([body, preloadWhatifTemplates()]).then(([template]) => template);
+}
+
+function loadLc26Body(modelUrl: string, task: AssetTaskId): Promise<THREE.Group | null> {
   let promise = templatePromises.get(modelUrl);
   if (!promise) {
     promise = (async () => {
@@ -160,8 +176,89 @@ function steerFrame(table: number[], deg: number): number {
  * Attach a clone of the LC26 template to an existing car rig.
  * - body + cockpit go into `chassisGroup` (sprung: pitch / roll / heave)
  * - wheels, uprights and discs go into per-corner pivots under `root` (unsprung), steered and spun here
+ *
+ * Parc Fermé: unless `whatif` is false, the car follows its livery: a livery with a What-If race model (loaded by
+ * loadLc26Template) gets that model, any other the LC26 body. Same rig, same telemetry; looks only.
  */
 export function attachLc26Model(
+  template: THREE.Group,
+  root: THREE.Group,
+  chassisGroup: THREE.Group,
+  options: { opponent?: boolean; whatif?: boolean } = {}
+): Lc26ModelInstance {
+  if (options.whatif === false || template.userData.pfWhatif) return attachLc26Rig(template, root, chassisGroup, options);
+  return attachFollowingLivery(template, root, chassisGroup, options);
+}
+
+/** A rig whose model is swapped when its livery has another: the LC26 body or a What-If car */
+function attachFollowingLivery(
+  lc26Template: THREE.Group,
+  root: THREE.Group,
+  chassisGroup: THREE.Group,
+  options: { opponent?: boolean }
+): Lc26ModelInstance {
+  let inner: Lc26ModelInstance | null = null;
+  let innerTemplate: THREE.Group | null = null;
+  let compound: TireCompound | null = null;
+  // This car's own copy of the What-If tyre band, recoloured per compound (the template's is shared)
+  let bands: THREE.MeshStandardMaterial[] = [];
+  const ownBands = () => {
+    const copies = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+    for (const corner of root.children) {
+      if (!corner.name.startsWith("LC26_STEER_")) continue;
+      corner.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
+        if (!mesh.isMesh || !mat || mat.name !== WHATIF_BAND_MATERIAL) return;
+        let own = copies.get(mat);
+        if (!own) {
+          own = mat.clone();
+          copies.set(mat, own);
+        }
+        mesh.material = own;
+      });
+    }
+    return [...copies.values()];
+  };
+  // Kept until a model is on (the livery, set next, picks which)
+  const setCompound = (c: TireCompound) => {
+    compound = c;
+    if (!inner) return;
+    inner.setTireCompound(c);
+    for (const b of bands) b.color.set(COMPOUND_BAND[c]);
+  };
+  const mount = (t: THREE.Group): Lc26ModelInstance => {
+    if (inner && innerTemplate === t) return inner;
+    inner?.dispose();
+    for (const b of bands) b.dispose();
+    inner = attachLc26Rig(t, root, chassisGroup, options);
+    innerTemplate = t;
+    bands = t.userData.pfWhatif ? ownBands() : [];
+    if (compound) setCompound(compound);
+    return inner;
+  };
+  const current = () => inner ?? mount(lc26Template);
+  return {
+    get bodyGroup() {
+      return current().bodyGroup;
+    },
+    get cameraAnchors() {
+      return current().cameraAnchors;
+    },
+    update: (telemetry, wheelRotationRad, dtSeconds, wheels) => current().update(telemetry, wheelRotationRad, dtSeconds, wheels),
+    setTireCompound: setCompound,
+    setLivery: (livery) => mount(whatifTemplateNow(livery.id) ?? lc26Template).setLivery(livery),
+    dispose: () => {
+      inner?.dispose();
+      inner = null;
+      innerTemplate = null;
+      for (const b of bands) b.dispose();
+      bands = [];
+    },
+  };
+}
+
+function attachLc26Rig(
   template: THREE.Group,
   root: THREE.Group,
   chassisGroup: THREE.Group,
@@ -178,6 +275,8 @@ export function attachLc26Model(
     driver?: { steerClip: string; fps: number; steerAngleDeg: number[] };
     helmet?: { pos: [number, number, number] };
     liveryMask?: boolean;
+    /** The What-If car's helmet centre, for the driver figure (Parc Fermé) */
+    pfDriverHelmet?: [number, number, number];
   };
   const find = (name: string) => model.getObjectByName(name);
 
@@ -394,9 +493,13 @@ export function attachLc26Model(
     driverHelmet.group.position.fromArray(extras.helmet.pos);
     bodyGroup.add(driverHelmet.group);
   }
+  // The What-If car (Parc Fermé) has its own helmet: the figure goes under it (extras.pfDriverHelmet)
+  const figureHelmet =
+    driverHelmet?.group.position ??
+    (!driver && extras.pfDriverHelmet ? new THREE.Vector3().fromArray(extras.pfDriverHelmet) : null);
   const driverFigure =
-    driverHelmet && steerBase
-      ? createDriverFigure({ helmet: driverHelmet.group.position, wheel: steerBase, frame: bodyGroup, coarse: options.opponent })
+    figureHelmet && steerBase
+      ? createDriverFigure({ helmet: figureHelmet, wheel: steerBase, frame: bodyGroup, coarse: options.opponent })
       : null;
   if (driverFigure) bodyGroup.add(driverFigure.group);
 

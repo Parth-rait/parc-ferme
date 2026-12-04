@@ -1,0 +1,193 @@
+{
+  "schema": "parc.w4-circuits/1",
+  "note": "W4 benchmark circuit set. Official lengths are CITED from secondary sources (Wikipedia, RaceFans, Motorsport Week; formula1.com was not retrievable, see .parc/handoff/W4_INVENTORY.json). Every other number below is ASSUMED unless labelled. Monaco is excluded until permitted geometry exists (D16).",
+  "source": {
+    "name": "TUMFTM racetrack-database",
+    "url": "https://github.com/TUMFTM/racetrack-database",
+    "commit": "e59595d1f3573b30d1ded6a08984935b957688e0",
+    "local_path": "data/sources/tumftm/e59595d1f357",
+    "licence": "LGPL-3.0",
+    "licence_file": "data/sources/tumftm/e59595d1f357/LICENSE",
+    "content": "centreline x,y and track widths to the right and left of the centreline, about 5 m apart, smoothed; OpenStreetMap GPS lines and satellite-image widths (README.md:35-42)"
+  },
+  "defaults": {
+    "target_spacing_m": {
+      "value": 5.0,
+      "status": "ASSUMED",
+      "note": "the World's own packs sample every 5 m (RISE metadata.sampleSpacingM)"
+    },
+    "min_total_width_m": {
+      "value": 0,
+      "status": "ASSUMED",
+      "note": "0 = TUMFTM widths kept as they are; raise to floor them"
+    },
+    "sector_fractions": {
+      "value": [
+        0.3333333333,
+        0.6666666667
+      ],
+      "status": "ASSUMED",
+      "note": "equal thirds by distance; the real timing loops are not in the sources"
+    },
+    "run_off_m": {
+      "value": 6.0,
+      "outside_corner_m": 10.0,
+      "status": "ASSUMED",
+      "note": "asphalt run-off by rule, APPROXIMATE; no gravel traps modelled"
+    },
+    "kerb_width_m": {
+      "value": 1.2,
+      "status": "ASSUMED",
+      "note": "inside-apex kerbs on corners tighter than R = 350 m, by rule, APPROXIMATE"
+    },
+    "pit_lane": {
+      "side": "right",
+      "width_m": 5.5,
+      "speed_limit_kph": 80,
+      "status": "ASSUMED",
+      "note": "TUMFTM has no pit data. The lane is placed by rule beside the timing straight, behind a wall. The 80 km/h limit is the W3 figure (FIA B1.6.3a, Race Director may amend); the real per-venue limits were not found."
+    },
+    "elevation": {
+      "flat_elevation": true,
+      "banking": 0,
+      "note": "TUMFTM has no elevation or banking; every sample is at y = 0 and banking is zero (PLAN.md W4). Real elevation (Monza ~ 13 m range, Spa ~ 100 m) is NOT represented."
+    },
+    "grid": {
+      "slots": 20,
+      "spacing_m": 8.0,
+      "first_behind_m": 6.0,
+      "lateral_m": 2.9,
+      "status": "ASSUMED",
+      "note": "same pattern as the RISE pack"
+    }
+  },
+  "circuits": [
+    {
+      "id": "monza",
+      "name": "Autodromo Nazionale Monza",
+      "short_name": "Monza",
+      "layout": "Grand Prix layout",
+      "country": "Italy",
+      "city": "Monza",
+      "tumftm_name": "Monza",
+      "enabled": true,
+      "official_length_m": 5793,
+      "official_status": "CITED (secondary)",
+      "official_source": "https://en.wikipedia.org/wiki/Monza_Circuit ; RaceFans also 5.793 km",
+      "layout_note": "No layout change found.",
+      "layout_years": "not established (no layout change found in the sources)",
+      "layout_years_status": "ASSUMED",
+      "layout_is_current": "unverified",
+      "layout_currency_note": "The geometry's survey date is not recorded (the pinned clone has no .git). The 5.793 km length matches the current official figure, but that is not proof that the layout is current.",
+      "base_altitude_m": 162,
+      "base_altitude_status": "ASSUMED (approximate venue altitude)"
+    },
+    {
+      "id": "silverstone",
+      "name": "Silverstone Circuit",
+      "short_name": "Silverstone",
+      "layout": "Grand Prix layout",
+      "country": "United Kingdom",
+      "city": "Silverstone",
+      "tumftm_name": "Silverstone",
+      "enabled": true,
+      "official_length_m": 5891,
+      "official_status": "CITED (secondary)",
+      "official_source": "https://en.wikipedia.org/wiki/Silverstone_Circuit ; 2015-2021 race pages",
+      "layout_note": "Current layout since 2011 (5.891 km).",
+      "layout_years": "2011-present",
+      "layout_years_status": "CITED (secondary)",
+      "layout_is_current": "unverified",
+      "layout_currency_note": "Wikipedia and the 2015-2021 race pages give 5.891 km for the layout in use since 2011. The geometry's survey date is not recorded (the pinned clone has no .git), so its currency is not verified.",
+      "base_altitude_m": 153,
+      "base_altitude_status": "ASSUMED (approximate venue altitude)"
+    },
+    {
+      "id": "spa",
+      "name": "Circuit de Spa-Francorchamps",
+      "short_name": "Spa",
+      "layout": "Grand Prix layout",
+      "country": "Belgium",
+      "city": "Stavelot",
+      "tumftm_name": "Spa",
+      "enabled": true,
+      "official_length_m": 7004,
+      "official_status": "CITED (secondary)",
+      "official_source": "https://en.wikipedia.org/wiki/Circuit_de_Spa-Francorchamps ; 2021/2022 Belgian GP pages",
+      "layout_note": "GP configuration since 2007 (7.004 km).",
+      "layout_years": "2007-present",
+      "layout_years_status": "CITED (secondary)",
+      "layout_is_current": "unverified",
+      "layout_currency_note": "Wikipedia and the 2021/2022 Belgian GP pages give 7.004 km for the Grand Prix layout in use since 2007. The geometry's survey date is not recorded (the pinned clone has no .git), so its currency is not verified.",
+      "base_altitude_m": 400,
+      "base_altitude_status": "ASSUMED (approximate venue altitude)"
+    },
+    {
+      "id": "catalunya",
+      "name": "Circuit de Barcelona-Catalunya",
+      "short_name": "Catalunya",
+      "layout": "Grand Prix layout, 2007-2020 (final chicane, original Turn 10 hairpin)",
+      "country": "Spain",
+      "city": "Montmelo",
+      "tumftm_name": "Catalunya",
+      "enabled": true,
+      "official_length_m": 4655,
+      "official_status": "CITED (secondary)",
+      "official_source": "https://www.skysports.com/f1/grandprix/barcelona-catalunya/circuit-guide (4.655 km); Turn 10 reprofile for 2021: https://www.motorsportweek.com/2021/01/30/barcelona-reveals-new-look-turn-10-for-2021-season/",
+      "layout_note": "The TUMFTM line has the final-sector chicane (a left and a right of about 90 degrees 50 m apart, then the last right-hander: 16 corners, MEASURED by tests) and a tight Turn 10 hairpin (left, 145 degrees, R about 16 m, MEASURED), so it is the 2007-2020 layout, before the 2021 Turn 10 reprofile and the 2023 chicane removal. Compared with 4.655 km (Sky Sports, secondary). 4.675 km (2021-2022 per Motorsport Week 2023 article) would be -0.40 %, the current 4.657 km +0.0 %: all inside 1 %. The pinned clone has no .git, so its date is not recorded.",
+      "layout_years": "2007-2020",
+      "layout_years_status": "MEASURED (chicane and tight Turn 10 present) and CITED (secondary)",
+      "layout_is_current": "false",
+      "layout_currency_note": "NOT the current layout: the Turn 10 hairpin was reprofiled for 2021 and the final-sector chicane removed for 2023. Older layout accepted temporarily by the owner (2026-12-03).",
+      "alternative_official_lengths_m": [
+        4675,
+        4657
+      ],
+      "base_altitude_m": 110,
+      "base_altitude_status": "ASSUMED (approximate venue altitude)"
+    },
+    {
+      "id": "spielberg_tumftm",
+      "name": "Red Bull Ring",
+      "short_name": "Red Bull Ring",
+      "layout": "Grand Prix layout, 2016-2024",
+      "country": "Austria",
+      "city": "Spielberg",
+      "tumftm_name": "Spielberg",
+      "enabled": true,
+      "official_length_m": 4318,
+      "official_status": "CITED (secondary)",
+      "official_source": "https://en.wikipedia.org/wiki/Red_Bull_Ring (2016-2024 layout 4.318 km; 4.326 km from 2025)",
+      "layout_note": "TUMFTM predates the 2025 change, so compared with 4.318 km (+0.01 %); against 4.326 km it is -0.18 %. The track id is 'spielberg_tumftm' (TUMFTM name 'Spielberg'); the bare id 'spielberg' belongs to the upstream overtake.gg entry and is not ours.",
+      "layout_years": "2016-2024",
+      "layout_years_status": "CITED (secondary)",
+      "layout_is_current": "false",
+      "layout_currency_note": "NOT the current layout (the layout changed for 2025: 4.326 km against 4.318 km here). Older layout accepted temporarily by the owner (2026-12-03).",
+      "alternative_official_lengths_m": [
+        4326
+      ],
+      "base_altitude_m": 677,
+      "base_altitude_status": "ASSUMED (approximate venue altitude)"
+    }
+  ],
+  "reference_circuits": [
+    {
+      "id": "rwanda_official_short",
+      "name": "RISE Motordrome",
+      "layout": "Short layout",
+      "role": "bring-up and reference; inherited pack, not generated here, licence CC BY-NC-SA 4.0",
+      "enabled": true,
+      "official_length_m": 5340,
+      "official_status": "CITED (the pack's own metadata.lengthMeters)",
+      "official_source": "world/public/tracks/rwanda_official_short/track_data.json metadata.lengthMeters",
+      "licence": "CC BY-NC-SA 4.0",
+      "licence_file": "world/public/tracks/rwanda_official/LICENSE.md"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "monaco",
+      "reason": "waits for permitted geometry (PLAN.md W4, D16)"
+    }
+  ]
+}

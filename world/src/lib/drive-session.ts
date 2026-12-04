@@ -1,6 +1,7 @@
+// Modified by Parc Fermé (design): the player's car can wear a team livery (src/data/team-looks.ts); racing line hidden and full sharpness in menus; speed blur fed to the post effects; visual only, no change to the simulation; see world/UPSTREAM.md.
 import { setDriverBodyShown } from "@/lib/render/driver-figure";
 import * as THREE from "three";
-import { LIVERIES, TURN_METADATA, inDeadZone, type BuiltTrackData } from "@/lib/track-data";
+import { TURN_METADATA, liveryById, inDeadZone, type BuiltTrackData } from "@/lib/track-data";
 import { F1Physics2026, type ControlInputs } from "@/lib/f1-physics-2026";
 import { trackColliders } from "@/lib/sim/track-colliders";
 import type { SimulatorCar } from "@/lib/sim/simulator-car";
@@ -537,7 +538,8 @@ export class DriveSession {
     let settings: PlayerSettings = defaultPlayerSettings();
     let keyLookup = buildKeyLookup(settings.keys);
     let assistSettings = steeringAssistSettings(settings.padTuning, settings.keyboardTuning);
-    const liveryFor = (id: string | null) => LIVERIES.find((l) => l.id === id) ?? LIVERIES[0];
+    // Parc Fermé: team liveries (src/data/team-looks.ts) resolve too
+    const liveryFor = (id: string | null) => liveryById(id);
     let livery = liveryFor(settings.liveryId);
     const raceNow = (): SessionRace => this.currentRace;
     /**
@@ -837,6 +839,8 @@ export class DriveSession {
     });
     // AgX exposure, pixel ratio clamp and shadow type; set before the composer is created
     configureRenderer(renderer);
+    /** Whether the menus' sharper pixel ratio is on (Parc Fermé; set in the frame loop) */
+    let menuSharp = false;
     // The GPU formats the circuit's KTX2 textures transcode to (render/ktx2.ts)
     setKtx2Renderer(renderer);
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -1000,6 +1004,8 @@ export class DriveSession {
       applyGraphicsQuality(renderer, postFx, env, quality, renderScale);
       reflectionProbe.setQuality(quality === "low" ? "off" : quality);
       postFx.setSize(container.clientWidth, container.clientHeight);
+      // The frame loop re-applies the menus' sharper ratio (Parc Fermé)
+      menuSharp = false;
     };
     this.applyGraphics(settings.graphics.quality, settings.graphics.renderScale);
     setDriverBodyShown(settings.graphics.driverBody);
@@ -1656,6 +1662,20 @@ export class DriveSession {
       const device = deviceInput.read(pads, settings, dtSeconds, vehicleNow);
       const appPhase = appPhaseNow;
       const inMenu = appPhase !== "driving";
+      // Parc Fermé: the racing line is a driving aid; the menus show the car on a clean track
+      builtCircuit.racingLineMesh.visible = settings.racingLine && !inMenu;
+      // Parc Fermé: the menus draw at the screen's full sharpness (Retina 2x), within ~5 megapixels so an 8 GB laptop
+      // keeps its frame rate; driving goes back to the graphics setting's pixel ratio
+      if (inMenu !== menuSharp) {
+        menuSharp = inMenu;
+        const g = settings.graphics;
+        const w = container.clientWidth || 1;
+        const h = container.clientHeight || 1;
+        const sharp = Math.min(window.devicePixelRatio, 2, Math.sqrt(5_000_000 / (w * h)));
+        const ratio = inMenu && g.quality === "high" ? Math.max(sharp, Math.min(window.devicePixelRatio, 1.5)) * g.renderScale : Math.min(window.devicePixelRatio, g.quality === "low" ? 1 : 1.5) * g.renderScale;
+        renderer.setPixelRatio(Math.max(0.35, ratio));
+        postFx.setSize(w, h);
+      }
       const rp = replay;
       if (rp.active && inMenu) exitReplay();
       const replaying = rp.active;
@@ -2473,6 +2493,8 @@ export class DriveSession {
       } else {
         const t0 = loggedFirstFrame ? 0 : performance.now();
         startupMonitor?.begin();
+        // The speed blur at the screen edges follows the player's speed while driving (Parc Fermé; pictures only)
+        postFx.setSpeed(driving ? physics.telemetry.speedKmh / 3.6 : 0, dtSeconds);
         postFx.render(dtSeconds);
         virtualMirror.draw();
         startupMonitor?.end("render");

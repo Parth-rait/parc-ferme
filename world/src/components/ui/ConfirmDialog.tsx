@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useId, useRef } from "react";
@@ -8,7 +9,7 @@ import { cx } from "./styles";
 
 export interface ConfirmDialogProps {
   open: boolean;
-  /** The question ("Reset key bindings?"); for `info`, what it explains ("Add LibreCorsa to your Home Screen") */
+  /** The question ("Reset key bindings?"); for `info`, what it explains ("Add Parc Fermé to your Home Screen") */
   title: string;
   /** One sentence on what happens; for `info`, the few it takes */
   children: React.ReactNode;
@@ -129,7 +130,7 @@ export function ConfirmDialog({
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-lc-notice) flex items-center justify-center bg-lc-void/70 p-4 backdrop-blur-[6px]"
+      className="fixed inset-0 z-(--z-lc-notice) flex items-center justify-center bg-lc-void/60 p-4 backdrop-blur-[14px]"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}
@@ -141,7 +142,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        className="lc-glass lc-ui-zoom lc-toast-in flex w-full max-w-[26rem] flex-col gap-4 rounded-lc-sheet p-6 text-lc-chalk shadow-lc-sheet phone:p-5"
+        className="lc-panel lc-ui-zoom lc-toast-in flex w-full max-w-[34rem] flex-col gap-4 p-7 text-lc-chalk shadow-lc-sheet phone:p-5"
       >
         <div className="flex items-start gap-3">
           {icon ? (
@@ -153,18 +154,20 @@ export function ConfirmDialog({
             </span>
           ) : null}
           <div className="flex min-w-0 flex-col gap-2">
-            <h2 id={titleId} className="lc-h3 text-[20px]">
+            <h2 id={titleId} className="lc-tile-title m-0 text-[clamp(26px,4vw,38px)]">
               {title}
             </h2>
-            <p id={bodyId} className="lc-body m-0">
+            <p id={bodyId} className="lc-body m-0 text-[16px] text-lc-fog">
               {children}
             </p>
           </div>
         </div>
-        <div className={cx("flex flex-wrap items-center justify-end gap-2.5 pt-1")}>
+        <span aria-hidden className="lc-rule" />
+        <div className={cx("flex flex-col gap-2 pt-1")}>
           <Button
             variant={info ? "ghost" : "secondary"}
             size="md"
+            block
             onClick={onCancel}
             data-nav-default={info ? undefined : ""}
             disabledReason={busy ? "Wait for it to finish" : undefined}
@@ -174,6 +177,7 @@ export function ConfirmDialog({
           <Button
             variant={info ? "primary" : "danger"}
             size="md"
+            block
             loading={busy}
             onClick={onConfirm}
             data-nav-default={info ? "" : undefined}

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 import type { CarDefinition } from "@/lib/cars/car-registry";
 import { REPO_URL } from "@/lib/site";
 import type { TrackInfo } from "@/lib/track-registry";
@@ -15,14 +16,14 @@ export interface ModelSource {
   note?: string;
 }
 
-/** RISE Motordrome: the project's own circuit, with two trackside tree models */
+/** RISE Motordrome, with two trackside tree models (the full attribution is on the About page) */
 const RISE_SOURCE: ModelSource = {
   title: "RISE Motordrome",
-  author: "LibreCorsa",
-  url: `${REPO_URL}/tree/main/scripts/rwanda-official`,
+  author: "Alp Yalay",
+  url: `${REPO_URL}/tree/main/world/public/tracks/rwanda_official`,
   license: "CC BY-NC-SA 4.0",
-  licenseUrl: `${REPO_URL}/blob/main/public/tracks/rwanda_official/LICENSE.md`,
-  note: "Built for LibreCorsa. Its trees are the acacia by evolveduk and the shrub by Natural_Disbuster, both CC BY 4.0.",
+  licenseUrl: `${REPO_URL}/blob/main/world/public/tracks/rwanda_official/LICENSE.md`,
+  note: "Its trees are the acacia by evolveduk and the shrub by Natural_Disbuster, both CC BY 4.0.",
 };
 
 export const carModelSource = (car: Pick<CarDefinition, "credit" | "modelSource">): ModelSource => {

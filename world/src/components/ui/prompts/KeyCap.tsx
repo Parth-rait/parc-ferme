@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 import React from "react";
 import { Icon } from "../icons/Icon";
 import type { IconName } from "../icons/registry";
@@ -12,7 +13,7 @@ const CAP =
 const TONE = {
   default: "border-lc-keyline bg-lc-void text-lc-chalk",
   /** Inside a volt button */
-  ink: "border-lc-void bg-lc-void text-lc-volt",
+  ink: "border-lc-void bg-lc-void text-lc-volt-ink",
 } as const;
 
 /**

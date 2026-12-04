@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { HomeHub } from "@/components/home/HomeHub";
@@ -8,11 +9,9 @@ import { carBoardTag } from "@/lib/cars/board-tag";
 import { VEHICLE_MODEL_IDS } from "@/types/f1";
 import { REPO_CAR_IDS } from "@/lib/hosted-content";
 import outlines from "@/lib/home/circuit-outlines.json";
-import whatsNewJson from "@/lib/home/whats-new.json";
 import type { LapOutline } from "@/lib/home/lap-outline";
 import { carModelSource, trackModelSource } from "@/lib/model-source";
-import { coverage } from "@/lib/press";
-import { CONTACT_EMAIL, REPO_URL, SUPPORT_URL } from "@/lib/site";
+import { REPO_URL } from "@/lib/site";
 import { CIRCUIT_TYPE_LABELS, CIRCUIT_VENUES, DEFAULT_TRACK_ID, circuitModder, circuitType } from "@/lib/track-registry";
 
 /** Written by scripts/build-home-outlines.ts, so its shape is LapOutline's (JSON reads a tuple as an array) */
@@ -28,11 +27,10 @@ function thumbOf(id: CarId): string | null {
   return withBasePath(url);
 }
 
-/** The home page: the game's circuits, cars and press, with Drive into the game at /play */
+/** The home page: the World's circuit and car, with Drive into the game at /play and the About page */
 export default function HomePage() {
   const missing = CIRCUIT_VENUES.flatMap((v) => v.layouts.filter((t) => !OUTLINES[t.id]).map((t) => t.id));
   if (missing.length) console.warn(`Home page: no outline for ${missing.join(", ")} (npm run home-outlines)`);
-  const articles = coverage();
 
   const data: HomeData = {
     defaultTrackId: DEFAULT_TRACK_ID,
@@ -61,13 +59,15 @@ export default function HomePage() {
       thumb: thumbOf(c.id),
       source: carModelSource(c),
     })),
-    coverage: articles.slice(0, 4).map((a) => ({ outlet: a.outlet, title: a.title, url: a.url, date: a.date })),
-    coverageCount: articles.length,
-    contactEmail: CONTACT_EMAIL,
+    // Parc Fermé has no press coverage, contact address or tip jar; the data's fields stay for the hub's types
+    coverage: [],
+    coverageCount: 0,
+    contactEmail: "",
     repoUrl: REPO_URL,
-    supportUrl: SUPPORT_URL,
+    supportUrl: "",
     boardCars: Object.fromEntries(VEHICLE_MODEL_IDS.map((v) => [v, carBoardTag(v)])),
-    whatsNew: whatsNewJson as WhatsNewDay[],
+    // The imported change log is the upstream project's, not Parc Fermé's: the section shows no notes
+    whatsNew: [] as WhatsNewDay[],
   };
 
   // Old links to "/" that belong to the game go on to /play from the root layout (forward-to-game.ts)
