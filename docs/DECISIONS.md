@@ -531,6 +531,10 @@ Scope: Track A. Decided by Neeti, 4 Dec 2026, on the A6 benchmark (`reports/ledg
 - **Measured.** Mean time to first token on the last full run: qwen2.5:3b 2.1 s, qwen2.5:7b 2.7 s, gpt-6-luna 1.4 s (unsealed benchmark profile only). Earlier runs: warm prefix cache about 0.2 s, cold prefill 5 to 16 s. Sealed CPU container (3B): cold answer about 62 s, warm 3 to 14 s, warm time to first token 1.2 to 11 s.
 - **How to apply.** The runbook says to warm the model with one question before the demo. A missed target is reported as missed.
 
+### D75 F1 branding in the World's UI
+
+The World is a local, non-commercial demo, so its menus, HUD and results may use real F1 team names, driver names, codes, numbers, team colours and "F1"/"Grand Prix" wording. They come from a display-only map (`world/src/data/team-looks.ts`) over the field's fictional names, so the field data, run ids and race hashes do not change. Logo and photo artwork appears only from files the owner puts in `world/public/brand/`. Asset licences (D41) still decide which models, liveries and textures the World may carry. Decided by Parth on 2 December 2026. Replaces the branding half of invariant 12. Scope: Track B, World UI. Renumbered from D47 on 4 December 2026, because D47 is Track A's plan-review decision (D47 to D55).
+
 ## Build log
 
 One line per entry: date, task, choice.
