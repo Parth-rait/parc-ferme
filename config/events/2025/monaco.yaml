@@ -1,0 +1,11 @@
+items:
+  min_sets_used:
+    value: 3
+    unit: sets
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2025, FIA 2025 Formula 1 Sporting Regulations - Issue 5 - 2025-04-30.pdf, Article 30.5 m), page 37, Issue 5 of 2025-04-30: for the race in Monaco each driver must use at least three (3) sets of tyres of any specification described in Article 30.1a)i)."
+  min_distinct_dry_compounds:
+    value: 2
+    unit: compounds
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2025, Issue 5 of 2025-04-30, Article 30.5 m), page 37: the Monaco paragraph keeps the two-specifications requirement (unless intermediate or wet tyres were used) and adds the three-sets requirement, so it is restated here beside min_sets_used."

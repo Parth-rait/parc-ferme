@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HPC = ROOT / "scripts" / "hpc"
 SCRIPTS = [
     "sync_to_hpc.sh",
-    "setup_env.sh",
+    "setup_world_env.sh",
     "race_job.sbatch",
     "race_array.sbatch",
     "setup_job.sbatch",
@@ -63,7 +63,7 @@ def test_every_path_the_kit_uses_exists_in_the_project():
 
 
 def test_the_setup_runs_only_in_a_job_and_installs_without_scripts():
-    s = (HPC / "setup_env.sh").read_text()
+    s = (HPC / "setup_world_env.sh").read_text()
     assert "SLURM_JOB_ID" in s and "npm ci --ignore-scripts" in s
     assert "uv sync --extra lab --extra optim --extra dev" in s
     assert "sudo" not in s and "--delete" not in (HPC / "sync_to_hpc.sh").read_text().replace(

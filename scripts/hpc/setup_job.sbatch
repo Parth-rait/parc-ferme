@@ -10,4 +10,4 @@
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.err
 set -euo pipefail
-exec bash "${F1_DIR:-$HOME/f1}/scripts/hpc/setup_env.sh"
+exec bash "${F1_DIR:-$HOME/f1}/scripts/hpc/setup_world_env.sh"

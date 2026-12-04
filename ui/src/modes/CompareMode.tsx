@@ -1,0 +1,223 @@
+import { useMemo, useState } from "react";
+import { evidenceSummary, type Cell, type ChartSpec, type MatrixPanel } from "../charts";
+import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, splitComparePanel, type Selection } from "../compare";
+import { driverColours, stateDriverCodes } from "../palette";
+import { Collapsible, ColourChip, Glossary } from "../components/Help";
+import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
+import { PlotlyChart } from "../components/PlotlyChart";
+import { RunStatus } from "../components/RunStatus";
+import { useRun } from "../components/useRun";
+import type { CompareRequest, CompareResponse } from "../types";
+import type { ModeProps } from "./types";
+
+type Pick = { driver: string; lap: number };
+
+export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps) {
+  const opts = useMemo(() => compareLapOptions(state), [state]);
+  const colours = useMemo(() => driverColours(stateDriverCodes(state)), [state]);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const { run, error, busy, seconds, start, clearError } = useRun<CompareRequest, CompareResponse>(
+    "compare",
+    (body, signal) => client.compare(body, signal),
+  );
+
+  // defaults follow the options: the pinned driver (else the leader) and the next car, at the lap before the cut
+  const defaults = useMemo<Pick[]>(() => {
+    const order = [pinned, opts.leader, ...opts.drivers.map((d) => d.driver)].filter((d, i, a): d is string => !!d && a.indexOf(d) === i);
+    return order
+      .map((d) => opts.drivers.find((x) => x.driver === d))
+      .filter((c): c is NonNullable<typeof c> => !!c)
+      .slice(0, 2)
+      .map((c) => ({ driver: c.driver, lap: c.laps.includes(cutLap - 1) ? cutLap - 1 : c.laps[c.laps.length - 1] }));
+  }, [opts, pinned, cutLap]);
+
+  // drop picks that the current cut no longer offers (the person moved the lap slider back)
+  const effective: Pick[] = useMemo(() => {
+    const kept = picks.filter((p) => opts.drivers.find((d) => d.driver === p.driver)?.laps.includes(p.lap));
+    return kept.length >= 2 || picks.length > 0 ? kept : defaults;
+  }, [picks, defaults, opts]);
+
+  const set = (i: number, next: Partial<Pick>) => {
+    const cur = effective.map((p) => ({ ...p }));
+    const merged = { ...cur[i], ...next };
+    const laps = opts.drivers.find((d) => d.driver === merged.driver)?.laps ?? [];
+    if (!laps.includes(merged.lap)) merged.lap = laps[laps.length - 1] ?? merged.lap;
+    cur[i] = merged;
+    setPicks(cur);
+  };
+  const add = () => {
+    const d = opts.drivers.find((x) => !effective.some((p) => p.driver === x.driver)) ?? opts.drivers[0];
+    if (d) setPicks([...effective, { driver: d.driver, lap: d.laps.includes(cutLap - 1) ? cutLap - 1 : d.laps[d.laps.length - 1] }]);
+  };
+  const remove = (i: number) => setPicks(effective.filter((_, k) => k !== i));
+
+  const req = compareRequest(raceId, opts, effective as Selection[]);
+  const beyond = req.readsAt !== null && req.readsAt > cutLap;
+
+  const go = () => {
+    if (req.body) void start(req.body);
+  };
+
+  return (
+    <div className="mode" data-testid="compare">
+      <Panel title="Compare laps" testId="compare-form">
+        {opts.reason ? (
+          <div className="unavailable" data-testid="compare-reason">
+            <strong>Not enough laps to compare.</strong> {opts.reason}
+          </div>
+        ) : (
+          <>
+            <p className="whatthisshows" data-testid="compare-what">
+              <strong>What this shows.</strong> Put two to four laps side by side to see where one was quicker than another. You get each lap's time and its three
+              sector times in a table and in one chart. Open &ldquo;More detail&rdquo; underneath for tyres, speeds and the traces along the lap.
+            </p>
+            <p className="small muted">
+              Pick 2 to 4 laps (a driver and a lap each). Only laps up to the cut (lap {cutLap}) are offered.
+              {opts.lastLapNote && <> {opts.lastLapNote}</>}
+            </p>
+            {effective.map((p, i) => {
+              const laps = opts.drivers.find((d) => d.driver === p.driver)?.laps ?? [];
+              return (
+                <div className="pickrow" key={i}>
+                  <ColourChip colour={colours[p.driver]} label={`${p.driver} colour`} />
+                  <select value={p.driver} onChange={(e) => set(i, { driver: e.target.value })} aria-label={`Driver ${i + 1}`} data-testid={`pick-driver-${i}`}>
+                    {opts.drivers.map((d) => (
+                      <option key={d.driver} value={d.driver}>
+                        {d.driver}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={p.lap} onChange={(e) => set(i, { lap: Number(e.target.value) })} aria-label={`Lap ${i + 1}`} data-testid={`pick-lap-${i}`}>
+                    {[...laps].reverse().map((n) => (
+                      <option key={n} value={n}>
+                        lap {n}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="link" onClick={() => remove(i)} disabled={effective.length <= 2}>
+                    remove
+                  </button>
+                </div>
+              );
+            })}
+            <div className="row">
+              <button onClick={add} disabled={effective.length >= 4} data-testid="pick-add">
+                Add a lap
+              </button>
+              <button onClick={go} disabled={busy || !req.body} data-testid="compare-run" className="primary">
+                Compare
+              </button>
+            </div>
+            {req.problems.length > 0 && (
+              <ul className="problems" data-testid="compare-problems">
+                {req.problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            )}
+            {req.readsAt !== null && (
+              <p className="small muted" data-testid="compare-reads-at">
+                The API reads this compare at lap {req.readsAt} (the largest chosen lap plus one, D68)
+                {beyond ? `, one lap past the dashboard cut: a rival's lap N has normally ended by the leader's end of lap N+1.` : "."}
+              </p>
+            )}
+          </>
+        )}
+      </Panel>
+      <RunStatus busy={busy} seconds={seconds} error={error} what="The comparison" onDismiss={clearError} />
+      {!run && !busy && !opts.reason && (
+        <p className="muted small" data-testid="compare-next">
+          Next: choose the laps above and press Compare. The result appears here.
+        </p>
+      )}
+      {run && <CompareResult data={run.result.data} ms={run.result.ms} colours={colours} />}
+      <Glossary />
+    </div>
+  );
+}
+
+function MatrixTable({ panel, colours, drivers }: { panel: MatrixPanel; colours: Record<string, string>; drivers: string[] }) {
+  return (
+    <table className="plain matrix">
+      <thead>
+        <tr>
+          <th />
+          {panel.columns.map((c, i) => (
+            <th key={c.key}>
+              <ColourChip colour={colours[drivers[i]]} /> {c.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {panel.rows.map((r) => (
+          <tr key={r.label}>
+            <td>{r.label}</td>
+            {r.cells.map((c: Cell | null, i) => (
+              <td key={i} className="num" title={c?.caveat ?? undefined}>
+                {c ? (
+                  <>
+                    {c.text} <EvidenceTag evidence={c.evidence} /> <ModeTag mode={c.mode} />
+                  </>
+                ) : (
+                  <span className="muted">n/a</span>
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ChartBlock({ c, height = 280 }: { c: ChartSpec; height?: number }) {
+  return (
+    <Panel title={c.title} summary={{ evidence: c.evidence, modes: c.modes, caveats: c.caveats }} testId={`chart-${c.id}`}>
+      {c.data.length === 0 ? <p className="muted small">No selection has a usable trace, so nothing is drawn.</p> : <PlotlyChart data={c.data} layout={c.layout} height={height} testId={`plot-${c.id}`} />}
+    </Panel>
+  );
+}
+
+function CompareResult({ data, ms, colours }: { data: CompareResponse; ms: number; colours: Record<string, string> }) {
+  const panel = useMemo(() => comparePanel(data), [data]);
+  const { simple, detail } = useMemo(() => splitComparePanel(panel), [panel]);
+  const sector = useMemo(() => buildSectorChart(data, colours), [data, colours]);
+  const charts = useMemo(() => buildCompareCharts(data, colours), [data, colours]);
+  const drivers = data.selections.map((s) => s.driver);
+  return (
+    <>
+      <Panel
+        title={`Lap time and sector times (compare read at lap ${data.cut_lap})`}
+        summary={evidenceSummary(simple.rows)}
+        note={`Backend ${data.backend_name}; ${Math.round(ms)} ms. Lap and sector times are measured. Nothing is computed in the browser.`}
+        testId="compare-table"
+      >
+        <MatrixTable panel={simple} colours={colours} drivers={drivers} />
+        {panel.fallbacks.length > 0 && (
+          <div className="unavailable" data-testid="compare-fallbacks">
+            {panel.fallbacks.map((f) => (
+              <div key={f.label}>
+                <strong>{f.label}</strong>: {f.reason}
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+      <ChartBlock c={sector} height={260} />
+      <Collapsible title="More detail" hint="tyres, speed traps, zones, speed and elapsed-time traces" testId="compare-more">
+        <Panel title="Tyres, speed traps and zones" summary={evidenceSummary(detail.rows)} note="Tyre age, distance and zone times are inferred, not measured." testId="compare-detail-table">
+          <MatrixTable panel={detail} colours={colours} drivers={drivers} />
+          {panel.notes.map((n) => (
+            <p key={n} className="small muted">
+              {n}
+            </p>
+          ))}
+        </Panel>
+        {charts.map((c) => (
+          <ChartBlock key={c.id} c={c} />
+        ))}
+      </Collapsible>
+    </>
+  );
+}

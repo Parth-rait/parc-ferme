@@ -1,0 +1,6 @@
+items:
+  max_stint_laps:
+    value: 18
+    unit: laps
+    status: ASSUMED
+    source_hint: "2023 Qatar Grand Prix - Race Director's Event Notes, issue 4 (V4, 2023-10-08T17:32), Article 24) Tyre usage during the race, page 5: per Pirelli 23R18QAT Preview Issue B, 'Max. 18 laps per set' (not counting reconnaissance laps, formation laps and the in-lap after the chequered flag). Issues 1 to 3 do not state it."

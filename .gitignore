@@ -1,5 +1,5 @@
 references/
-data/
+/data/
 .env
 logs/
 __pycache__/
@@ -15,3 +15,25 @@ world/.next/
 
 .claude/settings.local.json
 contracts/ts/node_modules/
+
+reports/*
+!reports/holdout.json
+!reports/eval_summary.json
+
+# Personal, never tracked
+*.local
+*.local.*
+
+# Archives of data are never committed
+*.zip
+
+# Track A dashboard (ui/)
+ui/node_modules/
+ui/dist/
+ui/screenshots/
+
+# HPC weekend-prior shard outputs
+/outputs/weekend_prior/
+/logs/shard_*.log
+/logs/parc-wp-*.out
+/logs/parc-wp-*.err

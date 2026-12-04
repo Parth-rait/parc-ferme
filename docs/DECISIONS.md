@@ -261,6 +261,222 @@ For now the World races 12 cars, the inherited runner's limit, because of comput
 ### D46 Newer LibreCorsa may be read, never copied
 
 Upstream LibreCorsa after `70b4bf7` (AGPL-3.0) may be read to learn and get ideas. Parc Fermé writes its own code and never copies code from it; D13's ban on merging it stands. Decided by Parth on 26 November 2026. Scope: Track B.
+## 2026-11-26: Track A scope
+
+Decided by Neeti. D45 changes a shared invariant (CLAUDE.md invariant 5), so Parth confirms it; until he does, Track A chooses nothing on 2022.
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D45 | Seasons 2022 to 2025, and 2022 as a tuning year | Shared (CLAUDE.md invariant 5) | CLAUDE.md invariant 5 and data rules; PLAN_TRACK_A.md Data and eras, Signed metrics, A2b, A7, Human inputs; BUILD_PROMPT_TRACK_A.md |
+| D46 | Track A's dashboard is React, in `ui/` | Track A | PLAN_TRACK_A.md Tech stack, File structure, Make targets, A5, A7; CLAUDE.md layout; docs/OWNERSHIP.md; BUILD_PROMPT_TRACK_A.md |
+
+### D45 Seasons 2022 to 2025, and 2022 as a tuning year
+
+Track A supports every eligible dry Grand Prix of 2022 to 2025, read from FastF1 caches. 2022 is the first season of the current car rules, so 2022 to 2025 is one rule era. Tuning and every other choice use 2022 to 2024; every eligible 2025 race is the holdout, run once after `docs/FREEZE.md` exists; 2026 stays untouched. This replaces "Tuning uses 2023 and 2024 only" in CLAUDE.md invariant 5, which followed from OpenF1 starting in 2023.
+
+### D46 Track A's dashboard is React, in `ui/`
+
+Track A's Pit Wall Replay dashboard is a React application built with Vite and TypeScript in `ui/`, replacing Streamlit. `web/` stays Track B's cockpit; neither track builds in the other's folder, and nothing in `src/` imports either.
+
+## 2026-11-27: Track A plan review
+
+Decided by Neeti after the lead's read of `PLAN_TRACK_A.md` against the shared invariants. Scope: Track A, except D47 (confirms a shared decision) and the parts of D49 and D50 that touch `parc.core`, which Parth reviews before A1 merges (D36).
+
+| ID | Subject | Scope | Changed |
+|---|---|---|---|
+| D47 | D45 confirmed by Parth | Shared | docs/OWNERSHIP.md; PLAN_TRACK_A.md H10 |
+| D48 | The holdout opens on `docs/FREEZE.md`, written once, at A7 | Track A | PLAN_TRACK_A.md A2b, A7 |
+| D49 | `Figure` carries its mode; result models live in `protocol.py`; one `ex_post` module | Shared type (`parc.core`) and Track A | PLAN_TRACK_A.md Global constraints, A1, A2, import rules |
+| D50 | Strategy may import rules; `ScriptedLLM` in `parc.core`; the publication bundle is built in A7 | Track A, shared (`ScriptedLLM`) | PLAN_TRACK_A.md import rules, A1, A6, A7; docs/OWNERSHIP.md |
+| D51 | Sealed stack topology | Track A | PLAN_TRACK_A.md A6 |
+| D52 | What-if and auditor semantics | Track A | PLAN_TRACK_A.md A2, A4 |
+| D53 | Number guard rules; playbook call limit | Track A | PLAN_TRACK_A.md A6 |
+| D54 | History by circuit and layout; rules in config; eligibility is catalogue-level | Track A | PLAN_TRACK_A.md A1, A2 |
+| D55 | Test and lint scope, the extra, import contracts, dependencies, gate-break, reports | Track A | PLAN_TRACK_A.md Tech stack, Make targets, A1, A7 |
+
+### D47 D45 confirmed by Parth
+
+Parth confirmed D45 on 2026-11-27 (reported by Neeti). 2022 is a tuning year for Track A; H10 is closed. CLAUDE.md invariant 5 stands as written.
+
+### D48 The holdout opens on `docs/FREEZE.md`, written once, at A7
+
+A2b writes its comparison rule to `docs/COMPARISON_RULE.md` before any variant runs. `docs/FREEZE.md` is written once, in A7, and embeds the SHA-256 of `COMPARISON_RULE.md`, the commit hash and the SHA-256 of `config/gate.yaml`. `scripts/fetch_fastf1_cache.py --holdout` and the holdout run refuse unless `FREEZE.md` exists and its recorded `gate.yaml` hash matches the file. The holdout run writes `reports/holdout.lock` and refuses a second run. "The holdout is untouched until `FREEZE.md` exists" is therefore a check in code, not a convention.
+
+### D49 `Figure` carries its mode; result models live in `protocol.py`; one `ex_post` module
+
+`Figure` gains `mode: Literal["ex_ante", "ex_post"] | None = None` (None for figures that are not strategic) and is frozen (immutable). A strategic figure with no mode is invalid in `parc.strategy`. The result models (`RaceModelState`, `DecisionAuditResult`, `WhatIfResult`, `TracePoint`) are defined in `src/parc/strategy/protocol.py` and freeze with it at A2. `src/parc/strategy/expost.py` is the only module that may call `actual_strategy` or `actual_sc_windows` (invariant 4); an import-linter contract enforces it. This changes a shared type before Track B adopts it, so Parth reviews it before A1 merges.
+
+### D50 Strategy may import rules; `ScriptedLLM` in `parc.core`; the publication bundle is built in A7
+
+`parc.strategy` may import `parc.rules` (which imports only `parc.core`), so the backend reads its legal-strategy rules from `load_rule_config`. `ScriptedLLM` lives in `parc.core` (`core/scripted_llm.py`) so Track B never imports `parc.agent`. Track B keeps `Split`, `check_disjoint` and `OverlapError` in `parc.runs` (its PLAN.md W6 allows it); Track A has no fit and compare split. Task A7 builds the publication bundle (fields in `docs/LLD.md` section 12). Two fields are written as explicit `null` with the stated reason: the calibration and comparison split hash (Track A has no split) and the deployment estimates (D39).
+
+### D51 Sealed stack topology
+
+The model service and the app sit on a Compose network marked `internal: true`. A small reverse proxy sits on that network and on a second one, and publishes the API and UI ports on `127.0.0.1` only. The app container has no route out; `seal_break.sh` runs from it. The proxy forwards inbound requests only.
+
+### D52 What-if and auditor semantics
+
+`alt_stops` is the number of further stops after the cut, not the race total. At PIA's cut after lap 37, "one stop instead of two" is `alt_stops=0`. `run_what_if` raises `FutureOrPastLap` for an alternative pit lap not after the cut; the MCP and API layers turn it into `INVALID_ARGUMENT` with a hint. The exhaustive-enumeration test uses a brute-force reference written without importing the auditor, with the same common random numbers and the tie-break "lowest expected points loss, then earliest stop lap, then compound name".
+
+### D53 Number guard rules; playbook call limit
+
+`core.guard.find_unsourced_numbers(text, allowed)` is the one guard (invariant 2). A number in model text is allowed if it is in that turn's tool payloads (compared after rounding to the payload's own precision), is an argument of the validated call (race, lap, cut, driver count), or sits inside a citation token that the citation check validates separately. Years and article numbers are allowed only in those two places. `number_guard` in `parc.agent.policy` wraps it. A playbook makes at most three tool calls in all and no extras: this reads invariant 7's "at most two extra calls" as a bound on calls beyond the playbook, and the plan sets that bound to zero.
+
+### D54 History by circuit and layout; rules in config; eligibility is catalogue-level
+
+`circuit_history` is keyed on circuit and layout (from `config/circuits.yaml`) and ordered by race date, so a layout change ends the pool. D06's hard-coded table of special event rules is not used in Track A: the same rules live in `config/events/` rule files, `ASSUMED` until a person approves them. Eligibility judges the whole race, so a refused race is refused at every cut, and a refusal can name a condition that happens late. This is stated in the UI and the handover as a property of the race list, not of any cut.
+
+### D55 Test and lint scope, the extra, import contracts, dependencies, gate-break, reports
+
+- Track A's optional extra is `track-a` (its test and lint tools included); `pytest` for Track A is always called with explicit directories (`tests/core`, `tests/data`, `tests/strategy`, `tests/rules`, `tests/mcp`, `tests/agent`, `tests/api`, `tests/test_features.py`), never bare.
+- Import-linter contracts live in `.importlinter`, not in `pyproject.toml`.
+- Dependencies Track A adds beyond the plan's list: `uvicorn`, `PyYAML`, `pytest-asyncio`, and on the UI side `openapi-typescript` (to generate API types). Versions are resolved and recorded at A1.
+- `make gate-break` plants its regression in a temporary copy of the repository, never in the working tree.
+- `reports/` holds generated evaluation output and is gitignored, except `reports/holdout.json` and `reports/eval_summary.json`, which the owner commits with the freeze.
+- Tests that need the FastF1 cache or the clean Monza and Miami tables carry the `needs_cache` marker and are skipped without them; `make test` never runs them.
+
+## 2026-11-27: Track A, A1 build
+
+Scope: Track A, except D56, which refines how invariant 3 is read and is shared in effect (Parth is told).
+
+### D56 The knowledge cut is a time cut at the leader's lap end
+
+Decided by Neeti, 27 November, after the independent A1 review found that a cut by lap number lets a rival's lap-N row (its tyre, pit-in and track status) be seen at the leader's cut N although it ended after the leader crossed the line. The cut moment of `Cut(race_id, lap=N)` is the session time at which the first car completes lap N. Every race table shows only rows that ended at or before it: a lap row by `lap_end_s`, car data and quality counts by the lap they belong to, positions by `session_time_s`, race control and weather by `time_s`. Cut 0 shows no race rows. Weekend sessions are visible at every cut. This amends PLAN_TRACK_A.md line 273 ("race rows with lap <= cut.lap") and line 285; the plan's decisions-use-the-lap-before rule is unchanged. The leak test changes every raw event after the cut moment, rebuilds, and requires identical reads at the cut.
+
+### D57 Units, telemetry rules, neutralisation laps and A1 thresholds
+
+- FastF1 position data is in decimetres; the clean tables are in metres, rotated by the circuit information's `rotation`. Samples with X, Y and Z all zero have no fix and are dropped.
+- Throttle above 100 (only 104 is seen) is missing, not full throttle. A frozen span (speed and RPM unchanged for at least 3 consecutive samples above 80 km/h) is dropped. Nothing is interpolated across a gap over 1 s.
+- Position and gaps come from lap-end session times, not FastF1's `Position` column.
+- A lap's `track_status` is one code chosen from the codes in its window by priority 5, 4, 6, 7, 3, 2, 1; a lap is neutralised when it is 4, 5, 6 or 7. For Miami 2024 FastF1 marks the VSC on laps 22 and 23 (OpenF1 race control says lap 23) and the safety car on laps 28 to 32; the track-status convention is used, the OpenF1 one is not.
+- Eligibility and quality thresholds in `params.yaml` are `ASSUMED`: lap coverage 0.90, misaligned laps 0.15, 10 reconstructable results, weekend session coverage 0.70 and red-flag share 0.50, long runs `min_laps` 6 and `max_ratio` 1.07, and the quality alert thresholds. They are chosen on 2022 to 2024 only. The quality `act` thresholds other than closure error are not set until the coverage run shows the distributions.
+- Classification uses the FIA 90% of winner's laps; it is a code constant until the rules config carries it (to be `CITED` once a person approves the rule).
+
+### D58 Race distance in force, misaligned laps and the circuit alias map
+
+- `scheduled_laps` is the first `TotalLaps` in FastF1's lap-count data; `total_laps_at_start` is the last `TotalLaps` at or before the session start (FastF1's first "Started" status). FastF1's `session.total_laps` is not used: it is the last announced value. Checked on 2023 Monza (53, at start 51), 2022 Monaco (78, 77) and 2024 Interlagos (70, then 69 after the start: shortened).
+- Misaligned laps are read from FastF1's "Lap timing integrity check failed" warnings, plus untimed laps in a race or sprint (lap 1 excluded unless it is a car's only lap). Repaired stints are read from "Fixed incorrect tyre stint information" warnings.
+- `config/circuit_aliases.yaml` maps FastF1's event `Location` to the circuit key, so no circuit name lives in code. An unknown location raises and writes nothing.
+- When neither distance is known the race is `INSUFFICIENT_DATA`, never assumed complete.
+
+### D59 Details of the time cut
+
+- At the final cut (`cut.lap == total_laps`) the cut moment is still the leader's finish, so rivals' final laps stay hidden although `results` is shown. Stricter, and nothing is decided after the flag.
+- `positions_at_cut` marks a car retired when its last lap ended more than `STOPPED_FOR_S = 30` s before the cut moment and it has not moved more than `STOPPED_WITHIN_M = 10` m since, or has sent no sample since (both `ASSUMED`). A car cannot be known to "never return" at the cut.
+- An in-lap's `pit_lane_s` is blank until its out-lap has ended, because the pit exit happens during the out-lap. A `pit_out_s` column would show it sooner and is left out of version one.
+- `features.parquet` is cut by `lap_end_s` like the laps table. `long_runs.parquet` is built from weekend sessions only, which all end before the race starts, so it is read through `weekend_table` and is not cut.
+
+### D60 Known limits of the time cut
+
+The independent review of D56 found these. None is hidden; each is stated so a result can be read with it.
+
+- **FastF1's invented laps are dropped.** FastF1 adds a "retired on track" lap (last lap end plus 150 s) only if a later "Finished" status exists, and a lap 1 for a car with no timing laps. Both depend on events after the cut, so rows with `FastF1Generated` are removed before anything is derived. Retirement is judged from position samples at the cut instead.
+- **`results` at the final cut.** `results` is shown at `cut.lap == total_laps`, which is after the leader's finish, so finishing gaps and statuses of other cars are events after the cut moment. This is the one table that breaks D56's rule: the race is over at the final cut and no decision follows it. `results` is hindsight (`ex_post`) and is never read by `ex_ante` code.
+- **FastF1's session clock.** FastF1 sets its time-zero from telemetry samples across the whole session (`t0_date`), so times can shift by the spread of the feed delay (a fraction of a second). The size on real races is measured in the coverage run and is a fixed offset, not information about later laps.
+- **Tyre information is FastF1's corrected version.** FastF1 applies tyre corrections received later to the whole stint, so `compound`, `tyre_age`, `fresh_tyre` and `stint` can include corrections that arrived after the cut. It happens upstream of our data and cannot be undone from a cache. `repaired_stints` counts only the stint-counter repairs, and the figure carries the caveat.
+- **Lights out is the first "Started".** With a status sequence of Started, Aborted, Started, a red flag between the two starts refuses the race, and positions before the first Started are dropped. This is conservative and matches how clean finds the race start; if the first Started is a formation-lap start, formation-lap samples before it are not shown.
+- **Known low-severity gaps in eligibility.** A race stopped by a red flag and never resumed, with no known distance and the red after every timed lap, is refused as `INSUFFICIENT_DATA` instead of `UNSUPPORTED_RACE_CONDITION` (it is still refused; with a known distance the shortened check gives the right code). A race-control RED message with no time is ignored when the racing span is known; the track status normally shows the same red. Weekend-session coverage is measured on `Time`, race coverage on `LapTime`.
+- **Eligibility is judged on the whole race (D54).** A late red flag or a single intermediate tyre on the last lap refuses the race at every cut, because the set of races is chosen in hindsight. The recommendation for an eligible race is identical whatever happens after the cut.
+
+## 2026-11-28: Track A, A2 build
+
+Scope: Track A. Decided by Neeti and the lead during the A2 build of `parc.strategy.baseline`.
+
+### D61 How the baseline backend reads D01 to D07 and D52 in version one
+
+- **Verdict mapping.** Over the N runs of one seed (each run is one draw of the fit's parameter posterior, the pit loss, the safety-car draws and the lap noise), regret per run is points(best alternative) − points(actual decision). A mode is poor when P(regret ≥ threshold) ≥ 0.8 and sound when it is ≤ 0.2 (`config/strategy.yaml`), and `protocol.classify_verdict` maps the pair (D07). The headline verdict is at 1 point, with 0.5 and 2 points in `threshold_verdicts`. `ci_90` is the central 90% of the per-run regret. The audit uses `what_if.n_runs` (500) and `what_if.seed` (42), the same draws the brute-force reference uses.
+- **The actual decision** is only the stop made at the decision lap, or none. It is scored with its best legal continuation: the best alternative whose first stop is that stop, or, for a driver who stayed out, the best alternative with no stop on that lap. Later decisions are therefore not judged in this decision's audit, and a stay-out that would be illegal with no later stop is still judged.
+- **Tie-break (clarifies D52).** Highest expected points. Alternatives within 1e-9 points of the best are tied, and the first in enumeration order wins: fewest further stops, then the stop laps lexicographically (earliest first), then the compound names. "Fewest further stops" is the added first step: a stay-out plan has no stop lap to compare.
+- **What-if baseline.** The driver's real plan after the cut cannot be known ex ante. The baseline is the model's best legal plan whose number of further stops differs from the alternative's (an explicit `alt_pit_lap`/`alt_compound` counts as one stop). If no legal plan has a different count, the baseline is the best legal plan other than the alternative. If the alternative is the only legal plan, the baseline is the alternative itself, with delta 0, `distinguishable` False and a caveat. The caveats of `baseline_exp_pts` and `delta_pts` say the baseline is not the driver's actual plan. Every legal alternative is scored on the same draws, so the target is never shortlisted.
+- **What-if statistics.** `mc_se` is sd(per-run delta)/√N. `ci_90` is the central 90% of the per-run deltas, widened to include the mean when a skewed, discrete distribution leaves the mean outside it (the protocol requires lo ≤ delta ≤ hi). `distinguishable` is False when that interval contains 0 or lies within ±0.5 points. `param_se` replays each run's parameter and pit-loss draw with no lap noise and a green race, and is sd/√N of that delta. `inventory_unverified` is True when an action has more further stops than the stops made so far plus two, the literal reading of "more fresh sets than used so far plus one" (D06).
+- **Simplifications** (each stated in the result's caveats): a ridge fit with iid Gaussian residuals, not D01's AR(1) Student-t ECM. In the kernel, rivals keep fixed strategies (their best isolated plan at the cut, ex_ante), every car runs the same number of laps (no lapped cars), a safety car already running at the cut is not carried on, and t_seg is 0, so a stop under a neutralisation gets no discount.
+- **Hidden tyre at the cut.** A target whose last visible lap is an in-lap (`TyreUnknownAtCut`) is `unavailable`, with the reason. A car that is not the leader and pitted on the cut lap or the lap before is therefore unavailable for up to two laps. This limit belongs with those in D60. A rival in that state runs on the reference compound, `ASSUMED`.
+- **Action not visible.** When `expost.actual_action_at` raises `ActionNotKnown` (normal at `view_lap == decision_lap`), the audit is `unavailable` with "the actual action is not visible yet at this view; scrub to at least decision lap + 2". Before the flag, `actual_action_at` at the view cut is the only `expost` read.
+- **Hindsight half.** At the flag the backend reads the real race only through `expost.ex_post_inputs`. It refits at the last lap and uses that fit's parameters, noise and pit-loss range in the decision cut's spec. It puts rivals on their real stops after the cut, imposes the realised SC and VSC laps through `sim.draw_common(..., forced_neutral=...)`, and scores the same alternatives on the same seed. A rival's fitted compound reported as `UNKNOWN` is the reference compound, `ASSUMED`, with a caveat. The caveats also say that the model is fitted on the whole race (hindsight) and that rivals' later positions are realised, not reacted to.
+- **Brute-force check.** `tests/strategy/brute_force.py` shares the kernel (`parc.strategy.sim`), the fit and the spec builder (`parc.strategy.fitting`), the config and the points table with the baseline. It owns the enumeration (its own loops and legality predicate) and the tie-break, so it checks enumeration completeness and the tie-break, not the simulator.
+- **Latency** (this Windows laptop, one cold backend per call, N = 500, seed 42). On the synthetic 53-lap, 3-car Monza fixture: what-if 0.3 to 1.5 s, an audit before the flag 2.4 s, an audit at the flag 4.4 s. On the real clean 2024 Monza table (20 cars): what-if 0.9 to 3.2 s, an audit before the flag 5.0 s, an audit at the flag (both halves) 8.3 s. All are within the 60 s budget of `enumeration.budget_s`.
+
+### D62 Owner rulings on the baseline's interval, the actual decision's scoring and the inventory flag
+
+Scope: Track A. Decided by Neeti on 28 Nov 2026 after the A2 baseline build. D62 supersedes the interval and `distinguishable` wording of the "What-if statistics" bullet of D61; the rest of D61 stands.
+
+- **`ci_90` is the 90% confidence interval of the mean.** The plan says `SE(delta) = sd(P_alt - P_base)/sqrt(N)`, a 90% interval, and `distinguishable = False` when the interval straddles 0 or lies inside +/-0.5 points. So `ci_90 = delta_pts +/- z * mc_se` with z the standard normal quantile of `what_if.ci_level` (1.6449 at 0.9, from `statistics.NormalDist`, no new dependency). `distinguishable` is False when that interval straddles 0 or lies within +/-`indistinguishable_band_pts` (0.5, unchanged), or when the baseline is the alternative. For `evaluate_decision`, `ci_90` is the same interval of the mean ex_ante regret (the protocol says "interval of `ex_ante_regret_pts`"). `p_alt_better` and `p_poor_*` stay per-run fractions. Why: the earlier interval was the central 90% of the per-run deltas (widened to include the mean). Per-run deltas are discrete points, so when most runs tie it straddles 0 and `distinguishable` was False whatever the mean, even with a small `mc_se`. That measured spread, not the uncertainty of the mean the plan asks about. No threshold changed.
+- **The audit's actual decision** is still scored as the best legal continuation whose first stop is the actual stop (or no stop at the decision lap). The regret figures now say so in one sentence: "the driver's later stops are not known at the cut, so the actual decision is scored with its best legal continuation".
+- **`inventory_unverified`** keeps the literal reading of D06: true when an action has more further stops than the stops made so far plus two. The reading is `ASSUMED`; both results carry the caveat "Inventory is not public; tyre-set availability is not checked, D06. ..." (`caveats.inventory_assumed` in `config/strategy.yaml`, not a string in code, because the no-constants test reads D06 as a fixture driver code). `fitting._chol_psd` is now the public `fitting.chol_psd`, so the baseline does not import a private name.
+
+### D63 Protocol amendments awaiting Parth, the baseline definition, and the owner rulings after the independent A2 review
+
+Scope: Track A. Decided by Neeti after the independent review of A2. Append-only; D62's `inventory_unverified` bullet is superseded by ruling 1 below, the rest of D61 and D62 stands.
+
+**Protocol amendments to the frozen `StrategyBackend` interface: awaiting Parth under D38.** They must be signed off before this branch is merged.
+
+- `DecisionAuditResult` carries `reason`, `race_id`, `driver`, `decision_lap` and `threshold_verdicts` (a `dict` keyed "0.5", "1", "2"; `None` when unavailable).
+- `RaceModelState` carries `backend_name`, and `prior_influence` is a `dict[str, Figure]`. Its figures are labelled with their true evidence (`INFERRED`, `ASSUMED`, and `MODELLED` for the prior influences), not only `MODELLED`.
+- `WhatIfResult` carries `baseline_action`, `alt_action` and `reason`.
+- `classify_verdict` is exported from the protocol module, so every backend maps the verdict table the same way.
+- (Corrected by D64.) `weekend_prior` is not a protocol field: it is a config setting, `StrategyConfig.weekend_prior` in `src/parc/strategy/config.py` (a `Literal["off", "best_session", "all_sessions"]`, read from `config/strategy.yaml`, quoted there because YAML reads bare `off` as false). It needs no sign-off under D38.
+- An unavailable result has `None` in every figure and action field (and no recommendation); only `status`, `refusal`, `reason`, the backend name and the caveats are filled.
+
+**The what-if baseline is not the driver's actual plan.** The driver's real plan after the cut is not knowable ex ante. The baseline is the model's best legal plan whose number of further stops differs from the alternative's (then the best other plan, then the alternative itself with delta 0). Results and caveats say so (D61).
+
+**Rulings.**
+
+1. **`inventory_unverified`** (supersedes D62's reading). The version-one baseline never checks tyre-set inventory (D06), so the flag is `True` whenever the alternative or the baseline plan includes at least one further stop, and `False` for a plan with no further stop. The caveat in `config/strategy.yaml` (`caveats.inventory_assumed`) now reads "Inventory is not public and not checked".
+2. **Evidence labels in `fitting.to_state`.** A coefficient listed in `priors_dominant` is labelled `ASSUMED` (its caveat says the prior sets it), as is one with no clean lap or an unidentified offset. `sc_hazard` is `ASSUMED` unless the hazard's source includes earlier same-circuit races (`circuit_history`), then `INFERRED`.
+3. **`Alternatives.max_stint_laps`** is the longest stint from the cut on: the current stint (from `stint_start_lap`) plus the new stints, excluding completed earlier stints, so a legal alternative never reports a value above the cap. A current stint already over the cap yields no legal alternative; the caller reports `unavailable` with that reason.
+4. **Hidden rival tyres, ex_ante.** Rivals whose tyre is hidden at the cut run on the reference compound, `ASSUMED`; the what-if and audit caveats now name them (`fitting.rivals_with_assumed_tyre`), as the ex_post note already does.
+5. **Unavailability limits.** `TyreUnknownAtCut` (a target whose last visible lap is an in-lap) and `ActionNotKnown` (the actual action is not visible at the view lap) make a result `unavailable` with a reason. D61 states both; they are limits of the time cut and belong with D60.
+
+### D64 Pit loss from visible laps: in-lap plus out-lap minus twice the reference lap
+
+Scope: Track A. Decided by Neeti (option A) on 30 Nov 2026 after the gate demo on real 2024 Monza. Append-only; it amends D04's source of `t_lane` and the "Simplifications" bullet of D61 ("the pit loss is the pit-lane time itself"), and corrects D63's `weekend_prior` bullet.
+
+- **The change.** `fitting.fit_at_cut` no longer takes the median of `pit_lane_s` with t_seg = 0 as the pit loss. A stop's loss is lap_time[in-lap n] + lap_time[out-lap n + 1] − 2 × ref, where ref is the median of that driver's reference laps (`features.is_clean_lap`, and not an in-lap, out-lap, lap 1 or neutralised lap) within `pit_loss.reference_window_laps` (5, `ASSUMED`, `config/strategy.yaml`) laps either side of the in-lap/out-lap pair; else the driver's whole median; else the field's; with none, the stop is skipped. A stop whose in-lap or out-lap is neutralised (track status 4, 5, 6 or 7) is not in the green sample (D04 treats neutralised stops separately); so is a stop with its in-lap on lap 1, or a lap that is both an out-lap and an in-lap. This is D04's cross-check, used as the estimate in version one. One definition, `parc.data.history.green_stop_losses`, serves both sources.
+- **Why.** The pit-lane time is not the loss: the car also skips the stretch of track the pit lane bypasses (t_seg), which version one does not estimate. With t_seg = 0 the demo's first visible Monza stop (HUL, lap 5, pit-lane time 38.8 s, a long stationary time) gave a 38.8 s loss at cut 10, so every stop looked far too costly. The lap-time definition uses only lap times, which are visible at the cut, and needs no telemetry.
+- **Sources, unchanged in order.** This race's green stops visible at the cut (`race`, `INFERRED`); else earlier races at the same circuit, layout and era (`circuit_history`, `INFERRED`), now with the **same definition** on those complete races (`CircuitHistory.pit_stop_losses`; `pit_lane_losses` stays as the pit-lane times); else the era default 22 s (`default`, `ASSUMED`). The range rule (MAD based, default half-width below 3 stops) is unchanged. `circuit_history` now reads only `role == "race"` rows of an earlier race's laps table.
+- **Leak rule.** A stop counts only when its in-lap and out-lap rows are both in `store.table("laps", Cut(race, cut))`, and its reference laps are visible laps. History reads strictly earlier races only, as before.
+- **Not separated.** `t_seg` remains unestimated (0, `ASSUMED`), so the safety-car discount of a stop stays off. Tyre effects are not separated either: an in-lap on a worn set and an out-lap on a fresh, different compound move the estimate. On the synthetic fixture a stop after a 33-lap soft stint into fresh hards reads about 1.3 s high; on the 2024 Monza clean table the estimate at cut 37 (25 green stops) is 26.2 s against a 24.8 s pit-lane median.
+- **Caveat** of `pit_loss_s`: "Pit loss is the in-lap plus out-lap time minus twice the driver's median green lap, for the N green stops visible at the cut (the in-lap and out-lap cross-check, used as the estimate in version one); the time over the bypassed stretch is not separated, so the safety-car discount is off." The caveat names no decision id: the no-constants scan reads D01 to D20 as the synthetic driver codes.
+- **Addendum (Neeti, 30 Nov 2026): a minimum stop count.** This race's visible green stops are the source only when at least `pit_loss.min_green_stops` (3, `ASSUMED`, `config/strategy.yaml`) are visible; with fewer, earlier races at the circuit (same definition), else the 22 s default. `FitResult.n_race_green_stops` counts this race's visible green stops whether or not they are used, and the caveat says when they were too few ("only N green stops visible, fewer than 3, so earlier races at this circuit were used", or "the era default was used"). Why: on 2024 Monza the single stop visible at cut 10 (HUL, lap 5) gave 41.2 s; with the rule, cut 10 uses the 44 green stops of 2022 and 2023 (25.6 s), and cut 37 (25 stops) is unchanged at 26.2 s.
+
+### D65 The real-data Monza expectation test runs at n_runs=1000
+
+Scope: Track A. Owner ruling (Neeti), 30 Nov 2026, after D64. Append-only.
+
+The real-data Monza expectation test calls `run_what_if` with `n_runs=1000`. After D64 (pit loss from visible laps, minimum of three green stops) the Monte Carlo standard error of PIA at cut 37 with `alt_stops=0` was 0.203 points at the protocol default `n_runs=500`, above the plan's 0.2 ceiling (it was 0.187 before D64). The owner ruled to raise the test's `n_runs` rather than loosen the ceiling or edit `eval/decision_expectations.yaml`. The protocol default of 500 is unchanged (frozen, D38). The direction (alt better, delta about +3 points, distinguishable) is unchanged at 500.
+
+### D66 The weekend prior: evidence labels and fuel add-back (A2b)
+
+Scope: Track A. Built under PLAN_TRACK_A.md A2b; the switch ships `off` (`config/strategy.yaml`, `ASSUMED`) and `docs/COMPARISON_RULE.md` is written before any variant is run.
+
+- **Labels (amends D63 ruling 2 for the switch on).** A coefficient whose prior the weekend sets (`prior_sources` starts with `weekend`) is `INFERRED` in `fitting.to_state` even when it is in `priors_dominant`; its caveat says its prior is the weekend's practice long runs, with fuel load and engine mode unknown. With the switch off nothing changes: a prior-dominated coefficient stays `ASSUMED`.
+- **Fuel add-back.** A long run's slope is net of the fuel it burns, so the wear rate is the pooled in-run slope plus the era fuel effect (`fuel.f_prior_s_per_lap`, `ASSUMED`), floored at `weekend_params.wear_floor_s_per_lap` (0). Without it a practice slope would read about 0.055 s/lap too low.
+- **Review changes (items 1 to 5).** The wear sd is `sqrt((se * transfer_sd_mult)^2 + tau_f^2)` (the sd of the fuel add-back, `prior_sd.tau_f_s_per_lap`), with the floor. A compound whose slope plus add-back falls below `wear_floor_s_per_lap` gets no weekend wear prior and keeps the A2 default, named in `prior_sources` (track evolution or mode noise): the `INFERRED` label above applies only to non-floored weekend coefficients. The offset sd adds an `ASSUMED` `offset_run_mismatch_sd_s` (0.3 s, fuel or engine-mode difference between a driver's two runs) in quadrature. The fuel-sensitivity solves rebuild the weekend prior at the low and high fuel effect, so the weekend k moves with f; the switch-off path is unchanged. The generic priors-dominant caveat keeps its original wording unless a weekend source is used; `to_state` notes that a weekend k includes an `ASSUMED` fuel add-back.
+- **Settings.** `StrategyConfig.weekend_params` (all `ASSUMED`; the compounds, reference and fuel effect are copied from their own sections). Sprint qualifying is treated as qualifying: set usage only, never pace. The data records no tyre allocation, so compounds are grouped by label.
+
+### D67 FIA rules retrieval: dependencies, versioning, citations, time zones and approval (A3)
+
+Scope: Track A. Built under PLAN_TRACK_A.md A3; owner rulings (Neeti) of 30 Nov and 1 Dec 2026 and the independent review's findings. Append-only.
+
+- **Dependencies.** `rank-bm25`, `fastembed` and `pypdf` join the `track-a` extra (the plan named the first two; it named no PDF parser). The embedding model is placed by a person (H6) and loaded with `local_files_only`; no code downloads it. The copy fastembed supplies for `BAAI/bge-small-en-v1.5` is the quantised ONNX build (`Qdrant/bge-small-en-v1.5-onnx-Q`), so embeddings differ slightly from the full-precision model; checked to load offline (384 dimensions), 1 Dec 2026.
+- **Amendments to the plan's interfaces.** `ArticleVersion.issue_dates` (issue to its effective instant) so a citation names the issue in force on the date. `answer_rules` takes an optional `guard` hook; `find_unsourced_numbers` does not exist yet and A6 wires it, so until then rule numbers in `RuleAnswer.text` are unchecked. `rag_metrics` takes an optional `llm` (citation validity and three error modes need a model). `build_index` takes an injectable embedder and `event_starts`. The rules config class is `RuleItems` (the name `RuleConfig` is the strategy backend's).
+- **Versioning.** The passage unit is the numbered sub-article (`30.5`), as the plan's tests assume. A renumbered article ends the old-number version and starts a new one rather than being merged by heading (owner: keep). Versions are compared on a key that drops whitespace, because the PDF text extractor splits words; stored text keeps the splits.
+- **No future in retrieval.** BM25 is fitted at query time over only the versions in force at the moment, so a later issue cannot change a ranking. Filter: `valid_from <= moment < valid_to`, same season, event `None` or the queried event. 2026 versions are never returned for a season up to 2025. `event` and `on_date` together are an error. With neither, the moment is the end of the season (UTC) and the answer says so.
+- **Citations checked in code.** Each `[Art. N]` or `[doc, Art. N]` must equal a version retrieved in that call; a bare article shared by two documents is ambiguous and refused; any other `Art`/`Article` reference with a number invalidates the reply. One regeneration, then the template. A reply that quotes injected text but carries a valid citation passes this check; the guard and the policy gate (A6) are the defence there.
+- **Time zones (owner: yes).** Every rules date-time is timezone-aware and held in UTC; naive values are rejected. Date-only regulations start at 00:00 UTC that day. Event-note times must carry the circuit's offset in the manifest. Race starts come from the offline FastF1 cache (`parc.data.schedule.race_starts`: the session start plus the circuit's UTC offset); 2025 stays closed until `docs/FREEZE.md` exists (D48).
+- **Approval (owner: M2 yes, M9 enough).** `approve` lives in `parc.rules.approval`, which nothing may import (import contract and an AST test). A `CITED` item requires a citation, an approver, a note and a date, and `load_rule_config` rejects `CITED` without a matching line in `approvals.log`. `approve` refuses a citation whose issue took effect after the season's first race (`first_race_start`), and writes the log line before the file is replaced. Rule files carry no moment: a mid-season value change cannot be represented. Checked for the shipped values: 2 dry compounds and 80 km/h did not change within 2022 to 2025 (item letters shift), and each season file cites the issue in force at its first race. The 2025 first-race date is for a person to supply.
+- **Deleted text is not in force (found from the golden set, 1 Dec).** The FIA marks deleted text with thin coloured bars drawn over ordinary text, so plain extraction keeps it. `parse_pdfs` drops a glyph when a saturated-colour bar (at most 1.5 pt tall, at least 2 pt wide, centre 0.08 to 0.45 of the font size above the baseline) crosses its horizontal centre; glyph widths come from pypdf's font data (private module `pypdf.generic._font`, so a pypdf upgrade must re-run `tests/rules/test_pdfs.py`). Known limit: the geometry cannot tell a deletion from a thin coloured rule through the letters, and a black strike would not be caught (none seen). Text is NFKC-normalised (ligatures).
+- **2026 Section B.** Contents pages (before the first body `ARTICLE B1`) are skipped; the appendix titled for approved changes for subsequent years (2027 and later, not in force) is cut and the other appendices are kept with ids such as `APPENDIX B2:7.1`. 2026 issues 1 to 4 reuse some numbers, so a citation of B3.4.1 can mean a different rule in issues 1 to 4 than in 5 to 8. The 2026 files map the `ff` ligature to a curly quote ("o‘icial"); not repaired. Heading-only versions (80) stay in the corpus.
+- **Approval, tightened after review.** `approve` compares the cited issue with the race start in `config/events/race_starts.yaml` (generated by `scripts/make_race_starts.py` from the offline cache; the season's first race for a season file, the event's own race start for an event file; 2025 is added by hand). The log line carries a hash of the approved item and loading fails if the item changed after approval.
+- **First measurements (retrieval only, no model; not tuned toward targets).** BM25: nDCG@10 0.725, recall@5 0.800; hybrid: 0.761 and 0.875; zero wrong-issue results. The parser was changed after golden failures showed bugs (strike removal, the 2026 splitter); no ranking parameter, weight, model or threshold was changed, and `eval/rag_errors.md` records the runs before and after. The embedding model is the quantised copy; q36 (2025 fastest-lap point) cannot be found by wording because the deleted sentence is gone.
+- **Not done here.** Citation validity and the three answer-time error modes need a model answering (A6); a dense similarity floor is not added (it would be tuning).
+
+### D68 MCP tool server: codes, cut rule and cost (A4)
+
+- **Extra error codes.** Besides a `RefusalCode` and `INVALID_ARGUMENT`, the server returns `UNAVAILABLE` (missing embedding model, rules index, language model, or an unbuildable backend) and `INTERNAL_ERROR` (anything unexpected, no detail). No refusal code fits those. Track B's bridge reads this set.
+- **Views in `parc.mcp.views` (owner, 1 Dec).** `race_state` and `compare_laps` are pure functions of a `RaceStore` and a `Cut`, reusable by A5. `n_runs` outside 1 to 2000 is refused with `INVALID_ARGUMENT` (owner), not clamped; `run_what_if` needs `cut_lap` from 1 to total_laps-1.
+- **Cut rule of `compare_laps` (decided by the owner, 3 Dec).** The cut is the largest selected lap + 1, capped at the race length (`parc.mcp.views.compare_cut_lap`, used by both the view and the server's pre-check). This is a deviation from the plan text "the cut is the largest lap": a rival's lap N has normally ended by the leader's end of lap N+1, so two cars on the same lap N can now be compared. At the last lap of the race only the leader's lap is visible. Reads still go through the `Cut` only: a lap that had not ended at that cut moment (such as a car two laps behind) is still `LapNotVisible` / `FUTURE_LAP_BLOCKED`, and a lap above the race length is still `FUTURE_LAP_BLOCKED`.
+- **Cost on real Monza 2024 data (one stdio client, local, measured 3 Dec).** `get_race_state` 0.5 s, 212 to 239 KB (about 25 to 28k tokens, an ESTIMATE of chars/4); `compare_laps` (two laps) 72 KB, about 18k tokens; `run_what_if` 500 runs about 10.5 s, 2.9 KB; `evaluate_decision` 0.06 s, 2.7 KB; a refusal under 10 ms. `get_race_state` is large for a model's context: A6 should summarise it before use.
 
 ### D47 F1 branding in the World's UI
 

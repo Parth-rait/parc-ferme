@@ -1,0 +1,11 @@
+items:
+  min_distinct_dry_compounds:
+    value: 2
+    unit: compounds
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2024, fia_2024_formula_1_sporting_regulations_-_issue_5_-_2024-02-28.pdf, Article 30.5 l), Issue 5 of 2024-02-28 (in force at the first race of the season), page 36: at least two different specifications of dry-weather tyres in the race unless intermediate or wet tyres were used. The letter is l) in Issue 5 and m) in Issues 6 and 7; the value is the same. Issues 6 and 7 (to 2024-07-31) were checked: the value does not change."
+  pit_lane_speed_kph:
+    value: 80
+    unit: km/h
+    status: ASSUMED
+    source_hint: "Sporting Regulations 2024, fia_2024_formula_1_sporting_regulations_-_issue_5_-_2024-02-28.pdf, Article 34.7, Issue 5 of 2024-02-28 (in force at the first race of the season), page 41: pit lane speed limit 80km/h, which the Race Director may amend on the Safety Delegate's recommendation."

@@ -1,0 +1,27 @@
+# Track A parameters. Every threshold here is ASSUMED (a chosen input with no source) until a
+# decision says otherwise; each is recorded in docs/DECISIONS.md. Chosen on 2022 to 2024 only.
+
+eligibility:
+  min_lap_coverage: 0.90
+  max_misaligned_pct: 0.15
+  min_result_drivers: 10
+  session_min_lap_coverage: 0.70
+  session_red_flag_share: 0.50
+
+long_runs:
+  min_laps: 6
+  max_ratio: 1.07
+
+quality:
+  trace_unusable_share: 0.15        # frozen plus gap corruption above this share of a lap
+  throttle_104_look_pct: 5.0
+  frozen_span_look_pct: 2.0
+  gap_gt_1s_look_pct: 2.0
+  closure_error_act_pct: 2.0
+  closure_error_look_pct: 0.5
+  repaired_stints_look: 3
+
+# Races built by `make data` (dvc foreach). `make coverage` builds every race of 2022 to 2024.
+races:
+  - 2024_monza
+  - 2024_miami

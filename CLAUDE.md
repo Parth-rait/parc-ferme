@@ -19,7 +19,7 @@ These hold in every change. If a task seems to require breaking one, stop and as
 2. **The guard is not optional.** All model-written text goes through `find_unsourced_numbers`: one regeneration, then a template. Never loosen the guard to make a test pass.
 3. **No information from the future.** Every read takes a `Cut`. A recommendation at lap N must be identical whatever happens after lap N. The leak tests each track's plan names are the proof; never weaken or skip them.
 4. **Two knowledge modes, never mixed.** `ex_ante` is what was known at the cut; `ex_post` is hindsight. Every strategic figure carries its mode in its label. Only `ex_post` code may call `actual_strategy` or `actual_sc_windows`.
-5. **Era discipline.** Tuning uses 2023 and 2024 only. 2025 validates. 2026 is the race layer's test and is never used to tune or choose anything in it. Priors do not cross a rule-era boundary without a note. The lap and energy layers are the one exception: because the 2026 rules changed the cars, they may fit 2026 cars, but only on the 2026 `calibrate` circuits of `config/splits.yaml`, and are graded on its `compare` circuits. They never pool across the 2025/2026 boundary, and their outputs never feed race-layer tuning or the 2026 race test.
+5. **Era discipline.** Tuning uses 2022 to 2024 only (D45). 2025 validates. 2026 is the race layer's test and is never used to tune or choose anything in it. Priors do not cross a rule-era boundary without a note. The lap and energy layers are the one exception: because the 2026 rules changed the cars, they may fit 2026 cars, but only on the 2026 `calibrate` circuits of `config/splits.yaml`, and are graded on its `compare` circuits. They never pool across the 2025/2026 boundary, and their outputs never feed race-layer tuning or the 2026 race test.
 6. **Simulator output is always modelled.** Every simulated figure is `MODELLED` and carries the caveat of its origin, shown beside the trust figures (D28): `SIM_CAVEAT` for a race simulator's output, the World caveat for World runs, and the Lab's caveats for its reduced envelope and optimisation and for its race surrogate (whose finalists need a World replay). Lap-simulator, energy-lab and learned outputs are also `MODELLED`, each with its own caveat. A verdict is a model's judgement and is worded as one.
 7. **Agents own tools and run once.** Fixed playbooks, fixed order, at most two extra calls from an agent's own tools. No agent-to-agent conversation, no loops, no agent framework.
 8. **A person makes the call.** The system proposes. The choice is stored with the brief. This includes promoting a calibrated car version: the promotion rule only makes a challenger eligible, a person confirms, and the confirmation is stored.
@@ -42,7 +42,8 @@ src/parc/runs/, src/parc/world/, src/parc/bridge/   Track B, from W0, W0 and W9
 src/parc/<other>/    Track A packages, as PLAN_TRACK_A.md names them; every name is claimed in
                      docs/OWNERSHIP.md first
 world/               Track B: LibreCorsa fork at 70b4bf7 (from W0); TypeScript, its own LICENSE and notices
-web/                 React front end (Track B's cockpit at W8; any Track A pages as its plan says)
+web/                 React front end: Track B's cockpit (W8)
+ui/                  React front end: Track A's Pit Wall Replay dashboard (A5, D46)
 config/rules/2026/   dated 2026 rules bundle (Track B, D27); Track A keeps its own rule files
 config/lab/          the Lab's labelled assumptions
 contracts/           JSON Schemas shared by the World and the Lab (from W1)
@@ -91,9 +92,11 @@ Real data is Track A's (`docs/OWNERSHIP.md`); Track A amends these rules for its
 - Never commit anything under `data/`, real timing data, or credentials.
 - Public data has no tyre temperature, fuel load, damage, setup or tyre-set inventory. Do not invent them. Fitted tyre wear and fuel effect are modelled and are said to be.
 - Battery state is not public either. For 2026 cars it is estimated: deployment inferred from telemetry is `INFERRED`, a state-of-charge trace is `MODELLED`, and neither is ever called measured.
-- OpenF1 starts in 2023, so there is one rule-era boundary to test. Do not claim more.
+- Real races are used from 2022, the first season of the current car rules, so 2022 to 2025 is one rule era and the 2025/2026 boundary is the one rule-era boundary to test (D45). Do not claim more.
 - World races and traces are modelled data. Their snapshot records `origin: world`, every figure from it is `MODELLED`, it is never pooled with OpenF1 data, and nothing fitted or tuned on it tunes or chooses anything on real data. Every read still takes a `Cut`. Anything fitted on World races names its split of seeds and circuits before fitting and calls `check_disjoint`.
 - The World carries only assets we hold a licence for: RISE Motordrome (CC BY-NC-SA 4.0, so the World is non-commercial while it carries it) and the 2026 prototype body with its AM26 steering wheel (both CC BY 4.0), each with its notice in `world/ASSETS.md` (D41). LibreCorsa's other circuits, its livery folders, the car's ported sound and the Pirelli tyre art it hosts are not ours to use. Circuits generated from TUMFTM keep its licence notice and are not committed.
+
+**Track A data.** Track A reads FastF1 caches offline (FastF1 3.9.2), for Grand Prix weekends of 2022 to 2025. `scripts/fetch_fastf1_cache.py` is the only network code, run by a person; the build uses `offline_mode(True)`. 2022 to 2024 build and choose; every eligible 2025 race is the holdout, opened only after `docs/FREEZE.md` exists (D48). The OpenF1 rules above apply to Track B's use of real data and to nothing in Track A. The telemetry streams used are `car_data` and `position_data`; merged telemetry is never read.
 
 ## Honesty in results
 

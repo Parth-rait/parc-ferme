@@ -1,0 +1,42 @@
+# Circuit facts entered by a person (PLAN_TRACK_A.md H4). Code never hard-codes these.
+#
+# Every circuit raced in 2022 to 2024. A circuit whose layout changed has one entry per layout,
+# each with the seasons it applies to (from / to, inclusive; to: null means "still current").
+# official_length_m: the official lap length in metres, from the source named on the line.
+# sector_bounds_m and zones are optional: sector ends in metres from the line, and named zones.
+# null means "not entered yet": A1 needs Monza and Miami to start, and every circuit before the
+# coverage run over 2022 to 2024.
+
+source_default: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"          # where the lengths below were taken from, unless a line says otherwise
+written_by: "Neeti Kurulkar"              # name of the person who entered these facts
+written_on: "2026-11-27"              # YYYY-MM-DD
+
+circuits:
+  bahrain:      {name: "Bahrain International Circuit",      layouts: [{from: 2022, to: null, official_length_m: 5412, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  jeddah:       {name: "Jeddah Corniche Circuit",            layouts: [{from: 2022, to: null, official_length_m: 6174, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  albert_park:  {name: "Albert Park Circuit",                layouts: [{from: 2022, to: null, official_length_m: 5278, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  imola:        {name: "Autodromo Enzo e Dino Ferrari",      layouts: [{from: 2022, to: null, official_length_m: 4909, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  miami:        {name: "Miami International Autodrome",      layouts: [{from: 2022, to: null, official_length_m: 5412, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  barcelona:    {name: "Circuit de Barcelona-Catalunya",     layouts: [{from: 2022, to: 2022, official_length_m: 4675, source: "https://en.wikipedia.org/wiki/Circuit_de_Barcelona-Catalunya"},     # old layout, with the final chicane (Wikipedia: Grand Prix Circuit with Chicane)
+                                                                       {from: 2023, to: null, official_length_m: 4657, source: "https://en.wikipedia.org/wiki/Circuit_de_Barcelona-Catalunya"}]}   # current layout (Wikipedia: Grand Prix Circuit without Chicane)
+  monaco:       {name: "Circuit de Monaco",                  layouts: [{from: 2022, to: null, official_length_m: 3337, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  baku:         {name: "Baku City Circuit",                  layouts: [{from: 2022, to: null, official_length_m: 6003, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  montreal:     {name: "Circuit Gilles Villeneuve",          layouts: [{from: 2022, to: null, official_length_m: 4361, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  silverstone:  {name: "Silverstone Circuit",                layouts: [{from: 2022, to: null, official_length_m: 5891, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  red_bull_ring: {name: "Red Bull Ring",                     layouts: [{from: 2022, to: null, official_length_m: 4318, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  paul_ricard:  {name: "Circuit Paul Ricard",                layouts: [{from: 2022, to: 2022, official_length_m: 5842, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}   # layout with the Mistral chicane; "last length used" (F1 last raced here in 2022)
+  hungaroring:  {name: "Hungaroring",                        layouts: [{from: 2022, to: null, official_length_m: 4381, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  spa:          {name: "Circuit de Spa-Francorchamps",       layouts: [{from: 2022, to: null, official_length_m: 7004, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  zandvoort:    {name: "Circuit Zandvoort",                  layouts: [{from: 2022, to: null, official_length_m: 4259, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  monza:        {name: "Autodromo Nazionale Monza",          layouts: [{from: 2022, to: null, official_length_m: 5793, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  marina_bay:   {name: "Marina Bay Street Circuit",          layouts: [{from: 2022, to: 2022, official_length_m: 5063, source: "https://en.wikipedia.org/wiki/Marina_Bay_Street_Circuit"},     # 2018-2022 layout
+                                                                       {from: 2023, to: 2024, official_length_m: 4940, source: "https://en.wikipedia.org/wiki/Marina_Bay_Street_Circuit"},     # new straight between Turns 15 and 16
+                                                                       {from: 2025, to: null, official_length_m: 4927, source: "https://en.wikipedia.org/wiki/Marina_Bay_Street_Circuit"}]}   # 2025 layout (holdout season)
+  suzuka:       {name: "Suzuka International Racing Course", layouts: [{from: 2022, to: null, official_length_m: 5807, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  lusail:       {name: "Lusail International Circuit",       layouts: [{from: 2023, to: null, official_length_m: 5419, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  cota:         {name: "Circuit of the Americas",            layouts: [{from: 2022, to: null, official_length_m: 5513, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  mexico_city:  {name: "Autodromo Hermanos Rodriguez",       layouts: [{from: 2022, to: null, official_length_m: 4304, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  interlagos:   {name: "Autodromo Jose Carlos Pace",         layouts: [{from: 2022, to: null, official_length_m: 4309, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  las_vegas:    {name: "Las Vegas Strip Circuit",            layouts: [{from: 2023, to: null, official_length_m: 6201, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  yas_marina:   {name: "Yas Marina Circuit",                 layouts: [{from: 2022, to: null, official_length_m: 5281, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}
+  shanghai:     {name: "Shanghai International Circuit",     layouts: [{from: 2024, to: null, official_length_m: 5451, source: "https://en.wikipedia.org/wiki/List_of_Formula_One_circuits"}]}

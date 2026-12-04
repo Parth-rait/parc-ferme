@@ -10,7 +10,7 @@ Order, once the login works (USER = your cluster username):
   6. squeue -u $USER ; sacct -j JOBID --format=JobID,State,Elapsed,MaxRSS ; read outputs/NAME.verdict.json
   7. copy results home to the laptop: rsync -avP USER@hpc.plaksha.edu.in:f1/outputs/NAME* outputs/
 
-Unknowns to check at first login (guide does not say): outbound internet from compute nodes (setup_env.sh needs it for
+Unknowns to check at first login (guide does not say): outbound internet from compute nodes (setup_world_env.sh needs it for
 npm, PyPI, nodejs.org, astral.sh); whether `module avail` has node and a Python 3.11 (uv downloads 3.11 otherwise);
 the CPU architecture (setup picks the Node tarball by uname -m); the account class (course = 4 h max, hence the 4 h default).
 Storage: code and outputs live in /home (backed up, quota applies: the outputs of a 12-car 58-lap race are large, check

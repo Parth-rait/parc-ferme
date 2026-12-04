@@ -1,0 +1,67 @@
+# One set of stages per race in params.yaml `races` (foreach). Each stage is
+# `python -m parc.data.pipeline <stage> <race_id>` (src/parc/data/pipeline.py).
+# A refused race (wet, red-flagged, too little data) is a successful build: the clean and features
+# stages record it in a status file, so the status files are the hashed outputs. The clean status
+# carries the manifest hashes of the tables, so its hash covers the table contents.
+stages:
+  ingest:
+    foreach: ${races}
+    do:
+      cmd: python -m parc.data.pipeline ingest ${item}
+      deps:
+        - src/parc/data/pipeline.py
+        - src/parc/data/ingest.py
+        - src/parc/data/models.py
+        - src/parc/data/sessions.py
+        - config/races
+      outs:
+        - data/raw/${item}/raw.pkl
+  eligibility:
+    foreach: ${races}
+    do:
+      cmd: python -m parc.data.pipeline eligibility ${item}
+      deps:
+        - src/parc/data/pipeline.py
+        - src/parc/data/eligibility.py
+        - data/raw/${item}/raw.pkl
+      params:
+        - eligibility
+      outs:
+        - data/eligibility/${item}.json
+  clean:
+    foreach: ${races}
+    do:
+      cmd: python -m parc.data.pipeline clean ${item}
+      deps:
+        - src/parc/data/pipeline.py
+        - src/parc/data/clean.py
+        - config/circuits.yaml
+        - data/raw/${item}/raw.pkl
+        - data/eligibility/${item}.json
+      outs:
+        - data/clean/${item}.status.json
+  features:
+    foreach: ${races}
+    do:
+      cmd: python -m parc.data.pipeline features ${item}
+      deps:
+        - src/parc/data/pipeline.py
+        - src/parc/data/store.py
+        - src/parc/features.py
+        - data/clean/${item}.status.json
+      params:
+        - long_runs
+      outs:
+        - data/clean/${item}.features.status.json
+  quality:
+    foreach: ${races}
+    do:
+      cmd: python -m parc.data.pipeline quality ${item}
+      deps:
+        - src/parc/data/pipeline.py
+        - src/parc/data/quality.py
+        - data/clean/${item}.status.json
+      params:
+        - quality
+      outs:
+        - data/quality/${item}.json
