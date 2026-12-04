@@ -1,0 +1,19 @@
+# W7 placeholder sensitivities for the segment-level ERS problem (src/parc/lab/ers_segments.py).
+# STATUS: ASSUMED. These are NOT World-derived. W6 replaces them with seconds-per-MJ sensitivities measured
+# on World runs (perturbed deployment and harvest). Until then no ERS gain is reported as a World result.
+# Units: benefit and cost in seconds of lap time per MJ on the CU-K HV DC bus (the side C5.2.8 and C5.2.10
+# measure); powers in kW; speeds in km/h.
+status: "ASSUMED placeholder (not World-derived); replaced by W6 World sensitivities"
+start_store_mj: 2.0                  # ASSUMED start state of charge (W5 handoff used the same value)
+harvest_capacity_kw_braking: 350.0   # ASSUMED: harvest power while braking; the bundle gives no harvest power limit
+harvest_capacity_kw_other: 0.0       # ASSUMED: no harvest off the brakes (C5.2.10(i) partial-load case is OPEN)
+harvest_cost_s_per_mj_braking: 0.0   # ASSUMED: harvest under braking costs no lap time
+harvest_cost_s_per_mj_other: 0.01    # ASSUMED (not used while harvest_capacity_kw_other is 0)
+braking_decel_threshold_mps2: -1.0   # ASSUMED: mean longitudinal accel below this marks a braking block
+corner_curvature_threshold_per_m: 0.001  # ASSUMED: |kappa| above this marks a corner block
+deploy_benefit_bands:                # ASSUMED: s per MJ delivered, by speed band (lower edge, km/h)
+  - {from_kph: 0.0, s_per_mj: 0.090}
+  - {from_kph: 150.0, s_per_mj: 0.060}
+  - {from_kph: 250.0, s_per_mj: 0.045}
+  - {from_kph: 300.0, s_per_mj: 0.030}
+rule_based_ramp_kph: 10.0            # ASSUMED ramp width of the rule-based deployment fraction

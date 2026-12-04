@@ -1,10 +1,11 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 import type { MetadataRoute } from "next";
 import { withBasePath } from "@/lib/base-path";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { FAVICON_SVG, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-/** The icons come from `npm run brand` (scripts/build-brand.ts) */
+/** One text icon ("PF", site.ts): the snapshot carries no brand image files */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE_NAME,
@@ -19,13 +20,6 @@ export default function manifest(): MetadataRoute.Manifest {
     // ui-allow: hex-in-style as above
     theme_color: "#08090D",
     categories: ["games", "sports"],
-    icons: [
-      { src: withBasePath("/branding/icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: withBasePath("/branding/icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: withBasePath("/branding/librecorsa-mark.svg"), sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: withBasePath("/branding/icon-maskable-192.png"), sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: withBasePath("/branding/icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
-      { src: withBasePath("/branding/librecorsa-mark-mono.svg"), sizes: "any", type: "image/svg+xml", purpose: "monochrome" },
-    ],
+    icons: [{ src: FAVICON_SVG, sizes: "any", type: "image/svg+xml", purpose: "any" }],
   };
 }

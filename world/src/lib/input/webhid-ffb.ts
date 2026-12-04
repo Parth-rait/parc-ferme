@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 /**
  * EXPERIMENTAL force feedback straight from the browser over WebHID (Chrome / Edge, https or localhost).
  *
@@ -2201,7 +2202,7 @@ export class WebHidFfb {
    * described in full ({@link describeHidDevice}), and the last setup / teardown reports sent ({@link HidTrace}).
    */
   async diagnose(): Promise<string> {
-    const out: string[] = ["LibreCorsa WebHID force-feedback diagnostics", `Time: ${new Date().toISOString()}`];
+    const out: string[] = ["Parc Fermé WebHID force-feedback diagnostics", `Time: ${new Date().toISOString()}`];
     if (typeof navigator !== "undefined" && typeof navigator.userAgent === "string") out.push(`Browser: ${navigator.userAgent}`);
     const hid = this.hidApi();
     out.push(`WebHID: ${hid ? "available" : `unavailable (${UNSUPPORTED_BROWSER})`}`);

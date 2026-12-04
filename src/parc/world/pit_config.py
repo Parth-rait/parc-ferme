@@ -20,6 +20,7 @@ _SPEC: dict[str, tuple[type, float, float]] = {
     "stationary_s": (float, 0.0, 60.0),
     "stationary_spread_s": (float, 0.0, 10.0),
     "merge_headway_s": (float, 0.0, 10.0),
+    "merge_exit_accel_mps2": (float, 1.0, 30.0),
     "max_merge_hold_s": (float, 0.0, 600.0),
     "service_box_lane_fraction": (float, 0.0, 1.0),
     "hard_sets": (int, 0, 20),

@@ -1,4 +1,6 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links and credits; team liveries offered beside the built-in ones (visual only), no change to the simulation; see world/UPSTREAM.md.
 import * as THREE from "three";
+import { TEAM_LIVERIES } from "@/data/team-looks";
 import {
   LiveryConfig,
   LiveryDecalSet,
@@ -165,14 +167,14 @@ const ORACLE_RED_BULL_DECALS: LiveryDecalSet = {
 };
 
 /**
- * The F1 liveries: the first in LibreCorsa's own colours, two more of the game's own, and the Oracle Red Bull Racing
+ * The F1 liveries: the first in Parc Fermé's plain colours, two more of the game's own, and the Oracle Red Bull Racing
  * one with its pictures (the 2026 Prototype's body paints them; other bodies take the colours only)
  */
 export const LIVERIES: LiveryConfig[] = [
   {
     id: "librecorsa",
-    name: "LibreCorsa #26",
-    team: "LibreCorsa",
+    name: "Parc Fermé #26",
+    team: "Parc Fermé",
     primary: "#ccff00",
     secondary: "#11131a",
     accent: "#ff2a3c",
@@ -207,6 +209,18 @@ export const LIVERIES: LiveryConfig[] = [
     decals: ORACLE_RED_BULL_DECALS,
   },
 ];
+
+/**
+ * The liveries a player can pick. The Oracle Red Bull Racing livery carries real team marks and pictures that are not
+ * licensed to Parc Fermé (CLAUDE.md data rules, invariant 12): it stays in `LIVERIES` (the order is indexed by
+ * `visual-fx.ts`) but no menu offers it and a saved choice of it falls back to the first.
+ */
+const HIDDEN_LIVERY_IDS: ReadonlySet<string> = new Set(["oracle_red_bull"]);
+/** Parc Fermé: the six team liveries (src/data/team-looks.ts) follow the built-in ones; LIVERIES itself keeps its order */
+export const SELECTABLE_LIVERIES: LiveryConfig[] = [...LIVERIES.filter((l) => !HIDDEN_LIVERY_IDS.has(l.id)), ...TEAM_LIVERIES];
+
+/** A livery by id among the built-in and team liveries, else the first built-in one */
+export const liveryById = (id: string | null): LiveryConfig => [...LIVERIES, ...TEAM_LIVERIES].find((l) => l.id === id) ?? LIVERIES[0];
 
 function turnsOf(raw: RawTrackJson): TurnMetadata[] {
   return (raw.turns as TurnMetadata[]).map((t) => ({ ...t, sector: t.sector as 1 | 2 | 3 }));

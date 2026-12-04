@@ -342,7 +342,7 @@ structural('objects 30 Hz', e1objects.dir, 30);
   const names = m.replay.trace.channel_order as string[];
   const busNames = ['ers_dc_bus_power_kw', 'ers_dc_bus_peak_deploy_kw', 'ers_dc_bus_peak_harvest_kw', 'ers_overtake_extra_mj', 'ers_overtake_mode_active'];
   check('rules-on: the DC-bus channels are declared channels, in the trace order', busNames.every((c) => names.includes(c)) && m.resource_channels.length === names.length);
-  const decl = Object.fromEntries((m.resource_channels as { name: string; time_basis: string }[]).map((c) => [c.name, c]));
+  const decl = Object.fromEntries((m.resource_channels as { name: string; time_basis: string; physical_definition: string; sign_convention: string }[]).map((c) => [c.name, c]));
   check('rules-on: the peak channels declare time_basis max_over_sample_interval', decl.ers_dc_bus_peak_deploy_kw.time_basis === 'max_over_sample_interval' && decl.ers_dc_bus_peak_harvest_kw.time_basis === 'max_over_sample_interval');
   check('rules-on: the counters say they are counted at the DC bus', /DC bus/.test(decl.lap_harvest_mj.physical_definition) && /dc_bus/.test(decl.lap_harvest_mj.sign_convention));
   check('rules-on: the energy_counting_point convention text is present', typeof m.replay.conventions.energy_counting_point === 'string' && /dc_bus/.test(m.replay.conventions.energy_counting_point));
@@ -378,6 +378,18 @@ structural('objects 30 Hz', e1objects.dir, 30);
   check('--pit-plan with a one-spec plan is refused with the reason, before any race', r.status === 2 && /one_spec_only/.test(r.stderr), r.stderr.slice(0, 200));
   const r2 = run('race-export.ts', [...BASE, '--seed', '1', '--pit-plan', join(scratch, 'nope.json'), '--out-dir', join(scratch, 'pitbad2')]);
   check('--pit-plan with a missing file is refused', r2.status === 2 && /does not exist/.test(r2.stderr));
+}
+
+// ---- 11. stuck-car safety net (W3 S2): a car stopped for good is retired after 120 s, recorded, and the race still ends
+{
+  const r = run('race-export.ts', ['--track', 'rwanda_official_short', '--car', 'f12026-car', '--laps', '3', '--cars', '3', '--damage', 'off', '--seed', '1', '--test-stall', 'KIG:20', '--trace-hz', '10', '--out-dir', join(scratch, 'stall')]);
+  check('--test-stall: the race ends although one car stopped for good', r.status === 0, r.stderr.slice(0, 300));
+  if (r.status === 0) {
+    const f = JSON.parse(readFileSync(join(scratch, 'stall', 'stuck_cars.json'), 'utf8')) as { findings: { driver_id: string; t_s: number }[] };
+    check('the stopped car is recorded as stuck after more than 120 s, once', f.findings.length === 1 && f.findings[0].driver_id === 'KIG' && f.findings[0].t_s > 140 && f.findings[0].t_s < 145, JSON.stringify(f));
+    const m = JSON.parse(readFileSync(join(scratch, 'stall', 'manifest.json'), 'utf8')) as { replay: { finished: boolean } };
+    check('the manifest says the race finished', m.replay.finished === true);
+  }
 }
 
 console.log('');

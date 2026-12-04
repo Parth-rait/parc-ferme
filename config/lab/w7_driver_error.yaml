@@ -1,0 +1,19 @@
+# W7 stochastic driver-error model (src/parc/lab/driver_error.py). STATUS: ASSUMED, not fitted.
+# No parameter here is derived from real drivers or from World runs. Styles are mathematical (CLAUDE.md
+# invariant 11). The World's own mistake counter is zero at its default AI skill (70): see W7_BUILDER_HANDOFF.
+status: "ASSUMED: unfitted; mathematical styles only; no real driver is characterised"
+base_error_prob_per_lap: 0.01        # ASSUMED: per-lap probability of one error at the reference style and situation
+max_error_prob_per_lap: 0.25         # ASSUMED ceiling
+mean_time_loss_s: 0.4                # ASSUMED mean lap-time loss of one error (exponential)
+style_multiplier:                    # ASSUMED ordinal aggression multipliers; checked against grip caps in tests
+  qualifying: 1.5
+  race_pace: 1.0
+  tyre_saving: 0.7
+  energy_saving: 0.8
+  attack: 1.8
+  defend: 1.4
+situation_multiplier:                # ASSUMED
+  clear: 1.0
+  traffic: 1.6
+  defending: 1.3
+  safety_car_restart: 2.5

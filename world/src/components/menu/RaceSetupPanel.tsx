@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useRef } from "react";
@@ -79,7 +80,7 @@ const GridList: React.FC<{ grid: GridSlot[]; drawn: boolean }> = ({ grid, drawn 
             // ui-allow: hex-in-style a team's own colour is data
             style={g.color ? { background: g.color } : undefined}
           />
-          <span className={`lc-data text-[13px] ${g.player ? "text-lc-volt" : "text-lc-chalk"}`}>{g.code}</span>
+          <span className={`lc-data text-[13px] ${g.player ? "text-lc-volt-ink" : "text-lc-chalk"}`}>{g.code}</span>
         </li>
       ))}
     </ol>

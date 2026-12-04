@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
 import type { VehicleModelId } from "@/types/f1";
 import { BMW_M4_GT3_SOUND, F1_2026_SOUND, type CarSoundSource } from "@/lib/sim/CarAudio";
 import { AMG_GT3_SOUND } from "@/lib/sim/gt3/AmgGt3Sim";
@@ -217,7 +218,7 @@ export interface CarDefinition {
 }
 
 export const CAR_CLASSES: readonly CarClass[] = [
-  { id: "f1", title: "Formula Open-Wheel", sub: "Single-seaters · DRS / active aero", color: "#CCFF00" },
+  { id: "f1", title: "Formula Open-Wheel", sub: "Single-seaters · DRS / active aero", color: "#F0291D" },
   { id: "gt3", title: "GT3", sub: "Closed-wheel · ABS / TC", color: "#00E5FF" },
   { id: "proto", title: "Prototypes", sub: "Closed-wheel · high downforce · TC", color: "#B388FF" },
   { id: "classic", title: "Classic GT & Touring", sub: "1990s JGTC and Group A · turbo", color: "#FFD23F" },
@@ -234,7 +235,6 @@ const ALL_CARS: readonly CarDefinition[] = [
     badge: "PROTO 26",
     quality: "own",
     credit: QVIST_F1_2026,
-    tyreCredit: { author: "Purple Sector", url: "https://www.patreon.com/cw/PurpleSector" },
     physics: "lc26",
     year: 2026,
     sound: F1_2026_SOUND,

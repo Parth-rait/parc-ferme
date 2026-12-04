@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): the HUD panels are the translucent dark panel of the menus, no change to the simulation; see world/UPSTREAM.md.
 import type { CarTelemetry, RaceStatus, TireCompound } from "@/types/f1";
 import { COMPOUNDS } from "@/components/ui/badges/compounds";
 import { formatDelta as kitFormatDelta } from "@/components/ui/badges/DeltaBadge";
@@ -63,7 +64,7 @@ export const HUD_THROTTLE = "var(--lc-sem-throttle)";
 export const HUD_BRAKE = "var(--lc-sem-brake)";
 
 /** HUD glass (UI standard §3): void at 74 %, a white/7 hairline, blur 14; each panel adds its radius and padding */
-export const HUD_GLASS = "border border-white/7 bg-lc-void/74 shadow-lc-pop backdrop-blur-[14px]";
+export const HUD_GLASS = "border border-white/8 bg-lc-panel/85 shadow-lc-pop backdrop-blur-[10px]";
 /** Inset well inside a HUD sheet (tyre cards, light pods, elevation box) */
 export const HUD_WELL = "border border-lc-titanium bg-lc-well";
 /** The HUD's field label (`lc-hud-lbl`: mono 700, 9 px, 0.18em, caps, slate) */

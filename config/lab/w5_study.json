@@ -1,0 +1,178 @@
+{
+  "study_id": "w5-convergence-and-tracking-v0.3",
+  "status": "REGISTERED_NOT_FROZEN",
+  "registered": "2026-12-03",
+  "registered_before_any_real_track_result": true,
+  "note": "D31: tolerances are PROPOSED (ASSUMED) by the W5 builder. The owner freezes them. No ideal-lap result is reported as accepted before the freeze. A frozen file is never edited after results are seen; a change is a new study_id.",
+  "label_rule": "every number below is ASSUMED unless its own 'basis' says CITED or MEASURED",
+  "tracks": {
+    "rise_motordrome_short": {
+      "source": "world/public/tracks/rwanda_official_short/track_data.json",
+      "half_width_source": "samples[].w / 2 (road edges)",
+      "basis": "MEASURED from the World track file"
+    },
+    "monza": {
+      "source": "data/sources/tumftm/e59595d1f357/tracks/Monza.csv",
+      "basis": "CITED (TUMFTM, LGPL-3.0 data)"
+    },
+    "silverstone": {
+      "source": "data/sources/tumftm/e59595d1f357/tracks/Silverstone.csv",
+      "basis": "CITED"
+    }
+  },
+  "car": {
+    "half_width_m": 0.95,
+    "track_limit_clearance_m": 0.1,
+    "label": "ASSUMED"
+  },
+  "mesh_convergence": {
+    "fixed_line_ds_m": [
+      40,
+      20,
+      10,
+      5
+    ],
+    "free_line_ds_m": [
+      40,
+      20,
+      10
+    ],
+    "lap_time_change_between_last_two_meshes_s_max": 0.05,
+    "observed_order_min_fixed_line_smooth_case": 0.9,
+    "label": "ASSUMED"
+  },
+  "initialisation_spread": {
+    "n_initialisations": 4,
+    "initialisations": [
+      "qss_centreline",
+      "qss_centreline_speed_x0.9",
+      "linear_ramp_offsets_half_corridor",
+      "random_offsets_seed_20260603_amplitude_0.3_corridor"
+    ],
+    "lap_time_spread_s_max": 0.1,
+    "label": "ASSUMED"
+  },
+  "controller_tracking_in_world": {
+    "state": "DEFERRED until W4 passes; reported separately, never combined",
+    "path_error_max_m": 1.0,
+    "path_error_rms_m": 0.4,
+    "speed_error_rms_mps": 2.0,
+    "lap_time_gap_fraction_max": 0.02,
+    "anchor": "MEASURED in track_data.json aiPlans.f12026-car: maxErrM 0.974, planLapS 92.27 vs physicsLapS 93.425 (gap 1.25 percent) for the World's own AI plan on RISE short",
+    "label": "ASSUMED (anchored to the MEASURED World AI figures above)"
+  },
+  "envelope_compliance": {
+    "definition": "lateral utilisation q = |kappa| v^2 / ay_max(v) <= 1 at every node; |ax| within the average of the two end-node combined-slip g-g-v limits (the discretisation's own rule)",
+    "lateral_utilisation_max": 1.000001,
+    "longitudinal_excess_mps2_max": 0.0001,
+    "label": "ASSUMED"
+  },
+  "style_order": {
+    "rule": "nested constraints: tyre_saving >= race_pace >= qualifying in lap time",
+    "tolerance_s": 0.05,
+    "label": "ASSUMED"
+  },
+  "energy": {
+    "charge_sustaining_tolerance_mj": 1e-06,
+    "rule": "D44: only a qualifying lap may end below its starting energy",
+    "label": "ASSUMED tolerance"
+  },
+  "ggv_policy": {
+    "top_knot_85_mps": "UNDECIDED (owner): report both 'cap_at_75' and 'hold_last_clip_drive'",
+    "combined_demand": "friction ellipse exponent 2, ASSUMED as declared by the World export",
+    "min_speed_mps": 15
+  },
+  "track_processing": {
+    "ds_m_for_ocp": [
+      40,
+      20,
+      10
+    ],
+    "curvature_window_m_tumftm": 60.0,
+    "reason": "the raw TUMFTM centre line gives a 0.113 1/m curvature spike at the Monza first chicane (radius 8.9 m, below what the 15 m/s World g-g-v knot can carry); a 60 m periodic moving average (integral of curvature unchanged) is used for TUMFTM tracks. Amended before any OCP result was seen",
+    "label": "ASSUMED",
+    "curvature_window_m_world_track": 60.0,
+    "smoothing_grid": "the window is applied on a fine grid (about 5 m) and the result sampled at the mesh, so every mesh solves the same track"
+  },
+  "changelog": [
+    {
+      "date": "2026-12-03",
+      "change": "v0 registered with TUMFTM curvature window 60 m (added before any OCP result)"
+    },
+    {
+      "date": "2026-12-03",
+      "change": "v0.1: curvature window applied to the World track file as well, and smoothing moved to a mesh-independent fine grid. Made AFTER one exploratory run that showed RISE free-line lap times not converging with mesh (88.48, 88.60, 89.09 s at 40, 20, 10 m, unsmoothed) and Monza erratic (82.9, 80.3, 81.7 s) because the smoothing window changed with the mesh. The study is not frozen; the owner decides whether this amendment history is acceptable before freezing."
+    },
+    {
+      "date": "2026-12-03",
+      "change": "v0.3: spline_line block added (reference curve, K convergence, verifier tolerances). Registered before any spline-line result. The v0.1 curvature-window block stays as history; it is superseded for the spline line by the reference curve. Status stays REGISTERED_NOT_FROZEN."
+    }
+  ],
+  "spline_line": {
+    "status": "PROPOSED (ASSUMED), registered before any spline-line result was seen",
+    "why": "v0.1 free-line OCP (per-node offsets, finite-difference curvature) disagreed with every independent re-evaluation (Monza 82.15 s vs 91.5 to 99.5 s). v0.3 replaces it: the path is a periodic cubic B-spline offset from a self-consistent smooth reference, curvature analytic, and every solution is re-evaluated by verify_lap.py, which shares no optimiser code.",
+    "reference_curve": {
+      "smoothing": "Gaussian low-pass of the closed centre-line POSITIONS in the Fourier domain",
+      "sigma_m": 8.0,
+      "corridor": "signed distance from the reference to the raw road edges (w/2 each side from the World pack), conservative",
+      "label": "ASSUMED"
+    },
+    "tracks": {
+      "rise": "world/public/tracks/rwanda_official_short",
+      "monza": "world/public/tracks/monza",
+      "silverstone": "...",
+      "spa": "...",
+      "catalunya": "...",
+      "spielberg": "...",
+      "note": "all from the pack's track_data.json (World frame), not the TUMFTM CSV; convergence study on rise and monza"
+    },
+    "car": {
+      "half_width_m": 0.95,
+      "half_length_m": 2.75,
+      "track_limit_clearance_m": 0.1,
+      "label": "ASSUMED (half length is new; the optimiser uses it as a heading allowance l|n'|, the verifier as a rectangle)"
+    },
+    "control_point_convergence": {
+      "K": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "mesh_ds_m": 20,
+      "knot_spacing_min_mesh_intervals": 3,
+      "lap_time_change_between_last_two_K_s_max": 0.05,
+      "label": "ASSUMED"
+    },
+    "mesh_convergence": {
+      "K": 48,
+      "mesh_ds_m": [
+        40,
+        20,
+        10
+      ],
+      "lap_time_change_between_last_two_meshes_s_max": 0.05,
+      "label": "ASSUMED"
+    },
+    "initialisation_spread": {
+      "K": 48,
+      "mesh_ds_m": 20,
+      "n_initialisations": 4,
+      "lap_time_spread_s_max": 0.1,
+      "label": "ASSUMED"
+    },
+    "verification_tolerances": {
+      "reevaluation_gap_fraction_max": 0.01,
+      "reevaluation_gap_definition": "(OCP lap - independent lap) / OCP lap; independent = explicit Heun cyclic forward/backward profile at 2 m on the rebuilt path, optimiser's own curvature never used",
+      "verifier_ds_change_s_max": 0.05,
+      "boundary_margin_min_m": -0.01,
+      "boundary_definition": "car rectangle (half-width 0.95, half-length 2.75) corners to the RAW road edges minus clearance 0.10; margin >= -0.01 m",
+      "fine_path_lateral_utilisation_max": 1.03,
+      "fine_path_longitudinal_excess_mps2_max": 0.3,
+      "no_speed_below_lowest_knot": true,
+      "label": "ASSUMED"
+    },
+    "acceptance_rule": "no ideal-lap result is accepted unless the independent verifier reproduces it within these tolerances AND K, mesh and initialisation convergence hold; the owner freezes the tolerances"
+  }
+}

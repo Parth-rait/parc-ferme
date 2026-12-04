@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): the "/ laps" digits take the slate token (4.5:1) instead of 40 % opacity and the minimap moves bottom left, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import { activeLapWord } from "@/lib/track-data";
@@ -60,7 +61,7 @@ export const BroadcastTower: React.FC<{
           {race ? (
             <>
               Lap {race.lap}
-              {race.totalLaps ? <span className="opacity-40">/{race.totalLaps}</span> : null}
+              {race.totalLaps ? <span className="text-lc-slate">/{race.totalLaps}</span> : null}
             </>
           ) : (
             <>
@@ -164,7 +165,8 @@ export const BroadcastHud: React.FC<HudDesignProps> = ({ t, deltaS, map, compoun
         {leftExtra}
       </div>
 
-      <div className="absolute top-[clamp(14px,2.2vw,24px)] right-[clamp(14px,2.2vw,24px)] hidden w-[236px] md:block" style={anchor(scale, "top right")}>
+      {/* The minimap sits bottom left, as on the console menus' HUD (it was top right) */}
+      <div className="absolute bottom-[clamp(14px,2.2vw,24px)] left-[clamp(14px,2.2vw,24px)] hidden w-[236px] md:block" style={anchor(scale, "bottom left")}>
         <BroadcastMap t={t} map={map} mapMode={mapMode} />
         {rightExtra ? <div className="mt-2">{rightExtra}</div> : null}
       </div>

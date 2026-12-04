@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): a team-colour strip on a card, no change to the simulation; see world/UPSTREAM.md.
 import React, { useId } from "react";
 import { cx } from "./styles";
 
@@ -35,6 +36,8 @@ export interface CardProps extends Omit<DivProps, "title"> {
   description?: React.ReactNode;
   /** Classes of the body that holds the children, in place of its 4 px row gap (a card of blocks, not rows) */
   bodyClassName?: string;
+  /** A team's colour (a hex from the field): a 4 px strip leaning on the 12 degree slant down the card's left edge */
+  teamColor?: string;
 }
 
 /**
@@ -42,14 +45,16 @@ export interface CardProps extends Omit<DivProps, "title"> {
  * inside a card is a `Well`. Rows go in as children; they sit 4 px apart and bleed 8 px into the padding, so a
  * row's label lines up with the title.
  */
-export function Card({ title, action, description, bodyClassName, className, children, ...rest }: CardProps) {
+export function Card({ title, action, description, bodyClassName, teamColor, className, style, children, ...rest }: CardProps) {
   const titleId = useId();
   return (
     <section
       {...rest}
       aria-labelledby={title ? titleId : rest["aria-labelledby"]}
+      style={teamColor ? ({ ...style, "--lc-team": teamColor } as React.CSSProperties) : style}
       className={cx(
         "flex min-w-0 flex-col gap-3 rounded-lc-card border border-white/7 bg-lc-carbon/80 p-4.5 text-lc-chalk phone:p-3.5",
+        teamColor ? "lc-team-strip pl-6" : undefined,
         className,
       )}
     >

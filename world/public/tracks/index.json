@@ -548,5 +548,115 @@
       "licenseUrl": "https://www.overtake.gg/downloads/virginia-international-raceway.11892/"
     },
     "quality": "sim"
+  },
+  {
+    "id": "monza",
+    "name": "Autodromo Nazionale Monza",
+    "layout": "Grand Prix layout",
+    "country": "Italy",
+    "city": "Monza",
+    "lengthM": 5793.17,
+    "turns": 11,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/monza/track_data.json",
+    "credit": {
+      "title": "Autodromo Nazionale Monza (TUMFTM racetrack-database)",
+      "author": "TUM Institute of Automotive Technology (TUMFTM)",
+      "authorUrl": "https://github.com/TUMFTM",
+      "url": "https://github.com/TUMFTM/racetrack-database",
+      "short": null,
+      "license": "LGPL-3.0 (TUMFTM); centre line © OpenStreetMap contributors, ODbL 1.0",
+      "licenseUrl": "https://github.com/TUMFTM/racetrack-database/blob/e59595d1f3573b30d1ded6a08984935b957688e0/LICENSE",
+      "note": "Centreline and road widths from TUMFTM data, converted by Parc Fermé (Flat, no elevation or banking; kerbs, run-off, pit lane and sectors are approximate, placed by rule). Layout years: not established (no layout change found in the sources); currency of the geometry not verified."
+    },
+    "quality": "sketchfab"
+  },
+  {
+    "id": "silverstone",
+    "name": "Silverstone Circuit",
+    "layout": "Grand Prix layout",
+    "country": "United Kingdom",
+    "city": "Silverstone",
+    "lengthM": 5890.27,
+    "turns": 16,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/silverstone/track_data.json",
+    "credit": {
+      "title": "Silverstone Circuit (TUMFTM racetrack-database)",
+      "author": "TUM Institute of Automotive Technology (TUMFTM)",
+      "authorUrl": "https://github.com/TUMFTM",
+      "url": "https://github.com/TUMFTM/racetrack-database",
+      "short": null,
+      "license": "LGPL-3.0 (TUMFTM); centre line © OpenStreetMap contributors, ODbL 1.0",
+      "licenseUrl": "https://github.com/TUMFTM/racetrack-database/blob/e59595d1f3573b30d1ded6a08984935b957688e0/LICENSE",
+      "note": "Centreline and road widths from TUMFTM data, converted by Parc Fermé (Flat, no elevation or banking; kerbs, run-off, pit lane and sectors are approximate, placed by rule). Layout years: 2011-present; currency of the geometry not verified."
+    },
+    "quality": "sketchfab"
+  },
+  {
+    "id": "spa",
+    "name": "Circuit de Spa-Francorchamps",
+    "layout": "Grand Prix layout",
+    "country": "Belgium",
+    "city": "Stavelot",
+    "lengthM": 7004.94,
+    "turns": 19,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/spa/track_data.json",
+    "credit": {
+      "title": "Circuit de Spa-Francorchamps (TUMFTM racetrack-database)",
+      "author": "TUM Institute of Automotive Technology (TUMFTM)",
+      "authorUrl": "https://github.com/TUMFTM",
+      "url": "https://github.com/TUMFTM/racetrack-database",
+      "short": null,
+      "license": "LGPL-3.0 (TUMFTM); centre line © OpenStreetMap contributors, ODbL 1.0",
+      "licenseUrl": "https://github.com/TUMFTM/racetrack-database/blob/e59595d1f3573b30d1ded6a08984935b957688e0/LICENSE",
+      "note": "Centreline and road widths from TUMFTM data, converted by Parc Fermé (Flat, no elevation or banking; kerbs, run-off, pit lane and sectors are approximate, placed by rule). Layout years: 2007-present; currency of the geometry not verified."
+    },
+    "quality": "sketchfab"
+  },
+  {
+    "id": "catalunya",
+    "name": "Circuit de Barcelona-Catalunya",
+    "layout": "Grand Prix layout, 2007-2020 layout (not the current layout)",
+    "country": "Spain",
+    "city": "Montmelo",
+    "lengthM": 4656.4,
+    "turns": 16,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/catalunya/track_data.json",
+    "credit": {
+      "title": "Circuit de Barcelona-Catalunya (TUMFTM racetrack-database)",
+      "author": "TUM Institute of Automotive Technology (TUMFTM)",
+      "authorUrl": "https://github.com/TUMFTM",
+      "url": "https://github.com/TUMFTM/racetrack-database",
+      "short": null,
+      "license": "LGPL-3.0 (TUMFTM); centre line © OpenStreetMap contributors, ODbL 1.0",
+      "licenseUrl": "https://github.com/TUMFTM/racetrack-database/blob/e59595d1f3573b30d1ded6a08984935b957688e0/LICENSE",
+      "note": "Centreline and road widths from TUMFTM data, converted by Parc Fermé (Flat, no elevation or banking; kerbs, run-off, pit lane and sectors are approximate, placed by rule). Layout years 2007-2020: an older layout, not the current circuit."
+    },
+    "quality": "sketchfab"
+  },
+  {
+    "id": "spielberg_tumftm",
+    "name": "Red Bull Ring",
+    "layout": "Grand Prix layout, 2016-2024 layout (not the current layout)",
+    "country": "Austria",
+    "city": "Spielberg",
+    "lengthM": 4318.3,
+    "turns": 8,
+    "direction": "clockwise",
+    "dataUrl": "/tracks/spielberg_tumftm/track_data.json",
+    "credit": {
+      "title": "Red Bull Ring (TUMFTM racetrack-database)",
+      "author": "TUM Institute of Automotive Technology (TUMFTM)",
+      "authorUrl": "https://github.com/TUMFTM",
+      "url": "https://github.com/TUMFTM/racetrack-database",
+      "short": null,
+      "license": "LGPL-3.0 (TUMFTM); centre line © OpenStreetMap contributors, ODbL 1.0",
+      "licenseUrl": "https://github.com/TUMFTM/racetrack-database/blob/e59595d1f3573b30d1ded6a08984935b957688e0/LICENSE",
+      "note": "Centreline and road widths from TUMFTM data, converted by Parc Fermé (Flat, no elevation or banking; kerbs, run-off, pit lane and sectors are approximate, placed by rule). Layout years 2016-2024: an older layout, not the current circuit."
+    },
+    "quality": "sketchfab"
   }
 ]

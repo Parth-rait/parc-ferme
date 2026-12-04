@@ -1,9 +1,10 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 /** Classes and formatting shared by the press page and its coverage list */
 
 /** A content card on the page: carbon, a white 7 % hairline (the kit's `Card` surface) */
 export const CARD = "rounded-lc-card border border-white/7 bg-lc-carbon/80";
 /** A card that is one link: the edge lights under the pointer, the volt edge and halo under the cursor */
-export const CARD_LINK = `${CARD} group no-underline transition-[border-color,box-shadow] duration-200 ease-lc hover:border-lc-keyline focus-visible:border-lc-volt focus-visible:shadow-lc-focus focus-visible:outline-none`;
+export const CARD_LINK = `${CARD} group no-underline transition-[border-color,box-shadow] duration-200 ease-lc hover:border-lc-keyline focus-visible:border-lc-chalk focus-visible:shadow-lc-focus focus-visible:outline-none`;
 /** The icon at a card link's corner, lit under the pointer */
 export const CARD_ICON = "shrink-0 text-lc-slate transition-colors duration-200 group-hover:text-lc-chalk";
 

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): LiveryId admits team looks (team-<slug>), display only; see world/UPSTREAM.md.
 import type * as THREE from "three";
 
 export type RunoffStyle =
@@ -52,7 +53,8 @@ export type CameraMode =
 /** Dry slicks, then the treaded rain tyres: intermediate (damp / light rain) and full wet (standing water) */
 export type TireCompound = "soft" | "medium" | "hard" | "intermediate" | "wet";
 
-export type LiveryId = "librecorsa" | "aurora" | "verdant" | "oracle_red_bull";
+/** Parc Fermé: `team-<slug>` is a team look (src/data/team-looks.ts) */
+export type LiveryId = "librecorsa" | "aurora" | "verdant" | "oracle_red_bull" | `team-${string}`;
 
 export interface LiveryConfig {
   id: LiveryId;

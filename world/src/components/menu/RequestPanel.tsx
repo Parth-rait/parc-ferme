@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { Icon } from "@/components/ui/icons";
  * idea.yml and content-request.yml. The query keys below are those forms' field ids. GitHub only pre-fills text
  * fields from the URL, so every value is sent as plain text.
  */
-const REPO_URL = "https://github.com/KhazP/librecorsa";
+const REPO_URL = "https://github.com/Parth-rait/parc-ferme";
 
 const KINDS = ["Bug", "Wheel", "Idea", "Car", "Track"] as const;
 export type FeedbackKind = (typeof KINDS)[number];
@@ -43,7 +44,7 @@ const COPY: Record<FeedbackKind, { title: string; intro: string; send: string }>
   },
   Wheel: {
     title: "Report a wheel",
-    intro: "Tell me how your wheel works in LibreCorsa: steering, pedals, buttons and force feedback. Every report makes more wheels work.",
+    intro: "Tell us how your wheel works in Parc Fermé: steering, pedals, buttons and force feedback. Every report makes more wheels work.",
     send: "Send report",
   },
   Idea: {
@@ -425,7 +426,7 @@ export const RequestPanel: React.FC<{ context?: FeedbackContext }> = ({ context 
         <p className="m-0 text-[16px] leading-snug text-lc-fog">{copy.intro}</p>
         {content ? (
           <p className="lc-body m-0">
-            LibreCorsa can only ship models it is allowed to share: ones under an open or non-commercial license (CC BY, CC BY-SA, CC0,
+            Parc Fermé can only ship models it is allowed to share: ones under an open or non-commercial license (CC BY, CC BY-SA, CC0,
             CC BY-NC, CC BY-NC-SA) or with <span className="text-lc-chalk">written permission from the creator</span>. Mods taken from
             other games can only be used if their original creator agrees.
           </p>
@@ -623,7 +624,7 @@ export const RequestPanel: React.FC<{ context?: FeedbackContext }> = ({ context 
             </div>
             {overtake ? (
               <SettingRow
-                label={`I asked the modder who made this ${kind === "Track" ? "track" : "car"} for permission to use it in LibreCorsa, and they said yes. *`}
+                label={`I asked the modder who made this ${kind === "Track" ? "track" : "car"} for permission to use it in Parc Fermé, and they said yes. *`}
                 hint="Mods can only be added with their author's permission. Link their answer under Anything else."
               >
                 <Toggle checked={modderSaidYes} onChange={setModderSaidYes} onLabel="Yes" offLabel="No" />

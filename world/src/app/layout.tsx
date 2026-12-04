@@ -1,10 +1,10 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links, credits, design tokens and the Horizon tile face (Big Shoulders Display) only, no change to the simulation; see world/UPSTREAM.md.
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { withBasePath } from "@/lib/base-path";
 import { buildIdFromEnv } from "@/lib/build-id";
 import { FORWARD_TO_GAME } from "@/lib/home/forward-to-game";
-import { REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { FAVICON_SVG, REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 /*
  * The UI fonts ship with the app (Latin subsets, as Google Fonts serves them; SIL OFL 1.1, licences in ./fonts).
@@ -18,6 +18,26 @@ const geist = localFont({
   src: "./fonts/geist-variable.woff2",
   weight: "100 900",
   variable: "--font-geist",
+  display: "swap",
+});
+
+// Headings: Saira at its Semi Expanded width, bold, in capitals (one variable file, wdth and wght axes, SIL OFL 1.1).
+// UI text and body: Titillium Web (SIL OFL 1.1). Numbers stay Geist Mono. Licences alongside.
+const saira = localFont({
+  src: "./fonts/saira-variable.woff2",
+  weight: "100 900",
+  variable: "--font-display",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "50% 125%" }],
+});
+
+const titillium = localFont({
+  src: [
+    { path: "./fonts/titillium-web-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/titillium-web-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/titillium-web-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-ui",
   display: "swap",
 });
 
@@ -39,6 +59,14 @@ const chakraPetch = localFont({
   display: "swap",
 });
 
+// Horizon pass: the condensed heavy face of the menu tiles and screen titles (Big Shoulders Display, SIL OFL 1.1)
+const bigShoulders = localFont({
+  src: "./fonts/big-shoulders-display-variable.woff2",
+  weight: "100 900",
+  variable: "--font-tile",
+  display: "swap",
+});
+
 const BUILD_ID = buildIdFromEnv();
 
 export const metadata: Metadata = {
@@ -46,21 +74,10 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    "sim racing",
-    "racing simulator",
-    "browser racing game",
-    "free racing game",
-    "open source racing game",
-    "motorsport simulator",
-    "formula car",
-    "GT3",
-    "force feedback",
-    "WebGL",
-  ],
-  authors: [{ name: "KhazP", url: "https://github.com/KhazP" }],
-  creator: "KhazP",
-  category: "games",
+  keywords: ["F1 strategy", "race strategy", "pit stop strategy", "tyre strategy", "race simulator", "2026 F1", "WebGL"],
+  authors: [{ name: SITE_NAME, url: REPO_URL }],
+  creator: SITE_NAME,
+  category: "sports",
   alternates: { canonical: "/" },
   robots: {
     index: true,
@@ -79,17 +96,8 @@ export const metadata: Metadata = {
   // The deployed build's commit (src/lib/build-id.ts), read from the page by the usage counter and the update check
   // rather than built into the game's script, so a deploy doesn't change the game's cached files
   ...(BUILD_ID ? { other: { "lc-build": BUILD_ID } } : {}),
-  // Metadata URLs don't get a base path on their own
-  // The SVG emblem draws its small version under 32 px; the PNG and ICO frames are for browsers without SVG icons
-  icons: {
-    icon: [
-      { url: withBasePath("/favicon.ico"), sizes: "16x16 32x32 48x48" },
-      { url: withBasePath("/branding/favicon-32.png"), sizes: "32x32", type: "image/png" },
-      { url: withBasePath("/branding/favicon-16.png"), sizes: "16x16", type: "image/png" },
-      { url: withBasePath("/branding/librecorsa-mark.svg"), type: "image/svg+xml" },
-    ],
-    apple: [{ url: withBasePath("/branding/apple-touch-icon.png"), sizes: "180x180" }],
-  },
+  // A text favicon ("PF", site.ts): the snapshot carries no brand image files
+  icons: { icon: [{ url: FAVICON_SVG, type: "image/svg+xml" }] },
 };
 
 export const viewport: Viewport = {
@@ -101,25 +109,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// schema.org description of the game for search results
+// schema.org description of the app for search results
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": ["VideoGame", "WebApplication"],
   name: SITE_NAME,
   url: `${SITE_URL}/`,
   description: SITE_DESCRIPTION,
-  image: `${SITE_URL}/opengraph-image.jpg`,
   applicationCategory: "GameApplication",
-  genre: ["Racing", "Simulation", "Sim racing"],
+  genre: ["Racing", "Simulation"],
   gamePlatform: "Web browser",
   operatingSystem: "Any (runs in a WebGL2 browser)",
-  playMode: ["SinglePlayer", "MultiPlayer"],
+  playMode: ["SinglePlayer"],
   isAccessibleForFree: true,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  license: "https://opensource.org/licenses/MIT",
   codeRepository: REPO_URL,
   sameAs: [REPO_URL],
-  author: { "@type": "Person", name: "KhazP", url: "https://github.com/KhazP" },
+  author: { "@type": "Organization", name: SITE_NAME, url: REPO_URL },
 };
 
 export default function RootLayout({
@@ -130,7 +135,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable}`}
+      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable} ${titillium.variable} ${saira.variable} ${bigShoulders.variable}`}
     >
       <body className="bg-lc-void text-lc-chalk antialiased">
         {/* Old links to "/" go on to the game at /play before the home page is drawn (forward-to-game.ts) */}

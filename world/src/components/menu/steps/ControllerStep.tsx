@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useState } from "react";
@@ -159,7 +160,7 @@ export function ControllerButtonsCard() {
         const button = settings.padButtons[id];
         const bound = button !== null && button !== undefined;
         return (
-          <SettingRow key={id} label={label} className={listening ? "bg-lc-volt/6" : undefined}>
+          <SettingRow key={id} label={label} className={listening ? "bg-lc-chalk/10" : undefined}>
             <Button
               size="sm"
               variant={listening ? "primary" : "secondary"}

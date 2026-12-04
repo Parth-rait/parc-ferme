@@ -283,3 +283,25 @@ def test_a_vsc_sector_holding_the_pit_exit_jump_is_skipped_and_recorded_not_pass
     rep = RCA.audit_race_control(p, rows, tr)
     assert "vsc_sector_too_fast" not in codes(rep)
     assert rep.stats["vsc_sector_ends_skipped_pit"], "the skipped sector must be recorded"
+
+
+# ---- a retired car stands still on the track and is passed, not overtaken (seed-2 gate finding) ----
+
+
+def retired_car_traces(t_end=20.0):
+    """A starts 102 m behind the stopped car M and drives through it at t=2.04 s at 50 m/s; M is stationary from t=0 (retired)."""
+    return traces({"A": 0.0, "M": 102.0}, t_end, overrides={"M": 0.0})
+
+
+def test_passing_a_stationary_retired_car_under_the_sc_is_not_a_violation_but_is_without_the_retirement():
+    rows = [row(0, "sc_deployed", 1.0, 1), row(1, "chequered", 19.0, 1)]
+    tr = retired_car_traces()
+    bad = RCA.audit_race_control(manifest(EV_SC), rows, tr)  # no retirement given: still a pass
+    assert {"overtake_in_window", "negative_gap_under_sc"} <= codes(bad)
+    assert "retired_excluded" not in bad.stats
+    ok = RCA.audit_race_control(manifest(EV_SC), rows, tr, retired={"M": 0.5})
+    assert not ok.violations(), ok.violations()[:3]
+    assert ok.stats["retired_excluded"] == {"M": 0.5}
+    # the car counts until it retires: a pass before the retirement time is still found
+    early = RCA.audit_race_control(manifest(EV_SC), rows, tr, retired={"M": 19.0})
+    assert "overtake_in_window" in codes(early)

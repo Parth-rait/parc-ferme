@@ -126,13 +126,27 @@ def test_the_real_world_tree_is_accepted_and_its_patches_are_recorded():
     patches = json.loads((WORLD_DIR / "PATCHES.json").read_text())
     assert patches["schema"] == "parc.world-patches/1"
     files = {p["file"] for p in patches["patches"]}
-    assert files == {
+    sim = {
         "src/lib/sim/f12026-car/VehiclePhysics.ts",
         "src/lib/sim/f12026-car/F12026CarSim.ts",
         "src/lib/sim/ai-opponents.ts",
+        "src/lib/sim/ai/drive-plan.ts",  # W5 labTargets hook (owner yes 2026-12-03)
     }
+    assert sim <= files
+    # the rebrand and design patches (UI name, links, credits, tokens) never touch the simulation or the Parc Fermé scripts
+    ui = files - sim
+    assert ui and not any(f.startswith(("src/lib/sim/", "scripts/parc/")) for f in ui)
     assert E.manifest_problems(WORLD_DIR) == []
     for p in patches["patches"]:
+        if p["file"] in ui:
+            assert p["hooks"] and set(p["hooks"]) <= {"rebrand", "design", "circuits"}, p["file"]
+        if p["file"].endswith((".txt", ".md", ".json")):  # no comment syntax to carry a header
+            continue
         text = (WORLD_DIR / p["file"]).read_text(encoding="utf-8")
-        assert text.startswith("// Modified by Parc Fermé"), p["file"]
+        mark = (
+            "/* Modified by Parc Fermé"
+            if p["file"].endswith(".css")
+            else "// Modified by Parc Fermé"
+        )
+        assert text.startswith(mark), p["file"]
         assert all(hook in text for hook in p["hooks"]), p["file"]

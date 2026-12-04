@@ -1,0 +1,500 @@
+{
+  "schema": "parc.w6-corpus-spec/1",
+  "corpus_id": "w6_corpus_proposed",
+  "status": "PROPOSED",
+  "frozen": false,
+  "owner_signature": null,
+  "scope": "W6 World experiment corpus (PLAN.md W6, Build item 1). Only what the World's own exporter can vary is in the corpus. Dry races only (CLAUDE.md invariant 10). Fictional drivers only (invariant 11).",
+  "origin": "world",
+  "provenance": "MODELLED",
+  "caveat": "Every figure from a corpus run is MODELLED: a simulated World race (fictional drivers, ASSUMED driver and tyre settings), never pooled with OpenF1 data (CLAUDE.md Data rules).",
+  "platform": {
+    "run_host": "HPC (Slurm, rtx partition, account general, CPU only, one core per race)",
+    "canonical_hash_key": "HPC linux a484ec01 (recorded in .parc/build_state.json, 2026-12-04); a Mac dcad55fe corpus is not comparable",
+    "max_job_hours": 12,
+    "storage_ceiling_gb": 15,
+    "storage_note": "user /home quota 20 GB soft / 21 GB hard; 4.2 GB used on 2026-12-04 (lfs quota)"
+  },
+  "race_engine": {
+    "exporter": "world/scripts/parc/race-export.ts (the W3 exporter, via the same node and tsx command as scripts/hpc/race_job.sbatch)",
+    "car": "f12026-car",
+    "rules_profile": "rules_2026_v1",
+    "field_file": "config/world/field_2026.json (12 fictional drivers, owner accepted 2026-12-01)",
+    "cars": 12,
+    "damage": "reduced",
+    "damage_note": "the exporter's own default (race-export.ts:469). Fixed for every corpus run so that damage never acts as an unlabelled factor. Changing it is a crash-control decision, not a corpus factor (see crash_handling).",
+    "trace_hz": 10,
+    "trace_hz_note": "the value the W3 gate used. Trace size is linear in trace_hz; the corpus value is decided after the pilot measures size (see handoff)",
+    "progress_laps": 1,
+    "fixed_controls": {
+      "wreck_recovery": "off",
+      "pit_repair": "off",
+      "blue_flags": "off",
+      "racecraft": "off",
+      "traffic_safety": "off"
+    },
+    "race_events_rule": "every corpus run passes --race-events scripted with an events file, even when the file lists no events: the exporter needs the scripted hook for a pit plan (W4 smoke, scripts/hpc/w4_followups_smoke.sbatch). Random race control is the only other mode used.",
+    "pit_plan_rule": "every corpus run passes --pit-plan with an explicit entry for each of the 12 driver codes (no default entry, so every car's plan is written in the run's inputs)."
+  },
+  "race_length": {
+    "rule": "laps = floor(target_distance_m / track_length_m + 0.5)",
+    "target_distance_m": 300000,
+    "target_distance_status": "ASSUMED (a corpus choice, not a regulation; the World's own races are 58 laps at RISE)",
+    "pilot_laps": 5,
+    "pilot_laps_note": "the pilot is short by design (owner: at most 6 short races). Pilot results are timing and storage evidence only and are never fitted."
+  },
+  "circuits": [
+    {
+      "id": "rwanda_official_short",
+      "name": "RISE Motordrome (short layout)",
+      "length_m": 5340,
+      "length_status": "MEASURED in the World pack (lengthM, public/tracks/index.json)",
+      "role": "train"
+    },
+    {
+      "id": "monza",
+      "name": "Autodromo Nazionale Monza",
+      "length_m": 5793,
+      "length_status": "CITED (secondary, config/world/w4_circuits.json)",
+      "role": "train"
+    },
+    {
+      "id": "spa",
+      "name": "Circuit de Spa-Francorchamps",
+      "length_m": 7004,
+      "length_status": "CITED (secondary, config/world/w4_circuits.json)",
+      "role": "train"
+    },
+    {
+      "id": "silverstone",
+      "name": "Silverstone",
+      "length_m": 5891,
+      "length_status": "CITED (secondary, config/world/w4_circuits.json)",
+      "role": "validation"
+    },
+    {
+      "id": "catalunya",
+      "name": "Circuit de Barcelona-Catalunya",
+      "length_m": 4655,
+      "length_status": "CITED (secondary, config/world/w4_circuits.json)",
+      "role": "test"
+    },
+    {
+      "id": "spielberg_tumftm",
+      "name": "Red Bull Ring (TUMFTM pack)",
+      "length_m": 4318,
+      "length_status": "CITED (secondary, config/world/w4_circuits.json)",
+      "role": "test"
+    }
+  ],
+  "circuit_notes": [
+    "All six packs have track_data.json under world/public/tracks/. The four non-RISE packs come from W4 (TUMFTM-derived, ODbL rows in world/ASSETS.md; flat_elevation true, no real banking or elevation: CITED config/world/w4_circuits.json defaults).",
+    "The W4 smoke ran rules_2026_v1 on all six packs with 2 cars and 4 laps (outputs/w4_hpc/pit_*), so the rules profile loads on every circuit in the corpus. Its run-inputs file is written for RISE only (config/world/rules_run_inputs_rise_motordrome_short.json); a non-RISE circuit's rule inputs are therefore not separately checked.",
+    "The spielberg pack is spelt spielberg in the W4 smoke. This spec uses spielberg_tumftm, the TUMFTM pack named in the brief."
+  ],
+  "seeds": {
+    "unit": "a race is (circuit, seed). A seed is an integer passed to the exporter (--seed); the same integer on two circuits drives the same seeded streams, so seeds are split globally.",
+    "train": [
+      101,
+      102,
+      103,
+      104
+    ],
+    "validation": [
+      201,
+      202
+    ],
+    "test": [
+      301,
+      302
+    ],
+    "pilot": [
+      9001
+    ],
+    "status": "PROPOSED with the split in config/lab/w6_split_PROPOSED.json"
+  },
+  "factors": [
+    {
+      "id": "F1_compound",
+      "name": "tyre compound (first and second set)",
+      "status": "supported",
+      "control": "pit plan: start set and stop set per car (set ids H1..H2, M1..M3, S1..S8)",
+      "evidence": [
+        "world/scripts/parc/pit-plan.ts header: set ids H1..H2, M1..M3, S1..S8; a set is used at most once",
+        "world/scripts/parc/race-export.ts:~636 (--pit-plan FILE, validated, refused if illegal)",
+        "world/scripts/parc/compound-profiles.ts: per-compound core heating and wear curves (ASSUMED_COMPOUND_PROFILES)"
+      ],
+      "levels": [
+        "SH (soft then hard)",
+        "MH (medium then hard)",
+        "HM (hard then medium)"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F2_pit_timing",
+      "name": "stop lap (strategy timing)",
+      "status": "supported",
+      "control": "pit plan stop lap",
+      "evidence": [
+        "world/scripts/parc/pit-plan.ts:38: a stop lap is 2..raceLaps-1",
+        "Used with F1 in combined sweep C1; the stop lap changes stint length, so tyre age and fuel are separated by varying timing, not by a fuel control (see F10)"
+      ],
+      "levels": [
+        "0.3 of race",
+        "0.5 of race",
+        "0.7 of race"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F3_pit_loss",
+      "name": "pit loss (lane time, stationary time)",
+      "status": "unsupported",
+      "unsupported_reason": "The World measures pit loss (W3 gate: pit loss measured against a bypass) but has no run control to set it. Its inputs are the stationary time (2.5 s) and lane speed (80 km/h) in config/world/pit_defaults.json. derivePitConfig (pit-stop.ts:78) takes overrides, but the exporter passes none. Proposed hook in handoff, not made here.",
+      "evidence": [
+        "config/world/pit_defaults.json (stationary_s 2.5, ASSUMED)",
+        "world/scripts/parc/pit-stop.ts:78 derivePitConfig overrides parameter; race-export.ts passes none"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (output only)"
+    },
+    {
+      "id": "F4_safety_car",
+      "name": "safety car",
+      "status": "supported",
+      "control": "--race-events scripted with an events file (kind sc, atLap, atLapFraction, holdLaps)",
+      "evidence": [
+        "world/scripts/parc/race-events-hook.ts: the hook that installs SC and VSC on the field",
+        "config/world/w3_gate_events.json: schema parc.race-events/1 with an SC held 3 laps",
+        "race-export.ts:~623: scripted events file, refused unless --race-events scripted"
+      ],
+      "levels": [
+        "none",
+        "sc at 0.3, held 3 laps"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F5_vsc",
+      "name": "virtual safety car",
+      "status": "supported",
+      "control": "--race-events scripted with kind vsc",
+      "evidence": [
+        "race-events-hook.ts with vsc-arbiter.ts: per-sector minimum time = green sector time / 0.714 (W3 owner decision, ASSUMED)",
+        "config/world/w3_gate_events.json: a VSC held 2 laps"
+      ],
+      "levels": [
+        "none",
+        "vsc at 0.5, held 2 laps"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F6_random_race_control",
+      "name": "stochastic SC and VSC",
+      "status": "supported",
+      "control": "--race-events random (seeded stream race_control)",
+      "evidence": [
+        "world/scripts/parc/race-control.ts:147 generateRandomEvents(seed, run, overrides): the probability overrides are not exposed on the exporter command line, so the corpus uses the defaults in config/world/race_control_defaults.json",
+        "race-export.ts:~625: random mode allowed with a pit plan"
+      ],
+      "levels": [
+        "random (defaults)"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F7_traffic_density",
+      "name": "traffic (field size)",
+      "status": "supported",
+      "control": "--cars N (first N drivers in grid order of the field file)",
+      "evidence": [
+        "race-export.ts:473 --cars must be within its declared range",
+        "race-export.ts:~548: --field must list at least --cars drivers"
+      ],
+      "levels": [
+        "6 cars",
+        "12 cars (baseline)"
+      ],
+      "in_corpus": true,
+      "label": "MODELLED"
+    },
+    {
+      "id": "F8_traffic_controls",
+      "name": "traffic controls (racecraft, traffic-safety caps, blue flags)",
+      "status": "supported",
+      "control": "--racecraft on, --traffic-safety on, --blue-flags on",
+      "evidence": [
+        "config/world/racecraft_defaults.json: every value ASSUMED; 'not yet accepted by the owner'",
+        "config/world/traffic_safety_defaults.json: every value ASSUMED; 'not yet accepted by the owner'",
+        "config/world/blue_flag_defaults.json: ASSUMED"
+      ],
+      "levels": [
+        "off (baseline)",
+        "on (not in corpus until the owner accepts the knob values)"
+      ],
+      "in_corpus": false,
+      "pending": "owner acceptance of the knob values (racecraft and traffic-safety are recorded as not accepted)",
+      "label": "MODELLED"
+    },
+    {
+      "id": "F9_driver_error",
+      "name": "driver error (consistency)",
+      "status": "supported",
+      "control": "field file consistencyBias per driver (the corpus writes a shifted copy of field_2026.json into the run's inputs; the exporter clamps the value to [-0.1, 0.1])",
+      "evidence": [
+        "world/scripts/parc/race-export.ts:560: consistencyBias must be in [-0.1, 0.1] in a field file",
+        "world/src/lib/sim/ai-opponents.ts:823: spread = 1 - clamp(consistency + consistencyBias)",
+        "world/src/lib/sim/ai-opponents.ts:829-830: lap pace noise, braking-point error and a per-lap mistake chance all scale with spread",
+        "config/world/field_2026.json: consistencyBias 0 for 11 drivers, -0.05 for LCL"
+      ],
+      "levels": [
+        "base (field_2026)",
+        "consistent: +0.05 on every driver, clamped to [-0.1, 0.1]",
+        "inconsistent: -0.05 on every driver, clamped to [-0.1, 0.1]"
+      ],
+      "in_corpus": true,
+      "label": "ASSUMED input, MODELLED output"
+    },
+    {
+      "id": "F10_fuel",
+      "name": "fuel mass and fuel effect",
+      "status": "unsupported",
+      "unsupported_reason": "The World models fuel (telemetry.fuelKg; the exporter writes fuel_mass_kg), but the start fuel comes from an owner assumption, race_start_fuel_kg in config/rules/2026/assumptions.yaml (rules-profile.ts:158), with no run control. Fuel cannot be varied on its own without changing the assumptions file, which is an owner decision. Proposed hook in handoff.",
+      "evidence": [
+        "world/scripts/parc/rules-profile.ts:158: start fuel from the rules assumptions",
+        "world/scripts/parc/race-export.ts:117, 349: fuel_mass_kg exported"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (output only)"
+    },
+    {
+      "id": "F11_tyre_wear",
+      "name": "tyre wear (per compound)",
+      "status": "unsupported",
+      "unsupported_reason": "Per-compound wear curves (km slid to grip) are in the owner's ASSUMED_COMPOUND_PROFILES (assumptions.yaml) and are always on under rules_2026_v1. The --damage flag is body damage, not tyre wear. No run control turns tyre wear up or down.",
+      "evidence": [
+        "world/scripts/parc/compound-profiles.ts header: wear.curve per compound",
+        "world/src/lib/sim/f12026-car/VehiclePhysics.ts: wear model, compound branch",
+        "config/world/rules_run_inputs_rise_motordrome_short.json: ASSUMED_COMPOUND_PROFILES"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (output only)"
+    },
+    {
+      "id": "F12_tyre_thermal",
+      "name": "tyre thermal (core heating)",
+      "status": "unsupported",
+      "unsupported_reason": "core_heating_multiplier per compound lives in the same assumptions file as wear, with no run control.",
+      "evidence": [
+        "world/scripts/parc/compound-profiles.ts header: core_heating_multiplier"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (output only)"
+    },
+    {
+      "id": "F13_energy",
+      "name": "energy (ERS deployment and harvest)",
+      "status": "unsupported",
+      "unsupported_reason": "The World's ERS controller is its own. The only switch is --rules-profile on or off, which changes fuel, ERS and the rules together, so it is confounded and is not a factor. The Lab's energy plan can be driven only by lab-plan-drive.ts, not by the race exporter.",
+      "evidence": [
+        "world/scripts/parc/race-export.ts:278-280: ers_deploy_kw and ers_harvest_kw exported",
+        "world/scripts/parc/lab-plan-drive.ts header: the Lab plan drives a flying lap, not a race"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (output only)"
+    },
+    {
+      "id": "F14_red_flag",
+      "name": "red flag",
+      "status": "unsupported",
+      "unsupported_reason": "Version one refuses red-flagged races (CLAUDE.md invariant 10; D17). Research only (D04).",
+      "evidence": [
+        "docs/DECISIONS.md D04, D17"
+      ],
+      "in_corpus": false,
+      "label": "refused"
+    },
+    {
+      "id": "F15_wet",
+      "name": "wet running",
+      "status": "unsupported",
+      "unsupported_reason": "Dry races only (CLAUDE.md invariant 10). The World's wet tyres are CC BY-NC-SA curves that are not ours to use (H11, world/UPSTREAM.md).",
+      "evidence": [
+        "CLAUDE.md invariant 10",
+        ".parc/build_state.json: H11 open for wet-tyre curves"
+      ],
+      "in_corpus": false,
+      "label": "refused"
+    },
+    {
+      "id": "F16_attack_defend",
+      "name": "attack and defend against a named opponent",
+      "status": "unsupported",
+      "unsupported_reason": "Not a corpus control. The World's passing is set by its own AI and racecraft (F8), not by a per-opponent strategy. .parc/build_state.json: attack/defend unsupported.",
+      "evidence": [
+        ".parc/build_state.json (w5_diagnostics: attack/defend unsupported, no opponent)"
+      ],
+      "in_corpus": false,
+      "label": "MODELLED (not varied)"
+    },
+    {
+      "id": "F17_tyre_saving",
+      "name": "tyre saving (a wear objective)",
+      "status": "unsupported",
+      "unsupported_reason": "The World has no tyre-wear objective to trade against lap time. .parc/build_state.json: tyre_saving unsupported.",
+      "evidence": [
+        ".parc/build_state.json (w5_diagnostics: tyre_saving unsupported)"
+      ],
+      "in_corpus": false,
+      "label": "not modelled"
+    }
+  ],
+  "fixed_control_not_a_factor": {
+    "id": "C_damage",
+    "name": "body damage (crash control)",
+    "value": "reduced (exporter default), in every corpus run",
+    "status": "supported as a flag (race-export.ts:469, --damage off|reduced|full)",
+    "reason": "Damage drives retirements, which is the known W3 issue (race_stability FAIL, open). It is fixed so that it cannot vary silently. Changing it is a corpus version change, not a factor."
+  },
+  "sweeps": {
+    "baseline": {
+      "id": "B0",
+      "cell": {
+        "compound": "MH",
+        "timing": 0.5,
+        "events": "none",
+        "cars": 12,
+        "driver_error": "base"
+      },
+      "note": "one-stop medium then hard at 0.5 of the race, no safety car, the full 12-car field"
+    },
+    "combined_C1": {
+      "id": "C1_compound_x_timing",
+      "grid": {
+        "compound": [
+          "SH",
+          "MH",
+          "HM"
+        ],
+        "timing": [
+          0.3,
+          0.5,
+          0.7
+        ]
+      },
+      "runs_per_circuit_seed": 9,
+      "note": "includes the baseline cell; one-factor compound and timing effects are read from its margins"
+    },
+    "combined_C2": {
+      "id": "C2_sc_vsc_x_timing",
+      "grid": {
+        "events": [
+          "sc at 0.3 held 3",
+          "vsc at 0.5 held 2"
+        ],
+        "timing": [
+          0.3,
+          0.5,
+          0.7
+        ]
+      },
+      "runs_per_circuit_seed": 6,
+      "note": "a stop under a neutralisation is the case the World's pit-loss rule exists for"
+    },
+    "one_factor": [
+      {
+        "id": "O_random_race_control",
+        "factor": "F6",
+        "cell": {
+          "events": "random",
+          "timing": 0.5,
+          "compound": "MH"
+        },
+        "runs_per_circuit_seed": 1
+      },
+      {
+        "id": "O_traffic_6_cars",
+        "factor": "F7",
+        "cell": {
+          "cars": 6,
+          "timing": 0.5,
+          "compound": "MH"
+        },
+        "runs_per_circuit_seed": 1
+      },
+      {
+        "id": "O_driver_error_consistent",
+        "factor": "F9",
+        "cell": {
+          "driver_error": "consistent",
+          "timing": 0.5,
+          "compound": "MH"
+        },
+        "runs_per_circuit_seed": 1
+      },
+      {
+        "id": "O_driver_error_inconsistent",
+        "factor": "F9",
+        "cell": {
+          "driver_error": "inconsistent",
+          "timing": 0.5,
+          "compound": "MH"
+        },
+        "runs_per_circuit_seed": 1
+      }
+    ],
+    "combined_C3": {
+      "id": "C3_driver_error_x_traffic",
+      "grid": {
+        "driver_error": [
+          "consistent",
+          "inconsistent"
+        ],
+        "cars": [
+          6
+        ]
+      },
+      "runs_per_circuit_seed": 2,
+      "note": "traffic on the 6-car field with the two error levels"
+    },
+    "runs_per_circuit_seed_total": 21,
+    "runs_per_circuit_seed_check": "baseline 1 + C1 8 new + C2 6 + random 1 + 6 cars 1 + error 2 + C3 2 = 21"
+  },
+  "run_id_rule": "run_id = 'w6-' + the first 16 hex digits of sha256 of the canonical JSON of {corpus_id, phase, circuit, laps, cars, seed, cell}. Same inputs give the same id; a different cell gives a different id. Never reused.",
+  "never_overwrite": "a run directory with w6_run.json is complete and is skipped. A partial directory (no manifest) is moved aside to a numbered .partial name, never deleted. The exporter refuses a non-empty out-dir.",
+  "crash_handling": {
+    "status": "declared before any corpus data is generated",
+    "source": "race.json cars[].retired (the exporter's own flag) and incidents (contacts, spins, barrier_hits, stuck_recoveries)",
+    "rule": "every retired car is listed in the run manifest's crash_retirements with code, retired_after_laps (= number of lap_times_ms entries), status DNF (at least one lap) or DNS (no laps), and its incident counts. Nothing is dropped.",
+    "unstable_flag": "a run with more retired cars than unstable_if_retired_over is flagged unstable: true in its manifest and kept.",
+    "unstable_if_retired_over": 2,
+    "unstable_threshold_status": "ASSUMED: the W3 race_stability criterion (max 2 retired, ASSUMED, .parc/gates/W3.json). The owner has not accepted it as a validity rule.",
+    "downstream": "any fit or comparison that uses the corpus reports its result with and without unstable runs. Laps after a retirement do not exist and are not imputed. D02 clean-lap rules apply to the remaining laps.",
+    "known_issue": "W3 race_stability is an open FAIL (crashes), and another builder is investigating. A World fix changes the output, so it produces a new corpus id; it never overwrites a corpus.",
+    "wording": "An unstable run is a simulator result from a crash-prone field, not a failed experiment."
+  },
+  "pilot": {
+    "races": "one per circuit: 6 races",
+    "laps": 5,
+    "cars": 12,
+    "seed": 9001,
+    "cell": {
+      "compound": "MH",
+      "timing": 0.5,
+      "events": "sc_0.3_h3",
+      "cars": 12,
+      "driver_error": "base"
+    },
+    "purpose": "proves the pipeline and measures wall time, disk and per-lap cost per circuit (MEASURED); extrapolation to the full corpus is MODELLED and ASSUMED linear in laps and cars",
+    "not_for_fitting": true,
+    "cell_note": "the corpus cell C2 (sc at 0.3 held 3, stop at 0.5), so the pilot's timing transfers to the corpus"
+  },
+  "corpus_status": "NOT GENERATED. The full corpus waits for the owner's signature on the split and on this spec."
+}

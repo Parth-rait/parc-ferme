@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -41,7 +42,7 @@ export function DualSensePairPrompt({ wanted }: { wanted: boolean }) {
       className="lc-ui-zoom pointer-events-auto fixed bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] mx-auto z-50 flex w-fit items-center gap-3 rounded-full border border-lc-line bg-lc-carbon/95 py-2 pr-2 pl-5 text-[13px] text-lc-chalk shadow-lc-pop"
     >
       <span className="min-w-0">
-        <b className="font-bold text-lc-volt">DualSense found.</b> Pair it for adaptive triggers, haptics and rev lights
+        <b className="font-bold text-lc-volt-ink">DualSense found.</b> Pair it for adaptive triggers, haptics and rev lights
       </span>
       <button
         type="button"

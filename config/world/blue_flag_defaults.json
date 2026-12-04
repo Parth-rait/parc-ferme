@@ -1,0 +1,28 @@
+{
+  "schema": "parc.blue-flag-defaults/1",
+  "note": "Tuning of world/scripts/parc/blue-flag.ts (the optional lapped-car blue flag, race-export.ts --blue-flags on; off by default). Every value is ASSUMED: none is an FIA number and none is fitted to real data. Proposed by the W3C builder 2026-12-02; not yet accepted by the owner. The flag only gently holds a lapped car's speed below the lapping car's on a straight; it never brakes a car hard and is not active under the VSC, the safety car or the restart.",
+  "defaults": {
+    "window_m": 150,
+    "yield_delta_mps": 6,
+    "max_lift_fraction": 0.15,
+    "max_cap_fall_mps2": 4,
+    "min_speed_mps": 25,
+    "straight_curvature_max_per_m": 0.0015,
+    "straight_lookahead_m": 120,
+    "timeout_s": 25,
+    "cooldown_s": 60,
+    "car_length_m": 5
+  },
+  "entries": {
+    "window_m": { "unit": "m", "status": "ASSUMED", "source": "no source: the lapping car is signalled once it is this far or less behind a lapped car on the track (about 2 s at 75 m/s)", "reason": "FIA C-section blue-flag practice is time-based (a car about to be lapped); a fixed distance is the simplest stand-in the World's one-lane traffic can use" },
+    "yield_delta_mps": { "unit": "m/s", "status": "ASSUMED", "source": "no source: the lapped car is held this far below the lapping car's speed (about 22 km/h) so the pass is made on closing speed", "reason": "the World's AI sets a pass up on the closing speed; a small, certain speed difference gives it one" },
+    "max_lift_fraction": { "unit": "1", "status": "ASSUMED", "source": "no source: the lapped car is never held below this fraction under its own speed when the flag was first shown", "reason": "a lift, not a brake: a lapped car loses at most 15 % of its speed (about 12 m/s at 80 m/s)" },
+    "max_cap_fall_mps2": { "unit": "m/s^2", "status": "ASSUMED", "source": "no source: the cap falls at most this fast (a car lifting off the throttle, not braking)", "reason": "well below the 8 m/s^2 comfort braking of traffic_safety_defaults.json" },
+    "min_speed_mps": { "unit": "m/s", "status": "ASSUMED", "source": "no source: the cap never goes below this speed", "reason": "no stop on a straight" },
+    "straight_curvature_max_per_m": { "unit": "1/m", "status": "ASSUMED", "source": "no source: a track point is straight where the centreline curvature is below this (radius above about 667 m)", "reason": "the cap acts only on a straight so a lapped car is never slowed into a corner" },
+    "straight_lookahead_m": { "unit": "m", "status": "ASSUMED", "source": "no source: the road this far ahead of the lapped car must also be straight for a cap", "reason": "no cap just before a braking zone" },
+    "timeout_s": { "unit": "s", "status": "ASSUMED", "source": "no source: a blue flag is withdrawn this long after it was shown whether or not the pass was made", "reason": "FIA C-section: a driver who ignores flags is reported; the World only needs the hold to end" },
+    "cooldown_s": { "unit": "s", "status": "ASSUMED", "source": "no source: the same pair is not flagged again for this long after a pass or a timeout", "reason": "about one lap, so a pair that could not pass is not held for ever" },
+    "car_length_m": { "unit": "m", "status": "ASSUMED", "source": "no source: the 2026 car length is about 5 m (race_control_defaults.json car_length_m)", "reason": "a pass is counted when the lapper's nose is one car length past the lapped car's position" }
+  }
+}

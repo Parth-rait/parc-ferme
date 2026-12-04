@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): the prompt bar sits at the bottom right, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React from "react";
@@ -75,10 +76,10 @@ export const PromptBar: React.FC<{
   const hideOnTouch = !input && !pad ? "pointer-coarse:hidden!" : "";
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-5.5 gap-y-2 ${rule ? "border-t border-lc-line pt-3" : ""} ${hideOnTouch} ${className}`}
+      className={`ml-auto flex flex-wrap items-center justify-end gap-x-5.5 gap-y-2 ${rule ? "border-t border-lc-line pt-3" : ""} ${hideOnTouch} ${className}`}
     >
       {prompts.map((p) => (
-        <span key={p.action + p.label} className="inline-flex items-center gap-2 text-[13px] font-semibold text-lc-fog">
+        <span key={p.action + p.label} className="lc-title inline-flex items-center gap-2 text-[13px] font-extrabold tracking-wide text-lc-chalk">
           {pad ? (
             <span className="inline-flex items-center gap-1">
               {(p.pad ? [p.pad] : PAD_FOR[p.action]).map((b) => (

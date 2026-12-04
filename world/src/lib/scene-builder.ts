@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): the racing line drawn as soft chevron arrows, faint white on full-throttle stretches, amber to lift and red to brake, fading out under the car and in the distance; same line, same braking logic; see world/UPSTREAM.md.
 import * as THREE from "three";
 import { inDeadZone, type BuiltTrackData } from "@/lib/track-data";
 import { withBasePath } from "@/lib/base-path";
@@ -538,10 +539,75 @@ function pushQuadUpward(
 }
 
 /** Static braking-line dash colour for a braking-zone level (0 throttle, 0.5 lift, 1 braking) */
-function brakingZoneColor(level: number): THREE.Color {
-  if (level < 0.28) return new THREE.Color(0.05, 0.92, 0.38); // Full throttle Green
-  if (level < 0.62) return new THREE.Color(0.98, 0.76, 0.08); // Lift / Transition Yellow-Amber
-  return new THREE.Color(0.98, 0.12, 0.18); // Heavy Braking Zone Red
+/**
+ * The racing line's colour and opacity for a braking urgency 0..1 (Parc Fermé): nothing to do reads as a faint
+ * white arrow, so the line guides without covering the track; colour only where the driver has to act, amber to lift
+ * (from 0.25) and red to brake (from 0.62, the thresholds the green / yellow / red line used), more opaque as it rises.
+ */
+function racingLineRgba(urgency: number): [number, number, number, number] {
+  if (urgency >= 0.62) {
+    const t = Math.min(1, (urgency - 0.62) / 0.38);
+    return [1.0, THREE.MathUtils.lerp(0.42, 0.1, t), THREE.MathUtils.lerp(0.08, 0.12, t), THREE.MathUtils.lerp(0.88, 0.96, t)];
+  }
+  if (urgency >= 0.25) {
+    const t = (urgency - 0.25) / 0.37;
+    return [
+      THREE.MathUtils.lerp(0.9, 1.0, t),
+      THREE.MathUtils.lerp(0.96, 0.74, t),
+      THREE.MathUtils.lerp(1.0, 0.1, t),
+      THREE.MathUtils.lerp(0.42, 0.85, t),
+    ];
+  }
+  return [0.9, 0.96, 1.0, 0.34];
+}
+
+/**
+ * The racing line's look (Parc Fermé): each dash quad carries (across, along) in `pfUv` and draws one chevron pointing
+ * the way the cars drive, its edges anti-aliased; the whole line fades out within a few metres of the camera (under the
+ * car's nose) and toward the distance. Colour and opacity come from the vertex colours (racingLineRgba).
+ */
+function chevronLineMaterial(): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute vec2 pfUv;\nvarying vec2 vPfUv;\nvarying float vPfDist;"
+      )
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvPfUv = pfUv;\nvPfDist = -mvPosition.z;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vPfUv;\nvarying float vPfDist;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  // across -1..1, along 0..1 (forward); the chevron's centre line runs back from its tip to both edges
+  float x = abs(vPfUv.x * 2.0 - 1.0);
+  float ridge = 0.9 - 0.5 * x;
+  float d = max(vPfUv.y - ridge, (ridge - 0.34) - vPfUv.y);
+  // and stops short of the quad's sides
+  d = max(d, (x - 0.92) * 0.5);
+  float aa = max(fwidth(d), 1e-4) * 1.2;
+  float shape = 1.0 - smoothstep(-aa, aa, d);
+  // a brighter core toward the tip
+  float core = 1.0 + 0.25 * smoothstep(0.34, 0.0, abs(vPfUv.y - ridge + 0.17));
+  float fade = smoothstep(3.5, 11.0, vPfDist) * (1.0 - smoothstep(140.0, 260.0, vPfDist));
+  diffuseColor.rgb *= core;
+  diffuseColor.a *= shape * fade;
+  if (diffuseColor.a < 0.004) discard;
+}`
+      );
+  };
+  m.customProgramCacheKey = () => "pf-chevron-line";
+  return m;
 }
 
 /** Builds the scene of the active circuit: a procedural stand-in at once, the circuit's own model once it loads */
@@ -805,6 +871,7 @@ export function buildCircuitScene(
   const rlGeom = new THREE.BufferGeometry();
   const rlPositions: number[] = [];
   const rlColors: number[] = [];
+  const rlUvs: number[] = [];
   const rlIndices: number[] = [];
 
   // The driving surface the dashes sit on, once the track's colliders are in
@@ -825,11 +892,11 @@ export function buildCircuitScene(
     const p0Base = s0.position.clone().addScaledVector(s0.binormal, aiLineOffsetM(s0, line));
     const p1Base = s1.position.clone().addScaledVector(s1.binormal, aiLineOffsetM(s1, line));
 
-    const pDashEnd = p0Base.clone().lerp(p1Base, 0.72);
-    const nDashEnd = s0.normal.clone().lerp(s1.normal, 0.72).normalize();
-    const bDashEnd = s0.binormal.clone().lerp(s1.binormal, 0.72).normalize();
+    const pDashEnd = p0Base.clone().lerp(p1Base, 0.8);
+    const nDashEnd = s0.normal.clone().lerp(s1.normal, 0.8).normalize();
+    const bDashEnd = s0.binormal.clone().lerp(s1.binormal, 0.8).normalize();
 
-    const halfDashW = 0.44;
+    const halfDashW = 0.5;
     const dashLiftY = 0.048;
 
     const c0 = p0Base.clone().addScaledVector(s0.normal, dashLiftY);
@@ -854,10 +921,12 @@ export function buildCircuitScene(
   for (let i = 0; i < n; i++) {
     rlPositions.push(...dashCorners(i, 'f1'));
 
-    const c = brakingZoneColor(samples[i].brakingZone);
+    const c = racingLineRgba(samples[i].brakingZone);
     for (let k = 0; k < 4; k++) {
-      rlColors.push(c.r, c.g, c.b);
+      rlColors.push(...c);
     }
+    // corners l0, r0, l1, r1: (across, along)
+    rlUvs.push(0, 0, 1, 0, 0, 1, 1, 1);
 
     rlIndices.push(
       rlVertBase,
@@ -870,25 +939,14 @@ export function buildCircuitScene(
     rlVertBase += 4;
   }
 
-  const rlColorAttr = new THREE.Float32BufferAttribute(rlColors, 3);
+  const rlColorAttr = new THREE.Float32BufferAttribute(rlColors, 4);
   const rlPositionAttr = new THREE.Float32BufferAttribute(rlPositions, 3);
   rlGeom.setAttribute("position", rlPositionAttr);
   rlGeom.setAttribute("color", rlColorAttr);
+  rlGeom.setAttribute("pfUv", new THREE.Float32BufferAttribute(rlUvs, 2));
   rlGeom.setIndex(rlIndices);
 
-  const racingLineMesh = new THREE.Mesh(
-    rlGeom,
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.88,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    })
-  );
+  const racingLineMesh = new THREE.Mesh(rlGeom, chevronLineMaterial());
   racingLineMesh.renderOrder = 2;
   // A driving aid, not part of the world: only the view camera sees it, not the reflection probe or the mirrors
   racingLineMesh.layers.set(OVERLAY_LAYER);
@@ -919,8 +977,8 @@ export function buildCircuitScene(
         rlGeom.computeBoundingSphere();
       }
       for (let i = 0; i < n; i++) {
-        const c = brakingZoneColor(guide ? guide.brakingZone[i] : samples[i].brakingZone);
-        for (let k = 0; k < 4; k++) rlColorAttr.setXYZ(i * 4 + k, c.r, c.g, c.b);
+        const c = racingLineRgba(guide ? guide.brakingZone[i] : samples[i].brakingZone);
+        for (let k = 0; k < 4; k++) rlColorAttr.setXYZW(i * 4 + k, c[0], c[1], c[2], c[3]);
       }
     }
     const stepM = track.totalLengthM / n;
@@ -942,24 +1000,10 @@ export function buildCircuitScene(
             ? guide.brakingZone[idx]
             : sp.brakingZone;
 
-      let r = 0.05;
-      let g = 0.92;
-      let b = 0.38;
-      if (urgency >= 0.62) {
-        const t = Math.min(1, (urgency - 0.62) / 0.38);
-        r = 0.98;
-        g = THREE.MathUtils.lerp(0.45, 0.08, t);
-        b = THREE.MathUtils.lerp(0.08, 0.16, t);
-      } else if (urgency >= 0.25) {
-        const t = (urgency - 0.25) / 0.37;
-        r = THREE.MathUtils.lerp(0.05, 0.98, t);
-        g = THREE.MathUtils.lerp(0.92, 0.72, t);
-        b = THREE.MathUtils.lerp(0.38, 0.06, t);
-      }
-
+      const [r, g, b, a] = racingLineRgba(urgency);
       const vBase = idx * 4;
       for (let k = 0; k < 4; k++) {
-        rlColorAttr.setXYZ(vBase + k, r, g, b);
+        rlColorAttr.setXYZW(vBase + k, r, g, b, a);
       }
     }
     rlColorAttr.needsUpdate = true;
