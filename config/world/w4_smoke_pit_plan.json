@@ -1,0 +1,8 @@
+{
+ "schema": "parc.pit-plan/1",
+ "note": "W4 smoke plan: 2 cars (KIG, MUS), 4 laps, one stop each on different laps, two dry specs each. A fixed test plan on the generated circuits, not a strategy.",
+ "cars": {
+  "KIG": {"start": "M1", "stops": [{"lap": 2, "set": "H1"}]},
+  "MUS": {"start": "S1", "stops": [{"lap": 3, "set": "M2"}]}
+ }
+}

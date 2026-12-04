@@ -1,0 +1,5 @@
+{
+ "schema": "parc.race-events/1",
+ "note": "W4 smoke: no race-control events (a green race); the file is needed because the pit plan runs with the scripted race-events hook.",
+ "events": []
+}
