@@ -22,6 +22,7 @@ below goes into it, or into `docs/DECISIONS.md`, when it is settled.
 | 5 | `PLAN_TRACK_A.md` and `BUILD_PROMPT_TRACK_A.md` in the repo | done: commit `f66b899` |
 | 6 | Whether trimmed real fixtures may be committed | open; Track A uses synthetic slices meanwhile |
 | 7 | Roadmap R1 to R6 need location, qualifying, stint, interval and race-control publications; R4 needs 2026 energy | open; beyond Track A v1, and R4 conflicts with D39 |
+| 8 | Pluggable strategy backend: `ServerConfig.backend_factory` (`--backend-factory module:callable`; unset means `BaselineBackend`), resolved like `index_factory`. Track B passes `parc.bridge.parc_backend:make_backend(store, strategy)`; Track A never imports Track B (W9; D28, D38) | open; requested by Track B on 4 December 2026 |
 
 ## Proposed resolutions (not yet agreed)
 
