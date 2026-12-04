@@ -1,0 +1,3 @@
+.venv/bin/python scripts/w5_convergence_chain.py --track rise --ds 5 --ks 144,176,208,240,256 --warm-line outputs/w5/spline/lines/rise_qualifying_K96_ds10_centre_r4.json --tag rise_ds5_chain
+.venv/bin/python scripts/w5_convergence_chain.py --track rise --ds 10 --ks 144,176 --warm-line outputs/w5/spline/lines/rise_qualifying_K96_ds10_centre_r4.json --tag rise_ds10_chain
+.venv/bin/python scripts/w5_convergence_chain.py --track rise --ds 10 --ks 144 --cold --tag diag_rise_K144_ds10_base && .venv/bin/python scripts/w5_convergence_chain.py --track rise --ds 10 --ks 144 --cold --subsample 4 --tag diag_rise_K144_ds10_sub4

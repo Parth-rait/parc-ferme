@@ -1,0 +1,21 @@
+HPC run kit for World races (Plaksha cluster, Slurm). Built offline; nothing here has been run on the cluster.
+
+Order, once the login works (USER = your cluster username):
+  1. bash scripts/hpc/sync_to_hpc.sh USER                  (laptop; DRY=1 first to see the list)
+  2. ssh USER@hpc.plaksha.edu.in
+  3. sbatch scripts/hpc/setup_job.sbatch   (after step 4)
+  4. cd ~/f1 && mkdir -p logs outputs
+  5. NAME=gate58 LAPS=58 CARS=12 SEED=1 sbatch scripts/hpc/race_job.sbatch
+     seeds in parallel: NAME=gate58 SEED_BASE=1 sbatch --array=0-3 scripts/hpc/race_array.sbatch
+  6. squeue -u $USER ; sacct -j JOBID --format=JobID,State,Elapsed,MaxRSS ; read outputs/NAME.verdict.json
+  7. copy results home to the laptop: rsync -avP USER@hpc.plaksha.edu.in:f1/outputs/NAME* outputs/
+
+Unknowns to check at first login (guide does not say): outbound internet from compute nodes (setup_env.sh needs it for
+npm, PyPI, nodejs.org, astral.sh); whether `module avail` has node and a Python 3.11 (uv downloads 3.11 otherwise);
+the CPU architecture (setup picks the Node tarball by uname -m); the account class (course = 4 h max, hence the 4 h default).
+Storage: code and outputs live in /home (backed up, quota applies: the outputs of a 12-car 58-lap race are large, check
+`lfs quota -u $USER /home`); /scratch is purged without warning, so it is not used.
+Etiquette: the login node is for light work only; every race goes through sbatch. One core per race, 16 GB RAM (to be
+right-sized from MaxRSS after the first run).
+
+Cluster facts (2026-12-01): no cpu partition; CPU jobs run on rtx without --gres, account general (QOS general); account msai-ai-dl is QOS course (4 h, 2 jobs). Login host: use the IP 10.1.45.201 (DNS flaky); HOST=10.1.45.201 for sync_to_hpc.sh.
