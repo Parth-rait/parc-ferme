@@ -107,11 +107,20 @@ def full_cells() -> list[dict[str, Any]]:
     return cells
 
 
+def damage_for(cars: int) -> str:
+    """Owner decision 2026-12-04 (option A): 12-car runs have damage off, so contact retirements do not swamp the strategy
+    data; the crash problem is handled separately by the crash learner. 6-car runs keep the exporter default."""
+    return "off" if cars == 12 else DAMAGE
+
+
 def run_id(
-    corpus_id: str, phase: str, circuit: str, laps: int, cars: int, seed: int, cell: Mapping[str, Any]
+    corpus_id: str, phase: str, circuit: str, laps: int, cars: int, seed: int, cell: Mapping[str, Any], damage: str = DAMAGE
 ) -> str:
-    """Deterministic id: 'w6-' plus 16 hex digits of sha256 of the canonical request."""
+    """Deterministic id: 'w6-' plus 16 hex digits of sha256 of the canonical request. Damage enters the hash only when it
+    is not the reduced default, so runs with reduced damage keep their earlier ids."""
     body = {"corpus_id": corpus_id, "phase": phase, "circuit": circuit, "laps": laps, "cars": cars, "seed": seed, "cell": dict(cell)}
+    if damage != DAMAGE:
+        body["damage"] = damage
     text = json.dumps(body, sort_keys=True, separators=(",", ":"))
     return "w6-" + hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -144,8 +153,10 @@ def make_run_plan(spec: Mapping[str, Any], phase: str) -> list[dict[str, Any]]:
 
 def _run(corpus_id: str, phase: str, circuit: Mapping[str, Any], laps: int, cell: Mapping[str, Any], seed: int, role: str) -> dict[str, Any]:
     cars = int(cell["cars"])
+    damage = damage_for(cars)
     return {
-        "run_id": run_id(corpus_id, phase, circuit["id"], laps, cars, seed, cell),
+        "run_id": run_id(corpus_id, phase, circuit["id"], laps, cars, seed, cell, damage),
+        "damage": damage,
         "phase": phase,
         "corpus_id": corpus_id,
         "circuit": circuit["id"],
@@ -168,7 +179,7 @@ def build_race_args(run: Mapping[str, Any], paths: Mapping[str, str | None]) -> 
         "--cars", str(run["cars"]),
         "--seed", str(run["seed"]),
         "--rules-profile", RULES_PROFILE,
-        "--damage", DAMAGE,
+        "--damage", run.get("damage") or damage_for(int(run["cars"])),
         "--trace-hz", str(TRACE_HZ),
         "--progress-laps", str(PROGRESS_LAPS),
     ]

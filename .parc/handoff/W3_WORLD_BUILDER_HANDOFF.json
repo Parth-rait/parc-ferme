@@ -1,0 +1,37 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W3 World builder (Sonnet), retired 2026-12-02 by owner instruction",
+  "scope": "World race stability: retired-car recovery, convoy diagnosis, pit repair",
+  "files_created_or_edited": {
+    "world/scripts/parc/pit-repair.ts": "new: deterministic damage-repair trigger + reset via public CarDamage.reset() and sim.setDamageEffects(null)",
+    "config/world/pit_repair_defaults.json": "new: damage >= 0.15 non-terminal, > 10% slower than field lap 2-4 median on 2 clean green laps, 10 s stationary, all ASSUMED",
+    "world/scripts/parc/pit-stop.ts": "edited: unscheduled repair stop, reason 'damage', fresh unused set (to be made optional)",
+    "world/scripts/parc/race-export.ts": "edited: --pit-repair on|off, --wreck-recovery on|off (default off; not in race_id unless used)",
+    "world/scripts/parc/traffic-safety.ts": "edited: wreck recovery (marshal_clear_s 75 ASSUMED); traffic-safety itself adds nothing, keep off",
+    "config/world/traffic_safety_defaults.json": "edited",
+    "scripts/hpc/race_job.sbatch": "WRECK_RECOVERY env added; PIT_REPAIR env NOT yet added"
+  },
+  "facts_established": [
+    "The World removes a retired car itself (removed=true about 20 s after retirement if damaged and < 1 m/s); traces only keep its frozen pose. The lead's 'permanent wreck' hypothesis was wrong.",
+    "Abstract stop semantics (pit-stop.ts): at pit entry the car gets removed=true (no collisions), spends lane time (600 m at 80 km/h = 27 s) + stationary time off track, then teleportToDistance(exitS) at lane speed through the merge guard (cap 30 s), then removed=false.",
+    "Convoy cause: a non-terminal damaged car (e.g. SNZ, damage 0.38 after a lap-1 contact) runs about 20% slow (117 s vs 98 s laps); the AI behind does not pass it; the bunched new field (pace spread 3.4%) suffers most.",
+    "Battery at 0 MJ on 19% of laps with rules on or off: the AI has a fixed RAC deploy mode; costs 1-4 s on those laps; not the cause.",
+    "CarDamage.reset() clears ALL damage parts (front, rear, left, right, suspension, punctured); a selective repair is needed."
+  ],
+  "results_20_laps_traffic_off": {
+    "columns": "retired / spins / contacts / median green lap vs lap 2-4",
+    "new_field_s1": {"repair_off": "2/12/74/+18.0%", "repair_on_with_fresh_tyres": "1/3/30/+0.3%"},
+    "new_field_s2": {"repair_off": "3/26/94/+19.3%", "repair_on_with_fresh_tyres": "0/6/34/+0.1%"},
+    "old_field_s1": {"repair_off": "0/16/66/+1.0%", "repair_on_with_fresh_tyres": "0/15/42/+0.8%"},
+    "old_field_s2": {"repair_off": "0/2/32/+0.4%", "repair_on_with_fresh_tyres": "0/2/32/+0.4%"},
+    "outputs": "outputs/rec/ (rep_*, old_*, base_*)"
+  },
+  "verifies_last": "canonical hash dcad55fe... unchanged; race-export, race-control, race-events-hook, pit, pit-world, pit-recovery all pass",
+  "open": [
+    "repair tyre policy repair_only (default) | repair_plus_tyres",
+    "selective repair: wings/bodywork repairable; puncture forces a tyre change; suspension not repairable (retire or leave, ASSUMED)",
+    "repair rejoin safety report",
+    "lap 1 counts as a slow lap (some repair stops land on lap 3)",
+    "PIT_REPAIR env var in race_job.sbatch"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+ "schema": "parc.w3-rootcause-handoff/1",
+ "date": "2026-12-03",
+ "status": "PARTIAL: task 1 answered (mechanism updated); tasks 3 and 4 blocked: shortened logged reruns 19861 and 19862 failed in 0-1 s (empty logs, no output dir); 19835 earlier died at lap 46; stop-rule reached",
+ "step1_canonical_hash": {
+  "flags_off": true,
+  "sha256": "a484ec013ced848fdb8a4738044c2eba686d68126f60b0c87f56b0d256b4bd44",
+  "job": 19819,
+  "fail_line": "src/lib/track-data.ts:239 citation (inherited, pre-existing)"
+ },
+ "task2": {
+  "done": true,
+  "files_changed": [
+   "src/parc/world/w3_gate.py",
+   "tests/world/test_w3_gate.py"
+  ],
+  "result": "lap-1 retirement = DNF; DNS only if not in race.json; VRS DNS->DNF in w3C_A_s1, w3C_B_s1, w3B_repair_tyres_s1; no check status changed; race.json sha unchanged",
+  "evidence": "outputs/w3_rootcause_2026-12-03/task2/"
+ },
+ "task1": {
+  "done": true,
+  "reference": "outputs/w3B_repair_tyres_s1/traces/VRS.json",
+  "validation_max_abs_diff": 0.0005,
+  "vrs_leaves_track_before_first_contact": false,
+  "first_contact_s": 12.775,
+  "contact_partner": "ANO",
+  "first_off_road_s": 13.633,
+  "first_wall_hit_s": 16.65,
+  "cause": "lateral overlap with ANO 2 m astern/left at ~76-80 m/s; VRS on its target line; contact startled VRS, then spin",
+  "evidence": "outputs/w3_rootcause_2026-12-03/task1/task1_vrs_lap1.json",
+  "mechanism_update": "first contact 12.775 s with ANO; VRS closes on ANO laterally (about 3.1 vs 2.1 m/s, tick-derived); startle with held inputs; second ANO contact 13.075-13.20 s re-startles; yaw grows to -4.5 rad/s; spin trigger 13.525 s; off-road 13.63 s; wall 16.65 s. Impulse/impact speed NOT measured (no event log for this window)."
+ },
+ "task3": {
+  "done": false,
+  "blocked_by": "w3rc_w3c_a_s2 full logged rerun failed twice (jobs 19835, 19861)",
+  "damage_stacking": "not confirmed; no patch written",
+  "damage_before_spins": "not measured",
+  "stacking_note": "tick data: damage_overall flat (0.0379) across contact frames 13.075-13.20 s in w3b C; not a test of per-frame stacking"
+ },
+ "task4": {
+  "done": false,
+  "blocked_by": "same as task 3",
+  "pairs": [
+   "STL/SNZ (w3C_A_s2)",
+   "NRR/HMD (w3C_B_s1)"
+  ]
+ },
+ "baseline_table": "outputs/w3_rootcause_2026-12-03/baseline_table.json",
+ "code_changes": [
+  "world/scripts/parc/diag-w3rc.ts (new, flags off)",
+  "world/scripts/parc/race-export.ts (diag hooks, off by default)",
+  "scripts/w3/diag_race_job.sbatch (configs orig, w3b, w3c_a, w3c_b)",
+  "scripts/w3/rootcause_analysis.py",
+  "scripts/w3/rootcause_analysis_job.sbatch",
+  "scripts/w3/rootcause_task2_job.sbatch",
+  "scripts/w3/rootcause_verify_job.sbatch"
+ ],
+ "proposals_not_applied": [
+  "AI side-by-side allowance / lateral overlap handling near ANO-VRS (ai-opponents.ts) - needs test",
+  "contact damage once per episode (world/src car-damage.ts / ai-opponents.ts afterContact) - needs confirmation from event logs; no diff written"
+ ],
+ "hpc_jobs": {
+  "verify": 19819,
+  "task1_C_wrong_roster": 19821,
+  "task1_A_wrong_roster": 19822,
+  "task1_B_wrong_roster_pending": 19823,
+  "task1_w3b_C": 19831,
+  "task1_w3b_A": 19832,
+  "task1_w3b_B": 19833,
+  "analysis_task1": 19834,
+  "full_w3c_a_s2_failed": 19835,
+  "full_w3c_a_s1_stuck": 19836,
+  "full_w3c_b_s1_stuck": 19837,
+  "full_w3c_a_s2_retry_failed": 19861,
+  "rerun_w3c_a_s2_s4900_attempt_1": 19862,
+  "rerun_w3c_a_s2_s4900_failed_immediately": 19862
+ },
+ "open_for_owner": [
+  "permission to cancel stuck jobs 19823, 19836, 19837 (not cancelled)",
+  "investigate why 19861/19862 exit in 0-1 s with empty logs (before the first echo of diag_race_job.sbatch; the script passes bash -n)",
+  "decide on a retry after that is understood"
+ ]
+}

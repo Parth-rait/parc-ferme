@@ -434,11 +434,11 @@ const CAR_KINDS = ['lc26', 'f12026-car', 'amg-gt3', 'liana', 'mtr-496r', 'lc-lmd
 type CarKind = (typeof CAR_KINDS)[number];
 const DAMAGE_LEVELS = ['off', 'reduced', 'full'] as const;
 type Damage = (typeof DAMAGE_LEVELS)[number];
-const ALLOWED = ['track', 'car', 'laps', 'cars', 'seed', 'damage', 'out-dir', 'trace-hz', 'trace-format', 'request-hash', 'double-read', 'rules-profile', 'bus-peak-reset', 'race-events', 'race-events-file', 'pit-plan', 'test-stall', 'progress-laps', 'traffic-safety', 'field', 'wreck-recovery', 'pit-repair', 'repair-tyres', 'blue-flags', 'racecraft', 'diag-tick-log', 'diag-tick-until-s', 'diag-events', 'diag-stop-s', 'diag-solo', 'diag-no-car-contact'] as const;
+const ALLOWED = ['track', 'car', 'laps', 'cars', 'seed', 'damage', 'out-dir', 'trace-hz', 'trace-format', 'request-hash', 'double-read', 'rules-profile', 'bus-peak-reset', 'race-events', 'race-events-file', 'pit-plan', 'test-stall', 'progress-laps', 'traffic-safety', 'field', 'wreck-recovery', 'pit-repair', 'repair-tyres', 'blue-flags', 'racecraft', 'racecraft-file', 'diag-tick-log', 'diag-tick-until-s', 'diag-events', 'diag-stop-s', 'diag-solo', 'diag-no-car-contact'] as const;
 
 function fail(message: string): never {
   console.error(`race-export: ${message}`);
-  console.error(`usage: race-export.ts [--track ID] [--car ${CAR_KINDS.join('|')}] [--laps N] [--cars N] [--seed S] [--damage ${DAMAGE_LEVELS.join('|')}] --out-dir DIR [--trace-hz HZ] [--trace-format objects|arrays] [--request-hash sha256:HEX] [--rules-profile off|rules_2026_v1] [--race-events off|scripted|random] [--race-events-file EVENTS.json (with scripted)] [--pit-plan FILE] [--traffic-safety on|off] [--field FILE] [--wreck-recovery on|off] [--pit-repair on|off (needs --pit-plan)] [--repair-tyres repair_only|repair_plus_tyres (needs --pit-repair on; default repair_only)] [--blue-flags on|off] [--racecraft on|off]`);
+  console.error(`usage: race-export.ts [--track ID] [--car ${CAR_KINDS.join('|')}] [--laps N] [--cars N] [--seed S] [--damage ${DAMAGE_LEVELS.join('|')}] --out-dir DIR [--trace-hz HZ] [--trace-format objects|arrays] [--request-hash sha256:HEX] [--rules-profile off|rules_2026_v1] [--race-events off|scripted|random] [--race-events-file EVENTS.json (with scripted)] [--pit-plan FILE] [--traffic-safety on|off] [--field FILE] [--wreck-recovery on|off] [--pit-repair on|off (needs --pit-plan)] [--repair-tyres repair_only|repair_plus_tyres (needs --pit-repair on; default repair_only)] [--blue-flags on|off] [--racecraft on|off] [--racecraft-file FILE (needs --racecraft on; replaces config/world/racecraft_defaults.json)]`);
   process.exit(2);
 }
 
@@ -590,8 +590,13 @@ const blueSha = blueOn ? createHash('sha256').update(readFileSync(BLUE_FLAG_JSON
 const racecraftArg = a['racecraft'] ?? 'off';
 if (racecraftArg !== 'on' && racecraftArg !== 'off') fail(`--racecraft ${racecraftArg} is not on or off`);
 const racecraftOn = racecraftArg === 'on';
-const racecraftParams = racecraftOn ? loadRacecraftTuning() : null;
-const racecraftSha = racecraftOn ? createHash('sha256').update(readFileSync(RACECRAFT_JSON)).digest('hex') : '';
+/** `--racecraft-file FILE` (default: none, the file above): the knob file that replaces racecraft_defaults.json. Its sha256 goes in the manifest like the default's */
+const racecraftFileArg = a['racecraft-file'];
+if (racecraftFileArg !== undefined && !racecraftOn) fail('--racecraft-file needs --racecraft on');
+const racecraftPath = racecraftFileArg === undefined ? RACECRAFT_JSON : resolve(callerCwd, racecraftFileArg);
+if (racecraftFileArg !== undefined && !existsSync(racecraftPath)) fail(`--racecraft-file ${racecraftFileArg} does not exist`);
+const racecraftParams = racecraftOn ? loadRacecraftTuning(racecraftPath) : null;
+const racecraftSha = racecraftOn ? createHash('sha256').update(readFileSync(racecraftPath)).digest('hex') : '';
 /** W3 root-cause diagnostics (diag-w3rc.ts): null unless a --diag-* flag is given */
 let diagOpts: DiagOptions | null = null;
 try {

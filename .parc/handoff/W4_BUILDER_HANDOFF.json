@@ -1,0 +1,38 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W4 builder (Sonnet), 2026-12-03",
+  "scope": "F1 track packs and geometry pipeline: TUMFTM -> World track_data.json + GLB collider, 5 circuits (Monza, Silverstone, Spa, Catalunya, Spielberg) beside the RISE reference",
+  "files_created_or_edited": {
+    "src/parc/world/track_gen.py": "new: generator (resample, midline shift, corners, sectors, pit lane by rule, kerbs/run-off by rule, manifest); CLI python -m parc.world.track_gen [--id X]",
+    "src/parc/world/track_glb.py": "new: minimal GLB writer (nodes by name with extras as userData)",
+    "config/world/w4_circuits.json": "new: circuit set, CITED official lengths, all ASSUMED defaults (min width knob 0, run-off, pit lane, grid)",
+    "world/scripts/parc/verify-track-pack.ts": "new: loads a pack the World's way (spline length, right frame, GLB colliders, pit config); JSON verdict",
+    "tests/world/test_w4_tracks.py, tests/world/test_w4_world.py": "new: 94 geometry/licence tests; World load + 2-lap clean-lap races on both cars",
+    "scripts/w4/summarise.py, scripts/hpc/w4_job.sbatch": "new: results table; HPC batch (pytest, canonical hash, pit smoke per circuit)",
+    "config/world/w4_smoke_pit_plan.json, w4_smoke_events.json": "new: 2-car 4-lap smoke plan for any track",
+    "world/public/tracks/{monza,silverstone,spa,catalunya,spielberg}/": "generated, not committed: track_data.json, <id>.glb, LICENSE (TUMFTM LGPL-3.0), manifest.json",
+    ".parc/gates/W4.json, .parc/handoff/PROPOSED_W4_PIT_WIRING.diff": "gate report; optional laneLengthM in derivePitConfig (not applied)"
+  },
+  "facts_established": [
+    "Colliders are nodes of the track GLB (Track_Collider_Road, Track_Collider_Wall_*, tagged surfaces); race-export loads public<mesh.url> for every car; no world/src edit was needed",
+    "Frame: World X = TUMFTM x, Z = -y keeps handedness; World right = (-t.z, 0, t.x); all five lines run clockwise",
+    "TUMFTM centreline is not the road middle (asymmetric widths): midline shifted (w_right - w_left)/2; lengths measured after the shift and resampling to equal arc length (5 m)",
+    "race-events hook needs sectors[-1].endS == lengthMeters exactly (1e-6)",
+    "pit-stop.ts already reads pitLane.entryS/exitS per track; lane length = L - entryS + exitS (bypass); no Rwanda constant is hard-coded",
+    "Catalunya TUMFTM = 2007-2020 layout (chicane and tight T10 present); official 4.655 km; Spielberg = 2016-2024, 4.318 km",
+    "TUMFTM road widths are narrow (median Monza 9.0 m); AI clean laps hold the car centre inside the edge",
+    "lc26 runs with a null track root (sample-based ground); only f12026-car exercises the GLB colliders",
+    "race-export refuses an existing non-empty out dir; a pit plan also needs --rules-profile and --race-events scripted"
+  ],
+  "results": "HPC job 19486: W4 tests all pass; clean laps 12/12 (outputs/w4_hpc/clean_laps/w4_results.json); pit smoke pit_audit 0/6, energy_reconcile fails on Monza only; pytest tests/world 898 pass, 13 fail (not W4 logic: MANIFEST drift 11, ASSETS rows for the 5 new pack folders + old brand files, canonical citation line)",
+  "open": [
+    "owner: minimum road width floor (config defaults.min_total_width_m)",
+    "owner: add the 5 circuits to world/public/tracks/index.json + PATCHES.json so the UI offers them",
+    "owner: optional pitLane.laneLengthM wiring (.parc/handoff/PROPOSED_W4_PIT_WIRING.diff)",
+    "AI laps 20-25 % slower than real F1 (generic AI on a minimum-curvature line); no aiPlans/racingLine blocks",
+    "inherited failures not from W4: determinism-audit citation track-data.ts:239 (now 244); test_real_one_lap_export_closes REJECTED by MANIFEST drift (design edits)",
+    "real pit positions, sector splits, per-venue pit limits, elevation: not in sources",
+    "Monza pit smoke energy_reconcile reset_misplaced: reproduces on HPC, not seen on RISE/other four circuits; cause not found",
+    "owner/lead: ASSETS.md rows for world/public/tracks/<id>/ generated files (test_world_notices counts 20 missing)"
+  ]
+}

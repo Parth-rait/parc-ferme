@@ -1,0 +1,17 @@
+{
+  "schema": "parc.learn-crash-search/1",
+  "status": "EXPERIMENTAL. MODELLED/ASSUMED: knob bounds, reward weights and the race settings below are assumptions, not fitted or sourced values.",
+  "purpose": "Cross-entropy-method search over the World AI racecraft knobs (racecraft on, --racecraft-file) to reduce contacts, spins and retirements in 3-lap, 12-car races.",
+  "race": {"track": "rwanda_official_short", "car": "f12026-car", "laps": 3, "cars": 12, "damage": "reduced", "rules_profile": "rules_2026_v1", "race_events": "off", "traffic_safety": "off", "trace_hz": 0.01, "field": "original (default roster, no --field)"},
+  "train_seeds": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
+  "heldout": {"seeds": [2001, 2002, 2003, 2004, 2005, 2006], "circuit": {"track": "monza", "laps": 3, "seeds": [2001, 2002]}},
+  "search": {"population": 6, "generations": 5, "elite_fraction": 0.25, "sampler_seed": 7, "sigma_init_frac": 0.3, "sigma_floor_frac": 0.05, "sigma_smoothing": 0.7, "workers": 14},
+  "knobs": {
+    "reactGapS":      {"unit": "s",    "lo": 0.1,   "hi": 1.2,  "init": 0.35,  "world_default": 0.35,  "proposal": 0.6,  "status": "ASSUMED"},
+    "attackPush":     {"unit": "1",    "lo": 0.001, "hi": 0.05, "init": 0.012, "world_default": 0.012, "proposal": 0.02, "status": "ASSUMED"},
+    "followRelAccel": {"unit": "m/s^2", "lo": 2.0,  "hi": 10.0, "init": 6.0,   "world_default": 6,     "proposal": 5,    "status": "ASSUMED"},
+    "followFadeM":    {"unit": "m",    "lo": 5.0,   "hi": 60.0, "init": 25.0,  "world_default": 25,    "proposal": 30,   "status": "ASSUMED"}
+  },
+  "reward_weights": {"status": "ASSUMED", "contacts": 1, "spins": 10, "retirements": 50, "lap_time_pct": 0.1},
+  "reward_formula": "reward = -(contacts + 10*spins + 50*retirements) - 0.1*lap_time_loss_pct, averaged over train seeds; lap_time_loss_pct = 100*(mean lap of the candidate / mean lap of racecraft-off on the same seed - 1), mean lap over non-retired cars' completed laps"
+}

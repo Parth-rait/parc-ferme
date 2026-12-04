@@ -1,0 +1,1622 @@
+diff -ruN a/world/ASSETS.md b/world/ASSETS.md
+--- a/world/ASSETS.md
++++ b/world/ASSETS.md
+@@ -16,6 +16,12 @@
+ | `basis/basis_transcoder.js` | Binomial LLC | Apache-2.0 | Yes | Basis Universal, Binomial LLC, Apache-2.0 |
+ | `basis/basis_transcoder.wasm` | Binomial LLC | Apache-2.0 | Yes | Basis Universal, Binomial LLC, Apache-2.0 |
+ | `cars/f12026/model/f12026.glb` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | "F1 2026 concept (polygon model)" by Qvist Designs; AM26 steering wheel by DeX; changed for the simulator |
++| `teams/raging-bull-racing.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
++| `teams/silberpfeil-racing.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
++| `teams/scuderia-rosso.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
++| `teams/papaya-gp.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
++| `teams/viridian-racing.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
++| `teams/grove-racing.webp` | Qvist Designs; steering wheel by DeX | CC BY 4.0 | Yes, with credit | Render of the 2026 prototype body in one plain team colour (from `config/world/field_2026.json`), no logos, numbers or livery; made by `npm run team-heroes`; changed for the simulator |
+ | `sky/blue-noise-128.bin` | LibreCorsa project | MIT | Yes | LibreCorsa, MIT |
+ | `sw.js` | LibreCorsa project | MIT | Yes | LibreCorsa, MIT |
+ | `tracks/index.json` | LibreCorsa project | MIT | Yes | LibreCorsa, MIT |
+diff -ruN a/world/CREDITS.md b/world/CREDITS.md
+--- a/world/CREDITS.md
++++ b/world/CREDITS.md
+@@ -95,6 +95,7 @@
+ * **Orbitron** — The Orbitron Project Authors (The League of Moveable Type); Reserved Font Name "Orbitron"
+ * **JetBrains Mono** — The JetBrains Mono Project Authors
+ * **Big Shoulders Display** — The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders): the interface's display face (`src/app/fonts/big-shoulders-display-variable.woff2`, the Latin variable file as served by Google Fonts); added by Parc Fermé's design pass
++* **Big Shoulders Stencil Display** — The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders): the stencilled driver codes on the Teams page (`src/app/fonts/big-shoulders-stencil-variable.woff2`, the Latin variable file as served by Google Fonts); added by Parc Fermé's design pass
+ 
+ ### Optional circuits (`public/tracks/<id>/`)
+ 
+diff -ruN a/world/package.json b/world/package.json
+--- a/world/package.json
++++ b/world/package.json
+@@ -18,7 +18,9 @@
+     "car-thumbs": "node --disable-warning=THREE_CJS_DEPRECATED --import tsx scripts/render-car-thumbs.ts",
+     "press-kit": "node --import tsx scripts/build-press-kit.ts",
+     "home-outlines": "node --import tsx scripts/build-home-outlines.ts",
+-    "brand": "node --import tsx scripts/build-brand.ts"
++    "brand": "node --import tsx scripts/build-brand.ts",
++    "team-heroes": "node --disable-warning=THREE_CJS_DEPRECATED --import tsx scripts/render-team-heroes.ts",
++    "field-check": "node scripts/check-field-copy.mjs"
+   },
+   "dependencies": {
+     "@takram/three-atmosphere": "^0.19.1",
+diff -ruN a/world/scripts/car-thumbs/render-team.ts b/world/scripts/car-thumbs/render-team.ts
+--- /dev/null
++++ b/world/scripts/car-thumbs/render-team.ts
+@@ -0,0 +1,123 @@
++/**
++ * Browser half of `npm run team-heroes` (a Parc Fermé addition, copied from render.ts): the same 2026 prototype, lit and framed
++ * the same way, but painted a plain team colour (no logos, no livery design) and drawn at 1600 x 900 for the home hero.
++ *
++ *   /__thumbs/?primary=%23rrggbb
++ *
++ * Original header of render.ts follows.
++ * Browser half of `npm run car-thumbs` (scripts/render-car-thumbs.ts bundles and serves it). Builds one car exactly as
++ * the drive session does (drive-session.ts `createCarRig`: a ported car's GLB, the GT3 rig, or the 2026 prototype),
++ * lights it in a neutral studio, frames a front three-quarter view and leaves the picture in `window.__thumb`.
++ *
++ *   /__thumbs/?car=<CarId>
++ */
++import * as THREE from "three";
++import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
++import { carById, type CarId } from "@/lib/cars/car-registry";
++import { vehicleModelSpec } from "@/lib/cars/vehicle-models";
++import { createF1Car2026, type SimCarRig } from "@/lib/car-builder-2026";
++import { createGt3CarRig, gt3RigCameraAnchors } from "@/lib/gt3-car-model";
++import { createPortedCarRig } from "@/lib/ported-car-model";
++import { staticFloorOf } from "@/lib/render/body-floor";
++import type { LiveryConfig } from "@/types/f1";
++
++declare global {
++  interface Window {
++    __thumb?: string;
++    __thumbError?: string;
++  }
++}
++
++const WIDTH = 1600;
++const HEIGHT = 900;
++/** How long a model may take to load before the car is given up on */
++const LOAD_TIMEOUT_MS = 90_000;
++
++/** A plain body colour: the team's colour on the body, a darker shade of it elsewhere, no number, no marks */
++function plainLivery(hex: string): LiveryConfig {
++  const c = new THREE.Color(hex);
++  const dark = c.clone().multiplyScalar(0.28);
++  return { id: "team", name: "Team", team: "Team", primary: hex, secondary: `#${dark.getHexString()}`, accent: hex, number: "" } as unknown as LiveryConfig;
++}
++
++function buildRig(id: CarId, hex: string): SimCarRig {
++  const def = carById(id);
++  const model = vehicleModelSpec(def.physics);
++  const livery = plainLivery(hex);
++  const rig = def.modelUrl
++    ? createPortedCarRig({
++        url: def.modelUrl,
++        chassis: model.rigConfig.chassis,
++        steerLockDeg: 15,
++        floor: staticFloorOf(model.rigConfig),
++        cameraAnchors: model.gt3Cockpit ? gt3RigCameraAnchors : undefined,
++        pirelliSidewall: def.classId === "f1" && def.year >= 2018,
++      })
++    : model.gt3Cockpit
++      ? createGt3CarRig()
++      : createF1Car2026(livery, "soft");
++  rig.setLivery(livery);
++  rig.setTireCompound("soft");
++  return rig;
++}
++
++/** The car's model has replaced its placeholder: the 2026 body, or a loaded GLB (which brings its camera anchors) */
++const loaded = (rig: SimCarRig) => Boolean(rig.getLc26Body() || rig.getCameraAnchors());
++
++async function main(): Promise<void> {
++  const params = new URLSearchParams(location.search);
++  const id = (params.get("car") ?? "lc26") as CarId;
++  const hex = params.get("primary");
++  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("no ?primary=%23rrggbb");
++
++  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
++  renderer.setPixelRatio(1);
++  renderer.setSize(WIDTH, HEIGHT);
++  renderer.outputColorSpace = THREE.SRGBColorSpace;
++  renderer.toneMapping = THREE.ACESFilmicToneMapping;
++  renderer.toneMappingExposure = 1.05;
++  renderer.setClearColor(0x000000, 0);
++  document.body.appendChild(renderer.domElement);
++
++  const scene = new THREE.Scene();
++  const pmrem = new THREE.PMREMGenerator(renderer);
++  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
++  const key = new THREE.DirectionalLight(0xffffff, 2.2);
++  key.position.set(-4, 7, 5);
++  scene.add(key);
++  const rim = new THREE.DirectionalLight(0xcfe8ff, 1.1);
++  rim.position.set(5, 3, -6);
++  scene.add(rim);
++
++  const rig = buildRig(id, hex);
++  scene.add(rig.root);
++
++  const started = performance.now();
++  while (!loaded(rig)) {
++    if (performance.now() - started > LOAD_TIMEOUT_MS) throw new Error(`${id}: model did not load`);
++    await new Promise((r) => setTimeout(r, 200));
++  }
++  // Textures decode after the model lands: give them a moment, rendering so uploads happen
++  for (let i = 0; i < 90; i++) {
++    renderer.render(scene, new THREE.PerspectiveCamera());
++    await new Promise((r) => requestAnimationFrame(r));
++  }
++
++  // Frame the car from its front three-quarter: the nose points toward +Z on every rig (the sharp trim crops the margin)
++  rig.root.updateMatrixWorld(true);
++  const box = new THREE.Box3().setFromObject(rig.root);
++  const size = box.getSize(new THREE.Vector3());
++  const centre = box.getCenter(new THREE.Vector3());
++  const radius = Math.max(size.x, size.z) * 0.5;
++  const camera = new THREE.PerspectiveCamera(28, WIDTH / HEIGHT, 0.05, 200);
++  const view = new THREE.Vector3(-0.66, 0.32, 0.68).normalize();
++  const fit = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 0.8;
++  camera.position.copy(centre).addScaledVector(view, fit);
++  camera.lookAt(centre.x, centre.y - size.y * 0.08, centre.z);
++  renderer.render(scene, camera);
++  window.__thumb = renderer.domElement.toDataURL("image/png");
++}
++
++main().catch((err: unknown) => {
++  window.__thumbError = err instanceof Error ? err.message : String(err);
++});
+diff -ruN a/world/scripts/check-field-copy.mjs b/world/scripts/check-field-copy.mjs
+--- /dev/null
++++ b/world/scripts/check-field-copy.mjs
+@@ -0,0 +1,40 @@
++// The app's copy of the World's 12-car field (src/data/field_2026.json) against its recorded hash and its source.
++//   node scripts/check-field-copy.mjs            check: exit 1 on any mismatch
++//   node scripts/check-field-copy.mjs --write    refresh the copy from ../config/world/field_2026.json and re-record the hash
++// The app never reads outside world/: this script is the only thing that touches ../config, and only when it is there.
++import { createHash } from "node:crypto";
++import { existsSync, readFileSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++
++const ROOT = process.cwd();
++const SOURCE = join(ROOT, "..", "config", "world", "field_2026.json");
++const COPY = join(ROOT, "src", "data", "field_2026.json");
++const RECORD = join(ROOT, "src", "data", "field_2026.sha256");
++const sha = (buf) => createHash("sha256").update(buf).digest("hex");
++
++if (process.argv.includes("--write")) {
++  if (!existsSync(SOURCE)) {
++    console.error(`no source at ${SOURCE}`);
++    process.exit(1);
++  }
++  const bytes = readFileSync(SOURCE);
++  writeFileSync(COPY, bytes);
++  writeFileSync(RECORD, `${sha(bytes)}  field_2026.json\n# copied byte for byte from config/world/field_2026.json; refresh with: node scripts/check-field-copy.mjs --write\n`);
++  console.log(`wrote ${COPY} (sha256 ${sha(bytes)})`);
++  process.exit(0);
++}
++
++const copy = readFileSync(COPY);
++const recorded = readFileSync(RECORD, "utf8").split(/\s/)[0];
++let failed = false;
++const report = (ok, text) => {
++  console.log(`${ok ? "ok  " : "FAIL"}  ${text}`);
++  if (!ok) failed = true;
++};
++report(sha(copy) === recorded, `copy matches its recorded hash (${sha(copy).slice(0, 16)}...)`);
++if (existsSync(SOURCE)) report(sha(readFileSync(SOURCE)) === sha(copy), "copy is byte-identical to config/world/field_2026.json");
++else console.log("skip  config/world/field_2026.json not found (a standalone copy of world/): hash check only");
++// The copy shows fictional names only: the real inspirations live in the YAML and never reach the app
++const text = copy.toString("utf8");
++report(!/inspiration/i.test(text), "no inspiration field in the copy");
++process.exit(failed ? 1 : 0);
+diff -ruN a/world/scripts/render-team-heroes.ts b/world/scripts/render-team-heroes.ts
+--- /dev/null
++++ b/world/scripts/render-team-heroes.ts
+@@ -0,0 +1,112 @@
++/**
++ * Renders the 2026 prototype in each of the field's six team colours for the home hero and the Teams page:
++ * `npm run team-heroes [-- <out dir>]` (a Parc Fermé addition, copied from render-car-thumbs.ts). Plain body colour from
++ * config/world/field_2026.json (read through src/data/field_2026.json), no logos or livery. Writes `<out dir>/<slug>.webp`,
++ * 1200 px wide, transparent background; default `public/teams`.
++ *
++ * Original header of render-car-thumbs.ts follows.
++ * Renders a picture of every car for the car browser: `npm run car-thumbs [-- <car id> ...]`.
++ *
++ * Bundles scripts/car-thumbs/render-team.ts, serves it next to `public/` (the cars' models load from their usual paths),
++ * renders each car in headless Chromium with the game's own rig code and writes a 480 x 270 WebP beside the car:
++ * `public/cars/<id>/thumb.webp` (the repository's 2026 prototype, which both repo cars drive: `public/lc26/thumb.webp`).
++ * A hosted car's picture then goes up with it: `npm run upload-hosted -- public/cars/<id>/thumb.webp`.
++ * Cars whose model files this copy doesn't have are skipped.
++ */
++import { createServer } from "node:http";
++import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, statSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { extname, join, normalize } from "node:path";
++import { build } from "esbuild";
++import { chromium } from "playwright-core";
++import sharp from "sharp";
++
++const ROOT = process.cwd();
++const PUBLIC = join(ROOT, "public");
++const field = JSON.parse(readFileSync(join(ROOT, "src/data/field_2026.json"), "utf8")) as { drivers: { team: string; teamColorHex: string }[] };
++
++
++const TYPES: Record<string, string> = {
++  ".html": "text/html",
++  ".js": "text/javascript",
++  ".glb": "model/gltf-binary",
++  ".json": "application/json",
++  ".png": "image/png",
++  ".jpg": "image/jpeg",
++  ".webp": "image/webp",
++  ".ktx2": "image/ktx2",
++  ".wasm": "application/wasm",
++  ".bin": "application/octet-stream",
++};
++
++async function main(): Promise<void> {
++  process.env.NEXT_PUBLIC_HOSTED_CONTENT = "1";
++  const outDir = process.argv[2] ? join(ROOT, process.argv[2]) : join(PUBLIC, "teams");
++  const teams = new Map<string, string>();
++  for (const d of field.drivers) teams.set(d.team, d.teamColorHex);
++  const work = mkdtempSync(join(tmpdir(), "team-heroes-"));
++  await build({
++    entryPoints: [join(ROOT, "scripts/car-thumbs/render-team.ts")],
++    bundle: true,
++    format: "esm",
++    outfile: join(work, "render.js"),
++    tsconfig: join(ROOT, "tsconfig.json"),
++    define: { "process.env.NEXT_PUBLIC_BASE_PATH": '""', "process.env.NEXT_PUBLIC_HOSTED_CONTENT": '"1"', "process.env.NODE_ENV": '"production"' },
++    logLevel: "warning",
++  });
++  writeFileSync(join(work, "index.html"), '<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent"><script type="module" src="/__thumbs/render.js"></script>');
++  const server = createServer((req, res) => {
++    const url = new URL(req.url ?? "/", "http://x");
++    const file = url.pathname.startsWith("/__thumbs/")
++      ? join(work, url.pathname.slice("/__thumbs/".length) || "index.html")
++      : normalize(join(PUBLIC, decodeURIComponent(url.pathname)));
++    if (!file.startsWith(work) && !file.startsWith(PUBLIC)) return void res.writeHead(403).end();
++    if (!existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
++    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
++  });
++  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
++  const port = (server.address() as { port: number }).port;
++  const browser = await chromium.launch({
++    headless: true,
++    ...(process.env.CAR_THUMBS_CHROME ? { executablePath: process.env.CAR_THUMBS_CHROME } : { channel: "chrome" }),
++    args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
++  });
++  mkdirSync(outDir, { recursive: true });
++  let failed = 0;
++  try {
++    for (const [team, hex] of teams) {
++      const slug = team.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
++      const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
++      page.on("pageerror", (e) => console.log(`        ${team} page error: ${e.message}`));
++      await page.goto(`http://127.0.0.1:${port}/__thumbs/?primary=${encodeURIComponent(hex)}`);
++      const result = await page
++        .waitForFunction(() => window.__thumb ?? (window.__thumbError ? `error:${window.__thumbError}` : null), undefined, { timeout: 120_000 })
++        .then((h) => h.jsonValue() as Promise<string>)
++        .catch((e: unknown) => `error:${e instanceof Error ? e.message : String(e)}`);
++      await page.close();
++      if (result.startsWith("error:")) {
++        console.log(`  FAIL  ${team}: ${result.slice(6)}`);
++        failed++;
++        continue;
++      }
++      const png = Buffer.from(result.slice(result.indexOf(",") + 1), "base64");
++      const webp = await sharp(png).trim({ threshold: 1 }).resize(1200, 600, { fit: "inside" }).webp({ quality: 84, alphaQuality: 90 }).toBuffer();
++      writeFileSync(join(outDir, `${slug}.webp`), webp);
++      console.log(`  ok    ${team} ${hex} -> ${slug}.webp (${(webp.length / 1024).toFixed(1)} KB)`);
++    }
++  } finally {
++    await browser.close();
++    server.close();
++    rmSync(work, { recursive: true, force: true });
++  }
++  if (failed) process.exit(1);
++}
++
++declare global {
++  interface Window {
++    __thumb?: string;
++    __thumbError?: string;
++  }
++}
++
++void main();
+diff -ruN a/world/src/app/fonts/OFL-BigShouldersStencil.txt b/world/src/app/fonts/OFL-BigShouldersStencil.txt
+--- /dev/null
++++ b/world/src/app/fonts/OFL-BigShouldersStencil.txt
+@@ -0,0 +1,93 @@
++Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
++
++This Font Software is licensed under the SIL Open Font License, Version 1.1.
++This license is copied below, and is also available with a FAQ at:
++http://scripts.sil.org/OFL
++
++
++-----------------------------------------------------------
++SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
++-----------------------------------------------------------
++
++PREAMBLE
++The goals of the Open Font License (OFL) are to stimulate worldwide
++development of collaborative font projects, to support the font creation
++efforts of academic and linguistic communities, and to provide a free and
++open framework in which fonts may be shared and improved in partnership
++with others.
++
++The OFL allows the licensed fonts to be used, studied, modified and
++redistributed freely as long as they are not sold by themselves. The
++fonts, including any derivative works, can be bundled, embedded, 
++redistributed and/or sold with any software provided that any reserved
++names are not used by derivative works. The fonts and derivatives,
++however, cannot be released under any other type of license. The
++requirement for fonts to remain under this license does not apply
++to any document created using the fonts or their derivatives.
++
++DEFINITIONS
++"Font Software" refers to the set of files released by the Copyright
++Holder(s) under this license and clearly marked as such. This may
++include source files, build scripts and documentation.
++
++"Reserved Font Name" refers to any names specified as such after the
++copyright statement(s).
++
++"Original Version" refers to the collection of Font Software components as
++distributed by the Copyright Holder(s).
++
++"Modified Version" refers to any derivative made by adding to, deleting,
++or substituting -- in part or in whole -- any of the components of the
++Original Version, by changing formats or by porting the Font Software to a
++new environment.
++
++"Author" refers to any designer, engineer, programmer, technical
++writer or other person who contributed to the Font Software.
++
++PERMISSION & CONDITIONS
++Permission is hereby granted, free of charge, to any person obtaining
++a copy of the Font Software, to use, study, copy, merge, embed, modify,
++redistribute, and sell modified and unmodified copies of the Font
++Software, subject to the following conditions:
++
++1) Neither the Font Software nor any of its individual components,
++in Original or Modified Versions, may be sold by itself.
++
++2) Original or Modified Versions of the Font Software may be bundled,
++redistributed and/or sold with any software, provided that each copy
++contains the above copyright notice and this license. These can be
++included either as stand-alone text files, human-readable headers or
++in the appropriate machine-readable metadata fields within text or
++binary files as long as those fields can be easily viewed by the user.
++
++3) No Modified Version of the Font Software may use the Reserved Font
++Name(s) unless explicit written permission is granted by the corresponding
++Copyright Holder. This restriction only applies to the primary font name as
++presented to the users.
++
++4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
++Software shall not be used to promote, endorse or advertise any
++Modified Version, except to acknowledge the contribution(s) of the
++Copyright Holder(s) and the Author(s) or with their explicit written
++permission.
++
++5) The Font Software, modified or unmodified, in part or in whole,
++must be distributed entirely under this license, and must not be
++distributed under any other license. The requirement for fonts to
++remain under this license does not apply to any document created
++using the Font Software.
++
++TERMINATION
++This license becomes null and void if any of the above conditions are
++not met.
++
++DISCLAIMER
++THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
++OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
++COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
++DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
++OTHER DEALINGS IN THE FONT SOFTWARE.
+diff -ruN a/world/src/app/globals.css b/world/src/app/globals.css
+--- a/world/src/app/globals.css
++++ b/world/src/app/globals.css
+@@ -1,4 +1,4 @@
+-/* Modified by Parc Fermé (design): colour, radius and type tokens only; see world/UPSTREAM.md. */
++/* Modified by Parc Fermé (design): colour, radius, type and motif tokens only (teal-on-black palette, 12 degree slant, seal-tape hatch, garage grid, function colours); see world/UPSTREAM.md. */
+ @import "tailwindcss";
+ @import "./palette.css";
+ 
+@@ -8,22 +8,41 @@
+  * No hex value belongs in a component.
+  */
+ @theme {
+-  /* Brand and focus */
+-  --color-lc-volt: #f0291d; /* the cursor, the main action, the player */
+-  --color-lc-volt-hi: #ff4435; /* volt under the pointer */
+-  --color-lc-volt-dim: #e8291c; /* volt pressed */
++  /*
++   * Palette: black and silver with one teal accent. Third-party reference values, used as inspiration only and not
++   * published by anyone: black #000000 / carbon #0b0b0c, silver #c8ccce, dark grey #565f64, teal #00a19b (deep) and
++   * #00d2be (bright). Palette only: no star, no sponsor or team mark, no logo (invariant 12).
++   */
++  /* Brand and focus: bright teal is the cursor, the active tab, the DRIVE button and the selected or live state; ink on it is black */
++  --color-lc-volt: #00d2be; /* the cursor, the main action, the player */
++  --color-lc-volt-hi: #3de3d2; /* volt under the pointer */
++  --color-lc-volt-dim: #00a19b; /* volt pressed; also the deep teal for quiet fills */
++  --color-lc-silver: #c8ccce; /* the main light neutral: headings and hairline highlights on dark */
++  --color-lc-graphite: #565f64; /* dark grey: secondary surfaces and borders (3.0:1 on carbon) */
+ 
+-  /* Meaning */
+-  --color-lc-crimson: #ff2a3c; /* losing time, invalid, braking, alerts, destructive */
+-  --color-lc-cyan: #00e5ff; /* information, an open panel, ERS and aero */
++  /* Meaning (red is a function colour only now: loss, error, slower) */
++  --color-lc-crimson: #f0291d; /* losing time, invalid, braking, alerts, destructive */
++  --color-lc-crimson-text: #f5453a; /* the same red as text: 4.8:1 on titanium (the fill colour is 4.2:1 there) */
++  --color-lc-cyan: #4c8dff; /* information, an open panel, ERS and aero: electric blue, kept clear of the teal accent */
+   --color-lc-purple: #b845ff; /* overall fastest */
+-  --color-lc-green: #00e676; /* personal best, gaining time, success */
++  --color-lc-green: #39d353; /* personal best, gaining time, success: shifted toward yellow-green to stay clear of the teal accent */
+   --color-lc-amber: #ffb300; /* caution, warnings */
+   --color-lc-pink: #ff6b8a; /* third sector on maps */
+   /* Text in a soft badge: crimson and purple a quarter of the way to chalk, so they hold 4.5:1 on a 12 % fill */
+-  --color-lc-crimson-hi: #fc5d6c;
++  --color-lc-crimson-hi: #ff6155;
+   --color-lc-purple-hi: #c772fe;
+ 
++
++  /* Function colours (the pit wall's meanings, one each). Fills, bars and strips; text in these hues on a raised surface
++     takes the -ink tone where the plain one is under 4.5:1 */
++  --color-lc-ers: #4c8dff; /* ERS and battery: electric blue (cyan read as teal beside the accent) */
++  --color-lc-flag: #ffb000; /* yellow flag, virtual safety car */
++  --color-lc-sc: #ff7a00; /* safety car */
++  --color-lc-t-purple: #a855f7; /* timing: overall best */
++  --color-lc-t-purple-ink: #b07bf9; /* the same as text: 5.8:1 on titanium (the fill colour is 4.4:1) */
++  --color-lc-t-green: #39d353; /* timing: personal best (was #22c55e: 45 against the teal, 56 now, in colour-difference units) */
++  --color-lc-t-yellow: #eab308; /* timing: no gain */
++
+   /* Colour-blind palettes only (palette.css): the pairs that stay apart without red against green */
+   --color-lc-azure: #4da6ff;
+   --color-lc-tangerine: #ff8a1f;
+@@ -31,17 +50,17 @@
+   --color-lc-copper: #d98162; /* best, apart from caution, the player's volt and information in red-green vision */
+ 
+   /* Surfaces, darkest first */
+-  --color-lc-well: #030304; /* inset wells inside a card: inputs, stat tiles */
+-  --color-lc-void: #060607; /* the canvas, ink on volt */
+-  --color-lc-carbon: #0e0e10; /* panels and cards */
+-  --color-lc-titanium: #1a1a1d; /* raised wells, slider track, an off switch */
+-  --color-lc-line: #262628; /* hairlines inside a sheet, a chosen pill */
+-  --color-lc-keyline: #3c3c41; /* key caps, prompt outlines, hairline under the pointer */
++  --color-lc-well: #050506; /* inset wells inside a card: inputs, stat tiles */
++  --color-lc-void: #000000; /* the canvas, ink on volt */
++  --color-lc-carbon: #0b0b0c; /* panels and cards */
++  --color-lc-titanium: #181b1d; /* raised wells, slider track, an off switch */
++  --color-lc-line: #262a2c; /* hairlines inside a sheet, a chosen pill */
++  --color-lc-keyline: #565f64; /* key caps, prompt outlines, hairline under the pointer */
+ 
+   /* Text, dimmest first */
+-  --color-lc-dim: #6e6e74; /* placeholders, disabled text */
+-  --color-lc-slate: #8a8a8f; /* labels, secondary text */
+-  --color-lc-fog: #c9c9cc; /* body copy on dark sheets */
++  --color-lc-dim: #8b9397; /* disabled text, list markers: 6.3:1 on carbon, 5.5:1 on titanium, 4.6:1 on a chosen pill (was #6e6e74, 3.8:1) */
++  --color-lc-slate: #9aa2a6; /* labels, secondary text, placeholders: 7.6:1 on carbon, 5.6:1 on a chosen pill */
++  --color-lc-fog: #c8ccce; /* body copy on dark sheets (the silver) */
+   --color-lc-chalk: #f5f5f5; /* primary text */
+ 
+   /* Shape */
+@@ -55,7 +74,8 @@
+   /* Depth: one shadow per level, hairline or shadow but not both for the same edge */
+   --shadow-lc-pop: 0 12px 32px rgba(0, 0, 0, 0.5); /* popovers, toasts, HUD panels */
+   --shadow-lc-sheet: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+-  --shadow-lc-focus: 0 0 0 5px rgba(240, 41, 29, 0.12); /* the cursor's halo */
++  --lc-slant: 12deg; /* the one angle: tabs, button ends, banners, the strip on a driver card */
++  --shadow-lc-focus: 0 0 0 5px rgba(0, 210, 190, 0.16); /* the cursor's halo */
+ 
+   /* Motion: 200 ms on this curve for every state change */
+   --ease-lc: cubic-bezier(0.2, 0.8, 0.2, 1);
+@@ -77,6 +97,7 @@
+   --color-lc-hot: var(--lc-sem-hot);
+   --font-lc-display: var(--font-display), var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+   --font-lc-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
++  --font-lc-stencil: var(--font-stencil), var(--font-display), "Segoe UI", system-ui, sans-serif;
+   --font-lc-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+ }
+ 
+@@ -149,17 +170,17 @@
+   color-scheme: dark;
+ 
+   /* ---- LibreCorsa Brand & Telemetry Palette ---- */
+-  --lc-volt: #f0291d;          /* Primary Brand: Endurance Pro-Class Acid Volt */
+-  --lc-volt-dim: #e8291c;      /* Pressed / Secondary Volt */
+-  --lc-crimson: #ff2a3c;       /* Secondary Brand: Monza Rosso / Braking Zone */
+-  --lc-cyan: #00e5ff;          /* Engineering / Aero X-Mode / WebRTC Telemetry */
+-  --lc-void: #060607;          /* Deepest Asphalt Canvas */
+-  --lc-carbon: #0e0e10;        /* Primary Autoclave Carbon Panel */
+-  --lc-titanium: #1a1a1d;      /* Elevated Surface / Card Well */
+-  --lc-border: #262628;        /* Precision Chassis Hairline */
+-  --lc-slate: #8a8a8f;         /* Alcantara Muted Telemetry Label */
+-  --lc-fog: #c9c9cc;           /* Body copy and secondary text on dark sheets */
+-  --lc-keyline: #3c3c41;       /* Key-cap and prompt outlines */
++  --lc-volt: #00d2be;          /* Primary brand: bright teal */
++  --lc-volt-dim: #00a19b;      /* Pressed / deep teal */
++  --lc-crimson: #f0291d;       /* Function red: loss, braking */
++  --lc-cyan: #4c8dff;          /* Engineering / ERS: electric blue */
++  --lc-void: #000000;          /* Deepest Asphalt Canvas */
++  --lc-carbon: #0b0b0c;        /* Primary Autoclave Carbon Panel */
++  --lc-titanium: #181b1d;      /* Elevated Surface / Card Well */
++  --lc-border: #262a2c;        /* Precision Chassis Hairline */
++  --lc-slate: #9aa2a6;         /* Alcantara Muted Telemetry Label */
++  --lc-fog: #c8ccce;           /* Body copy and secondary text on dark sheets */
++  --lc-keyline: #565f64;       /* Key-cap and prompt outlines */
+   --lc-white: #f5f5f5;         /* Pitboard High-Contrast White */
+ 
+   /* ---- Racing Line shape & motion ---- */
+@@ -169,35 +190,35 @@
+ 
+   /* ---- Semantic Motorsport Telemetry ---- */
+   --lc-sector-purple: #b845ff; /* Overall Fastest Sector */
+-  --lc-sector-green: #00e676;  /* Personal Best / Full Throttle */
++  --lc-sector-green: #39d353;  /* Personal Best / Full Throttle */
+   --lc-sector-amber: #ffb300;  /* Caution / Lift & Coast */
+ 
+   /* Legacy aliases kept for backwards compatibility */
+-  --f1-red: #ff2a3c;
+-  --f1-carbon: #0e0e10;
+-  --f1-carbon-deep: #060607;
++  --f1-red: #f0291d;
++  --f1-carbon: #0b0b0c;
++  --f1-carbon-deep: #000000;
+   --f1-purple: #b845ff;
+-  --f1-green: #00e676;
++  --f1-green: #39d353;
+ }
+ 
+ body {
+   margin: 0;
+   padding: 0;
+-  background-color: #060607;
++  background-color: #000000;
+   color: #f5f5f5;
+   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+   overflow: hidden;
+ }
+ 
+ .f1-panel {
+-  background: linear-gradient(165deg, rgba(14, 14, 16, 0.94) 0%, rgba(6, 6, 7, 0.97) 100%);
+-  border: 1px solid #262628;
++  background: linear-gradient(165deg, rgba(11, 11, 12, 0.94) 0%, rgba(0, 0, 0, 0.97) 100%);
++  border: 1px solid #262a2c;
+   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+ }
+ 
+ .f1-corner-tr {
+-  border-top: 2px solid #f0291d;
+-  border-right: 2px solid #f0291d;
++  border-top: 2px solid #00d2be;
++  border-right: 2px solid #00d2be;
+   border-top-right-radius: 3px;
+ }
+ 
+@@ -207,7 +228,7 @@
+ 
+ /* ---- LibreCorsa In-Race Telemetry HUD ---- */
+ .hud-panel {
+-  background: linear-gradient(165deg, rgba(14, 14, 16, 0.88) 0%, rgba(6, 6, 7, 0.93) 100%);
++  background: linear-gradient(165deg, rgba(11, 11, 12, 0.88) 0%, rgba(0, 0, 0, 0.93) 100%);
+   border: 1px solid rgba(38, 38, 40, 0.95);
+   backdrop-filter: blur(10px);
+   box-shadow:
+@@ -229,7 +250,7 @@
+   font-size: 10px;
+   letter-spacing: 0.14em;
+   text-transform: uppercase;
+-  color: #8a8a8f;
++  color: #9aa2a6;
+ }
+ 
+ .hud-slant {
+@@ -285,8 +306,8 @@
+     outline: 2px solid var(--lc-volt);
+     outline-offset: 2px;
+     box-shadow:
+-      0 0 0 5px rgba(240, 41, 29, 0.14),
+-      0 0 22px rgba(240, 41, 29, 0.28);
++      0 0 0 5px rgba(0, 210, 190, 0.14),
++      0 0 22px rgba(0, 210, 190, 0.28);
+   }
+   /* Toggles and sliders hide their input inside a label: ring the whole row */
+   :where(label):has(:where(input):focus-visible),
+@@ -294,7 +315,7 @@
+     outline: 2px solid var(--lc-volt);
+     outline-offset: 1px;
+     border-radius: 4px;
+-    background-color: rgba(240, 41, 29, 0.06);
++    background-color: rgba(0, 210, 190, 0.06);
+   }
+   :where(label) :where(input[type="range"]):focus-visible,
+   :where(html[data-input="pad"]) :where(label) :where(input[type="range"]):focus {
+@@ -376,7 +397,7 @@
+     font-size: 11px;
+     letter-spacing: 0.16em;
+     text-transform: uppercase;
+-    color: #8a8a8f;
++    color: #9aa2a6;
+   }
+ 
+   /* The name of a field, above it: sentence case, never tracked caps (that would read as an eyebrow) */
+@@ -558,14 +579,14 @@
+ 
+   /* Opaque sheet (menus over a dimmed scene, cards inside a sheet use .lc-card) */
+   .lc-sheet {
+-    background: rgba(14, 14, 16, 0.9);
++    background: rgba(11, 11, 12, 0.9);
+     border: 1px solid rgba(255, 255, 255, 0.07);
+     border-radius: var(--lc-r-sheet);
+   }
+ 
+   .lc-card {
+-    background: #0e0e10;
+-    border: 1px solid #262628;
++    background: #0b0b0c;
++    border: 1px solid #262a2c;
+     border-radius: var(--lc-r-card);
+   }
+ 
+@@ -586,7 +607,7 @@
+     border-radius: 999px;
+     outline: none;
+     cursor: pointer;
+-    background: linear-gradient(90deg, #f0291d 0 var(--lc-fill, 50%), #1a1a1d var(--lc-fill, 50%) 100%);
++    background: linear-gradient(90deg, #00d2be 0 var(--lc-fill, 50%), #181b1d var(--lc-fill, 50%) 100%);
+   }
+   .lc-range::-webkit-slider-thumb {
+     -webkit-appearance: none;
+@@ -594,15 +615,15 @@
+     height: 20px;
+     border-radius: 50%;
+     background: #f5f5f5;
+-    border: 4px solid #f0291d;
+-    box-shadow: 0 0 0 5px rgba(240, 41, 29, 0.14);
++    border: 4px solid #00d2be;
++    box-shadow: 0 0 0 5px rgba(0, 210, 190, 0.14);
+   }
+   .lc-range::-moz-range-thumb {
+     width: 13px;
+     height: 13px;
+     border-radius: 50%;
+     background: #f5f5f5;
+-    border: 4px solid #f0291d;
++    border: 4px solid #00d2be;
+   }
+   .lc-range:disabled {
+     cursor: not-allowed;
+@@ -672,10 +693,10 @@
+   @keyframes lc-listen {
+     0%,
+     100% {
+-      box-shadow: 0 0 0 0 rgba(240, 41, 29, 0.5);
++      box-shadow: 0 0 0 0 rgba(0, 210, 190, 0.5);
+     }
+     50% {
+-      box-shadow: 0 0 0 6px rgba(240, 41, 29, 0);
++      box-shadow: 0 0 0 6px rgba(0, 210, 190, 0);
+     }
+   }
+   /* Flags */
+@@ -835,7 +856,7 @@
+ 
+ /*
+  * A light reading surface (SitePage: About, Privacy). The same token names, remapped on the page's root, so every
+- * `bg-lc-*` / `text-lc-*` inside it turns light with no component change. Body ink is 0b0b0c on f2f2f2 (17:1); the red
++ * `bg-lc-*` / `text-lc-*` inside it turns light with no component change. Body ink is 0b0b0c on f2f2f2 (17:1); the teal
+  * deepens so light ink on it holds 4.5:1.
+  */
+ .lc-paper {
+@@ -846,11 +867,120 @@
+   --color-lc-titanium: #e6e6e8;
+   --color-lc-line: #d6d6d9;
+   --color-lc-keyline: #b9b9be;
+-  --color-lc-dim: #85858b;
++  --color-lc-dim: #66666c;
+   --color-lc-slate: #5e5e64;
+   --color-lc-fog: #2e2e33;
+   --color-lc-chalk: #0b0b0c;
+-  --color-lc-volt: #c4160b;
+-  --color-lc-volt-hi: #d81f12;
+-  --color-lc-volt-dim: #a81209;
++  --color-lc-volt: #00706a; /* deep teal: light ink on it 5.3:1 */
++  --color-lc-volt-hi: #00807a;
++  --color-lc-volt-dim: #00605b;
++}
++
++
++/*
++ * Pit-wall motifs (Parc Fermé design pass). One slant, 12 degrees (--lc-slant). Nothing here clips: a slanted control is
++ * skewed and its label skewed back, so the focus halo and outline of the cursor still draw in full.
++ */
++.lc-slant {
++  transform: skewX(calc(var(--lc-slant) * -1));
++}
++.lc-unslant {
++  transform: skewX(var(--lc-slant));
++}
++/* A 4 px team-colour strip down the left edge of a (short) card, leaning on the slant from its bottom corner. --lc-team is the team's colour. */
++.lc-team-strip {
++  position: relative;
++  isolation: isolate;
++  overflow: hidden;
++}
++.lc-team-strip::before {
++  content: "";
++  position: absolute;
++  z-index: 1;
++  top: 0;
++  bottom: 0;
++  left: 0;
++  width: 4px;
++  background: var(--lc-team, var(--color-lc-keyline));
++  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
++  transform: skewX(calc(var(--lc-slant) * -1));
++  transform-origin: left bottom;
++}
++/* Seal tape: fine diagonal hatching, for dividers and empty states only */
++.lc-hatch {
++  background-image: repeating-linear-gradient(
++    calc(90deg + var(--lc-slant)),
++    rgb(255 255 255 / 0.1) 0 1px,
++    transparent 1px 7px
++  );
++}
++.lc-hatch-rule {
++  height: 6px;
++  border-top: 1px solid var(--color-lc-line);
++  border-bottom: 1px solid var(--color-lc-line);
++  background-image: repeating-linear-gradient(
++    calc(90deg + var(--lc-slant)),
++    rgb(255 255 255 / 0.14) 0 1px,
++    transparent 1px 6px
++  );
++}
++/* A faint garage-floor grid behind a hero picture: two sets of lines, fading out toward the edges */
++.lc-garage-grid {
++  background-image:
++    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
++    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px),
++    radial-gradient(ellipse 70% 60% at 50% 55%, rgb(255 255 255 / 0.05), transparent 70%);
++  background-size:
++    48px 48px,
++    48px 48px,
++    100% 100%;
++  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 55%, #000 35%, transparent 100%);
++  mask-image: radial-gradient(ellipse 85% 80% at 50% 55%, #000 35%, transparent 100%);
++}
++/* Stencil numerals and codes */
++.lc-stencil {
++  font-family: var(--font-lc-stencil);
++  font-weight: 700;
++  letter-spacing: 0.04em;
++  text-transform: uppercase;
++  line-height: 0.9;
++}
++/* Slide-in along the slant: 180 ms, no bounce. The offset leans 12 degrees from vertical (6 / 28.2 = tan 12). */
++@keyframes lc-slant-in {
++  from {
++    opacity: 0;
++    transform: translate(-6px, 28px);
++  }
++  to {
++    opacity: 1;
++    transform: none;
++  }
++}
++.lc-slant-in {
++  animation: lc-slant-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
++  animation-delay: calc(var(--lc-i, 0) * 30ms);
++}
++@media (prefers-reduced-motion: reduce) {
++  .lc-slant-in {
++    animation: none;
++  }
++}
++
++/* Brushed silver, for hero and title surfaces only (never behind body text): #e6e8e9 to #a9aeb1, 9.4:1 or more on black */
++.lc-brushed {
++  background-image:
++    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.16) 0 1px, rgb(0 0 0 / 0.06) 1px 3px),
++    linear-gradient(135deg, #e6e8e9, #a9aeb1);
++}
++.lc-brushed-text {
++  color: var(--color-lc-silver);
++  background-image: linear-gradient(135deg, #e6e8e9, #a9aeb1);
++  -webkit-background-clip: text;
++  background-clip: text;
++  -webkit-text-fill-color: transparent;
++}
++/* One datum per cell, on a strict grid: every number is tabular, so columns of figures line up */
++.lc-mono,
++.lc-data {
++  font-variant-numeric: tabular-nums;
+ }
+diff -ruN a/world/src/app/layout.tsx b/world/src/app/layout.tsx
+--- a/world/src/app/layout.tsx
++++ b/world/src/app/layout.tsx
+@@ -30,6 +30,14 @@
+   display: "swap",
+ });
+ 
++// Stencil numerals and driver codes: the display face's stencil cut (SIL OFL 1.1, licence alongside), one variable file
++const bigShouldersStencil = localFont({
++  src: "./fonts/big-shoulders-stencil-variable.woff2",
++  weight: "100 900",
++  variable: "--font-stencil",
++  display: "swap",
++});
++
+ const geistMono = localFont({
+   src: "./fonts/geist-mono-variable.woff2",
+   weight: "100 900",
+@@ -116,7 +124,7 @@
+   return (
+     <html
+       lang="en"
+-      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable} ${bigShoulders.variable}`}
++      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable} ${bigShoulders.variable} ${bigShouldersStencil.variable}`}
+     >
+       <body className="bg-lc-void text-lc-chalk antialiased">
+         {/* Old links to "/" go on to the game at /play before the home page is drawn (forward-to-game.ts) */}
+diff -ruN a/world/src/app/palette.css b/world/src/app/palette.css
+--- a/world/src/app/palette.css
++++ b/world/src/app/palette.css
+@@ -1,3 +1,4 @@
++/* Modified by Parc Fermé (design): loss takes the text-safe red, no change to the simulation; see world/UPSTREAM.md. */
+ /*
+  * Semantic colours: what a colour means, apart from which colour it is. Components that show gain and loss, hot and
+  * cold, best laps or cautions use these (`text-lc-gain`, `bg-lc-loss`, `var(--lc-sem-best)`), so a colour-blind
+@@ -6,7 +7,7 @@
+  */
+ :root {
+   --lc-sem-gain: var(--color-lc-green); /* gaining time, personal best, connected, success */
+-  --lc-sem-loss: var(--color-lc-crimson); /* losing time, invalid lap, error */
++  --lc-sem-loss: var(--color-lc-crimson-text); /* losing time, invalid lap, error */
+   --lc-sem-best: var(--color-lc-purple); /* overall or session best */
+   --lc-sem-best-ink: var(--color-lc-purple-hi); /* best as text on its own soft fill */
+   --lc-sem-loss-ink: var(--color-lc-crimson-hi); /* loss as text on its own soft fill */
+diff -ruN a/world/src/components/home/HomeHub.tsx b/world/src/components/home/HomeHub.tsx
+--- a/world/src/components/home/HomeHub.tsx
++++ b/world/src/components/home/HomeHub.tsx
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits, the game-style section tabs, the Teams section and the hero render only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+@@ -6,7 +6,7 @@
+ import { focusables, focusOnHover, useFocusNav } from "@/components/menu/useFocusNav";
+ import { LayoutChoice } from "@/components/LayoutChoice";
+ import { SourceChip } from "@/components/SourceChip";
+-import { Button, EmptyState, MediaTile, Select, Tabs } from "@/components/ui";
++import { Button, EmptyState, MediaTile, Segmented, Select, Tabs } from "@/components/ui";
+ import { Icon } from "@/components/ui/icons";
+ import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
+ import { KeyCap, PadGlyph, PromptBar, type Prompt } from "@/components/ui/prompts";
+@@ -21,6 +21,8 @@
+ import { HomeLapTimes } from "./HomeLapTimes";
+ import { PLAY_HREF, rememberPicks, storedPicks } from "./play";
+ import { TEXT_LINK } from "./SitePage";
++import { TeamCar, TeamsPanel } from "./TeamsPanel";
++import { FIELD_TEAMS, teamBySlug } from "@/data/field";
+ 
+ /*
+  * The home page, laid out like a console racer's home hub. Sections across the top (Q / E, or a controller's
+@@ -33,16 +35,26 @@
+  * and Start drives.
+  */
+ 
+-type Tab = "home" | "circuits" | "cars" | "laps" | "whats-new" | "about";
+-const TABS: { id: Tab; label: string }[] = [
+-  { id: "home", label: "Home" },
+-  { id: "circuits", label: "Circuits" },
+-  { id: "cars", label: "Cars" },
+-  { id: "laps", label: "Lap times" },
+-  { id: "whats-new", label: "What's new" },
++/** The sections. "whats-new" has no tab of its own: it is the second page of Data, beside Lap times. */
++type Tab = "home" | "circuits" | "teams" | "cars" | "laps" | "whats-new" | "about";
++/**
++ * The game-style strip and where each tab leads. Quick Race is the old Home (Drive, the circuit and the car, and the
++ * page the hub opens on); Race Weekend is the circuit wall; Garage is the car wall; Data holds Lap times and What's new.
++ */
++const TABS: { id: Exclude<Tab, "whats-new">; label: string }[] = [
++  { id: "circuits", label: "Race Weekend" },
++  { id: "home", label: "Quick Race" },
++  { id: "teams", label: "Teams" },
++  { id: "cars", label: "Garage" },
++  { id: "laps", label: "Data" },
+   { id: "about", label: "About" },
+ ];
++/** The tab that lights for a section (What's new lives under Data) */
++const tabOf = (t: Tab): Exclude<Tab, "whats-new"> => (t === "whats-new" ? "laps" : t);
+ 
++/** The team picked on the Teams page (a slug), remembered in this browser; the home hero wears its car */
++const TEAM_KEY = "parcferme.team";
++
+ /** The What's new feed the visitor last opened (its fingerprint), so a new or updated day lights the tab again */
+ const WHATS_NEW_SEEN_KEY = "librecorsa.whatsNewSeen";
+ 
+@@ -98,6 +110,25 @@
+ 
+ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
+   const [tab, setTab] = useState<Tab>("home");
++  // The silver-and-teal team until another is picked: its car wears the accent colour
++  const [teamSlug, setTeamSlug] = useState((FIELD_TEAMS.find((t) => t.slug === "silberpfeil-racing") ?? FIELD_TEAMS[0]).slug);
++  const team = teamBySlug(teamSlug) ?? FIELD_TEAMS[0];
++  useEffect(() => {
++    try {
++      const saved = localStorage.getItem(TEAM_KEY);
++      if (teamBySlug(saved)) setTeamSlug(saved as string);
++    } catch {
++      // Storage unavailable: the first team's car
++    }
++  }, []);
++  const pickTeam = useCallback((slug: string) => {
++    setTeamSlug(slug);
++    try {
++      localStorage.setItem(TEAM_KEY, slug);
++    } catch {
++      // Storage unavailable: the pick lasts for this visit
++    }
++  }, []);
+   const [layoutId, setLayoutId] = useState(data.defaultTrackId);
+   const [carId, setCarId] = useState(data.defaultCarId);
+   const { mode, family } = useInputMode();
+@@ -142,7 +173,7 @@
+       // Storage unavailable: the dot stays off for this visit
+     }
+   }, [tab, whatsNewToken]);
+-  const tabs = useMemo(() => TABS.map((t) => (t.id === "whats-new" && unseenUpdates ? { ...t, badge: UNREAD_DOT } : t)), [unseenUpdates]);
++  const tabs = useMemo(() => TABS.map((t) => (t.id === "laps" && unseenUpdates ? { ...t, badge: UNREAD_DOT } : t)), [unseenUpdates]);
+ 
+   // A returning player's last circuit and car (the page is built with the defaults)
+   useEffect(() => {
+@@ -173,7 +204,7 @@
+   }, []);
+   const cycle = useCallback(
+     (by: 1 | -1) => {
+-      const at = TABS.findIndex((t) => t.id === tab);
++      const at = TABS.findIndex((t) => t.id === tabOf(tab));
+       go(TABS[(at + by + TABS.length) % TABS.length].id, true);
+     },
+     [tab, go]
+@@ -215,6 +246,22 @@
+     autoFocus: false,
+   });
+ 
++  /** The two pages of Data: the online lap board and the change notes */
++  const dataSwitch = (
++    <div className="flex pb-4">
++      <Segmented
++        aria-label="Data pages"
++        size="sm"
++        value={tab === "whats-new" ? "whats-new" : "laps"}
++        onChange={(id) => go(id as Tab)}
++        options={[
++          { id: "laps", label: "Lap times" },
++          { id: "whats-new", label: <>What&apos;s new{unseenUpdates ? UNREAD_DOT : null}</> },
++        ]}
++      />
++    </div>
++  );
++
+   /** The prompts along the bottom: the controller's buttons once one is used, else the keys */
+   // The lap times' pages turn with the triggers (Z / C) while the board is on the Lap times section
+   const pagePrompt: Prompt[] = tab === "laps" && boardShown ? [{ action: "pages", label: "Lap times page" }] : [];
+@@ -257,7 +304,7 @@
+           >
+             <Tabs
+               tabs={tabs}
+-              value={tab}
++              value={tabOf(tab)}
+               onChange={(id) => go(id)}
+               aria-label="Sections"
+               panelId={PANEL_ID}
+@@ -288,11 +335,13 @@
+             ref={panelRef}
+             id={PANEL_ID}
+             role="tabpanel"
+-            aria-label={TABS.find((t) => t.id === tab)?.label}
++            aria-label={TABS.find((t) => t.id === tabOf(tab))?.label}
+             tabIndex={-1}
+             data-nav-scroll
+             className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none max-lg:pb-24 ${GUTTER}`}
+           >
++            {/* Each section slides in along the 12 degree slant (180 ms; not at all under reduced motion) */}
++            <div key={tab === "whats-new" ? "laps" : tab} className="lc-slant-in h-full">
+             {tab === "home" ? (
+               <div className="grid gap-3 lg:h-full lg:min-h-[520px] lg:grid-cols-12 lg:grid-rows-2">
+                 <a
+@@ -303,23 +352,30 @@
+                   aria-label={`Drive: ${venue.name}, ${layout.layout}, in the ${car.title}`}
+                   className={`${TILE} flex min-h-[300px] lg:col-span-7 lg:row-span-2`}
+                 >
+-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+-                  <img
+-                    src={withBasePath("/home/hero-1600.webp")}
+-                    srcSet={[960, 1600, 2560].map((w) => `${withBasePath(`/home/hero-${w}.webp`)} ${w}w`).join(", ")}
+-                    sizes="(min-width: 64rem) 58vw, 100vw"
+-                    alt=""
+-                    fetchPriority="high"
+-                    className="absolute inset-0 h-full w-full object-cover object-[62%_50%] transition-transform duration-500 ease-lc group-hover:scale-[1.02] motion-reduce:transition-none"
++                  {/* The garage floor, the picked team's colour behind its car, and the car (a render in a plain body colour) */}
++                  <span aria-hidden className="lc-garage-grid absolute inset-0" />
++                  <span
++                    aria-hidden
++                    className="absolute inset-0 opacity-25"
++                    style={{ background: `radial-gradient(ellipse 55% 55% at 58% 42%, ${team.color}, transparent 72%)` }}
+                   />
++                  <TeamCar
++                    key={team.slug}
++                    team={team}
++                    eager
++                    className="absolute top-[6%] left-[6%] h-auto max-h-[62%] w-[88%] object-contain object-top"
++                  />
++                  <span aria-hidden className="lc-brushed absolute inset-x-0 top-0 h-[3px]" />
+                   {/* A scrim under the words, so they read over any frame of the picture */}
+                   <span aria-hidden className="absolute inset-0 bg-linear-to-t from-lc-void/95 via-lc-void/40 via-45% to-transparent to-70%" />
+                   <span className="relative mt-auto flex w-full flex-col gap-3 p-6 sm:p-8">
+-                    <span className="lc-disp text-[clamp(52px,7.4vw,112px)]">Drive</span>
++                    <span aria-hidden className="lc-hatch-rule w-28" />
++                    <span className="lc-disp lc-brushed-text text-[clamp(52px,7.4vw,112px)]">Drive</span>
+                     <span className="flex items-center gap-2 text-[15px] font-semibold text-lc-fog">
+                       <Icon name="drive" className="text-lc-chalk" />
+                       {venue.name}, {layout.layout}. {car.title}.
+                     </span>
++                    <span className="lc-hint text-[13px]">Car shown: {team.name}</span>
+                   </span>
+                 </a>
+ 
+@@ -370,7 +426,7 @@
+                   className={`${TILE} flex min-h-[230px] cursor-pointer flex-col gap-3 p-5 lg:col-span-3`}
+                 >
+                   <span className="flex min-h-0 flex-1 items-center justify-center">
+-                    <CarThumb key={car.id} src={car.thumb} eager className="h-auto max-h-full w-full object-contain" />
++                    <CarThumb key={car.id} src={car.thumb ?? withBasePath(`/teams/${team.slug}.webp`)} eager className="h-auto max-h-full w-full object-contain" />
+                   </span>
+                   <span className="flex flex-col items-start gap-1.5">
+                     <span className={TILE_TITLE}>{car.title}</span>
+@@ -404,6 +460,8 @@
+             ) : null}
+ 
+             {/* The online board of every car, loaded when the section is opened; it starts on the hub's circuit */}
++            {tab === "laps" || tab === "whats-new" ? dataSwitch : null}
++            {tab === "teams" ? <TeamsPanel picked={teamSlug} onPick={pickTeam} /> : null}
+             {tab === "laps" ? (
+               <HomeLapTimes circuits={boardCircuits} circuit={layout.id} carTags={data.boardCars} scrollRoot={panelRef} onShown={setBoardShown} />
+             ) : null}
+@@ -588,6 +646,7 @@
+                 </div>
+               </div>
+             ) : null}
++            </div>
+           </div>
+         </main>
+ 
+diff -ruN a/world/src/components/home/SitePage.tsx b/world/src/components/home/SitePage.tsx
+--- a/world/src/components/home/SitePage.tsx
++++ b/world/src/components/home/SitePage.tsx
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits, design tokens and the hatch rule only, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+ import Link from "next/link";
+ import { Button } from "@/components/ui/Button";
+@@ -70,7 +70,9 @@
+           </Link>
+           {action}
+         </header>
+-        <main id="content" tabIndex={-1} className="flex flex-col gap-16 pt-12 outline-none phone:gap-12 phone:pt-8">
++        {/* Seal tape under the header: the page is parc fermé, hands off */}
++        <div aria-hidden className="lc-hatch-rule mt-3" />
++        <main id="content" tabIndex={-1} className="lc-slant-in flex flex-col gap-16 pt-12 outline-none phone:gap-12 phone:pt-8">
+           {children}
+         </main>
+       </div>
+diff -ruN a/world/src/components/home/TeamsPanel.tsx b/world/src/components/home/TeamsPanel.tsx
+--- /dev/null
++++ b/world/src/components/home/TeamsPanel.tsx
+@@ -0,0 +1,117 @@
++// New in Parc Fermé (design): the Teams page of the home hub. It shows the field; it never changes what the game races.
++"use client";
++
++import React from "react";
++import { Badge } from "@/components/ui/Badge";
++import { Button } from "@/components/ui/Button";
++import { Card } from "@/components/ui/Surface";
++import { withBasePath } from "@/lib/base-path";
++import { FIELD_TEAMS, PACE_SCALE, paceFraction, type FieldDriver, type FieldTeam } from "@/data/field";
++
++/** A team's car render, drawn in its colour on the garage-floor grid */
++export const TeamCar: React.FC<{ team: FieldTeam; className?: string; eager?: boolean }> = ({ team, className, eager }) => (
++  // eslint-disable-next-line @next/next/no-img-element
++  <img
++    src={withBasePath(`/teams/${team.slug}.webp`)}
++    alt=""
++    width={1200}
++    height={600}
++    loading={eager ? "eager" : "lazy"}
++    decoding="async"
++    className={className}
++    onError={(e) => {
++      e.currentTarget.style.visibility = "hidden";
++    }}
++  />
++);
++
++/** The grid of a driver row: code, name, pace bar, pace figure. One datum per cell, the same columns on every card. */
++const ROW_GRID = "grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(3rem,0.8fr)_5.5ch] items-center gap-x-3";
++
++/** A pace bar: a 0.930 to 0.980 scale, because the whole field sits inside it */
++const PaceBar: React.FC<{ driver: FieldDriver }> = ({ driver }) => (
++  <div
++    role="meter"
++    aria-label={`${driver.name} pace`}
++    aria-valuemin={PACE_SCALE.min}
++    aria-valuemax={PACE_SCALE.max}
++    aria-valuenow={driver.pace}
++    aria-valuetext={`${driver.pace.toFixed(4)}, assumed, on a ${PACE_SCALE.min.toFixed(3)} to ${PACE_SCALE.max.toFixed(3)} scale`}
++    className="relative h-2 min-w-0 overflow-hidden bg-lc-well inset-ring inset-ring-lc-keyline"
++  >
++    <span className="absolute inset-y-0 left-0 bg-lc-silver" style={{ width: `${(paceFraction(driver.pace) * 100).toFixed(1)}%` }} />
++  </div>
++);
++
++/** A driver: a 4 px strip in the team's colour, then four cells: the stencilled code, the name, the pace bar, the pace */
++const DriverCard: React.FC<{ driver: FieldDriver }> = ({ driver }) => (
++  <li
++    className={`lc-team-strip ${ROW_GRID} rounded-lc-tile border border-white/7 bg-lc-well py-3 pr-4 pl-6`}
++    style={{ "--lc-team": driver.teamColorHex } as React.CSSProperties}
++  >
++    <span aria-hidden className="lc-stencil text-[30px] text-lc-chalk">
++      {driver.code}
++    </span>
++    <span className="lc-title min-w-0 truncate text-[15px] text-lc-chalk">
++      <span className="sr-only">{driver.code}, </span>
++      {driver.name}
++    </span>
++    <PaceBar driver={driver} />
++    <span className="lc-mono text-right text-[13px] text-lc-chalk">{driver.pace.toFixed(4)}</span>
++  </li>
++);
++
++export const TeamsPanel: React.FC<{ picked: string; onPick: (slug: string) => void }> = ({ picked, onPick }) => (
++  <div className="flex flex-col gap-6 pt-2">
++    <div className="flex max-w-[78ch] flex-col gap-2">
++      <p className="lc-body m-0 text-lc-fog">
++        The World&apos;s 2026 field: six teams, twelve drivers, all fictional. Pick a team and its car is the one on Home.
++      </p>
++      <p className="lc-hint m-0 text-[13px]">
++        Pace is the field&apos;s final pace, an <Badge tone="warn" size="sm">ASSUMED</Badge> model input (the fraction of the car&apos;s limit a
++        driver runs at), not a measurement. Bars run from {PACE_SCALE.min.toFixed(3)} to {PACE_SCALE.max.toFixed(3)}. Your pick is
++        remembered in this browser; it does not change the AI field or the car&apos;s paint in the race yet.
++      </p>
++    </div>
++    <div aria-hidden className="lc-hatch-rule" />
++    <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
++      {FIELD_TEAMS.map((team) => {
++        const isPicked = team.slug === picked;
++        return (
++          <li key={team.slug} className="lc-slant-in">
++            <Card
++              title={
++                <span className="flex items-center gap-2.5">
++                  <span aria-hidden className="lc-slant inline-block h-4 w-2 shrink-0 ring-1 ring-white/20" style={{ background: team.color }} />
++                  {team.name}
++                </span>
++              }
++              className={isPicked ? "border-lc-chalk/60" : undefined}
++              action={
++                <Button size="sm" variant="secondary" aria-pressed={isPicked} onClick={() => onPick(team.slug)}>
++                  {isPicked ? "Picked" : "Pick team"}
++                </Button>
++              }
++              bodyClassName="gap-3"
++            >
++              <div className="relative isolate -mx-1 overflow-hidden rounded-lc-tile">
++                <div aria-hidden className="lc-garage-grid absolute inset-0 -z-10" />
++                <div
++                  aria-hidden
++                  className="absolute inset-0 -z-10 opacity-30"
++                  style={{ background: `radial-gradient(ellipse 60% 70% at 50% 60%, ${team.color}, transparent 75%)` }}
++                />
++                <TeamCar team={team} className="mx-auto block h-auto max-h-[170px] w-full object-contain" />
++              </div>
++              <ul className="m-0 flex list-none flex-col gap-2 p-0">
++                {team.drivers.map((d) => (
++                  <DriverCard key={d.code} driver={d} />
++                ))}
++              </ul>
++            </Card>
++          </li>
++        );
++      })}
++    </ul>
++  </div>
++);
+diff -ruN a/world/src/components/hud/TimingPanels.tsx b/world/src/components/hud/TimingPanels.tsx
+--- a/world/src/components/hud/TimingPanels.tsx
++++ b/world/src/components/hud/TimingPanels.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): the "/ laps" digits take the slate token (4.5:1) instead of 40 % opacity, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import { activeLapWord } from "@/lib/track-data";
+@@ -120,7 +121,7 @@
+       <LibreCorsaMark className="h-7 w-7 shrink-0" />
+       <span className="lc-disp flex-1 text-[18px] leading-none">
+         Lap {race.lap}
+-        {race.totalLaps ? <span className="opacity-40">/{race.totalLaps}</span> : null}
++        {race.totalLaps ? <span className="text-lc-slate">/{race.totalLaps}</span> : null}
+       </span>
+       <span className="inline-flex items-center gap-1">
+         <PositionBadge position={race.position} player size="sm" />
+diff -ruN a/world/src/components/hud/styles/BroadcastHud.tsx b/world/src/components/hud/styles/BroadcastHud.tsx
+--- a/world/src/components/hud/styles/BroadcastHud.tsx
++++ b/world/src/components/hud/styles/BroadcastHud.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): the "/ laps" digits take the slate token (4.5:1) instead of 40 % opacity, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import { activeLapWord } from "@/lib/track-data";
+@@ -60,7 +61,7 @@
+           {race ? (
+             <>
+               Lap {race.lap}
+-              {race.totalLaps ? <span className="opacity-40">/{race.totalLaps}</span> : null}
++              {race.totalLaps ? <span className="text-lc-slate">/{race.totalLaps}</span> : null}
+             </>
+           ) : (
+             <>
+diff -ruN a/world/src/components/menu/menu-shell.tsx b/world/src/components/menu/menu-shell.tsx
+--- a/world/src/components/menu/menu-shell.tsx
++++ b/world/src/components/menu/menu-shell.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): the main action leans on the 12 degree slant, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useRef, useState } from "react";
+@@ -159,12 +160,14 @@
+       onPointerEnter={focusOnHover}
+       onClick={onClick}
+       className={cx(
+-        "group flex w-full min-w-0 cursor-pointer items-center border-0 text-left text-lc-chalk",
++        "group lc-slant flex w-full min-w-0 cursor-pointer items-center border-0 text-left text-lc-chalk",
+         MOTION,
+         "outline-none focus-visible:outline-none focus:bg-lc-volt focus:text-lc-void focus:shadow-lc-focus focus:inset-ring-transparent active:bg-lc-volt-dim",
+         s.box,
+       )}
+     >
++      {/* Upright content in a leaning button */}
++      <span className="lc-unslant flex w-full min-w-0 items-center gap-[inherit]">
+       <span
+         aria-hidden
+         className={cx(
+@@ -187,6 +190,7 @@
+           {mode === "pad" ? <PadGlyph button="a" family={family} /> : <KeyCap>Enter</KeyCap>}
+         </span>
+       ) : null}
++      </span>
+     </button>
+   );
+ };
+diff -ruN a/world/src/components/ui/Badge.tsx b/world/src/components/ui/Badge.tsx
+--- a/world/src/components/ui/Badge.tsx
++++ b/world/src/components/ui/Badge.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): colour, radius, type and slant tokens, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+ import { Icon } from "./icons/Icon";
+ import type { IconName } from "./icons/registry";
+@@ -196,16 +197,17 @@
+     <span
+       title={title}
+       {...(ariaLabel ? { role: "img", "aria-label": ariaLabel } : {})}
+-      className={`lc-chip-text inline-flex shrink-0 items-center rounded-full border leading-none whitespace-nowrap ${
++      className={`lc-chip-text lc-slant inline-flex shrink-0 items-center rounded-lc-nub border leading-none whitespace-nowrap ${
+         variant === "outline" ? "" : "border-transparent"
+       } ${sw[variant]} ${SIZE[size]} ${className}`}
+     >
+-      {dot ? (
+-        <StatusDotMark className={variant === "solid" ? sw.inkDot : sw.dot} live={dot === "live"} />
+-      ) : null}
+-      {icon ? <Icon name={icon} size="xs" className={`shrink-0 ${ICON_BOX[size]}`} /> : null}
+-      {leading}
+-      {children}
++      {/* The chip leans 12 degrees; its words stand upright */}
++      <span className="lc-unslant inline-flex items-center gap-[inherit]">
++        {dot ? <StatusDotMark className={variant === "solid" ? sw.inkDot : sw.dot} live={dot === "live"} /> : null}
++        {icon ? <Icon name={icon} size="xs" className={`shrink-0 ${ICON_BOX[size]}`} /> : null}
++        {leading}
++        {children}
++      </span>
+     </span>
+   );
+ };
+diff -ruN a/world/src/components/ui/Button.tsx b/world/src/components/ui/Button.tsx
+--- a/world/src/components/ui/Button.tsx
++++ b/world/src/components/ui/Button.tsx
+@@ -9,6 +9,10 @@
+ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+ export type ButtonSize = "lg" | "md" | "sm";
+ 
++/** Greyed out without a reason: dim ink on titanium (4.8:1), where 40 % opacity left the label under 4:1 */
++const DISABLED_QUIET =
++  "disabled:bg-lc-titanium disabled:text-lc-dim disabled:inset-ring disabled:inset-ring-lc-line disabled:shadow-none aria-disabled:bg-lc-titanium aria-disabled:text-lc-dim aria-disabled:inset-ring aria-disabled:inset-ring-lc-line aria-disabled:shadow-none";
++
+ /**
+  * Variant looks. Primary is the screen's main action (volt); its cursor is the volt edge and halo around it. The rest
+  * take the volt fill under the cursor, except danger, which fills crimson with void ink.
+@@ -28,21 +32,21 @@
+     "outline-none focus-visible:outline-none",
+     "focus:bg-lc-volt focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
+     "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus",
+-    "disabled:opacity-40 aria-disabled:opacity-40",
++    DISABLED_QUIET,
+   ),
+   ghost: cx(
+     "bg-transparent text-lc-slate hover:bg-white/4 hover:text-lc-chalk active:bg-white/2",
+     "outline-none focus-visible:outline-none",
+     "focus:bg-lc-volt focus:text-lc-void focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
+     "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:shadow-lc-focus",
+-    "disabled:opacity-40 aria-disabled:opacity-40",
++    DISABLED_QUIET,
+   ),
+   danger: cx(
+     "bg-transparent text-lc-crimson inset-ring inset-ring-lc-crimson/60 hover:bg-lc-crimson/10 active:bg-lc-crimson/20",
+     "outline-none focus-visible:outline-none",
+     "focus:bg-lc-crimson focus:text-lc-void focus:inset-ring-transparent focus:ring-5 focus:ring-lc-crimson/15 focus:active:bg-lc-crimson/80",
+     "data-cursor:bg-lc-crimson data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:ring-5 data-cursor:ring-lc-crimson/15",
+-    "disabled:opacity-40 aria-disabled:opacity-40",
++    DISABLED_QUIET,
+   ),
+ };
+ 
+@@ -107,7 +111,7 @@
+ 
+ /** The three dots of a loading button */
+ const Dots: React.FC = () => (
+-  <span aria-hidden className="absolute inset-0 flex items-center justify-center gap-1.5">
++  <span aria-hidden className="lc-unslant absolute inset-0 flex items-center justify-center gap-1.5">
+     <span className="lc-dot size-1.5 rounded-full bg-current" />
+     <span className="lc-dot size-1.5 rounded-full bg-current" />
+     <span className="lc-dot size-1.5 rounded-full bg-current" />
+@@ -137,7 +141,7 @@
+   // A link has no disabled state; a button greyed out with a reason wears the readable recipe
+   const withReason = Boolean(disabledReason) && rest.href === undefined;
+   const classes = cx(
+-    "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lc-btn whitespace-nowrap select-none",
++    "lc-slant relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lc-btn whitespace-nowrap select-none",
+     "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+     MOTION,
+     withReason ? WITH_REASON : VARIANT[variant],
+@@ -149,8 +153,8 @@
+   );
+   const inner = (
+     <>
+-      {prompt ? <span className="inline-flex shrink-0 items-center pointer-coarse:hidden">{prompt}</span> : null}
+-      <span className={cx("inline-flex min-w-0 items-center gap-2.5", loading ? "invisible" : undefined)}>
++      {prompt ? <span className="lc-unslant inline-flex shrink-0 items-center pointer-coarse:hidden">{prompt}</span> : null}
++      <span className={cx("lc-unslant inline-flex min-w-0 items-center gap-2.5", loading ? "invisible" : undefined)}>
+         {icon ? <span className="inline-flex shrink-0" aria-hidden>{icon}</span> : null}
+         <span className={cx("lc-title truncate leading-none", s.label)}>{children}</span>
+       </span>
+diff -ruN a/world/src/components/ui/EmptyState.tsx b/world/src/components/ui/EmptyState.tsx
+--- a/world/src/components/ui/EmptyState.tsx
++++ b/world/src/components/ui/EmptyState.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): seal-tape hatching on the empty state, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+ import { cx } from "./styles";
+ 
+@@ -15,6 +16,7 @@
+ export function EmptyState({ icon, children, action, className }: EmptyStateProps) {
+   return (
+     <div className={cx("flex flex-col items-center gap-3.5 px-6 py-9 text-center", className)}>
++      <span aria-hidden className="lc-hatch-rule w-24" />
+       <span
+         aria-hidden
+         className="inline-flex size-12 items-center justify-center rounded-full bg-lc-titanium text-lc-slate inset-ring inset-ring-lc-line [&_svg]:size-6"
+diff -ruN a/world/src/components/ui/Surface.tsx b/world/src/components/ui/Surface.tsx
+--- a/world/src/components/ui/Surface.tsx
++++ b/world/src/components/ui/Surface.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): a team-colour strip on a card, no change to the simulation; see world/UPSTREAM.md.
+ import React, { useId } from "react";
+ import { cx } from "./styles";
+ 
+@@ -35,6 +36,8 @@
+   description?: React.ReactNode;
+   /** Classes of the body that holds the children, in place of its 4 px row gap (a card of blocks, not rows) */
+   bodyClassName?: string;
++  /** A team's colour (a hex from the field): a 4 px strip leaning on the 12 degree slant down the card's left edge */
++  teamColor?: string;
+ }
+ 
+ /**
+@@ -42,14 +45,16 @@
+  * inside a card is a `Well`. Rows go in as children; they sit 4 px apart and bleed 8 px into the padding, so a
+  * row's label lines up with the title.
+  */
+-export function Card({ title, action, description, bodyClassName, className, children, ...rest }: CardProps) {
++export function Card({ title, action, description, bodyClassName, teamColor, className, style, children, ...rest }: CardProps) {
+   const titleId = useId();
+   return (
+     <section
+       {...rest}
+       aria-labelledby={title ? titleId : rest["aria-labelledby"]}
++      style={teamColor ? ({ ...style, "--lc-team": teamColor } as React.CSSProperties) : style}
+       className={cx(
+         "flex min-w-0 flex-col gap-3 rounded-lc-card border border-white/7 bg-lc-carbon/80 p-4.5 text-lc-chalk phone:p-3.5",
++        teamColor ? "lc-team-strip pl-6" : undefined,
+         className,
+       )}
+     >
+diff -ruN a/world/src/components/ui/Tabs.tsx b/world/src/components/ui/Tabs.tsx
+--- a/world/src/components/ui/Tabs.tsx
++++ b/world/src/components/ui/Tabs.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): tabs lean on the 12 degree slant, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useId, useRef } from "react";
+@@ -132,9 +133,9 @@
+           pointing.current = false;
+         }}
+         className={cx(
+-          "flex min-w-0 gap-1 bg-lc-void/80 p-1 inset-ring inset-ring-lc-line",
+-          // One row of a wrapped strip is 48 px tall, so the card radius reads as the same pill
+-          wrap ? "flex-wrap rounded-lc-card" : "overflow-x-auto rounded-full [scrollbar-width:none]",
++          "flex min-w-0 gap-1.5 border-b border-lc-line px-3 pt-1 pb-1.5",
++          // A wrapped strip keeps its rows; a single row scrolls sideways. The side padding holds the slanted ends.
++          wrap ? "flex-wrap" : "overflow-x-auto [scrollbar-width:none]",
+           fill ? "w-full" : undefined,
+         )}
+       >
+@@ -158,7 +159,7 @@
+                 if (reselect || !chosen) onChange(t.id);
+               }}
+               className={cx(
+-                "group lc-title inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full whitespace-nowrap",
++                "group lc-title lc-slant inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lc-nub whitespace-nowrap",
+                 fill ? "flex-1 justify-center px-3" : "px-4",
+                 "pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+                 size === "md" ? "min-h-10 text-[15px]" : "min-h-9 text-[14px]",
+@@ -168,13 +169,15 @@
+                 CURSOR_PILL,
+               )}
+             >
+-              {t.icon ? (
+-                <span aria-hidden className={cx("inline-flex", chosen ? undefined : "opacity-70 group-focus:opacity-100")}>
+-                  {t.icon}
+-                </span>
+-              ) : null}
+-              {t.label}
+-              {t.badge ? <span className="inline-flex not-italic">{t.badge}</span> : null}
++              <span className="lc-unslant inline-flex items-center gap-2">
++                {t.icon ? (
++                  <span aria-hidden className={cx("inline-flex", chosen ? undefined : "opacity-70 group-focus:opacity-100")}>
++                    {t.icon}
++                  </span>
++                ) : null}
++                {t.label}
++                {t.badge ? <span className="inline-flex not-italic">{t.badge}</span> : null}
++              </span>
+             </button>
+           );
+         })}
+diff -ruN a/world/src/components/ui/token-color.ts b/world/src/components/ui/token-color.ts
+--- a/world/src/components/ui/token-color.ts
++++ b/world/src/components/ui/token-color.ts
+@@ -21,14 +21,14 @@
+ 
+ /** What each token is in the standard palette: used before the page exists (server render) and if a read fails */
+ const FALLBACK: Record<ColorToken, string> = {
+-  volt: "#f0291d", "volt-hi": "#ff4435", "volt-dim": "#e8291c", // ui-allow: hex-in-style the fallback table
+-  crimson: "#ff2a3c", cyan: "#00e5ff", purple: "#b845ff", green: "#00e676", amber: "#ffb300", pink: "#ff6b8a", // ui-allow: hex-in-style the fallback table
+-  azure: "#4da6ff", tangerine: "#ff8a1f", lemon: "#f2e24a", copper: "#d98162", "crimson-hi": "#fc5d6c", "purple-hi": "#c772fe", // ui-allow: hex-in-style the fallback table
+-  well: "#030304", void: "#060607", carbon: "#0e0e10", titanium: "#1a1a1d", line: "#262628", keyline: "#3c3c41", // ui-allow: hex-in-style the fallback table
+-  dim: "#6e6e74", slate: "#8a8a8f", fog: "#c9c9cc", chalk: "#f5f5f5", // ui-allow: hex-in-style the fallback table
+-  gain: "#00e676", loss: "#ff2a3c", best: "#b845ff", caution: "#ffb300", info: "#00e5ff", // ui-allow: hex-in-style the fallback table
+-  cold: "#00e5ff", ideal: "#00e676", hot: "#ff2a3c", throttle: "#00e676", brake: "#ff2a3c", // ui-allow: hex-in-style the fallback table
+-  "best-ink": "#c772fe", "loss-ink": "#fc5d6c", // ui-allow: hex-in-style the fallback table
++  volt: "#00d2be", "volt-hi": "#3de3d2", "volt-dim": "#00a19b", // ui-allow: hex-in-style the fallback table
++  crimson: "#f0291d", cyan: "#4c8dff", purple: "#b845ff", green: "#39d353", amber: "#ffb300", pink: "#ff6b8a", // ui-allow: hex-in-style the fallback table
++  azure: "#4da6ff", tangerine: "#ff8a1f", lemon: "#f2e24a", copper: "#d98162", "crimson-hi": "#ff6155", "purple-hi": "#c772fe", // ui-allow: hex-in-style the fallback table
++  well: "#050506", void: "#000000", carbon: "#0b0b0c", titanium: "#181b1d", line: "#262a2c", keyline: "#565f64", // ui-allow: hex-in-style the fallback table
++  dim: "#8b9397", slate: "#9aa2a6", fog: "#c8ccce", chalk: "#f5f5f5", // ui-allow: hex-in-style the fallback table
++  gain: "#39d353", loss: "#f5453a", best: "#b845ff", caution: "#ffb300", info: "#4c8dff", // ui-allow: hex-in-style the fallback table
++  cold: "#4c8dff", ideal: "#39d353", hot: "#f0291d", throttle: "#39d353", brake: "#f0291d", // ui-allow: hex-in-style the fallback table
++  "best-ink": "#c772fe", "loss-ink": "#ff6155", // ui-allow: hex-in-style the fallback table
+ };
+ 
+ const isSemantic = (t: ColorToken): t is SemanticColorToken => (SEMANTIC as readonly string[]).includes(t);
+diff -ruN a/world/src/data/field.ts b/world/src/data/field.ts
+--- /dev/null
++++ b/world/src/data/field.ts
+@@ -0,0 +1,50 @@
++// The World's 2026 field for the Teams page and the home hero: a typed view of src/data/field_2026.json, which is a
++// byte-for-byte copy of config/world/field_2026.json (hash in field_2026.sha256, checked by scripts/check-field-copy.mjs).
++// Names and colours are the owner's fictional display values. `pace` is the YAML's final_pace: an ASSUMED model input
++// (fraction of the car's limit the driver runs at), never a measurement.
++import raw from "./field_2026.json";
++
++export interface FieldDriver {
++  code: string;
++  name: string;
++  team: string;
++  teamColorHex: string;
++  /** final_pace: ASSUMED */
++  pace: number;
++}
++
++export interface FieldTeam {
++  slug: string;
++  name: string;
++  color: string;
++  drivers: FieldDriver[];
++}
++
++/** The scale of a pace bar. The field spans 0.936 to 0.975 (the upstream AI's tested range), so a 0 to 1 bar would show twelve equal bars */
++export const PACE_SCALE = { min: 0.93, max: 0.98 } as const;
++
++/** Fraction of a pace bar to fill, 0 to 1 */
++export const paceFraction = (pace: number): number =>
++  Math.min(1, Math.max(0, (pace - PACE_SCALE.min) / (PACE_SCALE.max - PACE_SCALE.min)));
++
++/** A team's file name under public/teams (scripts/render-team-heroes.ts writes `<slug>.webp`) */
++export const teamSlug = (name: string): string =>
++  name
++    .toLowerCase()
++    .normalize("NFD")
++    .replace(/[^a-z0-9]+/g, "-")
++    .replace(/^-|-$/g, "");
++
++/** The six teams in the field's order (fastest driver first), each with its two drivers, fastest first */
++export const FIELD_TEAMS: readonly FieldTeam[] = (() => {
++  const teams = new Map<string, FieldTeam>();
++  for (const d of raw.drivers as FieldDriver[]) {
++    const team = teams.get(d.team) ?? { slug: teamSlug(d.team), name: d.team, color: d.teamColorHex, drivers: [] };
++    team.drivers.push({ code: d.code, name: d.name, team: d.team, teamColorHex: d.teamColorHex, pace: d.pace });
++    teams.set(d.team, team);
++  }
++  for (const t of teams.values()) t.drivers.sort((a, b) => b.pace - a.pace);
++  return [...teams.values()];
++})();
++
++export const teamBySlug = (slug: string | null | undefined): FieldTeam | undefined => FIELD_TEAMS.find((t) => t.slug === slug);
+diff -ruN a/world/src/data/field_2026.json b/world/src/data/field_2026.json
+--- /dev/null
++++ b/world/src/data/field_2026.json
+@@ -0,0 +1 @@
++{"decided_by":"owner","decided_on":"2026-12-01","drivers":[{"aggression":0,"code":"VRS","consistencyBias":0.0,"name":"Mads Verstrand","pace":0.9691,"team":"Raging Bull Racing","teamColorHex":"#1e3a8a"},{"aggression":0,"code":"ANO","consistencyBias":0.0,"name":"Nico Antonetti","pace":0.9672,"team":"Silberpfeil Racing","teamColorHex":"#00a19c"},{"aggression":0,"code":"RSL","consistencyBias":0.0,"name":"Gregor Rossel","pace":0.9658,"team":"Silberpfeil Racing","teamColorHex":"#00a19c"},{"aggression":0,"code":"HMD","consistencyBias":0.0,"name":"Louis Hammond","pace":0.9575,"team":"Scuderia Rosso","teamColorHex":"#dc0000"},{"aggression":0,"code":"LCL","consistencyBias":-0.05,"name":"Carlo Leclair","pace":0.9562,"team":"Scuderia Rosso","teamColorHex":"#dc0000"},{"aggression":0,"code":"NRR","consistencyBias":0.0,"name":"Lenny Norrie","pace":0.9504,"team":"Papaya GP","teamColorHex":"#ff8000"},{"aggression":0,"code":"PST","consistencyBias":0.0,"name":"Oskar Piastrin","pace":0.9446,"team":"Papaya GP","teamColorHex":"#ff8000"},{"aggression":0,"code":"ALZ","consistencyBias":0.0,"name":"Fernán Alonzo","pace":0.9434,"team":"Viridian Racing","teamColorHex":"#004225"},{"aggression":0,"code":"ALN","consistencyBias":0.0,"name":"Alec Albin","pace":0.9424,"team":"Grove Racing","teamColorHex":"#38bdf8"},{"aggression":0,"code":"HDJ","consistencyBias":0.0,"name":"Isaac Hadjer","pace":0.9383,"team":"Raging Bull Racing","teamColorHex":"#1e3a8a"},{"aggression":0,"code":"SNZ","consistencyBias":0.0,"name":"Carlo Sanz","pace":0.936,"team":"Grove Racing","teamColorHex":"#38bdf8"},{"aggression":0,"code":"STL","consistencyBias":0.0,"name":"Lars Stroller","pace":0.936,"team":"Viridian Racing","teamColorHex":"#004225"}],"field_sha256":"sha256:5b4715c574be351ecabe4f52f516a49f2ddb5bb22f174ce44334278c485b0bb8","labels":{"aggression":"ASSUMED: 0 for every driver","consistencyBias":"ASSUMED (owner call): 0 unless the YAML gives a value","name_team_colour":"ASSUMED (owner choice): fictional display values; plain colours, no marks","pace":"ASSUMED: formulas 3-5 of the field YAML applied to CITED driver Elo ratings and CITED team points; every simulated result from it is MODELLED"},"schema":"parc.world-field-json/1"}
+diff -ruN a/world/src/data/field_2026.sha256 b/world/src/data/field_2026.sha256
+--- /dev/null
++++ b/world/src/data/field_2026.sha256
+@@ -0,0 +1,2 @@
++066344964989a7c90f2d65fe3488ee0f283c76caf5bab96a4a4dddcf6d2c0c96  field_2026.json
++# copied byte for byte from config/world/field_2026.json, except Grove Racing's colour (#38bdf8, proposed in config/world/field_2026.yaml): the copy matches the source again once the JSON is regenerated and `node scripts/check-field-copy.mjs --write` is run
+diff -ruN a/config/world/field_2026.yaml b/config/world/field_2026.yaml
+--- a/config/world/field_2026.yaml
++++ b/config/world/field_2026.yaml
+@@ -58,7 +58,7 @@
+   - {inspiration: Ferrari,      points: 531, car_level: 0.9966, display_name: "Scuderia Rosso", display_colour: "#dc0000"}
+   - {inspiration: Red Bull,     points: 456, car_level: 0.9950, display_name: "Raging Bull Racing", display_colour: "#1e3a8a"}
+   - {inspiration: McLaren,      points: 456, car_level: 0.9950, display_name: "Papaya GP", display_colour: "#ff8000"}
+-  - {inspiration: Williams,     points: 16,  car_level: 0.9788, display_name: "Grove Racing", display_colour: "#2563eb"}
++  - {inspiration: Williams,     points: 16,  car_level: 0.9788, display_name: "Grove Racing", display_colour: "#38bdf8"}
+   - {inspiration: Aston Martin, points: 7,   car_level: 0.9775, display_name: "Viridian Racing", display_colour: "#004225"}
+ 
+ # Grid by final pace. global_elo and peak_race_elo are CITED; rating, paces and consistency_bias are ASSUMED (formulas above).

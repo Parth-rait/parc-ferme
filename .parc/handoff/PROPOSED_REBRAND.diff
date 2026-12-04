@@ -1,0 +1,2375 @@
+diff --git a/world/src/app/layout.tsx b/world/src/app/layout.tsx
+--- a/world/src/app/layout.tsx
++++ b/world/src/app/layout.tsx
+@@ -1,10 +1,10 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { Metadata, Viewport } from "next";
+ import localFont from "next/font/local";
+ import "./globals.css";
+-import { withBasePath } from "@/lib/base-path";
+ import { buildIdFromEnv } from "@/lib/build-id";
+ import { FORWARD_TO_GAME } from "@/lib/home/forward-to-game";
+-import { REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
++import { FAVICON_SVG, REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+ 
+ /*
+  * The UI fonts ship with the app (Latin subsets, as Google Fonts serves them; SIL OFL 1.1, licences in ./fonts).
+@@ -46,21 +46,10 @@
+   title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
+   description: SITE_DESCRIPTION,
+   applicationName: SITE_NAME,
+-  keywords: [
+-    "sim racing",
+-    "racing simulator",
+-    "browser racing game",
+-    "free racing game",
+-    "open source racing game",
+-    "motorsport simulator",
+-    "formula car",
+-    "GT3",
+-    "force feedback",
+-    "WebGL",
+-  ],
+-  authors: [{ name: "KhazP", url: "https://github.com/KhazP" }],
+-  creator: "KhazP",
+-  category: "games",
++  keywords: ["F1 strategy", "race strategy", "pit stop strategy", "tyre strategy", "race simulator", "2026 F1", "WebGL"],
++  authors: [{ name: SITE_NAME, url: REPO_URL }],
++  creator: SITE_NAME,
++  category: "sports",
+   alternates: { canonical: "/" },
+   robots: {
+     index: true,
+@@ -79,17 +68,8 @@
+   // The deployed build's commit (src/lib/build-id.ts), read from the page by the usage counter and the update check
+   // rather than built into the game's script, so a deploy doesn't change the game's cached files
+   ...(BUILD_ID ? { other: { "lc-build": BUILD_ID } } : {}),
+-  // Metadata URLs don't get a base path on their own
+-  // The SVG emblem draws its small version under 32 px; the PNG and ICO frames are for browsers without SVG icons
+-  icons: {
+-    icon: [
+-      { url: withBasePath("/favicon.ico"), sizes: "16x16 32x32 48x48" },
+-      { url: withBasePath("/branding/favicon-32.png"), sizes: "32x32", type: "image/png" },
+-      { url: withBasePath("/branding/favicon-16.png"), sizes: "16x16", type: "image/png" },
+-      { url: withBasePath("/branding/librecorsa-mark.svg"), type: "image/svg+xml" },
+-    ],
+-    apple: [{ url: withBasePath("/branding/apple-touch-icon.png"), sizes: "180x180" }],
+-  },
++  // A text favicon ("PF", site.ts): the snapshot carries no brand image files
++  icons: { icon: [{ url: FAVICON_SVG, type: "image/svg+xml" }] },
+ };
+ 
+ export const viewport: Viewport = {
+@@ -101,25 +81,22 @@
+   viewportFit: "cover",
+ };
+ 
+-// schema.org description of the game for search results
++// schema.org description of the app for search results
+ const jsonLd = {
+   "@context": "https://schema.org",
+   "@type": ["VideoGame", "WebApplication"],
+   name: SITE_NAME,
+   url: `${SITE_URL}/`,
+   description: SITE_DESCRIPTION,
+-  image: `${SITE_URL}/opengraph-image.jpg`,
+   applicationCategory: "GameApplication",
+-  genre: ["Racing", "Simulation", "Sim racing"],
++  genre: ["Racing", "Simulation"],
+   gamePlatform: "Web browser",
+   operatingSystem: "Any (runs in a WebGL2 browser)",
+-  playMode: ["SinglePlayer", "MultiPlayer"],
++  playMode: ["SinglePlayer"],
+   isAccessibleForFree: true,
+-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+-  license: "https://opensource.org/licenses/MIT",
+   codeRepository: REPO_URL,
+   sameAs: [REPO_URL],
+-  author: { "@type": "Person", name: "KhazP", url: "https://github.com/KhazP" },
++  author: { "@type": "Organization", name: SITE_NAME, url: REPO_URL },
+ };
+ 
+ export default function RootLayout({
+diff --git a/world/src/app/manifest.ts b/world/src/app/manifest.ts
+--- a/world/src/app/manifest.ts
++++ b/world/src/app/manifest.ts
+@@ -1,10 +1,11 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { MetadataRoute } from "next";
+ import { withBasePath } from "@/lib/base-path";
+-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
++import { FAVICON_SVG, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+ 
+ export const dynamic = "force-static";
+ 
+-/** The icons come from `npm run brand` (scripts/build-brand.ts) */
++/** One text icon ("PF", site.ts): the snapshot carries no brand image files */
+ export default function manifest(): MetadataRoute.Manifest {
+   return {
+     name: SITE_NAME,
+@@ -19,13 +20,6 @@
+     // ui-allow: hex-in-style as above
+     theme_color: "#08090D",
+     categories: ["games", "sports"],
+-    icons: [
+-      { src: withBasePath("/branding/icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+-      { src: withBasePath("/branding/icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
+-      { src: withBasePath("/branding/librecorsa-mark.svg"), sizes: "any", type: "image/svg+xml", purpose: "any" },
+-      { src: withBasePath("/branding/icon-maskable-192.png"), sizes: "192x192", type: "image/png", purpose: "maskable" },
+-      { src: withBasePath("/branding/icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
+-      { src: withBasePath("/branding/librecorsa-mark-mono.svg"), sizes: "any", type: "image/svg+xml", purpose: "monochrome" },
+-    ],
++    icons: [{ src: FAVICON_SVG, sizes: "any", type: "image/svg+xml", purpose: "any" }],
+   };
+ }
+diff --git a/world/src/app/opengraph-image.alt.txt b/world/src/app/opengraph-image.alt.txt
+--- a/world/src/app/opengraph-image.alt.txt
++++ b/world/src/app/opengraph-image.alt.txt
+@@ -1 +1 @@
+-A LibreCorsa open-wheeler on the start-finish straight of the Rwanda International Circuit
+\ No newline at end of file
++Parc Fermé — a 2026 F1 race-strategy world
+\ No newline at end of file
+diff --git a/world/src/app/page.tsx b/world/src/app/page.tsx
+--- a/world/src/app/page.tsx
++++ b/world/src/app/page.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import { existsSync } from "node:fs";
+ import { join } from "node:path";
+ import { HomeHub } from "@/components/home/HomeHub";
+@@ -8,11 +9,9 @@
+ import { VEHICLE_MODEL_IDS } from "@/types/f1";
+ import { REPO_CAR_IDS } from "@/lib/hosted-content";
+ import outlines from "@/lib/home/circuit-outlines.json";
+-import whatsNewJson from "@/lib/home/whats-new.json";
+ import type { LapOutline } from "@/lib/home/lap-outline";
+ import { carModelSource, trackModelSource } from "@/lib/model-source";
+-import { coverage } from "@/lib/press";
+-import { CONTACT_EMAIL, REPO_URL, SUPPORT_URL } from "@/lib/site";
++import { REPO_URL } from "@/lib/site";
+ import { CIRCUIT_TYPE_LABELS, CIRCUIT_VENUES, DEFAULT_TRACK_ID, circuitModder, circuitType } from "@/lib/track-registry";
+ 
+ /** Written by scripts/build-home-outlines.ts, so its shape is LapOutline's (JSON reads a tuple as an array) */
+@@ -28,11 +27,10 @@
+   return withBasePath(url);
+ }
+ 
+-/** The home page: the game's circuits, cars and press, with Drive into the game at /play */
++/** The home page: the World's circuit and car, with Drive into the game at /play and the About page */
+ export default function HomePage() {
+   const missing = CIRCUIT_VENUES.flatMap((v) => v.layouts.filter((t) => !OUTLINES[t.id]).map((t) => t.id));
+   if (missing.length) console.warn(`Home page: no outline for ${missing.join(", ")} (npm run home-outlines)`);
+-  const articles = coverage();
+ 
+   const data: HomeData = {
+     defaultTrackId: DEFAULT_TRACK_ID,
+@@ -61,13 +59,15 @@
+       thumb: thumbOf(c.id),
+       source: carModelSource(c),
+     })),
+-    coverage: articles.slice(0, 4).map((a) => ({ outlet: a.outlet, title: a.title, url: a.url, date: a.date })),
+-    coverageCount: articles.length,
+-    contactEmail: CONTACT_EMAIL,
++    // Parc Fermé has no press coverage, contact address or tip jar; the data's fields stay for the hub's types
++    coverage: [],
++    coverageCount: 0,
++    contactEmail: "",
+     repoUrl: REPO_URL,
+-    supportUrl: SUPPORT_URL,
++    supportUrl: "",
+     boardCars: Object.fromEntries(VEHICLE_MODEL_IDS.map((v) => [v, carBoardTag(v)])),
+-    whatsNew: whatsNewJson as WhatsNewDay[],
++    // The imported change log is the upstream project's, not Parc Fermé's: the section shows no notes
++    whatsNew: [] as WhatsNewDay[],
+   };
+ 
+   // Old links to "/" that belong to the game go on to /play from the root layout (forward-to-game.ts)
+diff --git a/world/src/app/play/page.tsx b/world/src/app/play/page.tsx
+--- a/world/src/app/play/page.tsx
++++ b/world/src/app/play/page.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { Metadata } from "next";
+ import { TrackGate } from "@/components/TrackGate";
+ import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+@@ -14,7 +15,7 @@
+   return (
+     <main className="h-screen w-screen overflow-hidden bg-lc-void">
+       {/* Read by screen readers and search engines; the game itself draws to a canvas */}
+-      <h1 className="sr-only">Play LibreCorsa: free open-source racing simulator in your browser</h1>
++      <h1 className="sr-only">Parc Fermé — a 2026 F1 race-strategy world</h1>
+       <p className="sr-only">{SITE_DESCRIPTION}</p>
+       <TrackGate />
+     </main>
+diff --git a/world/src/app/press/page.tsx b/world/src/app/press/page.tsx
+--- a/world/src/app/press/page.tsx
++++ b/world/src/app/press/page.tsx
+@@ -1,367 +1,11 @@
+-import { statSync } from "node:fs";
+-import { join } from "node:path";
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { Metadata } from "next";
+-import Link from "next/link";
+-import { LEAD, READ, SiteIntro, SitePage, SiteSection, TEXT_LINK } from "@/components/home/SitePage";
+-import { Button } from "@/components/ui";
+-import { Badge } from "@/components/ui/Badge";
+-import { Icon } from "@/components/ui/icons";
+-import { withBasePath } from "@/lib/base-path";
+-import {
+-  coverage,
+-  discussions,
+-  PRESS_KIT_ZIP,
+-  PRESS_SCREENSHOTS,
+-  RISE_OFFICIAL_RENDER,
+-  RISE_PRESS_KIT_ZIP,
+-  RISE_RENDERS,
+-} from "@/lib/press";
+-import { CONTACT_EMAIL, REPO_URL, SITE_NAME } from "@/lib/site";
+-import { CoverageList } from "./CoverageList";
+-import { CARD, CARD_ICON, CARD_LINK, day } from "./press-ui";
++import { notFound } from "next/navigation";
+ 
+-const DESCRIPTION = "Coverage of LibreCorsa, the free browser racing sim, plus a press kit: facts, logos, screenshots and the trailer.";
+-// The share card from src/app/opengraph-image.jpg: file-based images only cover the home page, so it's named here
+-const SHARE_IMAGE = {
+-  url: "/opengraph-image.jpg",
+-  width: 1200,
+-  height: 630,
+-  alt: "A LibreCorsa open-wheeler on the start-finish straight of the Rwanda International Circuit",
+-};
++// Parc Fermé has no press page: the upstream project's coverage and press kit are not ours to show. The address answers
++// "not found"; CoverageList.tsx, press-ui.ts and src/lib/press.ts stay in the tree, unused.
++export const metadata: Metadata = { title: "Page not found", robots: { index: false, follow: false } };
+ 
+-export const metadata: Metadata = {
+-  title: "Press & media",
+-  description: DESCRIPTION,
+-  alternates: { canonical: "/press" },
+-  openGraph: {
+-    type: "website",
+-    url: "/press",
+-    siteName: SITE_NAME,
+-    title: `Press & media | ${SITE_NAME}`,
+-    description: DESCRIPTION,
+-    locale: "en_US",
+-    images: [SHARE_IMAGE],
+-  },
+-  twitter: { card: "summary_large_image", title: `Press & media | ${SITE_NAME}`, description: DESCRIPTION, images: [SHARE_IMAGE] },
+-};
+-
+-const TRAILER_URL = "/media/librecorsa-trailer.mp4";
+-
+-const FACTS: [string, React.ReactNode][] = [
+-  ["Developer", "Alp Yalay, solo"],
+-  ["Released", "October 2026, free to play in the browser"],
+-  ["Plays on", "Any modern browser: computer, phone or tablet"],
+-  ["Controls", "Keyboard, gamepad, touch or a force-feedback wheel"],
+-  ["Modes", "Hot laps, races against AI, multiplayer, online lap times"],
+-  ["Content", "Open-wheelers built to the 2026 rules, GT3 cars, a road car, more than a dozen circuits"],
+-  ["Price", "Free. Tips are optional and unlock nothing"],
+-  [
+-    "Website",
+-    <Link key="site" href="/" translate="no" className={TEXT_LINK}>
+-      librecorsa.org
+-    </Link>,
+-  ],
+-  [
+-    "Source",
+-    <a key="src" href={REPO_URL} translate="no" className={TEXT_LINK}>
+-      github.com/KhazP/librecorsa
+-    </a>,
+-  ],
+-];
+-
+-/** A ZIP's size in MB, read when the page is built */
+-const zipMb = (path: string) => (statSync(join(process.cwd(), "public", path)).size / 1e6).toFixed(1);
+-const KIT_MB = zipMb(PRESS_KIT_ZIP);
+-const RISE_KIT_MB = zipMb(RISE_PRESS_KIT_ZIP);
+-const RISE_AERIAL = RISE_RENDERS.find((r) => r.file === "rise-aerial.jpg")!;
+-
+-const BRAND_FILES = [
+-  { label: "Logo", detail: "SVG", href: "/branding/librecorsa-logo.svg" },
+-  { label: "Logo on light", detail: "SVG", href: "/branding/librecorsa-logo-on-light.svg" },
+-  { label: "Logo in one colour", detail: "SVG", href: "/branding/librecorsa-logo-mono.svg" },
+-  { label: "Emblem", detail: "SVG", href: "/branding/librecorsa-mark.svg" },
+-  { label: "App icon", detail: "PNG, 512 × 512", href: "/branding/icon-512.png" },
+-  { label: "Banner", detail: "PNG, 2560 × 720", href: "/press/banner.png" },
+-];
+-
+-/** A ZIP to download: what is in it, and the button */
+-function KitDownload({ title, detail, href, mb }: { title: string; detail: string; href: string; mb: string }) {
+-  return (
+-    <div className={`${CARD} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-4.5 sm:p-6`}>
+-      <div className="flex min-w-0 flex-col gap-1">
+-        <p className="lc-row-label m-0 text-[17px]">{title}</p>
+-        <p className="lc-body m-0 text-[15px]">{detail}</p>
+-      </div>
+-      <Button href={withBasePath(href)} download variant="secondary" icon={<Icon name="download" />}>
+-        {`ZIP, ${mb} MB`}
+-      </Button>
+-    </div>
+-  );
+-}
+-
+-
+-/** A picture to download: its thumbnail, what it shows and, when given, its size */
+-function ImageDownload({ href, thumb, caption, size }: { href: string; thumb: string; caption: string; size?: string }) {
+-  return (
+-    <a href={withBasePath(href)} download className={`${CARD_LINK} flex h-full flex-col overflow-hidden`}>
+-      {/* eslint-disable-next-line @next/next/no-img-element */}
+-      <img
+-        src={withBasePath(thumb)}
+-        alt=""
+-        width={1024}
+-        height={576}
+-        loading="lazy"
+-        decoding="async"
+-        className="aspect-video w-full object-cover"
+-      />
+-      <span className="flex flex-1 items-start justify-between gap-2 px-3.5 py-3 text-[13px] leading-snug text-lc-fog transition-colors duration-200 group-hover:text-lc-chalk">
+-        <span className="min-w-0">
+-          {caption}
+-          {size ? <span className="lc-mono block pt-1 text-[12px] text-lc-slate">{size}</span> : null}
+-        </span>
+-        <Icon name="download" className={CARD_ICON} />
+-      </span>
+-    </a>
+-  );
+-}
+-
+-/** The thumbnail of a full-size JPEG in the same folder's thumbs/ */
+-const thumbOf = (dir: string, file: string) => `${dir}/thumbs/${file.replace(/\.jpg$/, ".webp")}`;
+-
+ export default function PressPage() {
+-  const articles = coverage();
+-  const threads = discussions();
+-
+-  const parts = [
+-    { id: "coverage", name: "Coverage" },
+-    ...(threads.length ? [{ id: "discussion", name: "Mentions" }] : []),
+-    { id: "kit", name: "Press kit" },
+-    { id: "rise", name: "RISE Motordrome" },
+-    { id: "contact", name: "Contact" },
+-  ];
+-
+-  return (
+-    <SitePage wide className="motion-safe:scroll-smooth">
+-      <SiteIntro title="LibreCorsa in the press">
+-        <p className={LEAD}>
+-          LibreCorsa is a free racing simulator that runs in your browser. I make it on my own. Here is what other people have
+-          written and made about it, and everything you need to cover it yourself.
+-        </p>
+-        <div className="flex flex-wrap items-center gap-3">
+-          <Button href={withBasePath(PRESS_KIT_ZIP)} download variant="secondary" icon={<Icon name="download" />}>
+-            {`Press kit, ZIP ${KIT_MB} MB`}
+-          </Button>
+-          <Button href={withBasePath(TRAILER_URL)} native variant="secondary" icon={<Icon name="play" />}>
+-            Trailer
+-          </Button>
+-          <Button href={`mailto:${CONTACT_EMAIL}`} variant="ghost">
+-            Email me
+-          </Button>
+-        </div>
+-        <nav aria-label="Parts of the page" className="-mx-2 flex flex-wrap">
+-          {parts.map((p) => (
+-            <a
+-              key={p.id}
+-              href={`#${p.id}`}
+-              className="inline-flex min-h-8 items-center rounded-full px-2 text-[14px] font-medium text-lc-slate no-underline transition-colors duration-200 hover:text-lc-chalk pointer-coarse:min-h-11"
+-            >
+-              {p.name}
+-            </a>
+-          ))}
+-        </nav>
+-      </SiteIntro>
+-
+-      <SiteSection id="coverage" title="Coverage">
+-        {articles.length ? (
+-          <CoverageList items={articles} />
+-        ) : (
+-          <p className={READ}>Nothing yet. If you write about LibreCorsa or film it, tell me and I’ll add it here.</p>
+-        )}
+-      </SiteSection>
+-
+-      {threads.length ? (
+-        <SiteSection id="discussion" title="Mentions">
+-          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
+-            {threads.map((t) => (
+-              <li key={t.url} className="flex">
+-                <a href={t.url} target="_blank" rel="noopener" className={`${CARD_LINK} flex w-full items-start justify-between gap-4 px-4.5 py-4 sm:px-5`}>
+-                  <div className="flex min-w-0 flex-col gap-1">
+-                    <h3 className="m-0 text-[15px] leading-snug font-medium text-pretty text-lc-chalk">{t.title}</h3>
+-                    <p className="lc-body m-0 text-[14px] text-lc-slate">
+-                      {t.where} <span aria-hidden>·</span> <span className="lc-mono whitespace-nowrap">{day(t.date)}</span>
+-                      {t.engagement ? (
+-                        <>
+-                          {" "}
+-                          <span aria-hidden>·</span> {t.engagement}
+-                        </>
+-                      ) : null}
+-                    </p>
+-                  </div>
+-                  <Icon name="externalLink" className={`mt-0.5 ${CARD_ICON}`} />
+-                  <span className="sr-only">(opens in a new tab)</span>
+-                </a>
+-              </li>
+-            ))}
+-          </ul>
+-        </SiteSection>
+-      ) : null}
+-
+-      <SiteSection id="kit" title="Press kit" gap="gap-6">
+-        <div className="grid gap-3 lg:grid-cols-2">
+-          <a
+-            href={withBasePath(TRAILER_URL)}
+-            className={`${CARD_LINK} relative block self-start overflow-hidden`}
+-            aria-label="Watch the trailer (40 seconds, MP4)"
+-          >
+-            {/* eslint-disable-next-line @next/next/no-img-element */}
+-            <img
+-              src={withBasePath("/press/trailer-poster.jpg")}
+-              alt=""
+-              width={1280}
+-              height={720}
+-              loading="lazy"
+-              decoding="async"
+-              className="aspect-video w-full object-cover"
+-            />
+-            <span className="absolute bottom-4 left-4">
+-              <Badge variant="solid" size="lg" icon="play">
+-                {"Trailer, 40 s, MP4"}
+-              </Badge>
+-            </span>
+-          </a>
+-
+-          <div className="flex flex-col gap-3">
+-            <KitDownload
+-              title="Download the press kit"
+-              detail={`${PRESS_SCREENSHOTS.length} screenshots at 2560 × 1440, the logos and the banner, in one ZIP`}
+-              href={PRESS_KIT_ZIP}
+-              mb={KIT_MB}
+-            />
+-            <section aria-labelledby="logos" className="flex flex-col gap-3 pt-2">
+-              <h3 id="logos" className="lc-h3">
+-                Logos
+-              </h3>
+-              <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+-                {BRAND_FILES.map((f) => (
+-                  <li key={f.href}>
+-                    <a href={withBasePath(f.href)} download className={`${CARD_LINK} flex h-full items-start justify-between gap-3 p-4`}>
+-                      <span className="flex min-w-0 flex-col gap-1">
+-                        <span className="lc-row-label">{f.label}</span>
+-                        <span className="lc-mono text-[12px] text-lc-slate">{f.detail}</span>
+-                      </span>
+-                      <Icon name="download" className={`mt-0.5 ${CARD_ICON}`} />
+-                    </a>
+-                  </li>
+-                ))}
+-              </ul>
+-              <p className="lc-hint m-0 text-[13px]">Use these freely when writing about LibreCorsa. Please keep the logo’s colours as they are.</p>
+-            </section>
+-          </div>
+-        </div>
+-
+-        <div className="grid gap-3 lg:grid-cols-2">
+-          <div className={`${CARD} flex flex-col gap-4 p-4.5 sm:p-6`}>
+-            <p className="lc-body m-0 text-[16px] leading-[1.6]">
+-              LibreCorsa is a free racing simulator that runs in a web browser, with nothing to install. You drive open-wheel race
+-              cars built to the 2026 rules, GT3 cars and a small road car on more than a dozen circuits, in the dry or the rain,
+-              by day or at night. Race AI drivers, set lap times against players around the world, or race friends online. It
+-              plays with a keyboard, a gamepad, a touch screen or a steering wheel with force feedback. I build it alone, and
+-              the code is open source.
+-            </p>
+-            <p className="lc-hint m-0 text-[13px]">
+-              LibreCorsa is an independent fan project. It is not affiliated with Formula 1, the FIA, any team or any circuit.
+-            </p>
+-          </div>
+-
+-          <dl className={`${CARD} m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3.5 p-4.5 sm:p-6`}>
+-            {FACTS.map(([k, v]) => (
+-              <div key={k} className="contents">
+-                <dt className="lc-lbl pt-[3px]">{k}</dt>
+-                <dd className="lc-body m-0 text-[15px]">{v}</dd>
+-              </div>
+-            ))}
+-          </dl>
+-        </div>
+-
+-        <section aria-labelledby="screenshots" className="flex flex-col gap-3 pt-4">
+-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+-            <h3 id="screenshots" className="lc-h3">
+-              Screenshots
+-            </h3>
+-            <p className="lc-hint m-0">{"2560 × 1440, JPEG"}</p>
+-          </div>
+-          <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-5">
+-            {PRESS_SCREENSHOTS.map((s) => (
+-              <li key={s.file}>
+-                <ImageDownload href={`/press/screenshots/${s.file}`} thumb={thumbOf("/press/screenshots", s.file)} caption={s.alt} />
+-              </li>
+-            ))}
+-          </ul>
+-        </section>
+-      </SiteSection>
+-
+-      <SiteSection id="rise" title="RISE Motordrome" gap="gap-6">
+-        <div className="grid items-center gap-x-6 gap-y-4 lg:grid-cols-2">
+-          <p className={READ}>
+-            I built the circuit planned for Bugesera, Rwanda from scratch, from its published design and the real ground it
+-            sits on: 5.9 km, 17 corners and a 190 m climb beside Lake Kidogo. These are Cycles renders of the same model the
+-            game drives on.
+-          </p>
+-          <KitDownload
+-            title="Download the RISE Motordrome press kit"
+-            detail={`${RISE_RENDERS.length} renders of the circuit with open-wheel and GT3 cars, in one ZIP`}
+-            href={RISE_PRESS_KIT_ZIP}
+-            mb={RISE_KIT_MB}
+-          />
+-        </div>
+-
+-        <div className="grid gap-3 md:grid-cols-2">
+-          <figure className={`${CARD} m-0 flex flex-col overflow-hidden`}>
+-            {/* eslint-disable-next-line @next/next/no-img-element */}
+-            <img
+-              src={withBasePath(RISE_OFFICIAL_RENDER)}
+-              alt="The official design render of the circuit from above the lake"
+-              width={1024}
+-              height={683}
+-              loading="lazy"
+-              decoding="async"
+-              className="aspect-[3/2] w-full object-cover"
+-            />
+-            <figcaption className="lc-hint px-4.5 py-3 text-[14px]">The official design render, by Tilke</figcaption>
+-          </figure>
+-          <figure className={`${CARD} m-0 flex flex-col overflow-hidden`}>
+-            {/* eslint-disable-next-line @next/next/no-img-element */}
+-            <img
+-              src={withBasePath(`/press/rise/${RISE_AERIAL.file}`)}
+-              alt={`${RISE_AERIAL.alt}, from the same angle in LibreCorsa’s model`}
+-              width={3072}
+-              height={2048}
+-              loading="lazy"
+-              decoding="async"
+-              className="aspect-[3/2] w-full object-cover"
+-            />
+-            <figcaption className="lc-hint px-4.5 py-3 text-[14px]">The same view of my model, rendered in Blender Cycles</figcaption>
+-          </figure>
+-        </div>
+-
+-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-3">
+-          {RISE_RENDERS.map((r) => (
+-            <li key={r.file}>
+-              <ImageDownload href={`/press/rise/${r.file}`} thumb={thumbOf("/press/rise", r.file)} caption={r.alt} size={r.size} />
+-            </li>
+-          ))}
+-        </ul>
+-      </SiteSection>
+-
+-      <SiteSection id="contact" title="Contact">
+-        <p className={READ}>
+-          For interviews, questions or footage, email me at{" "}
+-          <a href={`mailto:${CONTACT_EMAIL}`} translate="no" className={TEXT_LINK}>
+-            {CONTACT_EMAIL}
+-          </a>
+-          . Wrote something about LibreCorsa? Send me the link and I’ll add it to this page.
+-        </p>
+-      </SiteSection>
+-    </SitePage>
+-  );
++  notFound();
+ }
+diff --git a/world/src/app/privacy/page.tsx b/world/src/app/privacy/page.tsx
+--- a/world/src/app/privacy/page.tsx
++++ b/world/src/app/privacy/page.tsx
+@@ -1,12 +1,13 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { Metadata } from "next";
+ import { LEAD, READ, SiteIntro, SitePage, SiteSection, TEXT_LINK } from "@/components/home/SitePage";
+-import { CONTACT_EMAIL, REPO_URL, SITE_NAME } from "@/lib/site";
++import { ISSUES_URL, REPO_URL, SITE_NAME } from "@/lib/site";
+ 
+-// What the site keeps about the people who play it. Every statement here follows from the code: the browser's own
+-// storage, cloudflare/api (boards, races, rooms, usage) and the connection servers in multiplayer-sync.ts. Change this
+-// page in the same commit as anything that changes what is stored or sent.
+-const DESCRIPTION = "What LibreCorsa keeps in your browser, what it sends online and when, and how to have it removed.";
+-const UPDATED = "14 November 2026";
++// What this copy keeps about the people who play it. Every statement here follows from the code: the browser's own
++// storage, the online side that is off unless NEXT_PUBLIC_ONLINE_API names one (online-config.ts) and the connection
++// servers in multiplayer-sync.ts. Change this page in the same commit as anything that changes what is stored or sent.
++const DESCRIPTION = "What Parc Fermé keeps in your browser, what it sends online and when, and how to have it removed.";
++const UPDATED = "1 December 2026";
+ 
+ export const metadata: Metadata = {
+   title: "Privacy",
+@@ -24,100 +25,47 @@
+     <SitePage>
+       <SiteIntro title="Privacy">
+         <p className={LEAD}>
+-          LibreCorsa has no accounts, no ads and no third-party trackers, and it sets no cookies. You can play without
+-          giving a name. This page says what the game keeps, what it sends online and when.
++          Parc Fermé has no accounts, no ads and no third-party trackers, and it sets no cookies. This page says what this
++          copy of the game keeps, what it sends online and when.
+         </p>
+         <p className="lc-hint m-0">Last changed {UPDATED}</p>
+       </SiteIntro>
+ 
+       <SiteSection id="browser" title="What stays in your browser">
+         <p className={READ}>
+-          Your settings, controls, car setups, saved laps, race history and driver name are kept in your browser’s
+-          own storage on your device. So is a driver key: a random code that proves a name on the lap boards is yours.
+-          None of it leaves your device except as described below, and clearing this site’s data in your browser
++          Your settings, controls, car setups, saved laps and race history are kept in your browser’s own storage on your
++          device. None of it leaves your device except as described below, and clearing this site’s data in your browser
+           removes all of it.
+         </p>
+       </SiteSection>
+ 
+       <SiteSection id="online" title="What goes online, and when">
++        <p className={READ}>
++          Nothing, unless you open a room with friends. This copy has no online side of its own, so there are no lap boards,
++          open races, usage totals or live count, and no lap is posted anywhere.
++        </p>
+         <ul className={LIST}>
+           <li>
+-            <span className={B}>Lap boards.</span> When a lap is posted, the board stores your driver name and
+-            three-letter code, the lap (times, circuit, car, assists, realism, tyre) and a recording of it that others
+-            can race as a ghost. It also stores a scrambled form of your driver key, which can’t be turned back
+-            into the key. Names and laps on a board are public. Laps are posted only once you have chosen a name of
+-            your own, and you can switch off “Post my best laps online” in the settings.
++            <span className={B}>Rooms with friends.</span> A public pairing service (PeerJS) pairs the players of a room
++            code and sees your IP address. After that the cars’ data goes straight between your browsers, so, as in any
++            game that connects players directly, the other players’ devices can see your IP address. To find that direct
++            route your browser asks public connection servers run by Google, which see your IP address and nothing else.
++            Nothing from a room is stored.
+           </li>
+-          <li>
+-            <span className={B}>Open races.</span> The race server passes each car’s position to the others while
+-            a race runs, and stores the result: the name you raced under, your place, times and best lap. The
+-            week’s standings list a name only when its driver key proved it.
+-          </li>
+-          <li>
+-            <span className={B}>Rooms with friends.</span> The site pairs the players of a room code. After that the
+-            cars’ data goes straight between your browsers, so, as in any game that connects players directly,
+-            the other players’ devices can see your IP address. To find that direct route your browser asks
+-            public connection servers run by Google, which see your IP address and nothing else. Where no direct
+-            route exists, the data passes through a relay run by Cloudflare. If the site’s own pairing is switched off,
+-            a public pairing service (PeerJS) pairs the room instead and sees your IP address too. Nothing from a room
+-            is stored.
+-          </li>
+-          <li>
+-            <span className={B}>Usage totals.</span> When a stretch of driving ends, the game reports the circuit, the
+-            car, the mode, the minutes driven and how many laps you completed. The site adds them to that day’s totals,
+-            by country, and the lap boards show the laps as each circuit’s total. It also
+-            says what you drove with (keyboard, controller, wheel or touch screen), on what (desktop, tablet or phone),
+-            whether the track was wet, which assists were on and which version of the game you had. Each of these is
+-            counted on its own, never combined with another or with the circuit or country. The report carries no
+-            name, key or id, and it can’t be tied to you or to your other sessions.
+-          </li>
+-          <li>
+-            <span className={B}>Live count.</span> While the game is open and its tab is in view, your browser sends an
+-            empty message to the site once a minute, and none while the tab is hidden. The site counts the messages of
+-            the last minute to show how many people are playing right now. The message carries no name, key or id. The
+-            site keeps only the time each one arrived, in memory, and forgets it after a minute.
+-          </li>
+         </ul>
+       </SiteSection>
+ 
+-      <SiteSection id="addresses" title="IP addresses and logs">
+-        <p className={READ}>
+-          The site is served by Cloudflare, which handles your IP address to deliver the pages, to work out the country
+-          for the usage totals, and to limit how often one address can post or send the live count’s message. Cloudflare keeps request logs for a few
+-          days. The site’s own database stores no IP address. To limit lap uploads it keeps a scrambled form of
+-          the address for up to two hours and then deletes it.
+-        </p>
+-      </SiteSection>
+-
+-      <SiteSection id="kept" title="How long it is kept">
+-        <ul className={LIST}>
+-          <li>Laps and race results stay for as long as the boards exist, or until you ask for them to be removed.</li>
+-          <li>A driver name stays yours while you use it. After six months without a lap it can be claimed by someone else.</li>
+-          <li>The usage totals are kept as daily totals. They hold nothing about any one player.</li>
+-          <li>The live count keeps nothing: each message is forgotten a minute after it arrives.</li>
+-        </ul>
+-      </SiteSection>
+-
+       <SiteSection id="choices" title="Your choices">
+         <p className={READ}>
+-          You can play without a name, switch off posting laps, and clear the browser’s storage at any time. To see
+-          what is stored under your driver name, or to have your name, laps and race results deleted, email me at{" "}
+-          <a href={`mailto:${CONTACT_EMAIL}`} className={TEXT_LINK}>
+-            {CONTACT_EMAIL}
+-          </a>{" "}
+-          or open an issue on{" "}
+-          <a href={`${REPO_URL}/issues`} className={TEXT_LINK}>
++          You can clear the browser’s storage at any time. For anything else, open an issue on{" "}
++          <a href={ISSUES_URL} className={TEXT_LINK}>
+             GitHub
+           </a>
+-          . Tell me the driver name; I will ask you to confirm it is yours.
+-        </p>
+-        <p className={READ}>
+-          LibreCorsa is made and run by Alp Yalay. The code that does everything described here is open: the game and
+-          its online side are in the same{" "}
++          . The code that does everything described here is open, in the project’s{" "}
+           <a href={REPO_URL} className={TEXT_LINK}>
+             repository
+           </a>
+-          . This page changes whenever what the site keeps changes.
++          . This page changes whenever what the game keeps changes.
+         </p>
+       </SiteSection>
+     </SitePage>
+diff --git a/world/src/app/sitemap.ts b/world/src/app/sitemap.ts
+--- a/world/src/app/sitemap.ts
++++ b/world/src/app/sitemap.ts
+@@ -1,15 +1,16 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { MetadataRoute } from "next";
+ import { SITE_URL } from "@/lib/site";
+ 
+ export const dynamic = "force-static";
+ 
+-// The home page, the game, the press page and the privacy page; the build date stands in for when they last changed
++// The home page, the game, the About page and the privacy page; the build date stands in for when they last changed
+ export default function sitemap(): MetadataRoute.Sitemap {
+   const now = new Date();
+   return [
+     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
+     { url: `${SITE_URL}/play`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+-    { url: `${SITE_URL}/press`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
++    { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+     { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.2 },
+   ];
+ }
+diff --git a/world/src/app/twitter-image.alt.txt b/world/src/app/twitter-image.alt.txt
+--- a/world/src/app/twitter-image.alt.txt
++++ b/world/src/app/twitter-image.alt.txt
+@@ -1 +1 @@
+-A LibreCorsa open-wheeler on the start-finish straight of the Rwanda International Circuit
+\ No newline at end of file
++Parc Fermé — a 2026 F1 race-strategy world
+\ No newline at end of file
+diff --git a/world/src/components/LibreCorsaSimulator.tsx b/world/src/components/LibreCorsaSimulator.tsx
+--- a/world/src/components/LibreCorsaSimulator.tsx
++++ b/world/src/components/LibreCorsaSimulator.tsx
+@@ -1,7 +1,8 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+-import { DEFAULT_TRACK_ID, getActivePointToPoint, getActiveTrackData, LIVERIES } from "@/lib/track-data";
++import { DEFAULT_TRACK_ID, getActivePointToPoint, getActiveTrackData, SELECTABLE_LIVERIES } from "@/lib/track-data";
+ import { FfbPairPrompt } from "@/components/hud/FfbPairPrompt";
+ import { DualSensePairPrompt } from "@/components/hud/DualSensePairPrompt";
+ import { isVehicleModelId, vehicleModelsFor } from "@/lib/cars/vehicle-models";
+@@ -225,7 +226,7 @@
+   const gamepadAssist = settings.gamepadAssist;
+   const autoGearbox = settings.autoGearbox;
+   const mouseSteerEnabled = settings.mouseSteer;
+-  const selectedLivery = useMemo(() => LIVERIES.find((l) => l.id === settings.liveryId) ?? LIVERIES[0], [settings.liveryId]);
++  const selectedLivery = useMemo(() => SELECTABLE_LIVERIES.find((l) => l.id === settings.liveryId) ?? SELECTABLE_LIVERIES[0], [settings.liveryId]);
+   const cameraMode: CameraMode = settings.camera ?? "chase";
+   const setPreference = useCallback(<K extends keyof PlayerSettings>(key: K, value: PlayerSettings[K]) => {
+     setSettings((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
+diff --git a/world/src/components/home/HomeHub.tsx b/world/src/components/home/HomeHub.tsx
+--- a/world/src/components/home/HomeHub.tsx
++++ b/world/src/components/home/HomeHub.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+@@ -13,8 +14,8 @@
+ import { withBasePath } from "@/lib/base-path";
+ import { useSavedInterfaceSettings, useUnits } from "@/lib/settings/ui-prefs";
+ import { DISTANCE_LABEL, distanceIn, SPEED_LABEL, speedIn } from "@/lib/settings/units";
+-import { SITE_DESCRIPTION } from "@/lib/site";
+-import { day, GAME_FACTS, GRADE_NOTES, type HomeData, type HomeLayout, type HomeVenue, type WhatsNewDay } from "./home-data";
++import { ISSUES_URL, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
++import { day, GRADE_NOTES, type HomeData, type HomeLayout, type HomeVenue, type WhatsNewDay } from "./home-data";
+ import { CarThumb, GradeBadge, GradeLegend, OutlineThumb } from "./home-ui";
+ import { LapMap } from "./LapMap";
+ import { HomeLapTimes } from "./HomeLapTimes";
+@@ -241,7 +242,7 @@
+       </div>
+       <div ref={rootRef} className="flex h-dvh flex-col bg-lc-void text-lc-chalk">
+         {/* Read by screen readers and search engines */}
+-        <h1 className="sr-only">LibreCorsa: free open-source racing simulator in your browser</h1>
++        <h1 className="sr-only">{SITE_TITLE}</h1>
+         <p className="sr-only">{SITE_DESCRIPTION}</p>
+ 
+         <header className={`flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:gap-x-6 ${GUTTER}`}>
+@@ -385,25 +386,17 @@
+                 </button>
+ 
+                 <a
+-                  href={withBasePath("/press")}
++                  href={withBasePath("/about")}
+                   onPointerEnter={focusOnHover}
+-                  aria-label={`Press & media: ${data.coverageCount} articles and videos, and the press kit`}
++                  aria-label="About Parc Fermé and its credits"
+                   className={`${TILE} flex min-h-[230px] flex-col gap-3 p-5 lg:col-span-2`}
+                 >
+                   <span className="flex flex-col gap-1">
+-                    <span className={TILE_TITLE}>Press & media</span>
+-                    <span className="lc-hint text-[13px]">{data.coverageCount} articles and videos so far</span>
+-                  </span>
+-                  <span aria-hidden className="flex flex-col">
+-                    {data.coverage.slice(0, 3).map((a) => (
+-                      <span key={a.url} className="flex min-w-0 flex-col gap-0.5 border-t border-lc-line py-2.5">
+-                        <span className="truncate text-[13px] font-semibold text-lc-chalk">{a.outlet}</span>
+-                        <span className="lc-hint line-clamp-2">{a.title}</span>
+-                      </span>
+-                    ))}
++                    <span className={TILE_TITLE}>About</span>
++                    <span className="lc-hint text-[13px]">A 2026 F1 race-strategy world</span>
+                   </span>
+                   <span aria-hidden className={`${MORE} mt-auto`}>
+-                    Coverage and press kit
++                    The project and its credits
+                     <Icon name="next" />
+                   </span>
+                 </a>
+@@ -419,14 +412,14 @@
+             {tab === "whats-new" ? (
+               <div className="flex max-w-[880px] flex-col">
+                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-4">
+-                  <p className="lc-body m-0 text-lc-slate">Day-by-day summary of every change to LibreCorsa.</p>
++                  <p className="lc-body m-0 text-lc-slate">Notes on what changes in Parc Fermé.</p>
+                   <a href={`${data.repoUrl}/commits/main`} target="_blank" rel="noopener" onPointerEnter={focusOnHover} className={`inline-flex items-center gap-1 ${TEXT_LINK}`}>
+                     Full commit log on GitHub
+                     <Icon name="externalLink" />
+                   </a>
+                 </div>
+                 {data.whatsNew.length === 0 ? (
+-                  <EmptyState icon={<Icon name="info" size="lg" />}>No patch notes yet.</EmptyState>
++                  <EmptyState icon={<Icon name="info" size="lg" />}>No change notes yet.</EmptyState>
+                 ) : (
+                   <ol className="m-0 flex list-none flex-col p-0">
+                     {data.whatsNew.map((entry, index) => (
+@@ -576,73 +569,23 @@
+             ) : null}
+ 
+             {tab === "about" ? (
+-              <div className="grid gap-x-16 gap-y-12 pt-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+-                <div className="flex min-w-0 flex-col gap-8">
+-                  <p className="m-0 max-w-[34ch] text-[22px] leading-[1.4] font-medium text-lc-chalk">
+-                    LibreCorsa is a free, open-source racing simulator that runs in your browser. I make it on my own.
+-                  </p>
+-                  <dl className="m-0 flex flex-col">
+-                    {GAME_FACTS.map(([label, text]) => (
+-                      <div key={label} className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-5 border-t border-lc-line py-3.5 max-sm:grid-cols-1 max-sm:gap-y-1">
+-                        <dt className="lc-lbl pt-0.5">{label}</dt>
+-                        <dd className="lc-body m-0 text-[15px] text-lc-chalk">{text}</dd>
+-                      </div>
+-                    ))}
+-                  </dl>
+-                  <section aria-labelledby="add-your-mod" className="flex flex-col gap-4 pt-2">
+-                    <h2 id="add-your-mod" className="lc-h2">
+-                      Add your mod
+-                    </h2>
+-                    <p className="lc-body m-0 max-w-[60ch] text-[16px] leading-[1.6]">
+-                      Made a car or track mod and want to see it in LibreCorsa? Email me at{" "}
+-                      <a href={`mailto:${data.contactEmail}`} translate="no" className={TEXT_LINK}>
+-                        {data.contactEmail}
+-                      </a>{" "}
+-                      with a link to it. Every modder gets credited by name in the game.
+-                    </p>
+-                  </section>
++              <div className="flex max-w-[760px] flex-col gap-8 pt-4">
++                <p className="m-0 max-w-[40ch] text-[22px] leading-[1.4] font-medium text-lc-chalk">
++                  Parc Fermé is a mini F1 strategy team of AI agents built around a lap-level race simulator. This is its World: a
++                  simulated 2026 grid on the RISE Motordrome. Every result it produces is modelled.
++                </p>
++                <div className="flex flex-wrap gap-x-6 gap-y-3 text-[14px]">
++                  {[
++                    ["About and credits", withBasePath("/about")],
++                    ["Privacy", withBasePath("/privacy")],
++                    ["GitHub", data.repoUrl],
++                    ["Report an issue", ISSUES_URL],
++                  ].map(([label, href]) => (
++                    <a key={label} href={href} onPointerEnter={focusOnHover} className={TEXT_LINK}>
++                      {label}
++                    </a>
++                  ))}
+                 </div>
+-                <section aria-labelledby="press-and-media" className="flex min-w-0 flex-col gap-5">
+-                  <h2 id="press-and-media" className="lc-h2">
+-                    Press & media
+-                  </h2>
+-                  <ul className="m-0 flex list-none flex-col p-0">
+-                    {data.coverage.map((a) => (
+-                      <li key={a.url} className="border-t border-lc-line last:border-b">
+-                        <a
+-                          href={a.url}
+-                          target="_blank"
+-                          rel="noopener"
+-                          onPointerEnter={focusOnHover}
+-                          className="group flex items-start justify-between gap-4 rounded-lc-nub py-3.5 text-lc-chalk no-underline"
+-                        >
+-                          <span className="flex min-w-0 flex-col gap-1">
+-                            <span className="text-[15px] leading-snug font-semibold text-lc-fog transition-colors duration-200 group-hover:text-lc-chalk">
+-                              {a.title}
+-                            </span>
+-                            <span className="lc-hint text-[13px]">
+-                              {a.outlet} <span aria-hidden>·</span> <span className="lc-mono">{day(a.date)}</span>
+-                            </span>
+-                          </span>
+-                          <Icon name="externalLink" className="mt-0.5 text-lc-slate transition-colors duration-200 group-hover:text-lc-chalk" />
+-                          <span className="sr-only">(opens in a new tab)</span>
+-                        </a>
+-                      </li>
+-                    ))}
+-                  </ul>
+-                  <div className="flex flex-wrap gap-x-6 gap-y-3 text-[14px]">
+-                    {[
+-                      ["All coverage and the press kit", withBasePath("/press")],
+-                      ["Privacy", withBasePath("/privacy")],
+-                      ["GitHub", data.repoUrl],
+-                      ["Buy me a coffee", data.supportUrl],
+-                    ].map(([label, href]) => (
+-                      <a key={label} href={href} onPointerEnter={focusOnHover} className={TEXT_LINK}>
+-                        {label}
+-                      </a>
+-                    ))}
+-                  </div>
+-                </section>
+               </div>
+             ) : null}
+           </div>
+diff --git a/world/src/components/home/SitePage.tsx b/world/src/components/home/SitePage.tsx
+--- a/world/src/components/home/SitePage.tsx
++++ b/world/src/components/home/SitePage.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+ import Link from "next/link";
+ import { Button } from "@/components/ui/Button";
+@@ -7,7 +8,7 @@
+ import { withBasePath } from "@/lib/base-path";
+ 
+ /*
+- * The shell of the pages around the game (press and media, privacy, the owner's numbers, not found): the logo home,
++ * The shell of the pages around the game (About, privacy, the owner's numbers, not found): the logo home,
+  * one action on the right, a skip link, and the page's own scroll box (the body never scrolls: the game fills the
+  * screen). Read pages set long text at 16 px and about 68 characters a line.
+  */
+@@ -64,7 +65,7 @@
+         )}
+       >
+         <header className="flex min-h-13 flex-wrap items-center justify-between gap-4">
+-          <Link href="/" aria-label="LibreCorsa home" className="inline-flex rounded-lc-nub no-underline">
++          <Link href="/" aria-label="Parc Fermé home" className="inline-flex rounded-lc-nub no-underline">
+             <LibreCorsaLogo variant="compact" size="sm" />
+           </Link>
+           {action}
+diff --git a/world/src/components/hud/MultiplayerPanel.tsx b/world/src/components/hud/MultiplayerPanel.tsx
+--- a/world/src/components/hud/MultiplayerPanel.tsx
++++ b/world/src/components/hud/MultiplayerPanel.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useCallback, useEffect, useRef, useState } from "react";
+@@ -283,7 +284,7 @@
+     const url = getInviteUrl();
+     if (!url || typeof navigator === "undefined" || typeof navigator.share !== "function") return;
+     try {
+-      await navigator.share({ title: "LibreCorsa race", text: "Join my race", url });
++      await navigator.share({ title: "Parc Fermé race", text: "Join my race", url });
+     } catch {
+       // Share sheet dismissed or unavailable
+     }
+diff --git a/world/src/components/menu/CarBrowser.tsx b/world/src/components/menu/CarBrowser.tsx
+--- a/world/src/components/menu/CarBrowser.tsx
++++ b/world/src/components/menu/CarBrowser.tsx
+@@ -1,8 +1,9 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useState } from "react";
+ import type { LiveryConfig } from "@/types/f1";
+-import { LIVERIES } from "@/lib/track-data";
++import { SELECTABLE_LIVERIES } from "@/lib/track-data";
+ import {
+   CAR_QUALITY_META,
+   CARS,
+@@ -178,7 +179,7 @@
+             </div>
+             {carTakesPhysicsSwitch(c.id) ? <CarPhysicsSwitch /> : null}
+             {carTakesLivery(c.id) ? (
+-              <LiveryPicker liveries={LIVERIES} value={selectedLivery} onChange={onChangeLivery} surface="var(--color-lc-carbon)" />
++              <LiveryPicker liveries={SELECTABLE_LIVERIES} value={selectedLivery} onChange={onChangeLivery} surface="var(--color-lc-carbon)" />
+             ) : c.skins?.length ? (
+               <CarSkinPicker carId={c.id} surface="var(--color-lc-carbon)" />
+             ) : (
+diff --git a/world/src/components/menu/ChallengePanel.tsx b/world/src/components/menu/ChallengePanel.tsx
+--- a/world/src/components/menu/ChallengePanel.tsx
++++ b/world/src/components/menu/ChallengePanel.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useState } from "react";
+@@ -99,7 +100,7 @@
+         ) : (
+           <p className="m-0 flex items-start gap-2 text-[14px] leading-snug font-medium text-lc-caution">
+             <Icon name="warning" className="mt-0.5" />
+-            This copy of the game doesn&apos;t have this week&apos;s circuit or car. Play it on librecorsa.org.
++            This copy of the game doesn&apos;t have this week&apos;s circuit or car.
+           </p>
+         )}
+       </Card>
+diff --git a/world/src/components/menu/EngineersGarage.tsx b/world/src/components/menu/EngineersGarage.tsx
+--- a/world/src/components/menu/EngineersGarage.tsx
++++ b/world/src/components/menu/EngineersGarage.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+@@ -22,7 +23,7 @@
+ import { focusables, useMoveHandler } from "./useFocusNav";
+ import { carTakesPhysicsSwitch } from "@/lib/cars/f1-mod-physics";
+ import { TyreBrakeGrid } from "@/components/hud/TyreBrakeWidget";
+-import { LIVERIES } from "@/lib/track-data";
++import { SELECTABLE_LIVERIES } from "@/lib/track-data";
+ import { FACTORY_LIVERY_NOTE, carById, carClass, carTakesLivery } from "@/lib/cars/car-registry";
+ import { vehicleModelSpec } from "@/lib/cars/vehicle-models";
+ 
+@@ -424,7 +425,7 @@
+             {car.skins?.length ? (
+               <CarSkinPicker carId={p.carId} surface="var(--color-lc-carbon)" />
+             ) : carTakesLivery(p.carId) ? (
+-              <LiveryPicker liveries={LIVERIES} value={p.selectedLivery} onChange={p.onChangeLivery} surface="var(--color-lc-carbon)" />
++              <LiveryPicker liveries={SELECTABLE_LIVERIES} value={p.selectedLivery} onChange={p.onChangeLivery} surface="var(--color-lc-carbon)" />
+             ) : null}
+           </SettingRow>
+         </Card>
+diff --git a/world/src/components/menu/InstallAppButton.tsx b/world/src/components/menu/InstallAppButton.tsx
+--- a/world/src/components/menu/InstallAppButton.tsx
++++ b/world/src/components/menu/InstallAppButton.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import { useEffect, useState, useSyncExternalStore } from "react";
+@@ -11,11 +12,11 @@
+ const HIDDEN_KEY = "librecorsa.install-hint";
+ 
+ const APPLE_STEPS = {
+-  title: "Add LibreCorsa to your Home Screen",
++  title: "Add Parc Fermé to your Home Screen",
+   body: "Opened from there, it runs full screen without the browser's bars. Tap Share, then Add to Home Screen. If you can't see Share, it's in the menu behind the three dots. The Home Screen app keeps its own settings and laps, apart from the browser's.",
+ };
+ const OTHER_STEPS = {
+-  title: "Install LibreCorsa",
++  title: "Install Parc Fermé",
+   body: "Installed, it opens full screen without the browser's bars. Open the browser's menu and choose Install app or Add to Home screen.",
+ };
+ 
+diff --git a/world/src/components/menu/RequestPanel.tsx b/world/src/components/menu/RequestPanel.tsx
+--- a/world/src/components/menu/RequestPanel.tsx
++++ b/world/src/components/menu/RequestPanel.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useId, useRef, useState } from "react";
+@@ -9,7 +10,7 @@
+  * idea.yml and content-request.yml. The query keys below are those forms' field ids. GitHub only pre-fills text
+  * fields from the URL, so every value is sent as plain text.
+  */
+-const REPO_URL = "https://github.com/KhazP/librecorsa";
++const REPO_URL = "https://github.com/Parth-rait/parc-ferme";
+ 
+ const KINDS = ["Bug", "Wheel", "Idea", "Car", "Track"] as const;
+ export type FeedbackKind = (typeof KINDS)[number];
+@@ -43,7 +44,7 @@
+   },
+   Wheel: {
+     title: "Report a wheel",
+-    intro: "Tell me how your wheel works in LibreCorsa: steering, pedals, buttons and force feedback. Every report makes more wheels work.",
++    intro: "Tell us how your wheel works in Parc Fermé: steering, pedals, buttons and force feedback. Every report makes more wheels work.",
+     send: "Send report",
+   },
+   Idea: {
+@@ -425,7 +426,7 @@
+         <p className="m-0 text-[16px] leading-snug text-lc-fog">{copy.intro}</p>
+         {content ? (
+           <p className="lc-body m-0">
+-            LibreCorsa can only ship models it is allowed to share: ones under an open or non-commercial license (CC BY, CC BY-SA, CC0,
++            Parc Fermé can only ship models it is allowed to share: ones under an open or non-commercial license (CC BY, CC BY-SA, CC0,
+             CC BY-NC, CC BY-NC-SA) or with <span className="text-lc-chalk">written permission from the creator</span>. Mods taken from
+             other games can only be used if their original creator agrees.
+           </p>
+@@ -623,7 +624,7 @@
+             </div>
+             {overtake ? (
+               <SettingRow
+-                label={`I asked the modder who made this ${kind === "Track" ? "track" : "car"} for permission to use it in LibreCorsa, and they said yes. *`}
++                label={`I asked the modder who made this ${kind === "Track" ? "track" : "car"} for permission to use it in Parc Fermé, and they said yes. *`}
+                 hint="Mods can only be added with their author's permission. Link their answer under Anything else."
+               >
+                 <Toggle checked={modderSaidYes} onChange={setModderSaidYes} onLabel="Yes" offLabel="No" />
+diff --git a/world/src/components/menu/TitleMenu.tsx b/world/src/components/menu/TitleMenu.tsx
+--- a/world/src/components/menu/TitleMenu.tsx
++++ b/world/src/components/menu/TitleMenu.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useMemo, useRef, useState } from "react";
+@@ -41,7 +42,7 @@
+ import { TIME_OF_DAY_LABELS, WEATHER_LABELS } from "@/lib/sim/weather";
+ import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
+ import { AI_SKILL_DEFAULT, aiSkillLabel } from "@/lib/sim/ai-tuning";
+-import { REPO_URL, SUPPORT_URL, TAKEDOWN_URL } from "@/lib/site";
++import { REPO_URL, TAKEDOWN_URL } from "@/lib/site";
+ import { withBasePath } from "@/lib/base-path";
+ import { EmbeddedBadge } from "./EmbeddedBadge";
+ import { InstallAppButton } from "./InstallAppButton";
+@@ -103,22 +104,24 @@
+ const Credits: React.FC = () => (
+   <div className="flex flex-col gap-4.5">
+     <p className="m-0 max-w-[760px] text-[18px] leading-snug font-semibold text-lc-chalk sm:text-[20px]">
+-      LibreCorsa is an open-source browser racing sim with open-wheel prototypes, GT3 cars, road cars and an open
+-      circuit pipeline.
++      Parc Fermé is a 2026 F1 race-strategy world: a fictional field of twelve cars on the RISE Motordrome, with a generic 2026
++      prototype car. Every result is modelled.
+     </p>
+ 
+     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-x-8">
+       <div>
+-        <CreditRow title="Physics & dynamics">
+-          500 Hz 6-DOF rigid-body solver, Pacejka Magic Formula &amp; normalized-slip tyre models with 9-node thermal
+-          dynamics, active aerodynamics, and hybrid ERS.
++        <CreditRow title="Circuit">
++          RISE Motordrome by Alp Yalay ·{" "}
++          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
++            CC BY-NC-SA 4.0
++          </a>{" "}
++          (non-commercial, share-alike). The full attribution is on the{" "}
++          <a href={withBasePath("/about")} className={linkClass}>
++            About page
++          </a>
++          .
+         </CreditRow>
+-        <CreditRow title="Graphics & audio">
+-          WebGL2 PBR rendering with GPU tyre deformation, golden-hour lighting and multi-layer Web Audio synthesis.
+-        </CreditRow>
+-      </div>
+-      <div>
+-        <CreditRow title="3D car models">
++        <CreditRow title="3D car model">
+           2026 Prototype: &ldquo;F1 2026 concept (polygon model)&rdquo; by{" "}
+           <a href="https://qvistdesigns.framer.website/" target="_blank" rel="noreferrer" className={linkClass}>
+             Qvist Designs
+@@ -131,128 +134,9 @@
+           <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
+             CC BY 4.0
+           </a>
+-          . Its Oracle Red Bull Racing livery uses pictures from an Assetto Corsa skin made for VRC&apos;s Formula Alpha
+-          2026; the logos are their owners&apos; trademarks
+-          <br />
+-          Mercedes-AMG GT3 Evo: &ldquo;Mercedes-AMG GT3&rdquo; (
+-          <a
+-            href="https://sketchfab.com/3d-models/mercedes-amg-gt3-wwwvecarzcom-6a3f7e3455064721b74b7f0b66427a07"
+-            target="_blank"
+-            rel="noreferrer"
+-            className={linkClass}
+-          >
+-            sketchfab.com
+-          </a>
+-          ) by{" "}
+-          <a href="https://vecarz.com/" target="_blank" rel="noreferrer" className={linkClass}>
+-            Vecarz
+-          </a>
+-          , Red Bull Racing livery from toddeppe&apos;s and VTX&apos;s versions ·{" "}
+-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
+-            CC BY-NC-SA 4.0
+-          </a>
+-          <br />
+-          &ldquo;2025 BMW M4 GT3 EVO G82&rdquo; (
+-          <a
+-            href="https://sketchfab.com/3d-models/2025-bmw-m4-gt3-evo-g82-113f83dd87064697a5ec2511d280b9d5"
+-            target="_blank"
+-            rel="noreferrer"
+-            className={linkClass}
+-          >
+-            sketchfab.com
+-          </a>
+-          ) by Ddiaz Design ·{" "}
+-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
+-            CC BY-NC-SA 4.0
+-          </a>
+         </CreditRow>
+-        <CreditRow title="Tyres">
+-          &ldquo;2025 Pirelli tyres&rdquo; by{" "}
+-          <a href="https://www.overtake.gg/members/purple-sector.3636642/" target="_blank" rel="noreferrer" className={linkClass}>
+-            Purple Sector
+-          </a>{" "}
+-          (
+-          <a href="https://www.patreon.com/cw/PurpleSector" target="_blank" rel="noreferrer" className={linkClass}>
+-            patreon.com/cw/PurpleSector
+-          </a>
+-          ) · the 2026 car&apos;s tyres · used with permission
+-          <br />
+-          &ldquo;2026 Pirelli Tire Pack&rdquo; (
+-          <a
+-            href="https://www.overtake.gg/downloads/pirelli-tire-pack-for-formula-hybrid-x-2026.81209/"
+-            target="_blank"
+-            rel="noreferrer"
+-            className={linkClass}
+-          >
+-            overtake.gg
+-          </a>
+-          ) by{" "}
+-          <a href="https://www.overtake.gg/members/cxjovich.4261212/" target="_blank" rel="noreferrer" className={linkClass}>
+-            Cxjovich
+-          </a>{" "}
+-          ·{" "}
+-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
+-            CC BY-NC-SA 4.0
+-          </a>{" "}
+-          · used with permission
+-        </CreditRow>
+-        <CreditRow title="MTRacing 496R">
+-          Model, sound and physics from &ldquo;MTRacing 496R&rdquo; by{" "}
+-          <a href="https://www.overtake.gg/members/munyuturbo.1202939/" target="_blank" rel="noreferrer" className={linkClass}>
+-            munyuturbo
+-          </a>{" "}
+-          · used with permission
+-        </CreditRow>
+-        <CreditRow title="Classic Nissans">
+-          Models, liveries, sound and physics of the Skyline GT-R R33 JGTC and Skyline GT-R R32 JTCC by{" "}
+-          <a href="https://www.patreon.com/gregsediting" target="_blank" rel="noreferrer" className={linkClass}>
+-            gregsediting
+-          </a>{" "}
+-          · used with permission. R32 liveries also by Shin956 (UNISIA, Castrol), TOHIRA official (OTX, WISE SPORTS) and
+-          tomo 427 S/C (427 Motorsports, Tamiya); R32 sound by Neko Taisen
+-        </CreditRow>
+-        <CreditRow title="Suzuki Liana">
+-          Physics from &ldquo;Physics reworked for Top Gear Liana 1.6 GLX&rdquo; (
+-          <a
+-            href="https://www.overtake.gg/downloads/physics-reworked-for-top-gear-liana-1-6-glx.28636/"
+-            target="_blank"
+-            rel="noreferrer"
+-            className={linkClass}
+-          >
+-            overtake.gg
+-          </a>
+-          ) by{" "}
+-          <a href="https://www.overtake.gg/members/alekabul.294399/" target="_blank" rel="noreferrer" className={linkClass}>
+-            alekabul
+-          </a>{" "}
+-          · used with permission
+-        </CreditRow>
+-        {TRACKS.some((t) => t.credit) ? (
+-          <CreditRow title="Circuits">
+-            {TRACKS.filter((t, i, arr) => t.credit && arr.findIndex((o) => o.credit?.url === t.credit?.url) === i).map((t) => (
+-              <React.Fragment key={t.id}>
+-                &ldquo;{t.credit!.title}&rdquo; (
+-                <a href={t.credit!.short ?? t.credit!.url} target="_blank" rel="noreferrer" className={linkClass}>
+-                  {t.credit!.short ? t.credit!.short.replace(/^https?:\/\//, "") : t.credit!.url.replace(/^https?:\/\/(www\.)?([^/]+).*$/, "$2")}
+-                </a>
+-                ) by{" "}
+-                {t.credit!.authorUrl ? (
+-                  <a href={t.credit!.authorUrl} target="_blank" rel="noreferrer" className={linkClass}>
+-                    {t.credit!.author}
+-                  </a>
+-                ) : (
+-                  t.credit!.author
+-                )}{" "}
+-                ·{" "}
+-                <a href={t.credit!.licenseUrl} target="_blank" rel="noreferrer" className={linkClass}>
+-                  {t.credit!.license}
+-                </a>
+-                <br />
+-              </React.Fragment>
+-            ))}
+-            Converted for the simulator (rescaled, recentred, textures re-encoded, physics colliders added).
+-          </CreditRow>
+-        ) : null}
++      </div>
++      <div>
+         <CreditRow title="Trackside scenery (RISE Motordrome)">
+           {SCENERY_CREDITS.map((c) => (
+             <React.Fragment key={c.id}>
+@@ -267,8 +151,7 @@
+               <br />
+             </React.Fragment>
+           ))}
+-          Simplified, textures re-encoded, placed at the circuit&apos;s tree, bush and helicopter spots. The stands
+-          and other props are the project&apos;s own.
++          Simplified, textures re-encoded, placed at the circuit&apos;s tree and bush spots.
+         </CreditRow>
+       </div>
+     </div>
+@@ -278,7 +161,7 @@
+         <h3 className="lc-row-label m-0">Rights holders and takedown</h3>
+         <p className="lc-body m-0">
+           If you made a model, texture, sound or other asset used here and it is uncredited, credited wrongly, under the
+-          wrong license, or not meant to be in LibreCorsa, tell me: I will fix it or take it down, usually within 7 days.
++          wrong license, or not meant to be in Parc Fermé, tell us and we will fix it or take it down.
+         </p>
+       </div>
+       <Button href={TAKEDOWN_URL} target="_blank" rel="noopener noreferrer" variant="secondary" size="md" icon={<Icon name="externalLink" />}>
+@@ -287,8 +170,12 @@
+     </div>
+ 
+     <p className="lc-hint m-0 max-w-[620px] border-t border-lc-line pt-3.5">
+-      Built with Next.js, React, Three.js and Tailwind CSS. Source code licensed under MIT; 3D and audio assets are for
+-      non-commercial educational use only.
++      Built with Next.js, React, Three.js and Tailwind CSS. 3D and audio assets are for non-commercial use only. The
++      project, its licences and the work it is built alongside are on the{" "}
++      <a href={withBasePath("/about")} className={linkClass}>
++        About page
++      </a>
++      .
+     </p>
+   </div>
+ );
+@@ -519,19 +406,9 @@
+       // A screen over this one: closing it lands back on this entry, with the panel that was open still open
+       run: () => (props.onOpenSettings ? props.onOpenSettings() : onControls()),
+     },
+-    { id: "credits", label: "Credits", detail: "Open-source sim · asset sources", icon: "credits" as const, panel: "credits", run: () => openPanel("credits") },
+-    {
+-      id: "request",
+-      label: "Feedback & requests",
+-      short: "Feedback",
+-      detail: "Bugs, ideas, cars and tracks",
+-      icon: "feedback" as const,
+-      panel: "request",
+-      run: () => openPanel("request"),
+-    },
+-    { id: "press", label: "Press & media", detail: "Coverage and press kit", icon: "press" as const, href: withBasePath("/press") },
++    { id: "credits", label: "Credits", detail: "Asset sources", icon: "credits" as const, panel: "credits", run: () => openPanel("credits") },
++    { id: "about", label: "About", detail: "The project and its credits", icon: "credits" as const, href: withBasePath("/about") },
+     { id: "privacy", label: "Privacy", detail: "What the game keeps and sends", icon: "privacy" as const, href: withBasePath("/privacy") },
+-    { id: "support", label: "Buy me a coffee", detail: "Support development", icon: "support" as const, href: SUPPORT_URL },
+     { id: "github", label: "GitHub", detail: "Source code", icon: "source" as const, href: REPO_URL },
+   ];
+   const panelItems = items.filter((i) => i.panel);
+@@ -713,7 +590,7 @@
+               <div aria-hidden className="h-3" />
+               {byId(["circuit", "car", "conditions", "garage", "leaderboard", "settings"]).map((item) => row(item, "md", true))}
+               <div aria-hidden className="h-3" />
+-              {byId(["credits", "request", "press", "privacy", "support", "github"]).map((item) => row(item, "md", true))}
++              {byId(["credits", "about", "privacy", "github"]).map((item) => row(item, "md", true))}
+             </nav>
+ 
+             <section ref={panelRef} className="min-h-0 min-w-0 scroll-mt-4" data-nav-zone="panel" aria-label={panelTitle}>
+@@ -804,7 +681,7 @@
+                   {byId(["circuit", "car", "conditions", "garage", "leaderboard", "settings"]).map((item) => row(item, "md"))}
+                 </div>
+                 <div className="flex flex-wrap items-center gap-x-0.5 gap-y-0.5 border-t border-lc-line pt-2.5 short:pt-1.5">
+-                  {byId(["credits", "request", "press", "privacy", "support", "github"]).map((item) => row(item, "sm"))}
++                  {byId(["credits", "about", "privacy", "github"]).map((item) => row(item, "sm"))}
+                 </div>
+               </div>
+             </nav>
+diff --git a/world/src/components/menu/steps/CarStep.tsx b/world/src/components/menu/steps/CarStep.tsx
+--- a/world/src/components/menu/steps/CarStep.tsx
++++ b/world/src/components/menu/steps/CarStep.tsx
+@@ -1,7 +1,8 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React from "react";
+-import { LIVERIES } from "@/lib/track-data";
++import { SELECTABLE_LIVERIES } from "@/lib/track-data";
+ import { FACTORY_LIVERY_NOTE, carTakesLivery } from "@/lib/cars/car-registry";
+ import { CAMERA_MODES, STARTING_CAMERAS } from "@/lib/render/camera-modes";
+ import { Card, OptionTile, OptionTileGroup } from "@/components/ui";
+@@ -30,7 +31,7 @@
+         <Hint>{FACTORY_LIVERY_NOTE}</Hint>
+       ) : (
+         <OptionTileGroup aria-label="Livery" columns={3}>
+-          {LIVERIES.map((liv) => (
++          {SELECTABLE_LIVERIES.map((liv) => (
+             <OptionTile
+               key={liv.id}
+               checked={p.selectedLivery.id === liv.id}
+diff --git a/world/src/components/menu/steps/WheelStep.tsx b/world/src/components/menu/steps/WheelStep.tsx
+--- a/world/src/components/menu/steps/WheelStep.tsx
++++ b/world/src/components/menu/steps/WheelStep.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+@@ -334,7 +335,7 @@
+     try {
+       report = await webHidFfb.diagnose();
+     } catch (e) {
+-      report = `LibreCorsa WebHID diagnostics failed: ${e instanceof Error ? e.message : String(e)}`;
++      report = `Parc Fermé WebHID diagnostics failed: ${e instanceof Error ? e.message : String(e)}`;
+     }
+     if (!alive.current) return;
+     try {
+diff --git a/world/src/components/ui/ConfirmDialog.tsx b/world/src/components/ui/ConfirmDialog.tsx
+--- a/world/src/components/ui/ConfirmDialog.tsx
++++ b/world/src/components/ui/ConfirmDialog.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React, { useEffect, useId, useRef } from "react";
+@@ -8,7 +9,7 @@
+ 
+ export interface ConfirmDialogProps {
+   open: boolean;
+-  /** The question ("Reset key bindings?"); for `info`, what it explains ("Add LibreCorsa to your Home Screen") */
++  /** The question ("Reset key bindings?"); for `info`, what it explains ("Add Parc Fermé to your Home Screen") */
+   title: string;
+   /** One sentence on what happens; for `info`, the few it takes */
+   children: React.ReactNode;
+diff --git a/world/src/components/ui/LibreCorsaLogo.tsx b/world/src/components/ui/LibreCorsaLogo.tsx
+--- a/world/src/components/ui/LibreCorsaLogo.tsx
++++ b/world/src/components/ui/LibreCorsaLogo.tsx
+@@ -1,51 +1,42 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+-import {
+-  EMBLEM,
+-  EMBLEM_GRADIENTS,
+-  EMBLEM_MONO,
+-  EMBLEM_MONO_SMALL,
+-  EMBLEM_SMALL,
+-  EMBLEM_VIEWBOX,
+-  GLYPH_TRANSFORM,
+-  LOGO_TAGLINE,
+-  MASK_COLORS,
+-  WORDMARK,
+-  type EmblemDrawing,
+-  type LogoLayer,
+-  type LogoTone,
+-  type MonoEmblem,
+-  type Paint,
+-} from "./logo/geometry";
+ 
+-export type { LogoTone };
++/*
++ * Parc Fermé's wordmark and mark: plain text in the display font, no image files and no marks of any series or team.
++ * The file keeps the name and the exports it had (`LibreCorsaLogo`, `LibreCorsaMark`, `LogoTone`) so every place that
++ * draws the logo is unchanged; the drawing is new. The old emblem and outlined wordmark live on in ./logo/geometry.ts,
++ * which `scripts/build-brand.ts` still reads.
++ */
+ 
++export type LogoTone = "on-dark" | "on-light" | "mono";
++
+ export interface LibreCorsaLogoProps {
+   /**
+-   * - "full": emblem + LIBRECORSA wordmark + bars and tagline
+-   * - "compact": emblem + wordmark (headers, the HUD)
+-   * - "mark": the emblem alone (favicon, wheel badge)
++   * - "full": mark + PARC FERMÉ wordmark + the product line
++   * - "compact": mark + wordmark (headers, the HUD)
++   * - "mark": the "PF" mark alone (wheel badge)
+    */
+   variant?: "full" | "compact" | "mark";
+   /** Overall size of the lock-up (the mark alone is sized by className) */
+   size?: "sm" | "md" | "lg";
+   className?: string;
+   subtitle?: string;
+-  /** "on-dark" (default), "on-light" (LIBRE in void) or "mono" (everything in the current text colour) */
++  /** "on-dark" (default), "on-light" (wordmark in void) or "mono" (everything in the current text colour) */
+   tone?: LogoTone;
+ }
+ 
+ export interface LibreCorsaMarkProps {
+   className?: string;
+-  /** Accessible name; an empty string makes the emblem decorative */
++  /** Accessible name; an empty string makes the mark decorative */
+   title?: string;
+   tone?: LogoTone;
+-  /**
+-   * "auto" (default) draws the small emblem (no kerb, no streaks, heavier L and C) when the mark is under 32 px wide
+-   * and the full one from 32 px up; "full" and "small" force one.
+-   */
++  /** Kept for callers of the old emblem; the text mark has one drawing */
+   detail?: "auto" | "full" | "small";
+ }
+ 
++/** The product line under the full lock-up */
++export const PRODUCT_LINE = "A 2026 F1 race-strategy world";
++
+ const SIZES = {
+   sm: { mark: "h-8 w-8", word: "text-lg", gap: "gap-2.5" },
+   md: { mark: "h-11 w-11", word: "text-2xl", gap: "gap-3" },
+@@ -57,150 +48,44 @@
+   },
+ } as const;
+ 
+-const TONES: Record<LogoTone, { libre: string; corsa: string; word: string; bars: readonly string[]; tagline: string }> = {
++const TONES: Record<LogoTone, { tile: string; letters: string; word: string; shadow: string; tagline: string }> = {
+   "on-dark": {
+-    libre: "fill-lc-chalk",
+-    corsa: "fill-lc-volt",
++    tile: "fill-lc-carbon stroke-lc-keyline",
++    letters: "fill-lc-chalk",
++    word: "text-lc-chalk",
+     // keeps the wordmark legible where the lock-up sits over the scene
+-    word: "drop-shadow-[0_2px_18px_color-mix(in_srgb,var(--color-lc-void)_60%,transparent)]",
+-    bars: ["bg-lc-volt", "bg-lc-cyan", "bg-lc-crimson"],
++    shadow: "drop-shadow-[0_2px_18px_color-mix(in_srgb,var(--color-lc-void)_60%,transparent)]",
+     tagline: "text-lc-slate",
+   },
+   "on-light": {
+-    libre: "fill-lc-void",
+-    corsa: "fill-lc-volt",
+-    word: "",
+-    bars: ["bg-lc-volt", "bg-lc-cyan", "bg-lc-crimson"],
++    tile: "fill-lc-chalk stroke-lc-void",
++    letters: "fill-lc-void",
++    word: "text-lc-void",
++    shadow: "",
+     tagline: "text-lc-slate",
+   },
+-  mono: { libre: "fill-current", corsa: "fill-current", word: "", bars: ["bg-current", "bg-current", "bg-current"], tagline: "" },
++  mono: { tile: "fill-none stroke-current", letters: "fill-current", word: "text-current", shadow: "", tagline: "" },
+ };
+ 
+-const paint = (p: Paint | undefined, ns: string) =>
+-  p === undefined ? undefined : typeof p === "string" ? p : `url(#${ns}-${p.gradient})`;
+-
+-const Layer = ({ l, ns }: { l: LogoLayer; ns: string }) => (
+-  <path
+-    d={l.d}
+-    fill={paint(l.fill, ns)}
+-    stroke={paint(l.stroke, ns)}
+-    strokeWidth={l.strokeWidth}
+-    strokeOpacity={l.strokeOpacity}
+-    strokeDasharray={l.dash}
+-    strokeLinecap={l.round ? "round" : undefined}
+-  />
+-);
+-
+-const ColourEmblem = ({ d, ns }: { d: EmblemDrawing; ns: string }) => (
+-  <>
+-    <defs>
+-      {EMBLEM_GRADIENTS.map((g) => (
+-        <linearGradient key={g.id} id={`${ns}-${g.id}`} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} gradientUnits="userSpaceOnUse">
+-          {g.stops.map((s) => (
+-            <stop key={s.offset} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity} />
+-          ))}
+-        </linearGradient>
+-      ))}
+-    </defs>
+-    {d.badge.map((l, i) => (
+-      <Layer key={i} l={l} ns={ns} />
+-    ))}
+-    <g transform={GLYPH_TRANSFORM}>
+-      {d.glyphs.map((l, i) => (
+-        <Layer key={i} l={l} ns={ns} />
+-      ))}
+-    </g>
+-  </>
+-);
+-
+-/** The badge in the current colour with the glyphs cut out of it */
+-const MonoEmblemDrawing = ({ m, ns }: { m: MonoEmblem; ns: string }) => (
+-  <>
+-    <defs>
+-      <mask id={`${ns}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+-        <rect width="128" height="128" fill={MASK_COLORS.keep} />
+-        <g fill="none" transform={GLYPH_TRANSFORM}>
+-          {m.glyphs.map((g, i) => (
+-            <path
+-              key={i}
+-              d={g.d}
+-              fill={g.strokeWidth ? undefined : MASK_COLORS[g.op]}
+-              stroke={g.strokeWidth ? MASK_COLORS[g.op] : undefined}
+-              strokeWidth={g.strokeWidth}
+-              strokeDasharray={g.dash}
+-              strokeLinecap={g.round ? "round" : undefined}
+-            />
+-          ))}
+-        </g>
+-      </mask>
+-    </defs>
+-    <path d={m.shape} fill="currentColor" mask={`url(#${ns}-mask)`} />
+-  </>
+-);
+-
+-function EmblemSvg({
+-  small,
+-  tone,
+-  ns,
+-  className,
+-  a11y,
+-}: {
+-  small: boolean;
+-  tone: LogoTone;
+-  ns: string;
+-  className: string;
+-  a11y?: React.SVGAttributes<SVGSVGElement>;
+-}) {
+-  return (
+-    <svg viewBox={EMBLEM_VIEWBOX} fill="none" xmlns="http://www.w3.org/2000/svg" className={className} {...(a11y ?? { "aria-hidden": true })}>
+-      {tone === "mono" ? (
+-        <MonoEmblemDrawing m={small ? EMBLEM_MONO_SMALL : EMBLEM_MONO} ns={ns} />
+-      ) : (
+-        <ColourEmblem d={small ? EMBLEM_SMALL : EMBLEM} ns={ns} />
+-      )}
+-    </svg>
+-  );
+-}
+-
+-/**
+- * The LC emblem: a forward-leaning volt "L" with a white "C" nested in its corner like a car taking an apex. The C's
+- * apex is painted as a red / white kerb and a cyan streak leaves the exit. Under 32 px it switches to the small
+- * drawing by itself (a container query on its own width), so HUD badges stay sharp.
+- */
+-export const LibreCorsaMark: React.FC<LibreCorsaMarkProps> = ({
+-  className = "h-10 w-10",
+-  title = "LibreCorsa",
+-  tone = "on-dark",
+-  detail = "auto",
+-}) => {
+-  const uid = `lc${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
+-  const a11y = title
+-    ? ({ role: "img", "aria-label": title } as const)
+-    : ({ "aria-hidden": true } as const);
+-  if (detail !== "auto") return <EmblemSvg small={detail === "small"} tone={tone} ns={uid} className={className} a11y={a11y} />;
+-  return (
+-    // Square from its height alone: the size container gives the span no width of its own, unlike the bare SVG
+-    <span className={`@container inline-block aspect-square ${className}`} {...a11y}>
+-      <EmblemSvg small={false} tone={tone} ns={`${uid}f`} className="block size-full @max-[32px]:hidden" />
+-      <EmblemSvg small tone={tone} ns={`${uid}s`} className="hidden size-full @max-[32px]:block" />
+-    </span>
+-  );
+-};
+-
+-/** LIBRECORSA as outlines (Orbitron 900, slanted 12 degrees): one em tall, so the text size class sizes it */
+-const Wordmark = ({ tone }: { tone: LogoTone }) => {
++/** The "PF" mark: a rounded tile with the two letters in the display font */
++export const LibreCorsaMark: React.FC<LibreCorsaMarkProps> = ({ className = "h-10 w-10", title = "Parc Fermé", tone = "on-dark" }) => {
+   const t = TONES[tone];
++  const a11y = title ? ({ role: "img", "aria-label": title } as const) : ({ "aria-hidden": true } as const);
+   return (
+-    <svg
+-      viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.em}`}
+-      xmlns="http://www.w3.org/2000/svg"
+-      className={`block h-[1em] shrink-0 overflow-visible ${t.word}`}
+-      style={{ width: `${WORDMARK.width / WORDMARK.em}em` }}
+-      role="img"
+-      aria-label="LibreCorsa"
+-    >
+-      <path d={WORDMARK.libre} className={t.libre} />
+-      <path d={WORDMARK.corsa} className={t.corsa} />
++    <svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" className={className} {...a11y}>
++      <rect x="6" y="6" width="116" height="116" rx="22" strokeWidth="4" className={t.tile} />
++      <text
++        x="64"
++        y="84"
++        textAnchor="middle"
++        fontSize="60"
++        fontWeight="700"
++        fontStyle="italic"
++        className={t.letters}
++        style={{ fontFamily: 'var(--font-chakra), "Segoe UI", system-ui, sans-serif' }}
++      >
++        PF
++      </text>
+     </svg>
+   );
+ };
+@@ -209,7 +94,7 @@
+   variant = "full",
+   size,
+   className = "",
+-  subtitle = LOGO_TAGLINE,
++  subtitle = PRODUCT_LINE,
+   tone = "on-dark",
+ }) => {
+   if (variant === "mark") return <LibreCorsaMark className={className || "h-10 w-10"} tone={tone} />;
+@@ -221,17 +106,16 @@
+       <LibreCorsaMark className={`${s.mark} shrink-0`} title="" tone={tone} />
+       <div className="flex min-w-0 flex-col justify-center">
+         <div className={s.word}>
+-          <Wordmark tone={tone} />
++          <span
++            role="img"
++            aria-label="Parc Fermé"
++            className={`lc-disp block whitespace-nowrap leading-none tracking-[0.04em] ${t.word} ${t.shadow}`}
++          >
++            Parc Fermé
++          </span>
+         </div>
+         {variant === "full" ? (
+-          <div className="mt-2 flex items-center gap-2">
+-            <span className="flex -skew-x-12 items-center gap-[3px]" aria-hidden>
+-              {t.bars.map((b, i) => (
+-                <span key={i} className={`h-[5px] w-4 ${b}`} />
+-              ))}
+-            </span>
+-            <span className={`font-lc-mono text-[11px] font-bold tracking-[0.24em] text-balance uppercase ${t.tagline}`}>{subtitle}</span>
+-          </div>
++          <span className={`mt-2 font-lc-mono text-[11px] font-bold tracking-[0.24em] text-balance uppercase ${t.tagline}`}>{subtitle}</span>
+         ) : null}
+       </div>
+     </div>
+diff --git a/world/src/lib/cars/car-registry.ts b/world/src/lib/cars/car-registry.ts
+--- a/world/src/lib/cars/car-registry.ts
++++ b/world/src/lib/cars/car-registry.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { VehicleModelId } from "@/types/f1";
+ import { BMW_M4_GT3_SOUND, F1_2026_SOUND, type CarSoundSource } from "@/lib/sim/CarAudio";
+ import { AMG_GT3_SOUND } from "@/lib/sim/gt3/AmgGt3Sim";
+@@ -234,7 +235,6 @@
+     badge: "PROTO 26",
+     quality: "own",
+     credit: QVIST_F1_2026,
+-    tyreCredit: { author: "Purple Sector", url: "https://www.patreon.com/cw/PurpleSector" },
+     physics: "lc26",
+     year: 2026,
+     sound: F1_2026_SOUND,
+diff --git a/world/src/lib/input/webhid-ffb.ts b/world/src/lib/input/webhid-ffb.ts
+--- a/world/src/lib/input/webhid-ffb.ts
++++ b/world/src/lib/input/webhid-ffb.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ /**
+  * EXPERIMENTAL force feedback straight from the browser over WebHID (Chrome / Edge, https or localhost).
+  *
+@@ -2201,7 +2202,7 @@
+    * described in full ({@link describeHidDevice}), and the last setup / teardown reports sent ({@link HidTrace}).
+    */
+   async diagnose(): Promise<string> {
+-    const out: string[] = ["LibreCorsa WebHID force-feedback diagnostics", `Time: ${new Date().toISOString()}`];
++    const out: string[] = ["Parc Fermé WebHID force-feedback diagnostics", `Time: ${new Date().toISOString()}`];
+     if (typeof navigator !== "undefined" && typeof navigator.userAgent === "string") out.push(`Browser: ${navigator.userAgent}`);
+     const hid = this.hidApi();
+     out.push(`WebHID: ${hid ? "available" : `unavailable (${UNSUPPORTED_BROWSER})`}`);
+diff --git a/world/src/lib/model-source.ts b/world/src/lib/model-source.ts
+--- a/world/src/lib/model-source.ts
++++ b/world/src/lib/model-source.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import type { CarDefinition } from "@/lib/cars/car-registry";
+ import { REPO_URL } from "@/lib/site";
+ import type { TrackInfo } from "@/lib/track-registry";
+@@ -15,14 +16,14 @@
+   note?: string;
+ }
+ 
+-/** RISE Motordrome: the project's own circuit, with two trackside tree models */
++/** RISE Motordrome, with two trackside tree models (the full attribution is on the About page) */
+ const RISE_SOURCE: ModelSource = {
+   title: "RISE Motordrome",
+-  author: "LibreCorsa",
+-  url: `${REPO_URL}/tree/main/scripts/rwanda-official`,
++  author: "Alp Yalay",
++  url: `${REPO_URL}/tree/main/world/public/tracks/rwanda_official`,
+   license: "CC BY-NC-SA 4.0",
+-  licenseUrl: `${REPO_URL}/blob/main/public/tracks/rwanda_official/LICENSE.md`,
+-  note: "Built for LibreCorsa. Its trees are the acacia by evolveduk and the shrub by Natural_Disbuster, both CC BY 4.0.",
++  licenseUrl: `${REPO_URL}/blob/main/world/public/tracks/rwanda_official/LICENSE.md`,
++  note: "Its trees are the acacia by evolveduk and the shrub by Natural_Disbuster, both CC BY 4.0.",
+ };
+ 
+ export const carModelSource = (car: Pick<CarDefinition, "credit" | "modelSource">): ModelSource => {
+diff --git a/world/src/lib/net/driver-key.ts b/world/src/lib/net/driver-key.ts
+--- a/world/src/lib/net/driver-key.ts
++++ b/world/src/lib/net/driver-key.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ /**
+  * The driver key: a random secret kept in this browser that claims the player's name on the online board
+  * (cloudflare/api/board.ts stores only its SHA-256). It is sent with uploads and nowhere else,
+@@ -48,7 +49,7 @@
+ /** The key minted while storage is blocked; lost with the page */
+ let sessionKey: string | null = null;
+ 
+-/** Downloads the key as librecorsa-driver-key.json; false when this browser has no key yet */
++/** Downloads the key as parc-ferme-driver-key.json; false when this browser has no key yet */
+ export function exportDriverKeyFile(driverName: string): boolean {
+   const key = loadDriverKey() ?? sessionKey;
+   if (!key) return false;
+@@ -57,7 +58,7 @@
+     const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }));
+     const anchor = document.createElement("a");
+     anchor.href = url;
+-    anchor.download = "librecorsa-driver-key.json";
++    anchor.download = "parc-ferme-driver-key.json";
+     document.body.appendChild(anchor);
+     anchor.click();
+     anchor.remove();
+diff --git a/world/src/lib/site.ts b/world/src/lib/site.ts
+--- a/world/src/lib/site.ts
++++ b/world/src/lib/site.ts
+@@ -1,14 +1,21 @@
+-/** Public address of the hosted game, for canonical URLs, the sitemap and share cards */
+-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://librecorsa.org").replace(/\/+$/, "");
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++/** Address this build is served from, for canonical URLs, the sitemap and share cards (local by default) */
++export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+ 
+-export const SITE_NAME = "LibreCorsa";
+-export const SITE_TITLE = "LibreCorsa: free open-source racing simulator in your browser";
++export const SITE_NAME = "Parc Fermé";
++export const SITE_TITLE = "Parc Fermé \u2014 a 2026 F1 race-strategy world";
+ export const SITE_DESCRIPTION =
+-  "Free, open-source sim racing in your browser: 500 Hz physics, open-wheelers and a GT3, AI races, multiplayer and wheel force feedback. Nothing to install.";
+-export const REPO_URL = "https://github.com/KhazP/librecorsa";
++  "Parc Fermé \u2014 a 2026 F1 race-strategy world: a simulated 2026 grid on the RISE Motordrome for dry-race pit and tyre strategy. Every result it produces is modelled.";
++/** The project's repository: the one place the About, Privacy and Credits pages send people */
++export const REPO_URL = "https://github.com/Parth-rait/parc-ferme";
+ /** Where a rights holder asks for an asset to be credited, corrected or removed */
+-export const TAKEDOWN_URL = `${REPO_URL}/issues/new?template=takedown-request.yml`;
+-/** Voluntary tips (same as .github/FUNDING.yml); never unlocks anything, the assets are non-commercial */
+-export const SUPPORT_URL = "https://buymeacoffee.com/alpyalayg";
+-/** Where to write to me: the press page, privacy requests and mods sent in from the home page's About section */
+-export const CONTACT_EMAIL = "contact@alpyalay.org";
++export const TAKEDOWN_URL = `${REPO_URL}/issues/new`;
++/** Where to write about the project, privacy requests included */
++export const ISSUES_URL = `${REPO_URL}/issues`;
++/** A text favicon (no image file): a dark tile with "PF" in white, as an SVG data URI */
++export const FAVICON_SVG =
++  "data:image/svg+xml," +
++  encodeURIComponent(
++    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='black'/>" +
++      "<text x='32' y='43' text-anchor='middle' font-family='sans-serif' font-size='32' font-weight='700' font-style='italic' fill='white'>PF</text></svg>",
++  );
+diff --git a/world/src/lib/track-data.ts b/world/src/lib/track-data.ts
+--- a/world/src/lib/track-data.ts
++++ b/world/src/lib/track-data.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ import * as THREE from "three";
+ import {
+   LiveryConfig,
+@@ -165,14 +166,14 @@
+ };
+ 
+ /**
+- * The F1 liveries: the first in LibreCorsa's own colours, two more of the game's own, and the Oracle Red Bull Racing
++ * The F1 liveries: the first in Parc Fermé's plain colours, two more of the game's own, and the Oracle Red Bull Racing
+  * one with its pictures (the 2026 Prototype's body paints them; other bodies take the colours only)
+  */
+ export const LIVERIES: LiveryConfig[] = [
+   {
+     id: "librecorsa",
+-    name: "LibreCorsa #26",
+-    team: "LibreCorsa",
++    name: "Parc Fermé #26",
++    team: "Parc Fermé",
+     primary: "#ccff00",
+     secondary: "#11131a",
+     accent: "#ff2a3c",
+@@ -208,6 +209,14 @@
+   },
+ ];
+ 
++/**
++ * The liveries a player can pick. The Oracle Red Bull Racing livery carries real team marks and pictures that are not
++ * licensed to Parc Fermé (CLAUDE.md data rules, invariant 12): it stays in `LIVERIES` (the order is indexed by
++ * `visual-fx.ts`) but no menu offers it and a saved choice of it falls back to the first.
++ */
++const HIDDEN_LIVERY_IDS: ReadonlySet<string> = new Set(["oracle_red_bull"]);
++export const SELECTABLE_LIVERIES: LiveryConfig[] = LIVERIES.filter((l) => !HIDDEN_LIVERY_IDS.has(l.id));
++
+ function turnsOf(raw: RawTrackJson): TurnMetadata[] {
+   return (raw.turns as TurnMetadata[]).map((t) => ({ ...t, sector: t.sector as 1 | 2 | 3 }));
+ }
+diff --git a/world/src/lib/track-registry.ts b/world/src/lib/track-registry.ts
+--- a/world/src/lib/track-registry.ts
++++ b/world/src/lib/track-registry.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
+ /**
+  * Circuits the simulator offers, as listed in public/tracks/index.json: RISE Motordrome (built for LibreCorsa,
+  * scripts/rwanda-official), hand-built sim circuits (scripts/tracks/port_ac_track.py) and community scans
+@@ -46,10 +47,10 @@
+ export const CIRCUIT_QUALITY_META: Record<CircuitQuality, CircuitQualityMeta> = {
+   original: {
+     badge: "ORIGINAL",
+-    filterLabel: "LibreCorsa originals",
++    filterLabel: "Original circuits",
+     color: "#CCFF00",
+     variant: "solid",
+-    description: "Built for LibreCorsa with its own surfaces, kerbs, elevation and trackside scenery.",
++    description: "Built from scratch with its own surfaces, kerbs, elevation and trackside scenery.",
+   },
+   sim: {
+     badge: "SIM GRADE",
+@@ -152,8 +153,8 @@
+ export const circuitType = (t: TrackInfo): CircuitType =>
+   t.type ?? (/\boval\b/i.test(t.layout) ? "oval" : /\bstreet\b/i.test(`${t.name} ${t.layout}`) ? "street" : "permanent");
+ 
+-/** Who made a circuit's model, for the circuit browser's Modder filter: its credited author, else LibreCorsa itself */
+-export const LIBRECORSA_MODDER = "LibreCorsa";
++/** Who made a circuit's model, for the circuit browser's Modder filter: its credited author, else RISE Motordrome's own */
++export const LIBRECORSA_MODDER = "Alp Yalay";
+ export const circuitModder = (t: Pick<TrackInfo, "credit">): string => t.credit?.author ?? LIBRECORSA_MODDER;
+ 
+ /** One venue in the circuit browser: its layouts (Daytona's oval and road course) share a card */
+diff --git a/world/src/app/about/page.tsx b/world/src/app/about/page.tsx
+--- a/world/src/app/about/page.tsx
++++ b/world/src/app/about/page.tsx
+@@ -0,0 +1,95 @@
++import type { Metadata } from "next";
++import { LEAD, READ, SiteIntro, SitePage, SiteSection, TEXT_LINK } from "@/components/home/SitePage";
++import { ISSUES_URL, REPO_URL, SITE_NAME, SITE_TITLE } from "@/lib/site";
++
++const DESCRIPTION = "What Parc Fermé is, and the work it is built alongside.";
++
++export const metadata: Metadata = {
++  title: "About",
++  description: DESCRIPTION,
++  alternates: { canonical: "/about" },
++  openGraph: { type: "website", url: "/about", siteName: SITE_NAME, title: `About | ${SITE_NAME}`, description: DESCRIPTION, locale: "en_US" },
++  twitter: { card: "summary", title: `About | ${SITE_NAME}`, description: DESCRIPTION },
++};
++
++// The one place this app names the project it is built alongside (owner decision, 2026-12-01). The facts follow
++// world/UPSTREAM.json and the credits world/ASSETS.md and world/CREDITS.md require.
++const UPSTREAM_URL = "https://github.com/KhazP/librecorsa";
++const UPSTREAM_SHA = "70b4bf7fb42e410c91782687f49af1bb3ae0161b";
++const UPSTREAM_DATE = "15 November 2026";
++
++const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
++const CC_BY_NC_SA_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
++
++const LIST = "lc-body m-0 flex max-w-[68ch] list-disc flex-col gap-3 pl-5 text-[16px] leading-[1.6] marker:text-lc-dim";
++const B = "font-semibold text-lc-chalk";
++
++const Link = ({ href, children }: { href: string; children: React.ReactNode }) => (
++  <a href={href} target="_blank" rel="noreferrer" className={TEXT_LINK}>
++    {children}
++  </a>
++);
++
++export default function AboutPage() {
++  return (
++    <SitePage>
++      <SiteIntro title={SITE_TITLE}>
++        <p className={LEAD}>
++          Parc Fermé is a mini F1 strategy team of AI agents built around a lap-level race simulator. It recommends
++          dry-race pit and tyre strategy using only what was known at the time, and reviews past decisions as good call,
++          mistake, unlucky, lucky or too close to call. It reports how far it can be trusted, shows its work in a chat and
++          3D interface, and leaves the final call to a person.
++        </p>
++        <p className={READ}>
++          This app is the World, the simulated 2026 grid the strategy is tried on: a fictional field of twelve cars on the
++          RISE Motordrome. Every result it produces is modelled.
++        </p>
++        <p className="lc-hint m-0 max-w-[68ch]">
++          An independent project, not affiliated with Formula 1, the FIA or any team. Source code is on{" "}
++          <Link href={REPO_URL}>GitHub</Link>; to report a problem or ask for an asset to be credited or removed,{" "}
++          <Link href={ISSUES_URL}>open an issue</Link>.
++        </p>
++      </SiteIntro>
++
++      <SiteSection id="built-alongside" title="Built alongside LibreCorsa">
++        <p className={READ}>
++          The World&rsquo;s physics and 3D runtime come from <Link href={UPSTREAM_URL}>LibreCorsa</Link>, an open-source
++          browser racing simulator, taken at commit <span className="lc-mono">{UPSTREAM_SHA.slice(0, 7)}</span> (
++          {UPSTREAM_DATE}), the pinned commit recorded in <span className="lc-mono">world/UPSTREAM.json</span>. That
++          commit is licensed under the <Link href="https://opensource.org/licenses/MIT">MIT licence</Link> (Copyright (c)
++          2026 KhazP). LibreCorsa&rsquo;s later code is AGPL-3.0 and none of it is used here.
++        </p>
++        <p className={READ}>
++          The World carries only the assets listed here, each under its own licence. RISE Motordrome is non-commercial and
++          share-alike, so the World is non-commercial while it carries it.
++        </p>
++        <ul className={LIST}>
++          <li>
++            <span className={B}>RISE Motordrome</span>, the circuit (both layouts): &ldquo;RISE Motordrome by Alp Yalay
++            (LibreCorsa), <Link href="https://librecorsa.org">https://librecorsa.org</Link>&rdquo;, licensed under{" "}
++            <Link href={CC_BY_NC_SA_URL}>CC BY-NC-SA 4.0</Link>.
++          </li>
++          <li>
++            <span className={B}>Trackside trees and shrubs</span> on that circuit: the acacia tree by evolveduk and the
++            &ldquo;Cliff Shrub For Terrain&rdquo; by Natural_Disbuster (lemedesign), both <Link href={CC_BY_URL}>CC BY 4.0</Link>
++            , simplified for the simulator.
++          </li>
++          <li>
++            <span className={B}>The 2026 prototype car body</span>: &ldquo;F1 2026 concept (polygon model)&rdquo; by{" "}
++            <Link href="https://qvistdesigns.framer.website/">Qvist Designs</Link>,{" "}
++            <Link href={CC_BY_URL}>CC BY 4.0</Link>, changed for the simulator. Its steering wheel is from the AM26 model by
++            DeX (<Link href="https://skfb.ly/pKNCK">skfb.ly/pKNCK</Link>), <Link href={CC_BY_URL}>CC BY 4.0</Link>.
++          </li>
++          <li>
++            <span className={B}>Texture transcoder</span>: Basis Universal by Binomial LLC, Apache-2.0.
++          </li>
++        </ul>
++        <p className="lc-hint m-0 max-w-[68ch]">
++          The full list, with the licence files, is in <span className="lc-mono">world/ASSETS.md</span> and{" "}
++          <span className="lc-mono">world/CREDITS.md</span> in the repository. The interface fonts (Geist and Chakra Petch)
++          are under the SIL Open Font License 1.1.
++        </p>
++      </SiteSection>
++    </SitePage>
++  );
++}
+diff --git a/world/UPSTREAM.md b/world/UPSTREAM.md
+--- a/world/UPSTREAM.md
++++ b/world/UPSTREAM.md
+@@ -52,6 +52,21 @@
+ 
+ Fixes applied 2026-12-01 (owner-approved): VehiclePhysics.ts: added the read-out `iceCrankW` (ICE crank power in W of the last sub-step, read by the `fuelBurnKgS` hook) and a second DC cap after the MGU-K turbo-lag torque fill (same `ersCapDcW` and controllerFactor as the first cap, off when `ersCapDcW` is unset). F12026CarSim.ts: `fuelBurnKgS` reads `v.iceCrankW` instead of `telemetry.icePowerKw * 1000`.
+ 
++## Rebrand (UI only)
++
++The World's interactive app is shown as Parc Fermé (owner request; each diff shown first). Thirty inherited files changed, listed in
++`PATCHES.json` with the hook `rebrand`: the visible name, wordmark and favicon text, page titles and metadata, links (to
++https://github.com/Parth-rait/parc-ferme, or removed), the privacy text and the in-game credits. A new About page
++(`src/app/about/page.tsx`) is the one place that names LibreCorsa, with the pinned commit, its MIT licence at that commit and the asset
++credits `ASSETS.md` requires. Nothing under `src/lib/sim/` or `scripts/parc/` changed, so the canonical race hashes are the same.
++
++What the app offers is only what Parc Fermé holds licences for: RISE Motordrome and the 2026 prototype (the registry already lists
++nothing else unless `NEXT_PUBLIC_HOSTED_CONTENT=1`). The Oracle Red Bull livery stays in `LIVERIES` (its order is indexed by
++`visual-fx.ts`) but `SELECTABLE_LIVERIES` hides it from every menu; the press page answers "not found"; the Feedback and requests
++panel, Buy me a coffee and the Pirelli tyre credit are no longer offered. Files that became unused stay in the tree:
++`src/app/press/CoverageList.tsx`, `src/app/press/press-ui.ts`, `src/lib/press.ts`, `src/lib/home/whats-new.json` (kept: `verify-whats-new`
++reads it), `src/components/ui/logo/geometry.ts` (still read by `scripts/build-brand.ts`).
++
+ ## Licence decision
+ 
+ Owner confirmed on 2026-11-25, with the owner's mentor, that the pinned commit is used as MIT; the owner handles all legal review.
+diff --git a/world/PATCHES.json b/world/PATCHES.json
+--- a/world/PATCHES.json
++++ b/world/PATCHES.json
+@@ -1,7 +1,223 @@
+ {
+- "note": "Parc Ferm\u00e9 patches to inherited files; every hook is off by default. MANIFEST.sha256 stays the upstream record.",
++ "note": "Parc Ferm\u00e9 patches to inherited files; every hook is off by default and the rebrand patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
+  "patches": [
+   {
++   "file": "src/app/layout.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "cc74322f3dbcd63f2f871f9311a545490d22aa2a2fd950bd48cc07e448662f8b",
++   "upstream_sha256": "11fda4a5a25ad1738790b0a55d162a7196a699dcf43fee8bf060e0e228357fe5"
++  },
++  {
++   "file": "src/app/manifest.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "e2eb50e667114f1a91b35eeb22b25a7389eb676cf834689af1c83704d3f044e6",
++   "upstream_sha256": "32ea43d2519b833285dca9c67b1c82858b34e3c27f8768ca58e16131b07d11c8"
++  },
++  {
++   "file": "src/app/opengraph-image.alt.txt",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "01946298c7312c9d1fad2357da6d9249cd2dade2d82f9681b608d5954f93eb34",
++   "upstream_sha256": "67f1434e8fcfeff420c2fc70c0c5c7332425ba6f53a91f7e9214b5090687e7fb"
++  },
++  {
++   "file": "src/app/page.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "2f4b01ce3a244b0f96f951dd15edb341676295b2cfccec54437b282d1691d577",
++   "upstream_sha256": "fa98d4903f226462704d0430f461935670577937d219883fc3831b48c1fb9f30"
++  },
++  {
++   "file": "src/app/play/page.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "284b0fbf0e267fbc449922d6adb7654fb5388c8d4e74598fa7493692ee5bfec2",
++   "upstream_sha256": "e77a690edb1aeb7b0d4c940966399e4940d0019d2523fb7d9843b846fe85813f"
++  },
++  {
++   "file": "src/app/press/page.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "68e9e89575af2ac199b1f3d7c7f353ef05b3258907ded940754386b067b18a27",
++   "upstream_sha256": "990db7665b5cf7556b2aa76bcaffd49ba784a4b7ffa5a47d048d27e68455a0cb"
++  },
++  {
++   "file": "src/app/privacy/page.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "bafd1c4dd3012b03c0b46303d151db4a63ce7993e52e1f97e911a404f9ef01ac",
++   "upstream_sha256": "7538e91f575d3a7e2b7f0b361699721aa609da787a35df30185a6cda91355c98"
++  },
++  {
++   "file": "src/app/sitemap.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "ec79edaa903079e7b7b0795ba64c420046fcd32a3aaeee8f87edd048e1a1ecaf",
++   "upstream_sha256": "51409d38f2ca38e9d46cc765bd92feaafe2bb172ed442414fdb42dd502c44319"
++  },
++  {
++   "file": "src/app/twitter-image.alt.txt",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "01946298c7312c9d1fad2357da6d9249cd2dade2d82f9681b608d5954f93eb34",
++   "upstream_sha256": "67f1434e8fcfeff420c2fc70c0c5c7332425ba6f53a91f7e9214b5090687e7fb"
++  },
++  {
++   "file": "src/components/LibreCorsaSimulator.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "4fb6ad73aff75ae14ff89ed9e9dface1898379840af30479fc0946f41cc09a51",
++   "upstream_sha256": "d3c4b1d6dcbefe1ac059cf04781674d8d379035e47be0d8d1b75146ac7e0a63b"
++  },
++  {
++   "file": "src/components/home/HomeHub.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "8a3aa1aca460da9e59de88fdd3c99094f7a8ed4f79397782464a766eace291c7",
++   "upstream_sha256": "84a3dce65d9636120afc1772e70593bc65e5f45cc78542942893460ef4b26720"
++  },
++  {
++   "file": "src/components/home/SitePage.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "b0060f181f31e4d48d222aae5d7427cf262986267ab80848b430d498d032d46c",
++   "upstream_sha256": "1a91b720768cc74920ae45e842faa17867ea6ce5b0a710b1ac4570b8dc15f0c6"
++  },
++  {
++   "file": "src/components/hud/MultiplayerPanel.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "97cb3ad469212bbca190e607c9a93435827eb3535565cb636449e4f788b118e2",
++   "upstream_sha256": "10265fc3de52898f0a65f218739041b11ed93b0ec86352046dae02870b0ece8b"
++  },
++  {
++   "file": "src/components/menu/CarBrowser.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "a122c41b919617feeb229d9df012658d1220c2fb1391ba8fb637239f2c9a36ba",
++   "upstream_sha256": "52dbb33dda112cdd3d14335f65e244e8c117c490163dbc8c27e7f5e31a1da065"
++  },
++  {
++   "file": "src/components/menu/ChallengePanel.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "1b82ee92a0379aedc50bf6df26908e4ce27bbfa2bbe2842b14be28fe014374bc",
++   "upstream_sha256": "79fe6d6ba0bd35118ea1643d4e3253efd5dbefefd2b9ac3de7a41ef27aa5385a"
++  },
++  {
++   "file": "src/components/menu/EngineersGarage.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "04f528d4468f38cc02e2db3927f8ab8635b15752cadd090290336afd0e4c6168",
++   "upstream_sha256": "1ba0a4875c23e3a7e4d789cadd33cf539fc5a679f0399b52e54b7913989044c3"
++  },
++  {
++   "file": "src/components/menu/InstallAppButton.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "63cebfc0f13795f66827c2d3db3a1ae661314eef09cade2ba0fb42cb5b98b5c1",
++   "upstream_sha256": "7eca74503ecfae30e63a598869e9daf00e26fd39b4d8d2d053208a711703ec7e"
++  },
++  {
++   "file": "src/components/menu/RequestPanel.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "522b1021524e503127a11ade03d91da914e5a314d5f423b51f5470505ed9fb1d",
++   "upstream_sha256": "1f9405b99da919fd17834ac15f94e22bccb1c68f8f63fb8fe2ce150e608723d9"
++  },
++  {
++   "file": "src/components/menu/TitleMenu.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "5700f0f92cc1028806f942ebd4cd275bfee1a670878321e5d40d556ca141dd8d",
++   "upstream_sha256": "447c5c45b6b63ee6da6e6deb040e98821f63bbe9152e4056e55ddecca27f6e06"
++  },
++  {
++   "file": "src/components/menu/steps/CarStep.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "0a900d4e60651b1e5ab0228799cf06e8310e6bc1cbaeb987e59f791e620ceb15",
++   "upstream_sha256": "961f006e8730635b812dc2031afe15b149cbddcbe70db0209568da9a7fa56f16"
++  },
++  {
++   "file": "src/components/menu/steps/WheelStep.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "8cfdf9aec327c7d8006609b36fa8fb9b265f6e376e724985cb00373606983f37",
++   "upstream_sha256": "400ff8a003f5468766d572f611f15757da735ff6d3db882c246bbad26450ca59"
++  },
++  {
++   "file": "src/components/ui/ConfirmDialog.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "88c23d44b1418e2bafa88eb8738386e1ea105c658f30c37fb4ef6ab946391610",
++   "upstream_sha256": "ff1dde8130177ee3b8fadf903744555cc35a5e2edc507304da5dbcfe2b520666"
++  },
++  {
++   "file": "src/components/ui/LibreCorsaLogo.tsx",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "95d2e564a1f52119772b166e38c927943bf3566a7db926637d7f12bdc766ec21",
++   "upstream_sha256": "87c490b8a926482a524965394dcedf2b0c6abab4697d5130cf7ec17c25f650e8"
++  },
++  {
++   "file": "src/lib/cars/car-registry.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "df1f9341ad3a54653ca1203513375ce9a376a7cdfb6a6d39ddf8139d01ff3c6f",
++   "upstream_sha256": "be5c888cb53039bd5bf60af45bbacc48fd78eb29968786977ebc9454d5da96e2"
++  },
++  {
++   "file": "src/lib/input/webhid-ffb.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "d9e3c3c00138318f0ac05fdaf4c2109a0bed890a4080a2b6c323740099fc9f80",
++   "upstream_sha256": "6711a743b65f73666ee434a5db3bb91d8dad6f7a3dfd8ae31e01a0b67149d50a"
++  },
++  {
++   "file": "src/lib/model-source.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "0f40ce23cc1ccb90937f58907eeef8a1a497afe86c21d9150f5990409a188292",
++   "upstream_sha256": "92c45a56ffc95cde0461391d3960e123086a6523a6fc0b01e3370f1cdc359c20"
++  },
++  {
++   "file": "src/lib/net/driver-key.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "e7d6bd6f269471fc8270134e2e46994424f012bdbe5de32f39924a53b3343513",
++   "upstream_sha256": "b87b31d531898a0007e18f6834da950b6443bc849176f4b677e1945f5994f319"
++  },
++  {
+    "file": "src/lib/sim/ai-opponents.ts",
+    "hooks": [
+     "raceEvents",
+@@ -30,6 +246,30 @@
+    ],
+    "patched_sha256": "53c80f087829959c69f988d342ef70d242d9c4a14c7b0b713a1e3a93a027f8a0",
+    "upstream_sha256": "daa080c67539d5a3d90d6d28e7a28ed9b140fb6f936e84881f40b09bb31fb7ee"
++  },
++  {
++   "file": "src/lib/site.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "5ad20dc11c958b5d22b8981bc4bbb4436bcf6e246819d1595410e1a2371d9447",
++   "upstream_sha256": "1e325e4f71e85ff8cf0ae3ef02f16e584a07993151e96ba5d3023862770fc641"
++  },
++  {
++   "file": "src/lib/track-data.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "dc1ce9a81f9c7571f25a03238365102d75fd621102f2d5ceeba87393e4f4e22d",
++   "upstream_sha256": "b8a2517b8d2d6c7c76919abea80dcc64e05736020c56836a8c820521e9694f2b"
++  },
++  {
++   "file": "src/lib/track-registry.ts",
++   "hooks": [
++    "rebrand"
++   ],
++   "patched_sha256": "f36c129c14f8426e31539e2d785673be87c6618a087b6fbc065b1db50bb382cb",
++   "upstream_sha256": "4e31d8a6858de4e18ea3c59aec15277d7b172fdc29eb110613b63b97cf6d9c2a"
+   }
+  ],
+  "schema": "parc.world-patches/1"
+diff --git a/scripts/rules/write_world_patches.py b/scripts/rules/write_world_patches.py
+--- a/scripts/rules/write_world_patches.py
++++ b/scripts/rules/write_world_patches.py
+@@ -24,6 +24,42 @@
+     "src/lib/sim/f12026-car/F12026CarSim.ts": ["fuelBurnKgS"],
+     "src/lib/sim/ai-opponents.ts": ["raceEvents", "recoveryKeepsTyres"],
+ }
++# The rebrand (owner-approved): UI name, links and credits in inherited files, never the simulation. Each file starts with
++# a "Modified by Parc Fermé (rebrand)" line (the .txt alt texts cannot carry one). None may sit under src/lib/sim/ or
++# scripts/parc/: the canonical race hashes must not move.
++REBRAND = [
++    "src/app/layout.tsx",
++    "src/app/manifest.ts",
++    "src/app/opengraph-image.alt.txt",
++    "src/app/page.tsx",
++    "src/app/play/page.tsx",
++    "src/app/press/page.tsx",
++    "src/app/privacy/page.tsx",
++    "src/app/sitemap.ts",
++    "src/app/twitter-image.alt.txt",
++    "src/components/LibreCorsaSimulator.tsx",
++    "src/components/home/HomeHub.tsx",
++    "src/components/home/SitePage.tsx",
++    "src/components/hud/MultiplayerPanel.tsx",
++    "src/components/menu/CarBrowser.tsx",
++    "src/components/menu/ChallengePanel.tsx",
++    "src/components/menu/EngineersGarage.tsx",
++    "src/components/menu/InstallAppButton.tsx",
++    "src/components/menu/RequestPanel.tsx",
++    "src/components/menu/TitleMenu.tsx",
++    "src/components/menu/steps/CarStep.tsx",
++    "src/components/menu/steps/WheelStep.tsx",
++    "src/components/ui/ConfirmDialog.tsx",
++    "src/components/ui/LibreCorsaLogo.tsx",
++    "src/lib/cars/car-registry.ts",
++    "src/lib/input/webhid-ffb.ts",
++    "src/lib/model-source.ts",
++    "src/lib/net/driver-key.ts",
++    "src/lib/site.ts",
++    "src/lib/track-data.ts",
++    "src/lib/track-registry.ts",
++]
++HOOKS.update({rel: ["rebrand"] for rel in REBRAND})
+ 
+ 
+ def main() -> None:
+@@ -44,7 +80,7 @@
+         )
+     doc = {
+         "schema": "parc.world-patches/1",
+-        "note": "Parc Fermé patches to inherited files; every hook is off by default. MANIFEST.sha256 stays the upstream record.",
++        "note": "Parc Fermé patches to inherited files; every hook is off by default and the rebrand patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
+         "patches": patches,
+     }
+     (WORLD / "PATCHES.json").write_text(
+diff --git a/tests/world/test_world_patches.py b/tests/world/test_world_patches.py
+--- a/tests/world/test_world_patches.py
++++ b/tests/world/test_world_patches.py
+@@ -126,13 +126,21 @@
+     patches = json.loads((WORLD_DIR / "PATCHES.json").read_text())
+     assert patches["schema"] == "parc.world-patches/1"
+     files = {p["file"] for p in patches["patches"]}
+-    assert files == {
++    sim = {
+         "src/lib/sim/f12026-car/VehiclePhysics.ts",
+         "src/lib/sim/f12026-car/F12026CarSim.ts",
+         "src/lib/sim/ai-opponents.ts",
+     }
++    assert sim <= files
++    # the rebrand patches (UI name, links, credits) never touch the simulation or the Parc Fermé scripts
++    rebrand = files - sim
++    assert rebrand and not any(f.startswith(("src/lib/sim/", "scripts/parc/")) for f in rebrand)
+     assert E.manifest_problems(WORLD_DIR) == []
+     for p in patches["patches"]:
++        if p["file"] in rebrand:
++            assert p["hooks"] == ["rebrand"], p["file"]
++        if p["file"].endswith(".txt"):  # alt texts: no comment syntax, so no header
++            continue
+         text = (WORLD_DIR / p["file"]).read_text(encoding="utf-8")
+         assert text.startswith("// Modified by Parc Fermé"), p["file"]
+         assert all(hook in text for hook in p["hooks"]), p["file"]

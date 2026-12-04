@@ -1,0 +1,61 @@
+--- a/world/src/lib/sim/ai/drive-plan.ts	2026-12-03 02:10:25
++++ b/world/src/lib/sim/ai/drive-plan.ts	2026-12-03 02:10:25
+@@ -41,3 +41,29 @@
+   }
+   return { track, n, v: plan.vLimit, vOpen: plan.vOpen ?? plan.vLimit, vExpected: plan.v, kappa: plan.geometry.kappa, dnds, limits, lapS: plan.lapS };
+ }
++
++/**
++ * Parc Fermé W5: a plan whose offsets and speeds are the Lab's, used as given. `offsets` are lateral offsets (m, + right)
++ * and `speeds` the speed the car may carry (m/s), both on the AI grid. The limits are still the car's own (the tracker's
++ * pedal feed-forward reads them); the plan's speeds are not re-derived from them. The Lab refuses a plan whose hashes do
++ * not match this World before it ever gets here (src/parc/lab/plan.py).
++ */
++export function makeDrivePlanFromTargets(
++  track: AiTrack,
++  offsets: ArrayLike<number>,
++  speeds: ArrayLike<number>,
++  limits: CarLimits
++): AiDrivePlan {
++  if (offsets.length !== track.n || speeds.length !== track.n) throw new Error('Lab plan does not match the AI grid');
++  const n = Float64Array.from(offsets);
++  const v = Float64Array.from(speeds);
++  const geometry = pathGeometry(track, n);
++  const dnds = new Float64Array(track.n);
++  let lapS = 0;
++  for (let i = 0; i < track.n; i++) {
++    const a = n[(i - 1 + track.n) % track.n], b = n[(i + 1) % track.n];
++    dnds[i] = (b - a) / (2 * track.ds);
++    lapS += geometry.seg[i] / Math.max(1, v[i]);
++  }
++  return { track, n, v, vOpen: v, vExpected: v, kappa: geometry.kappa, dnds, limits, lapS };
++}
+--- a/world/src/lib/sim/ai-opponents.ts	2026-12-03 02:10:25
++++ b/world/src/lib/sim/ai-opponents.ts	2026-12-03 02:10:25
+@@ -54,7 +54,7 @@
+ import { RaceIncidents } from '@/lib/sim/race-incidents';
+ import { aiTrackFor, sampleGrid, type AiTrack } from '@/lib/sim/ai/ai-track';
+ import { carLimitsFor } from '@/lib/sim/ai/ggv';
+-import { makeDrivePlan, type AiDrivePlan } from '@/lib/sim/ai/drive-plan';
++import { makeDrivePlan, makeDrivePlanFromTargets, type AiDrivePlan } from '@/lib/sim/ai/drive-plan';
+ import { DEFAULT_PLANNER_WEIGHTS, PLAN_DT, PLAN_STEPS, planLocal, type PlannerResult, type PredictedCar } from '@/lib/sim/ai/local-planner';
+ import type { AiGridOrder, PlayerGridSlot } from '@/lib/sim/race-setup';
+ import { F12026_CAR_CONFIG } from '@/lib/sim/f12026-car/F12026CarConfig';
+@@ -908,9 +908,17 @@
+     const reach = this.started && car.clock.lapsDone === 0 ? 0 : this.mods.gripReach;
+     const planGrip = PLAN_GRIP + (ceiling - PLAN_GRIP) * reach;
+     const grip = Math.round(planGrip * car.pace * car.pace * weather * weather * damaged * 200) / 200;
++    // Parc Fermé W5: a car given Lab targets keeps them whatever its grip does; they are never re-derived
++    const labTargets = (sim as unknown as { labTargets?: { offsetsM: ArrayLike<number>; speedsMps: ArrayLike<number> } }).labTargets;
++    if (labTargets && sim.aiPlan) return;
+     if (sim.aiPlan && grip === car.planGrip) return;
+     this.aiTrack ??= aiTrackFor(this.track);
+     const t = this.aiTrack;
++    if (labTargets) {
++      sim.aiPlan = makeDrivePlanFromTargets(t, labTargets.offsetsM, labTargets.speedsMps, carLimitsFor(sim.vehicleId, grip));
++      car.planGrip = grip;
++      return;
++    }
+     const lineId = sim.racingLineId ?? 'f1';
+     let line = this.classLines.get(lineId);
+     if (!line) {

@@ -1,0 +1,120 @@
+{
+  "schema": "parc.handoff-plan/1",
+  "phase": "W7",
+  "date": "2026-12-04",
+  "written_by": "W7 builder (round 1: tests first, placeholders, no World data)",
+  "purpose": "What each remaining W7 item needs from W5 and W6, in the order it can be built. Nothing here is a W7 result.",
+  "labels": "every number in W7 outputs is MODELLED (computed from ASSUMED inputs), ASSUMED (input) or CITED (repo rules file); none is MEASURED from the World yet",
+  "built_in_round_1": [
+    "tests/lab/test_w7_metamorphic.py (point-mass oracle and real QSS tiers run; W5/W6 items xfail(run=False) or skip, with reasons)",
+    "tests/lab/test_w7_ers_segments.py (rule curve, store, D44 end rules, oracle, tie to energy_ocp)",
+    "tests/lab/test_w7_driver_error.py (driver-error interface, ASSUMED)",
+    "src/parc/lab/w7_pointmass.py, ers_segments.py, driver_error.py; config/lab/w7_ers_placeholders.yaml, w7_driver_error.yaml (ASSUMED)",
+    "scripts/w7_report.py, scripts/hpc/w7_tests.sbatch"
+  ],
+  "items": [
+    {
+      "order": 1,
+      "item": "Real ideal-driver grip and mass checks on the fixed line and the free line (replaces the xfail(run=False) tests)",
+      "needs_from_W5": [
+        "an accepted ideal-driver solution: the free-line study frozen (config/lab/w5_study.json) and K and mesh convergence MET (W5 gate: K NOT_MET, mesh NOT_MET at 2026-12-03)",
+        "a warm-started grip comparison (higher grip starts from the lower-grip optimum) so a worse local optimum cannot fail a monotone claim",
+        "the W5 track-limit fix (extra margin 0.03 m, ASSUMED) so the plans pass the owner rule (boundary margin >= 0)"
+      ],
+      "needs_from_W6": [],
+      "blocked_by": "W5 acceptance"
+    },
+    {
+      "order": 2,
+      "item": "Heavier-car real-solver test",
+      "needs_from_W5": ["a second car mass in the World g-g-v export (W5 export is one car, F12026CarSim)"],
+      "needs_from_W6": [],
+      "blocked_by": "a World export at a second mass; the Lab must not rescale the envelope to fake mass (D26)"
+    },
+    {
+      "order": 3,
+      "item": "World-derived seconds-per-MJ sensitivities for ERS (replaces config/lab/w7_ers_placeholders.yaml benefit bands and harvest costs)",
+      "needs_from_W5": ["an accepted plan driven in the World, so that the speed profile used for the sensitivity is one the World reproduces"],
+      "needs_from_W6": [
+        "a World experiment corpus with a deployment sweep (perturb the deployment schedule by known MJ per segment, same seed, paired), i.e. the energy sweep of the W6 corpus",
+        "the same paired lap-time difference reported for each segment class (straight, corner, braking), so the class trace of HLD 14 uses World numbers"
+      ],
+      "blocked_by": "W6 corpus; until then every ERS gain is ASSUMED-placeholder output",
+      "owner_decisions_needed": [
+        "harvest side: C5.2.10 measures recharge at the CU-K HV DC bus; the bundle's World note counts the 8.5 MJ on the store side after harvest efficiency. W7 uses the bus side. Confirm before World sensitivities are fitted.",
+        "harvest power limit while braking: 350 kW is ASSUMED (no harvest limit in the bundle); the World's value is not cited",
+        "store window: W7 fixes the level in [0, 4] MJ (as energy_ocp does); C5.2.9 only limits the swing. The World's RAC floor is 0.2 MJ. Confirm which level applies.",
+        "start energy 2.0 MJ is ASSUMED (the W5 handoff used the same value)"
+      ]
+    },
+    {
+      "order": 4,
+      "item": "Multi-lap tyre temperature and wear optimal control, with per-lap energy balance",
+      "needs_from_W5": ["the accepted fixed-line or free-line solver (order 1), as the speed and path the multi-lap problem repeats"],
+      "needs_from_W6": [
+        "reduced thermal and wear transitions fitted only on World experiments (D26: no second transient tyre model)",
+        "held-out World stint experiments to validate the transitions, with check_disjoint on seeds and circuits (CLAUDE.md invariant 13)"
+      ],
+      "blocked_by": "W5 acceptance and W6 fit; the point-mass wear proxy here is only a stand-in (ASSUMED)"
+    },
+    {
+      "order": 5,
+      "item": "ICE and ERS coupling in the energy balance (W5 schedules are on a fixed speed profile; the ICE/ERS are not coupled)",
+      "needs_from_W5": ["the accepted speed profile per style (order 1)"],
+      "needs_from_W6": ["World fuel-energy-flow and ICE power exports at the sweep points (C5.2.3 to C5.2.5 caps are rule-side and already in the rules file)"],
+      "blocked_by": "W5 acceptance and a World energy export"
+    },
+    {
+      "order": 6,
+      "item": "Style trade-offs with a tyre-weight objective (race_pace, attack, defend differ from qualifying only through the objective)",
+      "needs_from_W5": ["the OCP with a tyre-weight objective term (the free-line OCP); the point-mass QSS has no objective term, so its style test covers grip caps only"],
+      "needs_from_W6": ["the wear response the objective weights (order 4)"],
+      "blocked_by": "W5 OCP acceptance and W6 wear"
+    },
+    {
+      "order": 7,
+      "item": "Stochastic strategy scenarios for incidents, neutralisations and traffic",
+      "needs_from_W5": [],
+      "needs_from_W6": [
+        "the Lab's vectorised race surrogate on World-derived parameters (W6 build item)",
+        "World safety car, VSC and incident statistics, as W6 exports them (the World's SC/VSC are race-control states, W3)"
+      ],
+      "blocked_by": "W6 race surrogate"
+    },
+    {
+      "order": 8,
+      "item": "Driver-error model fitted to World runs",
+      "needs_from_W5": [],
+      "needs_from_W6": ["a World run set in which errors are controlled separately from pace (see the World note below)"],
+      "world_dependency": {
+        "finding": "The World's mistake counter is structurally zero at its default AI skill (70): world/src/lib/sim/ai-tuning.ts:250 sets mistakesPerLap 0 at skill 70 and at skill 100 (line 251). The draw is ai-opponents.ts:831: car.finishTimeS === null && rng() < mistakesPerLap * (spread / 0.15). So the World produces no mistakes by default, and only skill below 70 gives them.",
+        "note_on_path": "the brief cited world/src/lib/sim/ai/ai-tuning.ts:250; that path does not exist. The file is world/src/lib/sim/ai-tuning.ts.",
+        "confound": "skill also moves paceMult, apexMult, lapPaceSigma, cornerBrakeSigma and defendMult (ai-tuning.ts:248 to 251), so an error rate fitted on World runs at a different skill is confounded with pace",
+        "needed": "an owner decision and a World change to set errors separately from skill (not made in W7; world/src is not edited by this builder)"
+      },
+      "blocked_by": "owner decision and World change; the current ASSUMED table must not be fitted on real drivers (CLAUDE.md invariant 11)"
+    },
+    {
+      "order": 9,
+      "item": "3D free trajectories on elevation-enabled circuits",
+      "needs_from_W5": ["the 3D formulation (W5 build: 'move to 3D once a track pack carries elevation'), and a track pack with elevation from Track A's A4 (or flat with a note)"],
+      "needs_from_W6": [],
+      "blocked_by": "W5 3D formulation and an elevation track pack"
+    },
+    {
+      "order": 10,
+      "item": "Held-out World stint experiments (W7 exit gate)",
+      "needs_from_W5": [],
+      "needs_from_W6": ["the W6 World experiment corpus and the frozen train, validation and test split of World seeds and circuits"],
+      "blocked_by": "W6"
+    },
+    {
+      "order": 11,
+      "item": "Learned deployment policy (RL)",
+      "needs_from_W5": [],
+      "needs_from_W6": [],
+      "blocked_by": "only after W7's contracts are stable (HLD section 14); not started"
+    }
+  ],
+  "exit_gate_status": "IN_PROGRESS: the tests that need W5 and W6 are xfail or skip; the exit gate needs held-out World response within the declared uncertainty, which needs W6"
+}

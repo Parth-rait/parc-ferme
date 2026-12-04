@@ -1,7 +1,7 @@
 {
   "gate": "W2",
   "date": "2026-12-01",
-  "overall": "READY_FOR_OWNER_ACCEPTANCE",
+  "overall": "ACCEPTED",
   "tree": "commit SHA not recorded (agents run no git; owner fills it)",
   "criteria": [
     {
@@ -91,7 +91,7 @@
     "lapped cars finish on 50-57 laps in a one-set soft race (expected without pit stops)"
   ],
   "owner_open": [
-    "accept W2",
     "BUILD_PROMPT/D30 22-car wording (owner: later)"
-  ]
+  ],
+  "owner_acceptance": "ACCEPTED by the owner on 2026-12-04"
 }

@@ -1,0 +1,11 @@
+--- world/src/lib/hosted-content.ts	2026-12-03
++++ world/src/lib/hosted-content.ts
+@@ -11,7 +11,7 @@
+ export const REPO_CAR_IDS: ReadonlySet<string> = new Set(["lc26"]);
+ 
+ /** The circuits in the repository */
+-export const REPO_TRACK_IDS: ReadonlySet<string> = new Set(["rwanda_official_short", "rwanda_official"]);
++export const REPO_TRACK_IDS: ReadonlySet<string> = new Set(["rwanda_official_short", "rwanda_official", "monza", "silverstone", "spa", "catalunya"]);
+ 
+ /** Whether this copy lists a car */
+ export const carListed = (id: string): boolean => HOSTED_CONTENT || REPO_CAR_IDS.has(id);

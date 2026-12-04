@@ -1,0 +1,167 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W6 builder (Haiku), 2026-12-04",
+  "status": "IN_PROGRESS",
+  "owner_rules_followed": [
+    "no git commands",
+    "no edits to .md, CLAUDE.md, docs/**, .claude/**",
+    "no edits to world/src/**",
+    "no write to .parc/build_state.json",
+    "no HPC deletes or cancels",
+    "tests and sims on HPC only (none run on the Mac)"
+  ],
+  "not_touched": [
+    "src/parc/world/w3_gate.py",
+    "src/parc/lab/spline_line.py",
+    "verify_lap.py",
+    "ref_curve.py",
+    "ggv_adapter.py"
+  ],
+  "files_written": [
+    "config/lab/w6_corpus_spec.json (PROPOSED, frozen false)",
+    "config/lab/w6_split_PROPOSED.json (PROPOSED, frozen false, owner_signature null)",
+    "src/parc/runs/splits.py (check_disjoint, OverlapError, SplitByLapError, UnassignedRunError, assign_run, check_runs, load_split)",
+    "src/parc/runs/w6_corpus.py (planner, cell and control files, race args, crash_summary, never-overwrite prepare_run_dir)",
+    "scripts/w6_make_corpus.py (plan and run subcommands)",
+    "src/parc/lab/w6_synthetic.py, w6_oracle.py, w6_paired.py (Lab helpers for the tests-first items)",
+    "tests/runs/test_w6_splits.py, tests/runs/test_w6_corpus.py, tests/lab/test_w6_synthetic_recovery.py, tests/lab/test_w6_one_stop_oracle.py, tests/lab/test_w6_paired_mc.py",
+    "scripts/hpc/w6_tests_job.sbatch, scripts/hpc/w6_pilot_job.sbatch",
+    "scripts/hpc/rsync_filter.txt (one line added: + /tests/*** so tests reach the HPC; shared file, recorded here)",
+    ".parc/gates/W6.json (IN_PROGRESS)"
+  ],
+  "hpc_state": {
+    "tests_synced": true,
+    "w6_tests_run": true,
+    "w6_tests_result": "54 passed (jobs 20032, 20046); tests/runs full 119 passed (20046)",
+    "pilot_run": true,
+    "pilot_job": 20046,
+    "blocker": null,
+    "quota_at_check": "/home 4.942G used, 20G soft quota, 21G hard, 2026-12-04",
+    "no_code_changes_this_round": true,
+    "full_corpus_run": false
+  },
+  "tdd_note": "Tests were written before the implementation modules. No red run was observed on the HPC before the modules existed; the first HPC run will be the first run of the tests. Stated honestly rather than claimed as a red-first cycle.",
+  "factor_summary": {
+    "supported_and_in_corpus": [
+      "F1 compound",
+      "F2 pit timing (stop lap)",
+      "F4 safety car",
+      "F5 VSC",
+      "F6 random race control",
+      "F7 traffic (cars 6 vs 12)",
+      "F9 driver error (consistencyBias via field file)"
+    ],
+    "supported_not_in_corpus": [
+      "F8 traffic controls (racecraft, traffic-safety, blue flags): knob values not accepted by owner"
+    ],
+    "unsupported": [
+      "F3 pit loss (no run control)",
+      "F10 fuel (start fuel is owner assumption)",
+      "F11 tyre wear (assumptions file)",
+      "F12 tyre thermal (assumptions file)",
+      "F13 energy (only rules on/off, confounded)",
+      "F14 red flag (refused)",
+      "F15 wet (refused)",
+      "F16 attack/defend (no opponent control)",
+      "F17 tyre saving (no objective)"
+    ]
+  },
+  "crash_handling": "Declared in spec crash_handling: retired cars listed with DNF/DNS and retirement lap; runs never dropped; unstable flag when retirements exceed 2 (ASSUMED, W3 criterion); downstream fits report with and without unstable runs.",
+  "pending_proposals_not_made": [
+    "Exporter hooks for fuel start, tyre wear/thermal scale, pit stationary time, and ERS deployment scale: to be proposed as diffs in .parc/handoff/ for W3/W5 builders to review; not applied (world/scripts shared with other builders)",
+    "config/splits.yaml (CLAUDE.md invariant 13) is absent: owner or lead to decide whether the lap/energy split is created now"
+  ],
+  "next_steps_once_slot_frees": [
+    "submit scripts/hpc/w6_pilot_job.sbatch (runs W6 tests first; pilot only if they pass)",
+    "pull outputs/w6/ to the Mac right after the job",
+    "record pilot wall time, per-lap progress, du per run and MaxRSS, then extrapolate the full corpus (MODELLED, linear in laps and cars, ASSUMED)",
+    "update this handoff and .parc/gates/W6.json with the measured numbers"
+  ],
+  "date_updated": "2026-12-04",
+  "correction": "Earlier handoff said w6 tests not run and job 20032 may have failed. It did not fail: 20032 COMPLETED exit 0 (54 passed in 2.55 s; the 3 s is the test runtime). Pilot job 20046 then re-ran the tests (54 passed; tests/runs 119 passed) and all six pilot races.",
+  "measured_pilot": {
+    "note": "MEASURED. One Python process ran the six races sequentially in job 20046 (elapsed 01:21:00; sum of wall 4853 s). MaxRSS is the job-level peak (695,836 K, about 0.68 GB) across all six, not per run.",
+    "rows": [
+      {
+        "circuit": "rwanda_official_short",
+        "track_m": 5340,
+        "wall_s": 478.55,
+        "disk_MB_run": 76.4,
+        "run_id": "w6-b5ed761cc226036d",
+        "s_per_lap_12cars": 95.7
+      },
+      {
+        "circuit": "monza",
+        "track_m": 5793,
+        "wall_s": 822.88,
+        "disk_MB_run": 83.7,
+        "run_id": "w6-76869fb696d06bcb",
+        "s_per_lap_12cars": 164.6
+      },
+      {
+        "circuit": "spa",
+        "track_m": 7004,
+        "wall_s": 1000.39,
+        "disk_MB_run": 100.6,
+        "run_id": "w6-af328ef0fd1332bb",
+        "s_per_lap_12cars": 200.1
+      },
+      {
+        "circuit": "silverstone",
+        "track_m": 5891,
+        "wall_s": 988.07,
+        "disk_MB_run": 95.5,
+        "run_id": "w6-6fa0b1da22797f18",
+        "s_per_lap_12cars": 197.6
+      },
+      {
+        "circuit": "catalunya",
+        "track_m": 4655,
+        "wall_s": 889.5,
+        "disk_MB_run": 85.1,
+        "run_id": "w6-2a6a2bf842730ceb",
+        "s_per_lap_12cars": 177.9
+      },
+      {
+        "circuit": "spielberg_tumftm",
+        "track_m": 4318,
+        "wall_s": 673.91,
+        "disk_MB_run": 69.9,
+        "run_id": "w6-fe16ef1bb9cc44a8",
+        "s_per_lap_12cars": 134.8
+      }
+    ],
+    "disk_dominant": "export/traces/*.json: 12 files of about 6.5 MB each per run (about 99% of run size). Non-trace export is about 0.26 MB per run.",
+    "trace_gzip_ratio": "MEASURED 3.1x on one 6.54 MB trace (2.12 MB gz)",
+    "total_disk_MB": 511,
+    "local_copy": "~/Desktop/f1/outputs/w6 (178 files, 531 MB)"
+  },
+  "measured_and_modelled": {
+    "label": "MODELLED / ASSUMED. Linear in laps and car count; per-circuit s/lap rate from the 5-lap pilot (includes export); 6-car races cost 0.5 of a 12-car race; 1 core per race.",
+    "corpus": "378 races = 6 circuits x 3 seeds x 21 cells (18 at 12 cars, 3 at 6 cars). Laps = floor(300000/track_m + 0.5): rwanda 56, monza 52, spa 43, silverstone 51, catalunya 64, spielberg 69. Total 21,105 race-laps.",
+    "cpu_hours_modelled": 866,
+    "wall_hours_1_job_at_a_time": 866,
+    "wall_days_1_job": 36,
+    "wall_hours_2_concurrent": 433,
+    "wall_days_2_concurrent": 18,
+    "longest_single_race_hours": 3.2,
+    "longest_single_race_note": "catalunya 64 laps x 177.9 s; fits the 12 h job limit",
+    "disk_raw_trace_hz10_GB": 329,
+    "disk_gz_trace_hz10_GB": 106,
+    "disk_gz_trace_hz1_GB": 11,
+    "disk_summary_only_GB": 0.1,
+    "home_headroom_GB_under_15_ceiling": 10
+  },
+  "storage_proposal": {
+    "summary": "Default: summary-only outputs in home (about 0.1 GB; with the current 4.9 GB, under 15 GB). If traces are needed for the fits: gzipped trace_hz 1 in /scratch/parth.rait.pg26 (about 11 GB MODELLED); /scratch quota not yet checked (directory is drwx------). trace_hz 10 raw (about 330 GB) is not feasible. The owner decides."
+  },
+  "owner_signs": [
+    "config/lab/w6_split_PROPOSED.json (frozen stays false until signed)",
+    "trace_hz and storage location",
+    "300 km target distance (ASSUMED)",
+    "seed list (3 implied)",
+    "F8 racecraft/traffic-safety knob values (still excluded)",
+    "fuel, wear, thermal, pit loss, energy as sweepable factors (currently unsupported)",
+    "config/splits.yaml (CLAUDE.md invariant 13) missing"
+  ]
+}

@@ -1,0 +1,160 @@
+{
+ "status": "ACCEPTED 2026-12-01; canonical copy is config/world/field_2026.yaml",
+ "date": "2026-12-01",
+ "sources": {
+  "elo": "CITED: owner-pasted driver Elo table (Global = 30% qualifying + 70% race, K=64, teammate head-to-head), last updated 2025-08-04; peak = all-time top-30 Race Elo list",
+  "team_points": "CITED: owner-pasted 2026 constructors' standings (Mercedes 709, Ferrari 531, Red Bull 456, McLaren 456, Williams 16, Aston Martin 7; Cadillac 0)"
+ },
+ "rules": [
+  "rating = mean(current Global Elo, peak Race Elo) when a peak is listed, else current Global Elo (owner: include all-time Elo; applied to all for consistency)",
+  "ANT = RUS + 23 (one win-step of the owner's formula: K 64, 100-pt gap, E 0.64) - owner: ANT above RUS (ASSUMED)",
+  "driver pace = 0.940 + 0.035 x (rating - 1450)/600, rating clamped to 1450..2050 (ASSUMED; spans upstream-tested AI pace 0.940..0.975)",
+  "combined pace = driver pace x car level, clamped to 0.936..0.975 (upstream AI_DRIVERS + AI_RESERVE_DRIVERS range)",
+  "2026 form (owner): HAM = LEC + 23 (one win-step), same rule as ANT over RUS; LEC carries extra lap-to-lap variation: consistencyBias -0.05 (ASSUMED, owner inference that LEC made more errors in the same car in 2026)",
+  "car level = 1 - 0.025 x (1 - sqrt(points / 709)); 0.025 = assumed pace gap from the champion team to a 0-point team (ASSUMED); sqrt keeps the front close and spreads the back"
+ ],
+ "car_level": {
+  "Mercedes": 1.0,
+  "Ferrari": 0.9966,
+  "Red Bull": 0.995,
+  "McLaren": 0.995,
+  "Williams": 0.9788,
+  "Aston Martin": 0.9775
+ },
+ "drivers": [
+  [
+   "Red Bull",
+   "VER",
+   2021,
+   2045,
+   2033,
+   0.974,
+   0.9691,
+   0.9691
+  ],
+  [
+   "Mercedes",
+   "ANT",
+   1453,
+   null,
+   1916,
+   0.9672,
+   0.9672,
+   0.9672
+  ],
+  [
+   "Mercedes",
+   "RUS",
+   1897,
+   1889,
+   1893,
+   0.9658,
+   0.9658,
+   0.9658
+  ],
+  [
+   "Ferrari",
+   "HAM",
+   1616,
+   1897,
+   1807,
+   0.9608,
+   0.9575,
+   0.9575
+  ],
+  [
+   "Ferrari",
+   "LEC",
+   1762,
+   1805,
+   1784,
+   0.9595,
+   0.9562,
+   0.9562
+  ],
+  [
+   "McLaren",
+   "NOR",
+   1655,
+   1766,
+   1710,
+   0.9552,
+   0.9504,
+   0.9504
+  ],
+  [
+   "McLaren",
+   "PIA",
+   1610,
+   null,
+   1610,
+   0.9493,
+   0.9446,
+   0.9446
+  ],
+  [
+   "Aston Martin",
+   "ALO",
+   1741,
+   2018,
+   1880,
+   0.9651,
+   0.9434,
+   0.9434
+  ],
+  [
+   "Williams",
+   "ALB",
+   1828,
+   1854,
+   1841,
+   0.9628,
+   0.9424,
+   0.9424
+  ],
+  [
+   "Red Bull",
+   "HAD",
+   1501,
+   null,
+   1501,
+   0.943,
+   0.9383,
+   0.9383
+  ],
+  [
+   "Williams",
+   "SAI",
+   1582,
+   null,
+   1582,
+   0.9477,
+   0.936,
+   0.9276
+  ],
+  [
+   "Aston Martin",
+   "STR",
+   1476,
+   null,
+   1476,
+   0.9415,
+   0.936,
+   0.9203
+  ]
+ ],
+ "columns": [
+  "inspiration_team",
+  "inspiration_driver",
+  "global_elo",
+  "peak_race_elo",
+  "rating",
+  "driver_pace",
+  "combined_pace",
+  "combined_unclamped"
+ ],
+ "display": "fictional team and driver names on screen (invariants 11/12, owner 2026-12-01); inspirations config-only",
+ "consistency_bias": {
+  "LEC": -0.05
+ }
+}

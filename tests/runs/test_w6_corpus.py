@@ -129,7 +129,7 @@ def test_race_args_carry_the_fixed_controls_from_the_spec():
     pairs = dict(zip(args[::2], args[1::2]))
     assert pairs["--car"] == SPEC["race_engine"]["car"]
     assert pairs["--rules-profile"] == SPEC["race_engine"]["rules_profile"]
-    assert pairs["--damage"] == SPEC["race_engine"]["damage"]
+    assert pairs["--damage"] == ("off" if run["cars"] == 12 else SPEC["race_engine"]["damage"])  # owner option A, 2026-12-04
     assert pairs["--trace-hz"] == str(SPEC["race_engine"]["trace_hz"])
     assert pairs["--progress-laps"] == str(SPEC["race_engine"]["progress_laps"])
     for flag, value in SPEC["race_engine"]["fixed_controls"].items():
