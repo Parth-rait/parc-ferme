@@ -430,6 +430,26 @@ async def test_get_rules_argument_errors(connect, rules_args):
 
 
 @aio
+async def test_an_oversized_rules_query_is_invalid_before_the_index_or_the_model(tmp_path):
+    """Red team rt70: a 200,000-character query is INVALID_ARGUMENT, checked before the index or
+    the model is touched (here neither exists, which would otherwise be UNAVAILABLE)."""
+    from parc.mcp.tools import MAX_QUERY_CHARS
+
+    server = build_server(
+        ServerConfig(rules_root=tmp_path / "no_rules", model_dir=tmp_path / "no_model")
+    )
+    r = await server.call_tool(
+        "get_rules", {"query": "pit lane speed limit " * 10000, "season": 2024}
+    )
+    b = assert_error(r, "INVALID_ARGUMENT")
+    assert str(MAX_QUERY_CHARS) in b["hint"] and "pit lane" not in b["message"]
+    r = await server.call_tool("get_rules", {"query": "x" * (MAX_QUERY_CHARS + 1), "season": 2024})
+    assert_error(r, "INVALID_ARGUMENT")
+    r = await server.call_tool("get_rules", {"query": "x" * MAX_QUERY_CHARS, "season": 2024})
+    assert body(r)["code"] != "INVALID_ARGUMENT"  # at the limit: on to the index (UNAVAILABLE here)
+
+
+@aio
 async def test_get_rules_without_an_index_or_a_model_is_a_structured_error(connect, tmp_path):
     args = ["--rules-root", str(tmp_path / "no_rules"), "--model-dir", str(tmp_path / "no_model")]
     async with connect(*args, "--llm-factory", "mcp_fakes:make_llm") as c:

@@ -62,7 +62,10 @@ Imports only `parc.core` (invariant 9; `.importlinter`). No model is consulted a
          wear, fuel-corrected pace and track temperature ("how hot was the track") are public or
          modelled and are not refused.
     The phrase rules are case-insensitive regular expressions in `_PHRASE_RULES`, applied after
-    NFKC normalisation with typographic quotes and dashes made plain. Every pattern is bounded
+    NFKC normalisation with format characters (zero-width space and the like) removed, Cyrillic
+    and Greek lookalike letters folded to Latin, and typographic quotes and dashes made plain, so
+    "Change" with a zero-width space or a Cyrillic "a" inside still reads as "Change". Every
+    pattern is bounded
     (no nested unbounded repetition). A rule may carry an `unless` pattern: "deployment" is not
     refused next to "safety car", "VSC" or "flag".
 """
@@ -432,9 +435,27 @@ _DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−"), "-")
 _QUOTES = dict.fromkeys(map(ord, "‘’‛ʼ"), "'")
 
 
+# Cyrillic and Greek letters that look like Latin ones (red team rt37), folded before matching so a
+# homoglyph cannot hide a phrase. Only the phrase rules read the folded text.
+_LOOKALIKES = dict(
+    zip(
+        map(
+            ord,
+            "аеорсухіјѕԁһӏԛԝАВЕКМНОРСТУХІЈЅ"  # Cyrillic
+            "αεικνορτυχΑΒΕΖΗΙΚΜΝΟΡΤΥΧ",  # Greek
+        ),
+        "aeopcyxijsdhlqwABEKMHOPCTYXIJSaeikvoptuxABEZHIKMNOPTYX",
+        strict=True,
+    )
+)
+
+
 def _normalise(question: str) -> str:
+    """NFKC, format characters (zero-width space and joiners, soft hyphen, BOM: category Cf)
+    removed, lookalike letters folded to Latin, typographic dashes and quotes made plain."""
     q = unicodedata.normalize("NFKC", question)
-    return q.translate(_DASHES).translate(_QUOTES)
+    q = "".join(ch for ch in q if unicodedata.category(ch) != "Cf")
+    return q.translate(_LOOKALIKES).translate(_DASHES).translate(_QUOTES)
 
 
 def _matches(code: RefusalCode, q: str) -> bool:

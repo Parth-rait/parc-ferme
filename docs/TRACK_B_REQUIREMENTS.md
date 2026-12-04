@@ -19,7 +19,7 @@ Sources: `PLAN.md` W9 (Track B), `docs/LLD.md` section 12 (publication boundary)
 - calibration and comparison circuit IDs and their split hash. Track A has no split, so this is an explicit `null` with a stated reason;
 - deployment estimates. Also an explicit `null` with a reason (D39).
 
-**Status:** not built. The writer is `parc.publication.build_bundle(clean_root, out)` (A7, D50). It depends only on `parc.core` and `parc.data`. The clean data it reads already exists for 2022 to 2025.
+**Status:** not built. The writer is `parc.publication.build_bundle(clean_root, out)` (A7, D50). It depends only on `parc.core` and `parc.data`. The clean data it reads covers 2022 to 2024 only. 2025 stays out until `docs/FREEZE.md` exists (D48).
 
 **Our side:** A7 builds it. It is written once and never edited after publication. Each publication has its own id and version, and a changed bundle gets a new version.
 

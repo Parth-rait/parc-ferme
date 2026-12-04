@@ -16,6 +16,45 @@ import type { RaceState } from "../types";
 import { EvidenceTag, ModeTag, Panel } from "./Evidence";
 import { PlotlyChart } from "./PlotlyChart";
 
+/** The words under the map: what the lap-end points are, what the coloured lines are, and what was drawn for display.
+ * Both the 2D map and the 3D replay use it; `view3d` words the trail for the short ribbon of the 3D scene. */
+export function MapNotes(p: {
+  cut: number;
+  lap: ReplayMotion["lap"];
+  problem: string | null;
+  payload: ReplayMotion["payload"];
+  closing: boolean;
+  view3d?: boolean;
+}) {
+  const { cut, lap, problem, payload } = p;
+  return (
+    <>
+      Where each car was at the end of the leader's lap {cut}, on an outline drawn from one lap of position data.
+      {cut >= 1 && (
+        <span data-testid="trail-note">
+          {" "}
+          {lap && lap.cars.length > 0
+            ? p.view3d
+              ? `The fading ribbon behind each car is its latest measured position samples for lap ${cut}, joined only between neighbouring samples and never across a gap. While Play runs, each car moves along its samples at their real times (the chosen speed only scales the clock); that movement is drawn for display, not measured.`
+              : `The coloured line behind each car is its measured position samples for lap ${cut}, joined only between neighbouring samples and never across a gap. While Play runs, each car moves along its samples at their real times (the chosen speed only scales the clock); that movement is drawn for display, not measured.`
+            : problem
+              ? `The lap's position samples could not be read (${problem}), so only the lap-end points are shown.`
+              : lap
+                ? `${lap.message ?? "No position samples for this lap"}; only the lap-end points are shown.`
+                : "Reading this lap's position samples..."}
+        </span>
+      )}
+      {payload && <span data-testid="trail-label"> {payload.label}</span>}
+      {p.closing && (
+        <span data-testid="outline-closed">
+          {" "}
+          <em>Outline closed for display:</em> the {p.view3d ? "track is joined end to end" : "dotted piece is a straight line joining the ends of the samples"}, not measured data.
+        </span>
+      )}
+    </>
+  );
+}
+
 /** The map. It draws the one lap clock of `useReplayMotion` (owned by the Replay view, so it never
  * unmounts between laps) on axes that are fixed for the race. */
 export function TrackMapPanel({ state, pinned, motion }: { state: RaceState; pinned: string | null; motion: ReplayMotion }) {
@@ -42,30 +81,7 @@ export function TrackMapPanel({ state, pinned, motion }: { state: RaceState; pin
       title="Track map at the cut"
       summary={summary}
       testId="map-panel"
-      note={
-        <>
-          Where each car was at the end of the leader's lap {cut}, on an outline drawn from one lap of position data.
-          {cut >= 1 && (
-            <span data-testid="trail-note">
-              {" "}
-              {lap && lap.cars.length > 0
-                ? `The coloured line behind each car is its measured position samples for lap ${cut}, joined only between neighbouring samples and never across a gap. While Play runs, each car moves along its samples at their real times (the chosen speed only scales the clock); that movement is drawn for display, not measured.`
-                : problem
-                  ? `The lap's position samples could not be read (${problem}), so only the lap-end points are shown.`
-                  : lap
-                    ? `${lap.message ?? "No position samples for this lap"}; only the lap-end points are shown.`
-                    : "Reading this lap's position samples..."}
-            </span>
-          )}
-          {payload && <span data-testid="trail-label"> {payload.label}</span>}
-          {map.closing && (
-            <span data-testid="outline-closed">
-              {" "}
-              <em>Outline closed for display:</em> the dotted piece is a straight line joining the ends of the samples, not measured data.
-            </span>
-          )}
-        </>
-      }
+      note={<MapNotes cut={cut} lap={lap} problem={problem} payload={payload} closing={map.closing !== null} />}
     >
       <p className="muted small lap-clock" data-testid="lap-clock" style={{ visibility: lap && lap.cars.length > 0 ? "visible" : "hidden" }}>
         {lap && lap.cars.length > 0 ? clockText(tm, lapSeconds(lap)) : "lap time"}

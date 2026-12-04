@@ -1377,7 +1377,7 @@ def synthetic_race(root: Path | None = None, *, tables: str = "all", **opts) -> 
             leader = rsim.laps[(rsim.laps.lap == 1) & (rsim.laps.position == 1)].driver.iloc[0]
             lap1 = rsim.telemetry[leader]["clean_pos"]
             lap1 = lap1[lap1.lap == 1]
-            write("track_outline", lap1[["x_m", "y_m"]].reset_index(drop=True))
+            write("track_outline", lap1[["x_m", "y_m", "z_m"]].reset_index(drop=True))
     excluded = {
         n: ("wet" if s.wet else "red_flagged") for n, s in world.sessions.items() if s.wet or s.red
     }

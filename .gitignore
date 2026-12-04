@@ -18,6 +18,7 @@ contracts/ts/node_modules/
 
 reports/*
 !reports/holdout.json
+!reports/holdout.lock
 !reports/eval_summary.json
 
 # Personal, never tracked
@@ -31,6 +32,13 @@ reports/*
 ui/node_modules/
 ui/dist/
 ui/screenshots/
+
+# Front-door site (site/): installed packages and build output
+site/node_modules/
+site/dist/
+
+# Playwright MCP browser logs
+.playwright-mcp/
 
 # HPC weekend-prior shard outputs
 /outputs/weekend_prior/

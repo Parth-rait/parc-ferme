@@ -1,32 +1,34 @@
 // Driver colours (invariant 12): a neutral categorical palette handed out by sorted driver code. It is
 // deliberately not a team palette: nothing here knows which team a driver is in, and teammates get
-// whatever the alphabet gives them. The first eight are the Okabe-Ito colour-blind-safe set (minus
-// black and yellow); the rest were picked to be as far apart as possible in CIELAB on a light
-// background. Twenty colours cannot all be colour-blind-safe, so every line also has a direct label.
+// whatever the alphabet gives them. The list was first tuned for a light page (Okabe-Ito colour-blind-safe
+// colours and CIELAB spread); the dashboard now sits on near-black (#030507), so the entries that were too
+// dark to read there (contrast under 4.5:1) were re-picked: every entry now has at least 4.5:1 against the
+// page, and the twenty stay at least 29 CIELAB units apart. Twenty colours cannot all be colour-blind-safe,
+// so every line and every car also has a direct label. Deterministic: no random choice at run time.
 
 import type { RaceState } from "./types";
 
 export const DRIVER_PALETTE: readonly string[] = [
-  "#0072B2",
+  "#D4B884",
   "#D55E00",
   "#009E73",
   "#CC79A7",
   "#E69F00",
   "#56B4E9",
-  "#332288",
-  "#882255",
+  "#F80039",
+  "#1B8CFC",
   "#E600E6",
   "#00BF00",
-  "#735A34",
+  "#2DCFD3",
   "#81991F",
-  "#E60045",
-  "#652EE6",
+  "#6DD16A",
+  "#C0B2FB",
   "#E6008A",
   "#B367E6",
   "#E67467",
-  "#346C73",
-  "#007317",
-  "#0073E6",
+  "#A87027",
+  "#6E8350",
+  "#FE6BDB",
 ];
 
 /** Colour for each driver code: the code's place in the sorted list picks the palette entry. Deterministic. */

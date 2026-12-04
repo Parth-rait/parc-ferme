@@ -326,3 +326,109 @@ def test_a_refusal_is_not_an_approximation(backend):
     """No part of a refused race is answered, at any cut."""
     for lap in (2, 5, 11):
         assert backend.evaluate_decision("2024_wet_fixture", "BBB", lap).status == "unavailable"
+
+
+# ---- the reusable suite (A7): any backend, one call ---------------------------------------------
+
+TRACK_B_BACKEND = "advanced_ecm_v1"
+TRACK_B_MODULE = "parc.bridge"
+
+
+def _track_b_skip_reason() -> str:
+    """Why `advanced_ecm_v1` is not run here. It is never faked: a backend that is not there is a
+    skipped case with its reason, not a stub that passes."""
+    import importlib.util
+
+    try:
+        present = importlib.util.find_spec(TRACK_B_MODULE) is not None
+    except (ImportError, ValueError):
+        present = False
+    if not present:
+        return (
+            f"{TRACK_B_BACKEND} does not exist yet: {TRACK_B_MODULE} (Parth's W9 backend) is not "
+            "importable"
+        )
+    return (
+        f"{TRACK_B_MODULE} is importable, but the module:callable registration that builds "
+        f"{TRACK_B_BACKEND} waits for Parth's agreement (D38), so there is no way to construct it here"
+    )
+
+
+def available_backends() -> list:
+    """pytest params: `baseline_v1`, and `advanced_ecm_v1` as a skipped case with its reason."""
+    return [
+        pytest.param("baseline_v1", id="baseline_v1"),
+        pytest.param(
+            TRACK_B_BACKEND,
+            id=TRACK_B_BACKEND,
+            marks=pytest.mark.skip(reason=_track_b_skip_reason()),
+        ),
+    ]
+
+
+def run_conformance_suite(backend, scrambled_backend=None) -> None:
+    """The conformance checks every `StrategyBackend` must pass, as one callable.
+
+    `backend` reads the strategy clean root of tests/synth.py (2024_monza, 2024_small_fixture and
+    the refused wet, red and thin fixtures). `scrambled_backend`, when given, reads the same root
+    with 2024_monza permuted after lap 38; the Cut check then also compares the two (invariant 3).
+    Checks: the protocol and its signatures; the result models; the Cut (impossible laps raise,
+    hindsight stays hidden before the flag, nothing after lap 38 changes an answer); and
+    `unavailable` with a refusal or a reason, and no figure, wherever there is no answer.
+    """
+    # the protocol
+    assert isinstance(backend, StrategyBackend)
+    assert isinstance(backend.name, str) and backend.name
+    for method in ("fit_at_cut", "evaluate_decision", "run_what_if"):
+        got = list(inspect.signature(getattr(backend, method)).parameters)
+        want = list(inspect.signature(getattr(StrategyBackend, method)).parameters)[1:]  # no self
+        assert got == want, f"{method} signature differs from the frozen protocol"
+
+    # result models, and every figure labelled with a mode and the backend's own name
+    state = backend.fit_at_cut(MONZA, 25)
+    assert isinstance(state, RaceModelState) and state.cut_lap == 25
+    assert all(f.mode == "ex_ante" for f in figures_in(state))
+    ok = backend.run_what_if(MONZA, "NOR", 20, 25, "HARD")
+    assert isinstance(ok, WhatIfResult) and ok.status == "ok" and ok.backend_name == backend.name
+    assert ok.caveats and ok.alt_action == Action(pit_laps=[25], compounds=["HARD"])
+    figs = figures_in(ok)
+    assert figs and all(f.evidence == "MODELLED" and f.mode for f in figs)
+    assert all(f.source.startswith(backend.name) for f in figs)
+    assert all(21 <= p.lap <= 53 for p in ok.projected_lap_trace)  # from the cut to the flag
+
+    # the Cut: impossible laps raise, hindsight is hidden before the flag
+    with pytest.raises(FutureOrPastLap):
+        backend.run_what_if(MONZA, "LEC", 38, alt_pit_lap=38, alt_compound="HARD")
+    with pytest.raises(FutureOrPastLap):
+        backend.evaluate_decision(MONZA, "LEC", decision_lap=30, view_lap=20)
+    early = backend.evaluate_decision(MONZA, "NOR", decision_lap=22, view_lap=30)
+    assert early.status == "ok" and early.verdict == "pending_hindsight"
+    assert early.ex_post_regret_pts is None and early.p_poor_ex_post is None
+    assert all(f.mode == "ex_ante" for f in figures_in(early))
+    if scrambled_backend is not None:  # no read past the cut
+        assert backend.fit_at_cut(MONZA, 38).model_dump() == (
+            scrambled_backend.fit_at_cut(MONZA, 38).model_dump()
+        )
+        a = backend.run_what_if(MONZA, "LEC", 38, 42, "HARD", seed=7)
+        b = scrambled_backend.run_what_if(MONZA, "LEC", 38, 42, "HARD", seed=7)
+        assert a.status == "ok" and a.model_dump() == b.model_dump()
+
+    # unavailable, with a reason, and no number, where there is no answer
+    for race, code in sorted(REFUSED.items()):
+        with pytest.raises(RaceNotEligible):
+            backend.fit_at_cut(race, 5)
+        for r in (
+            backend.evaluate_decision(race, "AAA", 5),
+            backend.run_what_if(race, "AAA", 4, 8, "HARD"),
+        ):
+            assert r.status == "unavailable" and r.refusal == code and r.reason
+            assert figures_in(r) == []
+            assert not getattr(r, "verdict", None) and not getattr(r, "alt_action", None)
+
+
+@pytest.mark.parametrize("backend_name", available_backends())
+def test_any_backend_satisfies_the_protocol(
+    backend_name, make_backend, strategy_clean_root, scrambled_backend
+):
+    assert backend_name == "baseline_v1"  # only reached for a backend this file can construct
+    run_conformance_suite(make_backend(strategy_clean_root), scrambled_backend)

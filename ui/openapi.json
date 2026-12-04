@@ -21,6 +21,7 @@
             "title": "Driver"
           },
           "question": {
+            "maxLength": 2000,
             "title": "Question",
             "type": "string"
           },

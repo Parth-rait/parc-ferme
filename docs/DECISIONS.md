@@ -535,6 +535,42 @@ Scope: Track A. Decided by Neeti, 4 Dec 2026, on the A6 benchmark (`reports/ledg
 
 The World is a local, non-commercial demo, so its menus, HUD and results may use real F1 team names, driver names, codes, numbers, team colours and "F1"/"Grand Prix" wording. They come from a display-only map (`world/src/data/team-looks.ts`) over the field's fictional names, so the field data, run ids and race hashes do not change. Logo and photo artwork appears only from files the owner puts in `world/public/brand/`. Asset licences (D41) still decide which models, liveries and textures the World may carry. Decided by Parth on 2 December 2026. Replaces the branding half of invariant 12. Scope: Track B, World UI. Renumbered from D47 on 4 December 2026, because D47 is Track A's plan-review decision (D47 to D55).
 
+### D76 The gate, the deliberate break and the freeze check, as built (Track A, A7)
+
+Scope: Track A. Changes behaviour and a threshold rule, so it is recorded.
+
+- **`config/gate.yaml`** holds every metric with the plan's target copied unchanged, `needs_data` for those that read `reports/`, the FastF1 cache or the bench, and the break and holdout settings. `make gate` exits 1 on any MISSED metric, and on an UNMEASURED one unless it is marked `needs_data`; `GATE_ARGS=--strict` fails on those too and is the freeze run. A pytest metric that ran fewer than `min_tests` tests is UNMEASURED, so an empty selection cannot pass. Targets still to be confirmed or adjusted by the owner after the baseline (H8) are changed only in this file, before the freeze, with an entry here.
+- **`make gate-break`** copies the paths named in `gate_break.copy` to a new temp directory, checks that `parc` imports from the copy, runs the leak tests there unbroken (control, must pass), plants the regression (the cut filter removed in `RaceStore.table`), and requires them to fail. Exit 1 means caught, 0 not caught, 3 setup error or crash. CI requires exactly 1 (a bare `! make gate-break` would also pass on 3). It runs a quick subset of the leak tests by default (about three minutes); `GATE_BREAK_ARGS=--full` runs the whole selection.
+- **Freeze check** (`scripts/freeze_lib.py`, standard library only): `--holdout` and `make eval-holdout` refuse unless `docs/FREEZE.md` records `gate_yaml_sha256` and `comparison_rule_sha256` and both match the files. The plan names the gate hash; the comparison-rule hash is added because the A2b header says the freeze records it. Hashes are taken over LF-normalised bytes (the working tree is CRLF on Windows). `make eval-holdout` creates `reports/holdout.lock` exclusively before anything runs, so a crash still uses up the run; a person who deletes the lock records why here. `holdout.steps` in `gate.yaml` lists the commands that score the 2025 races; none exist yet and none can be added after the freeze.
+- **Dependency audit:** `scripts/audit_check.py` fails on a pip-audit or `npm audit --omit=dev` finding unless a line `ACCEPTED-VULN: <id> <reason>` in this file accepts its id.
+
+### D77 H8 signed-metric targets confirmed; two misses accepted (Track A, A7)
+
+Scope: Track A. Decided by Neeti, 4 Dec 2026. Changes how the gate treats a named miss, so it is recorded.
+
+- **Decision.** All 18 targets of `config/gate.yaml` are confirmed unchanged against the 2022 to 2024 baselines (H8). 16 are met. Two are missed and accepted as reported misses. They are not loosened.
+- **RAG nDCG@10 (hybrid).** 0.761 against a target of 0.80 (source `eval/rag_errors.md`).
+- **Local-model time to first token.** 2.09 s against a target of 1.5 s (source `reports/ledger.json`). D74 keeps 1.5 s as the warm-GPU target.
+- **How the gate treats them.** A metric may carry `accepted_miss: D77` in `config/gate.yaml`. It is still measured, still printed, listed in the summary as "MISSED (accepted, D77)" and recorded under `accepted_misses` in `reports/eval_summary.json`. It does not fail `make gate`, with or without `--strict`. A miss without the field still fails. An id with no `### D<n>` heading in this file fails the gate. On a metric that is not missed the field is ignored and a warning is printed. Only `rag_ndcg_at_10` and `ttft_local_s` carry it, and a target is never changed to get a gate through.
+- **Review-driven behaviour changes of A7.**
+  - `make eval-holdout` and `scripts/write_freeze.py` refuse while `holdout.steps` in `config/gate.yaml` is empty, so a run that would score no 2025 race cannot use up the one run.
+  - `reports/holdout.lock` is tracked, so a clone keeps it. `make eval-holdout` also refuses if `reports/holdout.json` exists.
+  - The freeze also hashes `params.yaml` and `config/strategy.yaml`, besides `config/gate.yaml` and `docs/COMPARISON_RULE.md`. `make eval-holdout` requires HEAD to equal the freeze commit.
+  - The publication manifest labels hindsight blocks `ex_post`. Its `manifest_modes` are `ex_ante`, `ex_post`, `integrity` and `race_level`.
+  - Coverage quarantines a race whose leak check fails.
+  - A query of over 2000 characters (`ASSUMED`) is `INVALID_ARGUMENT`.
+  - Scope text is normalised (NFKC, format characters, lookalike letters) before the rule-write check.
+  - The number guard reads full-width digits and punctuation as ASCII.
+
+### D78 The Pit Wall Replay's track replay is drawn in three.js; its style follows the front-door site (Track A, A5)
+
+Scope: Track A, `ui/` and the race-state view. Adds a dependency and changes an API payload, so it is recorded. Decided by Neeti on 4 December 2026. The Track A / Track B split below is proposed and waits for Parth's agreement.
+
+- **Dependency.** `three` 0.187.0 (and `@types/three` 0.187.0), the version the front-door site (`site/`) already uses, so both pages share one renderer and one visual language. Fonts are bundled with `@fontsource` (Chakra Petch, Share Tech Mono, Inter), never fetched at run time, so the sealed stack (D51) still needs no egress.
+- **What changes.** Only the track replay moves from 2D Plotly to a three.js scene: the track drawn with its elevation, cars as generic primitives in the neutral driver palette (`ui/src/palette.ts`), each with a short trail, driven by the existing lap clock, with a toggle between the 3D view and a plan view. The gap, stint and pace charts stay 2D in Plotly, as the plan names. The UI still computes no numbers: every shown value comes from the API with its evidence tag and mode. Placing a car at the height of the nearest outline point is drawing, not a shown figure.
+- **API.** The race state's `track_outline.outline` gains a third column, `z_m` (FastF1 position Z, tenths of a metre to metres, `MEASURED`), from the clean `track_outline` table. A store built before this change has no `z_m`; the API then sends `columns: ["x_m", "y_m"]` as before and the UI shows the plan view only. A data rebuild is needed for the 3D view to have height.
+- **Split with Track B (D19).** The World stays the 3D view of a simulated race. Track A's scene is a replay of measured position samples over a measured outline: no car model, no physics, no World assets, no branding (invariant 12; D75 applies to the World's UI only). Neither track imports the other's code; the site and the dashboard only share a version number and a style.
+
 ## Build log
 
 One line per entry: date, task, choice.

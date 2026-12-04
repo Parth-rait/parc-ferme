@@ -9,7 +9,10 @@ require byte-identical JSON for each new key (invariant 3).
 from __future__ import annotations
 
 import json
+import shutil
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from parc.core import Cut
@@ -208,12 +211,27 @@ def test_track_outline_is_the_stores_outline(synthetic_race):
     out = race_state(store, cut, weekend_prior_on=False)
     ref = store.table("track_outline", cut)
     ol = out["track_outline"]["outline"]
-    assert ol["columns"] == ["x_m", "y_m"]
+    assert ol["columns"] == ["x_m", "y_m", "z_m"]
     assert ol["evidence"] == "MEASURED" and ol["mode"] == "ex_ante" and ol["unit"] == "m"
-    want = ref[["x_m", "y_m"]].to_numpy().tolist()
+    want = ref[["x_m", "y_m", "z_m"]].to_numpy().tolist()
     assert len(ol["values"]) == len(want) > 0
-    for got, ref_xy in zip(ol["values"], want, strict=True):
-        assert got == pytest.approx(ref_xy)
+    for got, ref_xyz in zip(ol["values"], want, strict=True):
+        assert len(got) == 3
+        assert got == pytest.approx(ref_xyz)
+
+
+def test_track_outline_without_z_is_exactly_the_two_column_output(synthetic_race, tmp_path):
+    root = tmp_path / "old_store"
+    shutil.copytree(synthetic_race.root, root)
+    path = root / "track_outline.parquet"
+    full = pd.read_parquet(path)
+    full[["x_m", "y_m"]].to_parquet(path, index=False)
+    cut = Cut(race_id=synthetic_race.race_id, lap=8)
+    ol = race_state(RaceStore(root), cut, weekend_prior_on=False)["track_outline"]["outline"]
+    assert ol["columns"] == ["x_m", "y_m"]
+    want = full[["x_m", "y_m"]].to_numpy()
+    assert all(len(p) == 2 for p in ol["values"]) and len(ol["values"]) == len(want) > 0
+    assert np.allclose(ol["values"], want)
 
 
 def test_new_keys_label_every_number(synthetic_race):

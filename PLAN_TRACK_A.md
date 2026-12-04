@@ -30,7 +30,7 @@
 - RAG: rank-bm25, fastembed with `BAAI/bge-small-en-v1.5` (CPU, ONNX), pypdf.
 - MCP SDK at the course pin `mcp==2.2.0`.
 - Model routing through `litellm==1.83.0` to Ollama or llama.cpp.
-- UI: React with Vite and TypeScript in `ui/`, charts with Plotly (`react-plotly.js`), tests with Vitest (D46). Node 24 LTS (the version installed on the demo machine). (`web/` belongs to Track B's cockpit.)
+- UI: React with Vite and TypeScript in `ui/`, charts with Plotly (`react-plotly.js`), the track replay in three.js 0.187.0 (D78), tests with Vitest (D46). Node 24 LTS (the version installed on the demo machine). (`web/` belongs to Track B's cockpit.)
 - Docker Compose; GitHub Actions on the course's self-hosted runner.
 - Track A's optional extra in `pyproject.toml` is `track-a`; it also carries `uvicorn`, `PyYAML`, `pytest-asyncio` and import-linter. `openapi-typescript` generates the UI's API types. Versions are resolved with `uv` in A1 and recorded in `docs/DECISIONS.md` (D55). Local Python is 3.12, so `uv` fetches the pinned 3.11.
 
@@ -812,7 +812,7 @@ Timeboxed to 48 hours, alongside A6. React with Vite and TypeScript in `ui/` (D4
 - Create: `src/parc/api/app.py`; `ui/` (`package.json` with a lockfile, `vite.config.ts`, `src/api.ts` for typed API calls, `src/charts.ts` for the chart-building functions, `src/App.tsx` and one component per panel); a `ui` service in `compose.yaml` serving the built app
 - Test: `tests/api/test_app.py`; `ui/src/charts.test.ts` and `ui/src/api.test.ts` (Vitest)
 
-The UI holds no strategy logic and computes no numbers: every value it shows comes from an API response, with its evidence label. API types in `ui/src/api.ts` are generated from the API's OpenAPI schema, so a change on one side breaks the build on the other.
+The UI holds no strategy logic and computes no numbers: every value it shows comes from an API response, with its evidence label. The track replay is a three.js scene of the measured outline (with its height) and position samples, with a plan-view toggle; the World stays Track B's 3D view of a simulated race (D19, D78). API types in `ui/src/api.ts` are generated from the API's OpenAPI schema, so a change on one side breaks the build on the other.
 
 **API** (FastAPI):
 

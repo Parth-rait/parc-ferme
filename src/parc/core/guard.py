@@ -27,6 +27,9 @@ When a text number is allowed
 
 What counts as a number in the text
     - Digit runs with an optional decimal part, and ".5". Any Unicode decimal digit counts.
+      Compatibility forms of digits and number punctuation (full-width "１２．５", small "﹒")
+      are read as their NFKC ASCII forms, so "１２．５" is 12.5, not 12 and 5; numbers are
+      still reported as written.
     - Lap and race times "m:ss.fff" and "h:mm:ss.fff", read as seconds ("1:23.456" is 83.456).
       They also pass when the same string appears in a payload string.
     - Thousands groups joined by ",", no-break space, narrow no-break space or thin space:
@@ -178,6 +181,28 @@ class _Num:
     decimals: int
     negative: bool  # a minus was written
     is_time: bool = False
+    at: int = -1  # where `written` starts in the text
+
+
+def _fold_char(ch: str) -> str:
+    """`ch`'s NFKC form when that is one ASCII digit or number punctuation (full-width "１" "．",
+    small "﹒" "﹣"), else `ch`. Numeric symbols (No, Nl) and the group separators keep their own
+    reading (`_symbol_tokens`, `_GROUP_SEPARATORS`): NFKC would turn "Ⅳ" into the unread "IV"
+    and "½" into "1⁄2", loosening the guard."""
+    if ch.isascii() or ch in _GROUP_SEPARATORS or unicodedata.category(ch) in ("No", "Nl"):
+        return ch
+    folded = unicodedata.normalize("NFKC", ch)
+    return folded if len(folded) == 1 and folded in _FOLD_TARGETS else ch
+
+
+_FOLD_TARGETS = frozenset("0123456789.,:+-")
+
+
+def _fold(text: str) -> str:
+    """`text` with `_fold_char` applied: same length, so every index still points into `text`."""
+    if text.isascii():
+        return text
+    return "".join(_fold_char(ch) for ch in text)
 
 
 def _ascii_digits(s: str) -> str:
@@ -286,7 +311,7 @@ def _numeric_tokens(text: str, *, skip_markers: bool) -> Iterator[tuple[int, _Nu
             value = _to_decimal(core)
             decimals = _decimals_of(core)
         written = text[written_start:end]
-        yield start, _Num(written, value, decimals, negative, kind == "time")
+        yield start, _Num(written, value, decimals, negative, kind == "time", written_start)
 
 
 def _word_tokens(text: str) -> Iterator[tuple[int, _Num]]:
@@ -320,7 +345,7 @@ def _word_tokens(text: str) -> Iterator[tuple[int, _Num]]:
                 total += max(part, 1) * 1000
                 part = 0
         s, e = current[0].start(), current[-1].end()
-        yield s, _Num(text[s:e], Decimal(total + part), 0, False)
+        yield s, _Num(text[s:e], Decimal(total + part), 0, False, at=s)
 
     scales = {"hundred", "thousand", "hundredth", "thousandth"}
     ords = {"unit_ord", "teen_ord", "tens_ord"}
@@ -372,7 +397,7 @@ def _other_word_tokens(text: str) -> Iterator[tuple[int, _Num]]:
     for m in _OTHER.finditer(text):
         word = m.group(m.lastindex or 0)
         value = _OTHER_WORDS[word.lower()]
-        yield m.start(), _Num(word, Decimal(value), _decimals_of(value), False)
+        yield m.start(), _Num(word, Decimal(value), _decimals_of(value), False, at=m.start())
 
 
 def _symbol_value(ch: str) -> float | None:
@@ -398,14 +423,14 @@ def _symbol_tokens(text: str) -> Iterator[tuple[int, _Num]]:
         digits = [unicodedata.digit(c, None) for c in run]
         if all(d is not None for d in digits):
             value = Decimal("".join(str(d) for d in digits))
-            yield i, _Num(run, value, 0, False)
+            yield i, _Num(run, value, 0, False, at=i)
         else:
             for k, ch in enumerate(run):
                 d = Decimal(repr(float(_symbol_value(ch) or 0)))
                 if d == d.to_integral_value():
-                    yield i + k, _Num(ch, d.quantize(Decimal(1)), 0, False)
+                    yield i + k, _Num(ch, d.quantize(Decimal(1)), 0, False, at=i + k)
                 else:
-                    yield i + k, _Num(ch, d, _decimals_of(str(d)), False)
+                    yield i + k, _Num(ch, d, _decimals_of(str(d)), False, at=i + k)
         i = j
 
 
@@ -463,6 +488,7 @@ class _Allowed:
         self._by_decimals: dict[int, set[Decimal]] = {}
         for item in _walk(allowed):
             if isinstance(item, str):
+                item = _fold(item)
                 self.strings.add(item)
                 for n in _tokens(item, skip_markers=False):
                     if n.value is not None:
@@ -526,12 +552,14 @@ def find_unsourced_numbers(text: str, allowed: Iterable[Any]) -> list[str]:
         text = str(text)
     if not text:
         return []
-    text = _blank_citations(text)
+    original = text
+    text = _fold(_blank_citations(text))  # same length: indices hold in `original`
     pool = _Allowed(allowed)
     out: list[str] = []
     seen: set[str] = set()
     for n in _tokens(text, skip_markers=True):
-        if n.written not in seen and not pool.permits(n):
-            seen.add(n.written)
-            out.append(n.written)
+        written = original[n.at : n.at + len(n.written)] if n.at >= 0 else n.written
+        if written not in seen and not pool.permits(n):
+            seen.add(written)
+            out.append(written)
     return out

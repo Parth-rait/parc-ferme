@@ -273,6 +273,41 @@ def test_ascii_roman_numerals_are_not_read():
     assert g("I think lap IV and XI were close", {}) == []
 
 
+# ---- full-width and other compatibility forms (red team rt45) -----------------------------------
+
+_FW = str.maketrans("0123456789.,:+-", "０１２３４５６７８９．，：＋－")
+
+
+@pytest.mark.parametrize(
+    ("ascii_text", "allowed"),
+    [
+        ("Leclerc was 12.5 s behind", {"pos": [12, 5]}),  # parts sourced, the decimal is not
+        ("Leclerc was 12.5 s behind", {"gap_s": 12.5}),
+        ("lap 12,345", {"v": [12, 345]}),
+        ("lap 12,345", {"v": 12345}),
+        ("best lap 1:23.456", {"v": [1, 23, 456]}),
+        ("best lap 1:23.456", {"best_s": 83.456}),
+        ("a swing of -5 s", {"v": 5}),
+        ("a swing of -5 s", {"v": -5}),
+        ("gap 12 s", {"pos": 12}),
+        ("gap 12 s", {"pos": 13}),
+    ],
+)
+def test_full_width_digits_and_punctuation_read_as_their_ascii_forms(ascii_text, allowed):
+    """NFKC compatibility forms of digits and number punctuation (full-width "１２．５", small
+    "﹒") are read exactly as the ASCII text: same verdict. Before, "１２．５" read as 12 and 5,
+    so a payload holding 12 and 5 let a smuggled 12.5 through."""
+    wide = ascii_text.translate(_FW)
+    assert wide != ascii_text
+    assert bool(g(wide, allowed)) == bool(g(ascii_text, allowed))
+
+
+def test_a_full_width_decimal_is_one_number_and_is_reported_as_written():
+    assert g("Leclerc was １２．５ s behind", {"pos": [12, 5]}) == ["１２．５"]
+    assert g("Leclerc was 12﹒5 s behind", {"pos": [12, 5]}) == ["12﹒5"]
+    assert g("Leclerc was １２ s behind", {"gap_s": 5.683}) == ["１２"]
+
+
 # ---- lap times ----------------------------------------------------------------------------------
 
 

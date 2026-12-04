@@ -17,7 +17,8 @@ session is loaded without car and position data, which keeps a weekend small. We
 races are fetched like any other: the pipeline's eligibility check refuses them, not this script.
 
 Rules it enforces (D45):
-- seasons 2022 to 2024 only; 2025 needs --holdout AND docs/FREEZE.md; anything else is refused;
+- seasons 2022 to 2024 only; 2025 needs --holdout AND a valid docs/FREEZE.md (its recorded gate.yaml
+  and COMPARISON_RULE.md hashes match the files); anything else is refused;
 - pre-season testing is never fetched;
 - a MANIFEST.json beside the cache with the FastF1 version, every session fetched so far, the
   failures of this run and a SHA-256 for every file. It is written when the run ends, also after
@@ -37,6 +38,9 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import freeze_lib  # noqa: E402  (standard library only; the freeze check shared with the holdout run)
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data" / "fastf1_cache"
@@ -117,8 +121,9 @@ def weekend_sessions(event) -> list[str]:
 def check_years(args) -> str | None:
     """Return a refusal message, or None. Runs before FastF1 is imported, so nothing is fetched."""
     if args.holdout:
-        if not FREEZE.is_file():
-            return "REFUSED: the 2025 holdout stays unopened until docs/FREEZE.md exists."
+        refusal = freeze_lib.check_freeze(ROOT)  # FREEZE.md exists and its recorded hashes match (D48)
+        if refusal:
+            return refusal
         if args.season or args.year is not None or args.race:
             return "REFUSED: --holdout fetches the 2025 season on its own; do not combine it with other options."
         return None
@@ -138,7 +143,7 @@ def main() -> int:
     ap.add_argument("--season", type=int, nargs="+", help="every Grand Prix of one or more seasons, 2022 to 2024")
     ap.add_argument("--year", type=int, help="with --event: one Grand Prix")
     ap.add_argument("--event", help='with --year: the event name, for example "Bahrain Grand Prix"')
-    ap.add_argument("--holdout", action="store_true", help="all of 2025; refused unless docs/FREEZE.md exists")
+    ap.add_argument("--holdout", action="store_true", help="all of 2025; refused unless docs/FREEZE.md exists and its hashes match")
     ap.add_argument("--wait", action="store_true",
                     help="at FastF1's rate limit, sleep until it clears and carry on, instead of stopping")
     args = ap.parse_args()

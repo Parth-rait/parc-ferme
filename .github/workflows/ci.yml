@@ -1,0 +1,90 @@
+# Track A's pipeline (PLAN_TRACK_A.md A7, "CI gate"; D55). Explicit make targets only: they name Track A's
+# own test and lint paths, never Track B's. No step uses the network except the installs and the audits,
+# and none needs data/ or a model: the metrics that need them are listed as UNMEASURED by `make gate`
+# (config/gate.yaml marks them needs_data) and are measured on the owner's machine with `--strict`.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install the locked Track A environment
+        run: uv sync --frozen --extra track-a
+
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test
+
+      - name: UI install
+        run: cd ui && npm ci
+
+      - name: UI test
+        run: make ui-test
+
+      - name: Eval (prints every metric of config/gate.yaml with its real number)
+        run: make eval
+
+      - name: Gate (fails on any missed target; the numbers are the ones `make eval` just wrote)
+        run: make gate GATE_ARGS=--from-summary
+
+      # The plan writes this step as `! make gate-break`. `make gate-break` exits 1 when the leak tests
+      # catch the planted regression, 0 when they do not, and 3 when the break could not be set up; a
+      # bare `!` would pass on 3 too, so this step requires exactly 1.
+      - name: Gate-break (must fail, with exit code 1)
+        run: |
+          rc=0
+          make gate-break || rc=$?
+          echo "gate-break exit code: $rc"
+          test "$rc" -eq 1
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # A finding fails the build unless docs/DECISIONS.md has an `ACCEPTED-VULN: <id> <reason>` line.
+      - name: pip-audit on Track A's locked Python dependencies
+        run: |
+          mkdir -p reports
+          uv export --frozen --no-dev --extra track-a --no-hashes --no-emit-project -o reports/audit-requirements.txt
+          uvx pip-audit -r reports/audit-requirements.txt --no-deps --disable-pip -f json -o reports/pip-audit.json || true
+          python3 scripts/audit_check.py pip reports/pip-audit.json
+
+      - name: npm audit on ui/ (running dependencies only)
+        run: |
+          cd ui && npm ci
+          npm audit --omit=dev --json > ../reports/npm-audit.json || true
+          cd .. && python3 scripts/audit_check.py npm reports/npm-audit.json

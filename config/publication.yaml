@@ -1,0 +1,18 @@
+# Track A's publication bundle (PLAN_TRACK_A.md A7, D50; docs/TRACK_B_REQUIREMENTS.md decisions 4 to 6).
+# Read by parc.publication.build_bundle. Owner: Track A.
+
+# Semantic version of the bundle. The publication id is "track-a-<version>", and a published id is
+# never overwritten: a changed bundle needs a new version here.
+version: "1.0.0"
+
+# Seasons in the bundle. Only 2022 to 2024 are accepted: 2025 is the holdout (D48) and stays out
+# until docs/FREEZE.md exists; anything else is refused.
+seasons: [2022, 2023, 2024]
+
+# `positions` is published only when the clean positions.parquet files of the bundled races add up
+# to no more than this many bytes (decision 6: the limit is set after measuring, not before).
+# Measured on 4 Dec 2026 from data/clean (53 races, 2022 to 2024): 209,264,344 bytes in total
+# (2022: 67,280,959 over 17 races; 2023: 67,388,271 over 17; 2024: 74,595,114 over 19; largest
+# race 5,898,049). For scale, car_data_clean, which is always published, measured 358,380,978.
+# The limit is 256 MiB, so the current 2022 to 2024 set is included. Parth to confirm (decision 6).
+positions_max_bytes: 268435456
