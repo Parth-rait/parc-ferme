@@ -1,0 +1,36 @@
+{
+  "schema": "parc.traffic-safety-defaults/1",
+  "note": "Tuning of world/scripts/parc/traffic-safety.ts (the per-car speed caps of the optional traffic-safety hook). Every value is ASSUMED: none is an FIA number and none is fitted to real data. Proposed by Builder B; not yet accepted by the owner. The Python race-control config (src/parc/world/race_control_config.py) does not read this file.",
+  "defaults": {
+    "zone_length_m": 250,
+    "zone_ceiling_mps": 30,
+    "hazard_speed_mps": 8,
+    "creep_floor_mps": 2.5,
+    "lateral_clear_m": 2.4,
+    "closing_trigger_mps": 6,
+    "gap_trigger_m": 100,
+    "min_gap_m": 2.5,
+    "stop_gap_m": 6,
+    "brake_mps2": 8,
+    "gain_per_s": 0.5,
+    "max_cap_fall_mps2": 30,
+    "car_length_m": 5,
+    "marshal_clear_s": 75
+  },
+  "entries": {
+    "zone_length_m": { "unit": "m", "status": "ASSUMED", "source": "no source: how far behind a spun or stopped car the yellow zone reaches", "reason": "the World's own hazard look-ahead is 40 m + 3 s of speed (about 200 m at 55 m/s); this is a little longer so a car at 80 m/s still has the distance to slow to the ceiling at the comfort brake" },
+    "zone_ceiling_mps": { "unit": "m/s", "status": "ASSUMED", "source": "no source: about 108 km/h, the speed a car may pass a hazard beside it", "reason": "FIA yellow-flag concept (slow down, no overtaking), not an FIA number" },
+    "hazard_speed_mps": { "unit": "m/s", "status": "ASSUMED", "source": "the 8 m/s floor of isHazardSpeed in world/src/lib/sim/ai-racecraft.ts (read, not copied)", "reason": "a car slower than this on the road, or spinning, stopped, retired or going backwards, is a hazard" },
+    "creep_floor_mps": { "unit": "m/s", "status": "ASSUMED", "source": "no source: the speed a car may keep behind a hazard that blocks its lane; kept under the 3 m/s above which the World does not count a car as coming up behind, so a stopped car can still rejoin (world/src/lib/sim/ai-opponents.ts clearBehind)", "reason": "a first value of 10 m/s kept the stopped car boxed in and piled the field behind it (seed 3, 8 laps: 166 contacts after lap 1)" },
+    "lateral_clear_m": { "unit": "m", "status": "ASSUMED", "source": "car width 1.95 m (world/src/lib/sim/ai-opponents.ts CAR_WID_M) plus 0.45 m", "reason": "a car this far to the side of the one ahead is passing it, not following it: no cap" },
+    "closing_trigger_mps": { "unit": "m/s", "status": "ASSUMED", "source": "no source: below this closing speed a follower is racing, not about to hit", "reason": "keeps the green-flag cap away from slipstreaming and passing on straights" },
+    "gap_trigger_m": { "unit": "m", "status": "ASSUMED", "source": "no source: how far ahead the green-flag cap looks", "reason": "about the braking distance from 60 m/s to a standstill at 8 m/s^2 is 225 m; the cap needs only the part the car cannot brake for later" },
+    "min_gap_m": { "unit": "m", "status": "ASSUMED", "source": "no source: the nose-to-tail gap the green-flag cap keeps at least", "reason": "the report asked for 2 to 3 m; the safety-car minimum is 4 m" },
+    "stop_gap_m": { "unit": "m", "status": "ASSUMED", "source": "no source: where a car stops short of a hazard that blocks its lane", "reason": "the World's own hazard rule stops 4 to 6 m short" },
+    "brake_mps2": { "unit": "m/s^2", "status": "ASSUMED", "source": "the same value as sc_comfort_brake_mps2 in config/world/race_control_defaults.yaml", "reason": "well below the 20 to 38 m/s^2 the car can brake at (diag-ggv.ts)" },
+    "gain_per_s": { "unit": "1/s", "status": "ASSUMED", "source": "the same value as sc_gap_gain_per_s in config/world/race_control_defaults.yaml", "reason": "the catch-up term of the follow law (sc-arbiter.ts gapLawCapMs)" },
+    "max_cap_fall_mps2": { "unit": "m/s^2", "status": "ASSUMED", "source": "no source: below the 38 m/s^2 the car brakes at at 85 m/s", "reason": "the cap never steps faster than the car can follow" },
+    "car_length_m": { "unit": "m", "status": "ASSUMED", "source": "the same value as car_length_m in config/world/race_control_defaults.yaml (the World's CAR_LEN_M is 5.0)", "reason": "turns the centre distance between two cars into a nose-to-tail gap" },
+    "marshal_clear_s": { "unit": "s", "status": "ASSUMED", "source": "no source: a general observation of real F1 stoppages, where marshals clear a stopped car from the track under local yellows or a VSC in about a minute to two; no FIA number and nothing fitted. Used only with --wreck-recovery on", "reason": "the World's own RETIRED_REMOVE_S is 20 s and needs non-pristine damage and a speed under 1 m/s (world/src/lib/sim/ai-opponents.ts, read, not copied); this is the longer backstop for a retired car the World has not taken away (stopped by the exporter's stuck-car net with pristine damage, or still rolling), and the time after which traffic-safety stops treating a retired car as a hazard" }
+  }
+}

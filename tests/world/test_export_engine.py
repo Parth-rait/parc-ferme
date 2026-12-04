@@ -29,7 +29,7 @@ from parc.world.export_engine import WorldExportEngine
 from .conftest import make_manifest, make_tables
 from .test_adapter import GOOD as ADAPTER_GOOD
 from .test_adapter import fake_popen, no_process  # noqa: F401  (fixtures)
-from .test_engine import COMMIT, OPTIONS, good_race, make_request
+from .test_engine import COMMIT, OPTIONS, SEED1_HASH, good_race, make_request
 from .test_safety import make_world
 
 S = RunStatus
@@ -556,9 +556,6 @@ def test_race_canonical_runs_are_unchanged_by_the_export_engine(tmp_path):
 
 def _world_ready():
     return shutil.which("node") is not None and (WORLD_DIR / "node_modules").is_dir()
-
-
-SEED1_HASH = "sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f"
 
 
 @pytest.mark.skipif(not _world_ready(), reason="node or world/node_modules is missing")

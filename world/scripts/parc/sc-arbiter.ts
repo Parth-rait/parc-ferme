@@ -7,7 +7,10 @@
  * is stable). A car's upper speed is `min(vAhead + gain * (gap - targetGap), sqrt(vAhead^2 + 2 b (gap - minGap)))`: the first
  * term lets a car far behind catch up quickly and closes to the target gap, the second never asks for more braking than `b`
  * to match the car ahead before the minimum gap, so gaps cannot go negative while the car ahead keeps its speed or slows
- * at no more than the cap's own fall rate. The cap itself falls by at most `maxDecelMps2` per second (no speed step beyond
+ * at no more than the cap's own fall rate. Race order is not track order: a car a lap down sits at the back of the queue by race
+ * distance yet can be directly behind a lead-lap car on track. So each car's cap is also the same law against the nearest live
+ * car physically ahead of it by lap position (wrapping), within `LOOKAHEAD_GAP_MULT` times the largest allowed gap, and the
+ * lower of the two caps is used. The cap itself falls by at most `maxDecelMps2` per second (no speed step beyond
  * what the car can brake) and is never negative. A stopped car ahead is a stop to approach, not a deadlock: the cap is 0 only
  * at the minimum gap and rises as soon as the car ahead moves.
  *
@@ -52,10 +55,36 @@ export interface ScArbiter {
   capMs(carId: string): number;
   scDistanceM(): number;
   scSpeedMps(): number;
-  /** Nose-to-tail gaps by car id from the last step (to the SC for the leader). */
+  /** Nose-to-tail gaps by car id from the last step in race order (to the SC for the leader). */
   gapsM(): ReadonlyMap<string, number>;
+  /** Nose-to-tail gap to the nearest live car physically ahead on track (by lap position), by car id; only cars with one inside the look-ahead horizon. Kept apart from `gapsM`. */
+  physicalGapsM(): ReadonlyMap<string, number>;
   active(): boolean;
   stop(): void;
+}
+
+/** ASSUMED, no source: the on-track look-ahead for the physical-predecessor cap, as a multiple of the largest allowed gap (`scMaxGapCarLengths` car lengths); with the default 10 car lengths of 5 m that is 300 m, beyond the braking distance from 66 m/s to an SC-speed car at the comfort brake (about 150 m). */
+const LOOKAHEAD_GAP_MULT = 6;
+
+/** The parts of the follow law: the gap it closes to, the least gap, the catch-up gain and the braking it may ask (all ASSUMED in config/world/race_control_defaults.yaml) */
+export interface GapLaw {
+  targetGapM: number;
+  minGapM: number;
+  gain: number;
+  comfortBrakeMps2: number;
+}
+
+/**
+ * The cap the gap law gives against a car `gap0` ahead (nose to tail) moving at `vAhead`, for a follower doing `vSelf` over a
+ * step of `dt`. The gap is the one the step will leave if the follower keeps its speed, so the braking bound
+ * sqrt(vAhead^2 + 2 b (gap - minGap)) (b = `comfortBrakeMps2`, the declared ASSUMED braking) still holds at the minimum gap
+ * with the discrete update, not only in the continuous limit. Pure; also used by traffic-safety.ts.
+ */
+export function gapLawCapMs(law: GapLaw, gap0: number, vAhead: number, vSelf: number, dt: number): number {
+  const gap = gap0 - Math.max(0, vSelf - vAhead) * dt;
+  const closeUp = vAhead + law.gain * (gap - law.targetGapM);
+  const brakeSafe = Math.sqrt(vAhead * vAhead + 2 * law.comfortBrakeMps2 * Math.max(0, gap - law.minGapM));
+  return Math.max(0, Math.min(closeUp, brakeSafe));
 }
 
 export function createScArbiter(cfg: ScArbiterConfig): ScArbiter {
@@ -80,6 +109,11 @@ export function createScArbiter(cfg: ScArbiterConfig): ScArbiter {
   let scDist = 0;
   const caps = new Map<string, number>();
   const gaps = new Map<string, number>();
+  const physGaps = new Map<string, number>();
+  const lookAheadM = LOOKAHEAD_GAP_MULT * cfg.scMaxGapCarLengths * cfg.carLengthM;
+  const lapPos = (distM: number): number => ((distM % L) + L) % L;
+  /** The cap the gap law gives against a car `gap0` ahead (see `gapLawCapMs`) */
+  const lawCap = (gap0: number, vAhead: number, vSelf: number, dt: number): number => gapLawCapMs(cfg, gap0, vAhead, vSelf, dt);
 
   return {
     start(_t, leaderDistM) {
@@ -87,6 +121,7 @@ export function createScArbiter(cfg: ScArbiterConfig): ScArbiter {
       scDist = leaderDistM + cfg.initialGapM + cfg.carLengthM;
       caps.clear();
       gaps.clear();
+      physGaps.clear();
     },
     step(dt, cars) {
       if (!out) return;
@@ -98,9 +133,24 @@ export function createScArbiter(cfg: ScArbiterConfig): ScArbiter {
       for (const c of live) {
         const gap = predDist - c.distM - cfg.carLengthM;
         gaps.set(c.id, gap);
-        const closeUp = predSpeed + cfg.gain * (gap - cfg.targetGapM);
-        const brakeSafe = Math.sqrt(predSpeed * predSpeed + 2 * cfg.comfortBrakeMps2 * Math.max(0, gap - cfg.minGapM));
-        let target = Math.max(0, Math.min(closeUp, brakeSafe));
+        let target = lawCap(gap, predSpeed, c.speedMps, dt);
+        // the nearest live car physically ahead on track (it may be the race-order predecessor, or a car a lap apart in race order)
+        const pos = lapPos(c.distM);
+        let aheadM = Infinity;
+        let aheadSpeed = 0;
+        for (const o of live) {
+          if (o === c) continue;
+          const d = (lapPos(o.distM) - pos + L) % L; // strictly ahead by lap position; a tie is not "ahead"
+          if (d > 0 && d < aheadM) {
+            aheadM = d;
+            aheadSpeed = o.speedMps;
+          }
+        }
+        if (aheadM <= lookAheadM) {
+          const pg = aheadM - cfg.carLengthM;
+          physGaps.set(c.id, pg);
+          target = Math.min(target, lawCap(pg, aheadSpeed, c.speedMps, dt));
+        } else physGaps.delete(c.id);
         const prev = caps.get(c.id);
         // a fresh cap starts at the car's own speed, so the first frame is no step; then it falls at the limit
         const floor = (prev ?? Math.max(c.speedMps, target)) - cfg.maxDecelMps2 * dt;
@@ -114,11 +164,13 @@ export function createScArbiter(cfg: ScArbiterConfig): ScArbiter {
     scDistanceM: () => scDist,
     scSpeedMps: () => speedAt(scDist),
     gapsM: () => gaps,
+    physicalGapsM: () => physGaps,
     active: () => out,
     stop() {
       out = false;
       caps.clear();
       gaps.clear();
+      physGaps.clear();
     },
   };
 }

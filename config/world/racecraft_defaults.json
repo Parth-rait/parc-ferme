@@ -1,0 +1,16 @@
+{
+  "schema": "parc.racecraft-defaults/1",
+  "note": "AI racecraft knobs for race-export.ts --racecraft on (world/scripts/parc/racecraft-tuning.ts), passed through the World's own AiFieldOptions.racecraft; off by default. Every value is ASSUMED: none is an FIA number and none is fitted to real data. Proposed by the W3C builder 2026-12-02; not yet accepted by the owner. 'world_default' is the upstream DEFAULT_RACECRAFT value (ai-opponents.ts at the pinned commit 70b4bf7) for comparison.",
+  "defaults": {
+    "reactGapS": 0.6,
+    "attackPush": 0.02,
+    "followRelAccel": 5,
+    "followFadeM": 30
+  },
+  "entries": {
+    "reactGapS": { "unit": "s", "status": "ASSUMED", "world_default": 0.35, "source": "no source: a pass is set up within this many seconds of the car ahead (overtake willingness: earlier)", "reason": "the leader sat ~20 m behind a lapped car for ~100 s in the W3B baseline; a longer reaction gap starts the pass earlier" },
+    "attackPush": { "unit": "1", "status": "ASSUMED", "world_default": 0.012, "source": "no source: extra pace once alongside in a pass (x 1 + the driver's aggression), so a pass is completed rather than abandoned", "reason": "overtake willingness; scaled by the ASSUMED per-driver aggression of the field file" },
+    "followRelAccel": { "unit": "m/s^2", "status": "ASSUMED", "world_default": 6, "source": "no source: how much harder than the car ahead a follower may brake; lower keeps a larger following distance", "reason": "following distance: 6 to 5 m/s^2 leaves more room in braking zones where 1 to 5 m gaps caused the W3B cascades" },
+    "followFadeM": { "unit": "m", "status": "ASSUMED", "world_default": 25, "source": "no source: the distance over which a follower's braking lead fades", "reason": "following distance: a longer fade starts the follower's braking lead earlier" }
+  }
+}

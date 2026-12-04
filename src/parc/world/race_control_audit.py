@@ -69,7 +69,11 @@ def audit_race_control(
     traces: Iterable[Mapping[str, Any]],
     *,
     early_tolerance_s: float = 0.0,
+    retired: Mapping[str, float] | None = None,
 ) -> RcReport:
+    """`retired` maps a driver code to the time (s, the trace clock) the car left the race. From that time on the car is
+    dropped from the overtake, gap and spread checks: a retired car stands still on the track and every car going past it
+    under the SC is not an overtake (owner rule: a retired car is out of the race from then on). Default: none retired."""
     rep = RcReport()
     ev = params
     try:
@@ -81,6 +85,9 @@ def audit_race_control(
         raise ValueError(
             "race_control_params.json lacks the race_events fields the audit needs"
         ) from exc
+    retired_at = {str(k): float(v) for k, v in (retired or {}).items()}
+    if retired_at:
+        rep.stats["retired_excluded"] = dict(sorted(retired_at.items()))
     car_len = float(ev.get("sc_tuning", {}).get("carLengthM", DEFAULT_CAR_LENGTH_M))
     pit_windows: dict[str, list[tuple[float, float]]] = defaultdict(list)
     for w in ev.get("pit_lane_windows") or []:  # absent in older exports: then nothing is excluded
@@ -191,7 +198,13 @@ def audit_race_control(
         for si in sorted(by_sample):
             t = float(by_sample[si][0]["elapsed_time_s"])
             # a car in the pit lane is frozen in the trace and its distance jumps at the exit: it is not on the track
-            group = [g for g in by_sample[si] if not _in_pit(pit_windows, str(g["driver_id"]), t)]
+            # a retired car is out of the race from its retirement time: stationary on the track, it is passed, not overtaken
+            group = [
+                g
+                for g in by_sample[si]
+                if not _in_pit(pit_windows, str(g["driver_id"]), t)
+                and t < retired_at.get(str(g["driver_id"]), math.inf)
+            ]
             if not group:
                 continue
             if not (w["start"] < t <= end):
