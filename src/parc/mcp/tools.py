@@ -8,12 +8,14 @@ produce every number; these functions check arguments and pass the answer throug
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
-from parc.core import Cut, RefusalCode
-from parc.mcp.errors import invalid, refused
+from parc.core import Cut, RefusalCode, find_unsourced_numbers
+from parc.mcp.errors import invalid, refused, unavailable
 from parc.rules.answer import answer_rules
+from parc.rules.index import retrieve
 
 if TYPE_CHECKING:
     from parc.mcp.server import Service
@@ -46,6 +48,22 @@ def get_race_state(service: "Service", race_id: str, cut_lap: int) -> dict[str, 
         weekend_prior_on=service.strategy.weekend_prior != "off",
         long_runs_params=service.strategy.weekend_params.long_runs,
     )
+
+
+def get_position_samples(service: "Service", race_id: str, cut_lap: int) -> dict[str, Any]:
+    """The real position samples of the window ending at the cut (D69). Used by `parc.api`
+    (`GET /api/race/positions`) only; it is not one of the five MCP tools. Same checks as
+    `get_race_state`."""
+    store = service.store(race_id)
+    service.require_eligible(store)
+    if not 0 <= cut_lap <= store.total_laps:
+        raise invalid(
+            f"cut_lap {cut_lap} is outside the race.",
+            f"cut_lap is from 0 to {store.total_laps} for {race_id}.",
+        )
+    from parc.mcp import views  # written beside this module; read only when a table is needed
+
+    return views.position_samples(store, Cut(race_id=store.race_id, lap=cut_lap))
 
 
 def compare_laps(
@@ -95,6 +113,85 @@ def compare_laps(
     )
 
 
+def _rules_number_guard(index: Any, query: str, season: int, event: str | None):
+    """The number guard (invariant 2, D53) for a rules reply: a callable text -> bool, True when
+    every number in the reply is in a retrieved passage (or is the season or the event id, which
+    are the call's arguments). `answer_rules` runs it before it accepts a citation, and a reply
+    that fails counts as an invalid one: one regeneration, then the refusal template. The
+    retrieval is repeated lazily (same arguments, so the same passages as the prompt's)."""
+    allowed: list[Any] = []
+
+    def guard(reply: str) -> bool:
+        if not allowed:
+            hits = retrieve(index, query, season, event)
+            allowed.append([[v.doc, v.article, v.text] for v in hits])
+            allowed.append({"season": season, "event": event})
+        return not find_unsourced_numbers(reply, allowed)
+
+    return guard
+
+
+class _GuardedLLM:
+    """Wraps the model so any failure of `complete` is UNAVAILABLE (parc.mcp never imports
+    parc.agent, so the model's own exception type is not named here)."""
+
+    def __init__(self, llm: Any):
+        self._llm = llm
+
+    def complete(self, prompt: str) -> str:
+        try:
+            return self._llm.complete(prompt)
+        except Exception as exc:  # noqa: BLE001 - any model failure is "the model did not answer"
+            raise unavailable(
+                "The language model did not answer.", "The language model did not answer."
+            ) from exc
+
+
+def match_event_start(race_date: date, starts: Mapping[str, datetime]) -> str | None:
+    """The event id whose recorded race start belongs to `race_date`, or None.
+
+    A race id (`2023_spa`, from the circuit) is not always the event id of the start table
+    (`2023_spa_francorchamps`, from FastF1's location), so the two are matched by date: the start
+    whose UTC date is `race_date`, else (a race late in the evening local time falls on the next
+    UTC date) the one start within a day. Two candidates at the same distance are no match: a date
+    is never guessed."""
+    for slack in (0, 1):
+        near = [
+            event
+            for event, start in starts.items()
+            if abs((start.astimezone(UTC).date() - race_date).days) <= slack
+        ]
+        if len(near) == 1:
+            return near[0]
+        if near:
+            return None
+    return None
+
+
+def _rules_event(service: "Service", index: Any, season: int, event: str) -> str:
+    """The event id the rules index knows for `event` (D71).
+
+    An event in the index's table is used as it is. A configured race (config/races) without its
+    own entry, such as 2023_spa, is matched to its event by race date and then answers from the
+    season rules in force at that start (the event has no notes of its own). A configured race
+    whose start is not recorded is UNAVAILABLE, never given a guessed date. Anything else is left
+    for `answer_rules`, which rejects it as an unknown event."""
+    if (season, event) in index.event_starts:
+        return event
+    race_date = service.race_date(event)
+    if race_date is None:
+        return event
+    starts = {e: start for (y, e), start in index.event_starts.items() if y == season}
+    matched = match_event_start(race_date, starts)
+    if matched is None:
+        raise unavailable(
+            "The race start date is not recorded.",
+            "Ask the person running the server to run scripts/make_race_starts.py, or leave "
+            "event out for the end of the season.",
+        )
+    return matched
+
+
 def get_rules(
     service: "Service", query: str, season: int, event: str | None = None
 ) -> dict[str, Any]:
@@ -109,10 +206,14 @@ def get_rules(
                 f"Write an event id such as {season}_<event>, or leave event out for the end of "
                 "the season.",
             )
-    llm = service.llm()
+    llm = _GuardedLLM(service.llm())
     index = service.index()
+    if event is not None:
+        event = _rules_event(service, index, season, event)
     try:
-        answer = answer_rules(index, query, season, event, llm)
+        answer = answer_rules(
+            index, query, season, event, llm, guard=_rules_number_guard(index, query, season, event)
+        )
     except ValueError as exc:
         raise invalid(
             "The event is unknown for that season.",

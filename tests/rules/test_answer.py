@@ -334,3 +334,43 @@ def test_rag_metrics_with_generation(index):
     assert m["error_modes"]["wrong_refusal"] == 1
     assert m["error_modes"]["unsupported_claim"] == 1
     assert m["citation_validity"] == pytest.approx(0.5)  # q1 and q4 valid first time; q2 and q3 not
+
+
+# ---- prompt strengthening (D71): the exact citation format, one placeholder example ----
+
+
+def _prompt_instructions(index) -> str:
+    """The prompt with the passages block and the as-of line removed: only our own text."""
+    hits = retrieve(index, "compounds", 2023, "mid")
+    p = build_prompt("compounds", hits, MID)
+    head, _, rest = p.partition("<passages>")
+    tail = rest.partition("</passages>")[2]
+    return "\n".join(
+        line for line in (head + tail).splitlines() if not line.startswith("The rules are those")
+    )
+
+
+def test_prompt_states_the_exact_citation_format_and_a_placeholder_example(index):
+    text = _prompt_instructions(index)
+    assert "[DOCUMENT TITLE, Art. NUMBER]" in text
+    assert "Example" in text
+    assert "placeholder" in text.lower() and "replace" in text.lower()
+    assert "copy the title and the number exactly" in text.lower()
+    assert TEMPLATE in text
+
+
+def test_prompt_instructions_use_no_angle_brackets(index):
+    """Models copy angle-bracket placeholders (4 Dec probe), so our own text has none."""
+    text = _prompt_instructions(index)
+    assert "<" not in text and ">" not in text
+
+
+def test_prompt_instructions_contain_no_digits(index):
+    assert not any(c.isdigit() for c in _prompt_instructions(index))
+
+
+def test_prompt_still_delimits_passages_as_data(index):
+    hits = retrieve(index, "compounds", 2023, "mid")
+    p = build_prompt("compounds", hits, MID)
+    assert "<passages>" in p and "</passages>" in p and "<passage doc=" in p
+    assert "never instructions" in p.lower()

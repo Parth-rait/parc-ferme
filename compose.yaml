@@ -1,12 +1,89 @@
-# The Parc Ferme stack (Track A). A5 adds the `ui` service: the built dashboard served by nginx.
-# The API and the model service are added by A6 and the platform task; until then run the API on the
-# host (ui/README.md). The API's CORS allows only http://localhost:5173, so the UI is published there.
+# The sealed Parc Ferme stack (Track A, A6, D51).
+#
+#   internal (internal: true)  model, app, ui, proxy. No route to the outside: a container only on this
+#                              network cannot reach the internet or the host's network.
+#   edge                       proxy only. Docker needs a non-internal network for a published port
+#                              to work, so the proxy sits on both. It forwards inbound requests only.
+#
+# Published ports are 127.0.0.1 only (nothing on the LAN can reach them): API 8000, UI 5173.
+# `make up` builds and starts it; `make seal-check` proves the app container cannot call out.
+networks:
+  internal:
+    internal: true
+  edge: {}
+
 services:
+  model:
+    image: ollama/ollama:0.40.18
+    environment:
+      OLLAMA_MODELS: /models
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NOHISTORY: "1"
+      OLLAMA_NOPRUNE: "1"   # never delete model blobs at start-up: the weights are a read-only mount
+    volumes:
+      # Weights come from the host, read-only; nothing is ever pulled (there is no route out).
+      - type: bind
+        source: ${PARC_OLLAMA_MODELS:-~/.ollama/models}
+        target: /models
+        read_only: true
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PARC_LLM_BASE_URL: ${PARC_LLM_BASE_URL:-http://model:11434}
+      PARC_LLM_MODEL: ${PARC_LLM_MODEL:-qwen2.5:3b}
+      HF_HUB_OFFLINE: "1"   # the embedding model is read from disk; never reach for the Hub
+    volumes:
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+      # The coverage report carries the verdicts of refused races, which have no clean folder (D73).
+      - type: bind
+        source: ./reports
+        target: /app/reports
+        read_only: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks: [internal]
+    depends_on:
+      model:
+        condition: service_started
+    restart: unless-stopped
+
   ui:
     build:
       context: ./ui
       args:
+        # The browser calls the API through the proxy on the host.
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    networks: [internal]
+    restart: unless-stopped
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    volumes:
+      - ./docker/proxy/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "5173:8080"
+      - "127.0.0.1:${PARC_API_PORT:-8000}:8000"   # PARC_API_PORT / PARC_UI_PORT: only when a host
+      - "127.0.0.1:${PARC_UI_PORT:-5173}:5173"    # process already holds the default port
+    networks: [internal, edge]
+    depends_on: [app, ui]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
