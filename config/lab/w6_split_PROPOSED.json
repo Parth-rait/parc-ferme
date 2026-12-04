@@ -1,0 +1,44 @@
+{
+  "schema": "parc.w6-split/1",
+  "status": "PROPOSED",
+  "frozen": false,
+  "frozen_by_owner": null,
+  "owner_signature": null,
+  "note": "A PROPOSAL written by the W6 builder on 2026-12-04. Nothing has been fitted or scored on these races. The owner signs it; the builder never marks it frozen. Once frozen it is not edited after results are seen (CLAUDE.md invariant 13, D18).",
+  "unit": "a World race is (circuit, seed). Splits are on circuits and seeds, never on laps (D18).",
+  "rule": "every seed appears in at most one role, and every circuit appears in at most one role (check_disjoint, src/parc/runs/splits.py). A race is in a role only if both its circuit and its seed are in that role; a race whose circuit and seed sit in different roles is refused.",
+  "roles": {
+    "train": {
+      "circuits": ["rwanda_official_short", "monza", "spa"],
+      "seeds": [101, 102, 103, 104],
+      "use": "fit the reduced pace and tyre response models and any tuning knobs (D05 pass model, wear rates)"
+    },
+    "validation": {
+      "circuits": ["silverstone"],
+      "seeds": [201, 202],
+      "use": "check the fitted model before the test; tune nothing on it after the fit"
+    },
+    "test": {
+      "circuits": ["catalunya", "spielberg_tumftm"],
+      "seeds": [301, 302],
+      "use": "graded once: the W6 exit gate (held-out seeds and circuits). Its tuning knobs are frozen before any strategy is scored (D18)"
+    }
+  },
+  "excluded_roles": {
+    "pilot": {
+      "seeds": [9001],
+      "circuits": ["rwanda_official_short", "monza", "silverstone", "spa", "catalunya", "spielberg_tumftm"],
+      "use": "timing and storage only. Never fitted, never scored. Its seed must not appear in any role (checked), its circuits are not checked because the pilot is excluded from every fit."
+    }
+  },
+  "rationale": [
+    "Held-out seeds are what the exit gate grades (PLAN.md W6). Seeds are disjoint across roles, so a counterfactual re-run on the same seed (D17 regret) inherits its role.",
+    "Held-out circuits test whether the model transfers to a layout it has not seen. Three train circuits, one validation and two test circuits, so the test set has two layouts.",
+    "The split is a proposal, so the owner may move circuits or seeds before signing. The counts (3, 1, 2 circuits; 4, 2, 2 seeds) are ASSUMED, chosen for corpus cost, not for statistical power."
+  ],
+  "open_for_owner": [
+    "Whether the test set should keep a circuit out of the train set at all, given that the World has only six packs.",
+    "Whether RISE (the only circuit with a full rules run-inputs file) should be in train. Its rule inputs are checked on RISE only (see corpus spec, circuit_notes).",
+    "config/splits.yaml, which CLAUDE.md invariant 13 names for the lap and energy layers, does not exist. This split is the World race layer's split and does not replace it."
+  ]
+}
