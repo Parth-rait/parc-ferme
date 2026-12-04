@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ApiClient } from "../api";
 import { ApiError } from "../api";
+import { askView } from "../ask";
+import { auditorSuggestions, decisionNoun } from "../auditor";
 import { auditPanel, evidenceSummary, tableCells } from "../charts";
-import type { AskResult, DecisionAuditResult, MetricsResponse } from "../types";
+import type { AskResult, DecisionAuditResult, MetricsResponse, RaceState } from "../types";
 import { ErrorBanner } from "./ErrorBanner";
 import { EvidenceTag, ModeTag, Panel } from "./Evidence";
 import { isStale, type ReadKey } from "../stale";
@@ -15,6 +17,8 @@ export type AuditorEntry =
 
 export interface AuditorProps {
   client: ApiClient;
+  /** The race state at the cut: the suggested questions are read from it. */
+  state: RaceState | null;
   entry: AuditorEntry | null;
   busy: boolean;
   pinned: string | null;
@@ -24,20 +28,13 @@ export interface AuditorProps {
   raceId: string | null;
   question: string;
   onQuestion: (q: string) => void;
+  onDecisionLap: (n: number) => void;
   onAsk: () => void;
   onJudge: () => void;
 }
 
-function quickPrompts(pinned: string | null, decisionLap: number): string[] {
-  const who = pinned ?? "the leader";
-  return [
-    `Was ${who}'s pit call at lap ${decisionLap} a good one?`,
-    `What would change if ${who} stopped later?`,
-    `Why did the gap to the leader change?`,
-  ];
-}
-
 export function AuditorPanel(p: AuditorProps) {
+  const suggestions = p.state ? auditorSuggestions(p.state, p.pinned) : { questions: [], note: null };
   return (
     <aside className="auditor" data-testid="auditor">
       <Panel title="Auditor">
@@ -48,19 +45,31 @@ export function AuditorPanel(p: AuditorProps) {
           rows={3}
           data-testid="question"
         />
-        <div className="chips">
-          {quickPrompts(p.pinned, p.decisionLap).map((q) => (
-            <button key={q} className="chip" onClick={() => p.onQuestion(q)}>
-              {q}
+        <div className="chips" data-testid="suggestions">
+          {suggestions.questions.map((q) => (
+            <button
+              key={q.text}
+              className="chip"
+              onClick={() => {
+                if (q.decisionLap !== undefined) p.onDecisionLap(q.decisionLap);
+                p.onQuestion(q.text);
+              }}
+            >
+              {q.text}
             </button>
           ))}
         </div>
+        {suggestions.note && (
+          <p className="muted small" data-testid="suggestions-note">
+            {suggestions.note}
+          </p>
+        )}
         <div className="row">
           <button onClick={p.onAsk} disabled={p.busy || p.question.trim() === ""} data-testid="ask">
             Ask
           </button>
           <button onClick={p.onJudge} disabled={p.busy || !p.pinned} data-testid="judge-auditor" title={p.pinned ? "" : "Pin a driver in the timing tower first"}>
-            Judge pit call at lap {p.decisionLap}
+            Judge {p.state ? decisionNoun(p.state, p.pinned, p.decisionLap) : "pit call"} at lap {p.decisionLap}
           </button>
         </div>
       </Panel>
@@ -86,20 +95,59 @@ function Result(p: AuditorProps & { entry: AuditorEntry }) {
 }
 
 function AskResultView({ r }: { r: AskResult }) {
-  if (r.status === "unavailable") {
-    return (
-      <Panel title="Agent" testId="ask-result">
-        <div className="unavailable">
-          <strong>{r.code ?? "UNAVAILABLE"}</strong> {r.reason}
-          {r.hint && <div className="hint">{r.hint}</div>}
-        </div>
-      </Panel>
-    );
-  }
-  const text = typeof r.answer === "string" ? r.answer : null;
+  const v = askView(r);
+  const bad = v.status !== "ok";
   return (
     <Panel title="Agent" summary={evidenceSummary(r)} testId="ask-result">
-      {text ? <p>{text}</p> : <pre>{JSON.stringify(r, null, 2)}</pre>}
+      {v.unavailableNote && <div className="unavailable" data-testid="ask-unavailable">{v.unavailableNote}</div>}
+      <div className={bad ? "unavailable" : undefined}>
+        {v.badge && <span className="tag tag-missing" data-testid="ask-badge">{v.badge}</span>}{" "}
+        {v.text ? <span data-testid="ask-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.hint && <div className="hint">{v.hint}</div>}
+      </div>
+      {v.figures.length > 0 && (
+        <table className="plain" data-testid="ask-figures">
+          <tbody>
+            {v.figures.map((f, i) => (
+              <tr key={i} title={f.caveat ?? undefined}>
+                <td>{f.label}</td>
+                <td>
+                  {f.value} {f.unit}
+                </td>
+                <td>
+                  <EvidenceTag evidence={f.evidence} />
+                  <ModeTag mode={f.mode} />
+                  {f.caveat && <div className="muted small">{f.caveat}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {v.citations.length > 0 && (
+        <ul className="plain small" data-testid="ask-citations">
+          {v.citations.map((c, i) => (
+            <li key={i}>{c}</li>
+          ))}
+        </ul>
+      )}
+      <details data-testid="ask-how">
+        <summary>How this was answered</summary>
+        <ul className="plain small">
+          {v.how.route && <li>Route: {v.how.route}</li>}
+          {v.how.latency && <li>Latency: {v.how.latency}</li>}
+          {v.how.cost && <li>Cost: {v.how.cost}</li>}
+          {v.how.tools.map((t, i) => (
+            <li key={i}>
+              Tool {t.tool} {t.args} &middot; {t.status}
+              {t.detail ? ` (${t.detail})` : ""}
+            </li>
+          ))}
+          {v.how.policyLog.map((l, i) => (
+            <li key={`p${i}`}>Policy: {l}</li>
+          ))}
+        </ul>
+      </details>
     </Panel>
   );
 }

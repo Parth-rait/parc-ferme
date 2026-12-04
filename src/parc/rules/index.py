@@ -123,19 +123,31 @@ def build_index(
     """`event_starts` maps (season, event id) to the race start (the injected lookup). The event id
     is the manifest's `event` string (e.g. '2024_monza'); each start must be timezone-aware
     (a naive one is a ValueError) and is kept in UTC."""
+    emb = embedder if embedder is not None else FastembedEmbedder(model_dir)
+    vs = list(versions)
+    vectors = _unit(emb.embed([v.text for v in vs])) if vs else np.zeros((0, 1))
+    return assemble_index(vs, vectors, emb, event_starts)
+
+
+def assemble_index(
+    versions: Sequence[ArticleVersion],
+    vectors: np.ndarray,
+    embedder: Any,
+    event_starts: Mapping[tuple[int, str], datetime] | None = None,
+) -> RuleIndex:
+    """A RuleIndex from versions and their unit-row vectors (fresh or loaded from a cache):
+    the BM25 tokens are recomputed from the text, so the index is the same either way."""
     starts = {
         key: as_utc(start, f"event_starts[{key!r}]") for key, start in (event_starts or {}).items()
     }
-    emb = embedder if embedder is not None else FastembedEmbedder(model_dir)
     vs = list(versions)
     docs = [tokenise(v.text, document=True) for v in vs]
-    vectors = _unit(emb.embed([v.text for v in vs])) if vs else np.zeros((0, 1))
     return RuleIndex(
         versions=vs,
         docs=docs,
         tokens=[set(d) for d in docs],
         vectors=vectors,
-        embedder=emb,
+        embedder=embedder,
         event_starts=starts,
     )
 

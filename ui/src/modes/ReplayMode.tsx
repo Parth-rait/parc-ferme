@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { GapPanel, PacePanel, StintPanel, TrackMapPanel, WeekendPanel } from "../components/TrackPanels";
+import { useReplayMotion } from "../components/useReplayMotion";
 import type { ModeProps } from "./types";
 
 type Tab = "map" | "stints";
 
 /** Replay: the centre tabs. Everything shown is the API's state at the cut. */
-export function ReplayMode({ state, pinned }: ModeProps) {
+export function ReplayMode({ client, state, pinned, playing, speed, onMotion, peekPositions }: ModeProps) {
   const [tab, setTab] = useState<Tab>("map");
+  // one lap clock for the map and the gap line, above the tabs: it never restarts when a lap changes
+  const motion = useReplayMotion({ client, state, playing: !!playing, speed: speed ?? 1, onMotion, peekPositions });
   return (
     <div className="replay" data-testid="replay">
       <div className="tabs" role="tablist">
@@ -19,8 +22,8 @@ export function ReplayMode({ state, pinned }: ModeProps) {
       </div>
       {tab === "map" ? (
         <>
-          <TrackMapPanel state={state} pinned={pinned} />
-          <GapPanel state={state} pinned={pinned} />
+          <TrackMapPanel state={state} pinned={pinned} motion={motion} />
+          <GapPanel state={state} pinned={pinned} frac={motion.frac} />
         </>
       ) : (
         <>

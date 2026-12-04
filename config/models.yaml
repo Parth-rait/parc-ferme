@@ -1,0 +1,49 @@
+# The agent's language models and input limits (PLAN_TRACK_A.md Task A6). Loaded by
+# parc.agent.llm.load_models_config. Every value the agent uses lives here, not in code.
+#
+# Environment overrides (the Compose stack sets these):
+#   PARC_LLM_BASE_URL  the model endpoint (default: base_url below)
+#   PARC_LLM_MODEL     a key of `models` (local_3b), or a model name such as qwen2.5:3b
+#                      (a name with no "/" is read as an Ollama model: ollama/qwen2.5:3b)
+#   PARC_MODELS_CONFIG a path to another copy of this file
+
+version: 1
+
+# ---- input limits: checked before any tool or model sees an input (INVALID_ARGUMENT on a breach)
+max_question_chars: 600
+race_id_pattern: '(20\d\d)_[a-z0-9_]{1,60}'   # a season and an event; the race itself is checked by the tools
+max_cut_lap: 100                              # the cut is an integer from 0 to this; the race's own length is checked by the tools
+driver_pattern: '[A-Z]{3}'
+
+# ---- what-if default: the one argument no question names
+what_if_runs: 500                             # n_runs of run_what_if (the tool accepts 1 to 2000)
+
+# ---- the model endpoint (LiteLLM, OpenAI-compatible; a local Ollama or llama.cpp server)
+base_url: http://localhost:11434
+temperature: 0
+timeout_s: 120                                # one completion, connect to last token
+max_tokens: 700
+num_ctx: 8192                                 # Ollama context window (its default, 4096, cannot hold a 10-passage rules prompt); env PARC_LLM_NUM_CTX
+ttft_target_s: 1.5                            # time to first token, to be confirmed or changed by `make bench` (A6 step 4)
+
+default_model: local_3b
+models:
+  local_3b:
+    name: ollama/qwen2.5:3b                   # Qwen2.5-3B-Instruct, Q4_K_M
+    kind: local
+  local_7b:
+    name: ollama/qwen2.5:7b                   # Qwen2.5-7B-Instruct, Q4_K_M
+    kind: local
+  api:
+    name: openai/gpt-6-luna                   # the provider's "GPT-6 Luna" (id found with `bench.py --list-api-models`); unsealed benchmark only, never the sealed stack
+    kind: api
+    note: unsealed benchmark profile only; the key is read from .env by scripts/bench.py, only with --include-api
+    base_url: ""                              # empty: the provider's own endpoint
+    # US dollars per million tokens, standard tier, short context (up to 272K input tokens), from
+    # https://developers.openai.com/api/docs/pricing, checked 4 Dec 2026: input 0.10, cached input
+    # 0.01 (not used here: every input token is charged at the full input price), output 0.50.
+    # Reasoning tokens, when reported, are part of completion_tokens and are charged as output.
+    # Never guess a price: if either is null the bench caps the row by tokens and reports the cost
+    # as "unknown (price not set)".
+    price_in_per_mtok: 0.10
+    price_out_per_mtok: 0.50

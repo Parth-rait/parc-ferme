@@ -116,6 +116,25 @@ export interface TrackOutlineBlock {
   message: string | null;
 }
 
+/** One driver's real position samples for the cut lap (`GET /api/race/positions`, D69). `values` rows
+ * follow `columns` (`t_s`, `x_m`, `y_m`); `gaps_before` lists the sample indexes that follow a gap. */
+export interface PositionDriverPayload {
+  driver: string;
+  gaps_before: number[];
+  samples: TaggedSeries;
+}
+export interface PositionSamplesPayload {
+  race_id: string;
+  cut_lap: number;
+  lap: number;
+  from_lap: number | null;
+  label: string;
+  window_start_s: MaybeLabelled;
+  window_end_s: MaybeLabelled;
+  drivers: PositionDriverPayload[];
+  message: string | null;
+}
+
 export interface WeekendSession {
   session: string;
   role: string | null;

@@ -10,8 +10,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 REPLY = "Two different compounds must be used [Fixture Sporting Regulations, Art. 30.5]."
 MID = datetime(2023, 4, 1, 14, 0, tzinfo=UTC)  # issue 2 of the fixture rules is in force
@@ -31,8 +29,32 @@ def make_llm() -> FixedLLM:
     return FixedLLM()
 
 
+class LLMUnavailable(RuntimeError):  # noqa: N818 - mirrors parc.agent.llm.LLMUnavailable
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class RaisingLLM:
+    def complete(self, prompt: str) -> str:
+        raise LLMUnavailable(r"the model endpoint failed at C:\secret\path Traceback (most recent)")
+
+
+def make_raising_llm() -> RaisingLLM:
+    return RaisingLLM()
+
+
 def make_index():
-    from tests.rules.fia_fixtures import HashEmbedder, three_issues
+    import importlib.util
+
+    # By file path: the repository root is not on sys.path (it would shadow tests/data and others).
+    spec = importlib.util.spec_from_file_location(
+        "parc_mcp_fia_fixtures", ROOT / "tests" / "rules" / "fia_fixtures.py"
+    )
+    fixtures = importlib.util.module_from_spec(spec)
+    sys.modules["parc_mcp_fia_fixtures"] = fixtures
+    spec.loader.exec_module(fixtures)
+    HashEmbedder, three_issues = fixtures.HashEmbedder, fixtures.three_issues
 
     from parc.rules.index import build_index
     from parc.rules.pdfs import parse_pdfs, version_articles

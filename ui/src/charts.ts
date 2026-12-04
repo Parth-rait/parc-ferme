@@ -29,13 +29,27 @@ export const PALETTE = {
   accent: "#0b7285",
 } as const;
 
-/** Compound shades: neutral greys, so a compound is told apart without any brand colour. */
+/** The standard tyre-compound colours (a compound is not a team: invariant 12 allows them). Soft red,
+ * medium yellow, hard white; intermediate green and wet blue never occur in a dry race and are defined
+ * only so that no compound is ever drawn in an arbitrary colour. */
 export const COMPOUND_COLOUR: Record<string, string> = {
-  SOFT: "#ced4da",
-  MEDIUM: "#868e96",
-  HARD: "#343a40",
+  SOFT: "#e03131",
+  MEDIUM: "#fcc419",
+  HARD: "#ffffff",
+  INTERMEDIATE: "#40c057",
+  WET: "#4dabf7",
 };
+/** Every compound-coloured mark is drawn over or with this dark outline, so white shows on a light page and on a dark one. */
+export const COMPOUND_OUTLINE = "#23272b";
 export const COMPOUND_ORDER = ["SOFT", "MEDIUM", "HARD"];
+
+function compoundNames(names: Iterable<string>): string[] {
+  return [...names].sort((a, b) => {
+    const ia = COMPOUND_ORDER.indexOf(a);
+    const ib = COMPOUND_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+}
 
 export const EVIDENCE_ORDER: Evidence[] = ["MEASURED", "INFERRED", "MODELLED", "CITED", "ASSUMED"];
 
@@ -153,18 +167,40 @@ function driverOrder(state: RaceState, extra: string[]): string[] {
   return out;
 }
 
-function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
-  const cut = state.cut_lap;
-  const total = totalLaps(state);
-  const layout: Partial<Layout> = {
+const AXIS_STYLE = {
+  gridcolor: PALETTE.light,
+  zeroline: false,
+  linecolor: PALETTE.light,
+  ticks: "outside",
+  ticklen: 3,
+  tickcolor: PALETTE.light,
+  tickfont: { size: 11, color: PALETTE.dark },
+} as const;
+
+/** The one base layout every chart starts from (race charts, map, compare, what-if): same font, page-matching
+ * transparent paper, one plot colour, grid, axis lines, legend place and hover label. Builders add only data-specific parts. */
+export function chartBase(): Partial<Layout> {
+  return {
     autosize: true,
-    margin: { l: 56, r: 12, t: 8, b: 40 },
+    margin: { l: 56, r: 12, t: 8, b: 44 },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: PALETTE.paper,
     font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink },
-    xaxis: { title: { text: "Lap" }, range: [1, total], gridcolor: PALETTE.light, zeroline: false },
-    yaxis: { title: { text: yTitle }, gridcolor: PALETTE.light, zeroline: false },
-    legend: { orientation: "h", y: -0.2 },
+    xaxis: { ...AXIS_STYLE, title: { text: "" } },
+    yaxis: { ...AXIS_STYLE, title: { text: "" } },
+    legend: { orientation: "h", y: -0.25, font: { size: 11, color: PALETTE.ink } },
+    hoverlabel: { bgcolor: "#ffffff", bordercolor: PALETTE.grey, font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink } },
+  };
+}
+
+function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
+  const cut = state.cut_lap;
+  const total = totalLaps(state);
+  const b = chartBase();
+  const layout: Partial<Layout> = {
+    ...b,
+    xaxis: { ...b.xaxis, title: { text: "Lap" }, range: [1, total] },
+    yaxis: { ...b.yaxis, title: { text: yTitle } },
     shapes: [],
     annotations: [],
   };
@@ -202,16 +238,8 @@ function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
 
 /** A plain two-axis layout for the charts that are not against the race's laps (compare, what-if). */
 export function plainLayout(xTitle: string, yTitle: string): Partial<Layout> {
-  return {
-    autosize: true,
-    margin: { l: 56, r: 12, t: 8, b: 44 },
-    paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: PALETTE.paper,
-    font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink },
-    xaxis: { title: { text: xTitle }, gridcolor: PALETTE.light, zeroline: false },
-    yaxis: { title: { text: yTitle }, gridcolor: PALETTE.light, zeroline: false },
-    legend: { orientation: "h", y: -0.25 },
-  };
+  const b = chartBase();
+  return { ...b, xaxis: { ...b.xaxis, title: { text: xTitle } }, yaxis: { ...b.yaxis, title: { text: yTitle } } };
 }
 
 /** Neutral line styles for up to four series: told apart by shade and dash, never by team colour. */
@@ -222,7 +250,30 @@ export const SERIES_STYLE: { color: string; dash: "solid" | "dash" | "dot" | "da
   { color: PALETTE.grey, dash: "dashdot" },
 ];
 
-function buildGapChart(state: RaceState, pinned: string | null): ChartSpec {
+/** While a lap animates, the line's last point (lap N) is drawn partway from its lap N-1 point: a straight
+ * display line between two adjacent API points, never past lap N. With no lap N-1 reading to grow from (or
+ * no lap N reading), the point waits until the lap is done. The x and y of every other point are the API's. */
+export function growGapTip(
+  s: { x: number[]; y: (number | null)[] },
+  cut: number,
+  frac: number | null,
+): { x: number[]; y: (number | null)[]; tip: number | null } {
+  if (frac === null || frac >= 1) return { ...s, tip: null };
+  const f = Math.max(0, frac);
+  const n = s.x.indexOf(cut);
+  if (n < 0 || s.y[n] === null) return { ...s, tip: null };
+  const p = n - 1;
+  if (p < 0 || s.x[p] !== cut - 1 || s.y[p] === null) {
+    return { x: s.x.slice(0, n), y: s.y.slice(0, n), tip: null }; // waits for the lap to finish
+  }
+  const x = s.x.slice(0, n + 1);
+  const y = s.y.slice(0, n + 1);
+  x[n] = s.x[p] + f * (s.x[n] - s.x[p]);
+  y[n] = (s.y[p] as number) + f * ((s.y[n] as number) - (s.y[p] as number));
+  return { x, y, tip: p };
+}
+
+function buildGapChart(state: RaceState, pinned: string | null, frac: number | null = null): ChartSpec {
   const cut = state.cut_lap;
   const colours = driverColours(stateDriverCodes(state));
   const series = new Map<string, { x: number[]; y: (number | null)[] }>();
@@ -240,11 +291,20 @@ function buildGapChart(state: RaceState, pinned: string | null): ChartSpec {
   const data: Partial<PlotData>[] = [...order]
     .sort((a, b) => rank(a) - rank(b))
     .map((d) => {
-      const s = series.get(d)!;
+      const full = series.get(d)!;
+      const grown = growGapTip(full, cut, frac);
+      const s = grown;
       const isPinned = d === pinned;
       const colour = colours[d] ?? PALETTE.grey;
       // the driver's code at the line's last point, so a line can be told without hovering
       const text = s.x.map((_, i) => (i === s.x.length - 1 ? d : ""));
+      // While a lap animates the tip is a display point: its tooltip reads the API's lap N-1 value, not a made-up one.
+      const animating = frac !== null && frac < 1;
+      const hovertext = s.x.map((_, i) => {
+        const j = i === s.x.length - 1 && grown.tip !== null ? grown.tip : i; // the arrays are prefixes of the API's
+        const v = full.y[j];
+        return v === null || v === undefined ? "" : `${d} lap ${full.x[j]}: ${v.toFixed(3)} s`;
+      });
       return {
         type: "scatter",
         mode: s.x.length === 1 ? "text+lines+markers" : "text+lines", // a lone point (lap 1) must still show
@@ -259,15 +319,23 @@ function buildGapChart(state: RaceState, pinned: string | null): ChartSpec {
         connectgaps: false,
         opacity: pinned === null || isPinned ? 1 : 0.8,
         line: { color: colour, width: isPinned ? 3.5 : 1.4 },
-        hovertemplate: `${d} lap %{x}: %{y:.3f} s<extra></extra>`,
+        ...(animating
+          ? { hovertext, hovertemplate: "%{hovertext}<extra></extra>" }
+          : { hovertemplate: `${d} lap %{x}: %{y:.3f} s<extra></extra>` }),
       } as Partial<PlotData>;
     });
-  const layout = baseLayout(state, "Gap to leader (s)");
-  layout.margin = { l: 56, r: 40, t: 8, b: 40 };
+  const layout = baseLayout(state, "Gap to leader (s), leader at the top");
+  layout.margin = { l: 56, r: 40, t: 22, b: 40 };
   layout.showlegend = false; // one labelled line per car
+  // the leader's 0 s is the top of the chart (the axis pads it so its line is not on the edge); a car falling behind hangs lower
+  layout.yaxis = { ...layout.yaxis, autorange: "reversed" };
+  layout.annotations = [
+    ...(layout.annotations ?? []),
+    { xref: "paper", yref: "y", x: 0, y: 0, xanchor: "left", yanchor: "bottom", text: "leader (0 s)", showarrow: false, font: { size: 10, color: PALETTE.mid } },
+  ];
   return {
     id: "gap",
-    title: "Gap to leader",
+    title: "Gap to leader, lap by lap (leader on top)",
     data,
     layout,
     lapSource: "x",
@@ -278,6 +346,7 @@ function buildGapChart(state: RaceState, pinned: string | null): ChartSpec {
 function buildStintChart(state: RaceState): ChartSpec {
   const cut = state.cut_lap;
   const byCompound = new Map<string, { x: (number | null)[]; y: (string | null)[] }>();
+  const all: { x: (number | null)[]; y: (string | null)[] } = { x: [], y: [] };
   for (const d of state.stints) {
     for (const s of d.stints) {
       const first = numValue(s.first_lap);
@@ -289,116 +358,180 @@ function buildStintChart(state: RaceState): ChartSpec {
       t.x.push(first, last, null);
       t.y.push(d.driver, d.driver, null);
       byCompound.set(compound, t);
+      all.x.push(first, last, null);
+      all.y.push(d.driver, d.driver, null);
     }
   }
-  const names = [...byCompound.keys()].sort((a, b) => {
-    const ia = COMPOUND_ORDER.indexOf(a);
-    const ib = COMPOUND_ORDER.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
-  const data: Partial<PlotData>[] = names.map((c) => ({
+  const names = compoundNames(byCompound.keys());
+  // a dark layer under every bar (square end caps included) is the outline: it keeps a white bar visible
+  const outline = {
     type: "scatter",
-    mode: "lines",
+    mode: "lines+markers",
+    name: "outline",
+    showlegend: false,
+    x: all.x,
+    y: all.y,
+    connectgaps: false,
+    line: { color: COMPOUND_OUTLINE, width: 12 },
+    marker: { symbol: "square", size: 12, color: COMPOUND_OUTLINE },
+    hoverinfo: "skip",
+  } as Partial<PlotData>;
+  const bars: Partial<PlotData>[] = names.map((c) => ({
+    type: "scatter",
+    mode: "lines+markers",
     name: c,
     x: byCompound.get(c)!.x,
     y: byCompound.get(c)!.y,
     connectgaps: false,
-    line: { color: COMPOUND_COLOUR[c] ?? PALETTE.mid, width: 11 },
+    line: { color: COMPOUND_COLOUR[c] ?? PALETTE.mid, width: 10 },
+    marker: { symbol: "square", size: 10, color: COMPOUND_COLOUR[c] ?? PALETTE.mid, line: { color: COMPOUND_OUTLINE, width: 1 } }, // the border also outlines the legend key
     hovertemplate: `${c}: lap %{x}<extra></extra>`,
   })) as Partial<PlotData>[];
   const layout = baseLayout(state, "");
   layout.xaxis = { ...layout.xaxis, range: [0, totalLaps(state)] };
   layout.yaxis = {
+    ...layout.yaxis,
     type: "category",
     categoryorder: "array",
     categoryarray: driverOrder(state, state.stints.map((d) => d.driver)).reverse(),
-    gridcolor: PALETTE.light,
+    dtick: 1, // every car is named, not every other one
   };
   return {
     id: "stints",
     title: "Stints and compounds",
-    data,
+    data: [outline, ...bars],
     layout,
     lapSource: "x",
     ...evidenceSummary(state.stints),
   };
 }
 
-const COMPOUND_SYMBOL: Record<string, string> = { SOFT: "circle", MEDIUM: "square", HARD: "diamond" };
+const capitalised = (c: string) => c.charAt(0) + c.slice(1).toLowerCase();
 
+/** Lap time against tyre age as small multiples: one panel per compound present, the same lap-time axis in
+ * every panel, one line per stint. Points are filled with the compound's colour; the selected car's stints are
+ * thick and in its own colour, labelled at their last point. Plain 2D on purpose (see ui/CHARTS_NOTES.md). */
 function buildPaceChart(state: RaceState, pinned: string | null): ChartSpec {
   const cut = state.cut_lap;
   const colours = driverColours(stateDriverCodes(state));
-  type Pts = { x: number[]; y: number[]; laps: number[]; who: string[] };
-  const byCompound = new Map<string, Pts>();
-  const pin: Pts = { x: [], y: [], laps: [], who: [] };
-  const push = (p: Pts, age: number, time: number, lap: number, who: string) => {
-    p.x.push(age);
-    p.y.push(time);
-    p.laps.push(lap);
-    p.who.push(who);
-  };
+  type Pts = { x: (number | null)[]; y: (number | null)[]; laps: (number | null)[]; who: string[] };
+  const empty = (): Pts => ({ x: [], y: [], laps: [], who: [] });
+  const others = new Map<string, Pts>();
+  const pins = new Map<string, Pts>();
   for (const d of state.pace_by_tyre_age) {
     for (const s of d.stints) {
       const compound = String(figValue(s.compound) ?? "UNKNOWN");
+      const target = d.driver === pinned ? pins : others;
+      const stint = empty();
       for (const pt of s.points) {
         const lap = numValue(pt.lap);
         const age = numValue(pt.tyre_age);
         const time = numValue(pt.lap_time);
         if (lap === null || age === null || time === null || !visibleLap(lap, cut) || lap < 1) continue;
-        const bucket = byCompound.get(compound) ?? { x: [], y: [], laps: [], who: [] };
-        push(bucket, age, time, lap, d.driver);
-        byCompound.set(compound, bucket);
-        if (d.driver === pinned) push(pin, age, time, lap, d.driver);
+        stint.x.push(age);
+        stint.y.push(time);
+        stint.laps.push(lap);
+        stint.who.push(d.driver);
       }
+      if (stint.x.length === 0) continue;
+      // a break after each stint, so the line stops where the stint does
+      stint.x.push(null);
+      stint.y.push(null);
+      stint.laps.push(null);
+      stint.who.push("");
+      const bucket = target.get(compound) ?? empty();
+      bucket.x.push(...stint.x);
+      bucket.y.push(...stint.y);
+      bucket.laps.push(...stint.laps);
+      bucket.who.push(...stint.who);
+      target.set(compound, bucket);
     }
   }
-  const names = [...byCompound.keys()].sort((a, b) => {
-    const ia = COMPOUND_ORDER.indexOf(a);
-    const ib = COMPOUND_ORDER.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  const names = compoundNames(new Set([...others.keys(), ...pins.keys()]));
+  const n = Math.max(1, names.length);
+  const gap = 0.05;
+  const width = (1 - gap * (n - 1)) / n;
+  const axisOf = (i: number) => (i === 0 ? "" : String(i + 1));
+  const data: Partial<PlotData>[] = [];
+  const hover = "%{text} lap %{customdata}: %{y:.3f} s at tyre age %{x}<extra></extra>";
+  names.forEach((c, i) => {
+    const fill = COMPOUND_COLOUR[c] ?? PALETTE.mid;
+    const o = others.get(c);
+    if (o) {
+      data.push({
+        type: "scatter",
+        mode: "lines+markers",
+        name: c,
+        showlegend: false,
+        xaxis: `x${axisOf(i)}`,
+        yaxis: `y${axisOf(i)}`,
+        x: o.x,
+        y: o.y,
+        customdata: o.laps,
+        text: o.who,
+        connectgaps: false,
+        line: { color: PALETTE.grey, width: 1 },
+        marker: { color: fill, size: 5, opacity: 0.85, line: { color: COMPOUND_OUTLINE, width: 0.6 } },
+        hovertemplate: hover,
+      } as Partial<PlotData>);
+    }
   });
-  // a point's colour is its driver's; its shape is its compound (told in the legend by grey keys)
-  const trace = (name: string, p: Pts, symbol: string, size: number, legend: boolean, ring: number): Partial<PlotData> =>
-    ({
+  names.forEach((c, i) => {
+    const p = pins.get(c);
+    if (!p) return;
+    const last = p.x.map((_, k) => p.x[k] !== null && p.x[k + 1] === null);
+    data.push({
       type: "scatter",
-      mode: "markers",
-      name,
-      showlegend: legend,
+      mode: "text+lines+markers",
+      name: `${pinned}`,
+      showlegend: false,
+      xaxis: `x${axisOf(i)}`,
+      yaxis: `y${axisOf(i)}`,
       x: p.x,
       y: p.y,
       customdata: p.laps,
-      text: p.who,
-      marker: {
-        color: p.who.map((w) => colours[w] ?? PALETTE.mid),
-        symbol,
-        size,
-        opacity: 0.85,
-        line: { color: PALETTE.ink, width: ring },
-      },
-      hovertemplate: "%{text} lap %{customdata}: %{y:.3f} s at tyre age %{x}<extra></extra>",
-    }) as Partial<PlotData>;
-  const data: Partial<PlotData>[] = names.map((c) => trace(c, byCompound.get(c)!, COMPOUND_SYMBOL[c] ?? "circle", 6, false, 0.3));
-  // legend keys: the shape of each compound, in neutral grey (the colour is the driver's)
-  for (const c of names) {
-    data.push({
-      type: "scatter",
-      mode: "markers",
-      name: `${c} (shape)`,
-      x: [null],
-      y: [null],
-      marker: { color: PALETTE.mid, symbol: COMPOUND_SYMBOL[c] ?? "circle", size: 8 },
-      hoverinfo: "skip",
-    } as unknown as Partial<PlotData>);
-  }
-  if (pin.x.length > 0) data.push(trace(`${pinned}`, pin, "circle", 9, true, 1.5));
-  const layout = baseLayout(state, "Clean-lap time (s)");
-  layout.xaxis = { title: { text: "Tyre age (laps)" }, gridcolor: PALETTE.light, zeroline: false };
+      text: p.who.map((w, k) => (last[k] ? w : "")),
+      textposition: "top center",
+      textfont: { size: 11, color: colours[pinned ?? ""] ?? PALETTE.ink },
+      cliponaxis: false,
+      connectgaps: false,
+      line: { color: colours[pinned ?? ""] ?? PALETTE.ink, width: 3 },
+      marker: { color: COMPOUND_COLOUR[c] ?? PALETTE.mid, size: 8, line: { color: COMPOUND_OUTLINE, width: 1.5 } },
+      hovertemplate: hover,
+    } as Partial<PlotData>);
+  });
+  const layout = baseLayout(state, "Lap time (s)");
   layout.shapes = [];
-  layout.annotations = [];
+  layout.showlegend = false;
+  layout.margin = { l: 56, r: 12, t: 26, b: 44 };
+  const lay = layout as Record<string, unknown>;
+  for (let i = 0; i < n; i++) {
+    const domain = [i * (width + gap), i * (width + gap) + width];
+    lay[`xaxis${axisOf(i)}`] = {
+      ...layout.xaxis,
+      title: { text: "Tyre age (laps)" },
+      domain,
+      anchor: `y${axisOf(i)}`,
+    };
+    lay[`yaxis${axisOf(i)}`] =
+      i === 0
+        ? { ...layout.yaxis, title: { text: "Lap time (s)" }, anchor: "x" }
+        : { ...layout.yaxis, matches: "y", anchor: `x${axisOf(i)}`, showticklabels: false };
+  }
+  layout.annotations = names.map((c, i) => ({
+    xref: "paper",
+    yref: "paper",
+    x: i * (width + gap) + width / 2,
+    y: 1.02,
+    xanchor: "center",
+    yanchor: "bottom",
+    text: capitalised(c),
+    showarrow: false,
+    font: { size: 12, color: PALETTE.ink },
+  }));
   return {
     id: "pace",
-    title: "Pace against tyre age",
+    title: "Pace against tyre age, one panel per compound",
     data,
     layout,
     lapSource: "customdata",
@@ -406,9 +539,9 @@ function buildPaceChart(state: RaceState, pinned: string | null): ChartSpec {
   };
 }
 
-/** The lap-bearing charts of a race state: gap, stints, pace. Laps after the cut are never plotted. */
-export function buildCharts(state: RaceState, pinned: string | null = null): ChartSpec[] {
-  return [buildGapChart(state, pinned), buildStintChart(state), buildPaceChart(state, pinned)];
+/** The lap-bearing charts of a race state: gap at the cut, gap by lap, stints, pace. Laps after the cut are never plotted. */
+export function buildCharts(state: RaceState, pinned: string | null = null, frac: number | null = null): ChartSpec[] {
+  return [buildGapChart(state, pinned, frac), buildStintChart(state), buildPaceChart(state, pinned)];
 }
 
 /** The latest lap actually plotted in a chart (0 when it plots nothing). Reads the plotted arrays. */
@@ -480,13 +613,48 @@ export function trackMap(state: RaceState): TrackMap {
   return { outline, closing: closingSegment(outline), cars, message: block.message, caveat: block.outline.caveat };
 }
 
+/** The fixed axis ranges of a race's map, in the map's own metres. */
+export interface MapRange {
+  x: [number, number];
+  y: [number, number];
+}
+
+const RANGE_PAD = 0.06;
+
+/** The range that holds the outline and the cars, with a margin. Given the range already in use it returns
+ * that very object while everything still fits, and otherwise only grows it: the axes never move between
+ * laps. Null when there is nothing to hold (cut 0). Display only; no number is shown from it. */
+export function mapRange(prev: MapRange | null, outline: [number, number][], cars: { x: number; y: number }[]): MapRange | null {
+  const pts: [number, number][] = [...outline, ...cars.map((c) => [c.x, c.y] as [number, number])];
+  if (pts.length === 0) return prev;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const lo = [Math.min(...xs), Math.min(...ys)];
+  const hi = [Math.max(...xs), Math.max(...ys)];
+  if (prev && lo[0] >= prev.x[0] && hi[0] <= prev.x[1] && lo[1] >= prev.y[0] && hi[1] <= prev.y[1]) return prev;
+  const padX = (hi[0] - lo[0]) * RANGE_PAD || 1;
+  const padY = (hi[1] - lo[1]) * RANGE_PAD || 1;
+  const next: MapRange = { x: [lo[0] - padX, hi[0] + padX], y: [lo[1] - padY, hi[1] + padY] };
+  if (!prev) return next;
+  return {
+    x: [Math.min(prev.x[0], next.x[0]), Math.max(prev.x[1], next.x[1])],
+    y: [Math.min(prev.y[0], next.y[0]), Math.max(prev.y[1], next.y[1])],
+  };
+}
+
 export interface MapFigure {
   data: Partial<PlotData>[];
   layout: Partial<Layout>;
 }
 
-/** Plotly spec for the map: equal axis scale, an outline line, dots in each driver's colour with their three-letter codes. */
-export function buildMapFigure(map: TrackMap, pinned: string | null, colours: Record<string, string> = {}): MapFigure {
+/** Plotly spec for the map: equal axis scale, an outline line, each car's trail (when given), dots in each driver's colour with their three-letter codes. */
+export function buildMapFigure(
+  map: TrackMap,
+  pinned: string | null,
+  colours: Record<string, string> = {},
+  trails: Partial<PlotData>[] = [],
+  range: MapRange | null = null,
+): MapFigure {
   const colourOf = (d: string) => colours[d] ?? PALETTE.dark;
   const data: Partial<PlotData>[] = [
     {
@@ -507,6 +675,7 @@ export function buildMapFigure(map: TrackMap, pinned: string | null, colours: Re
       line: { color: PALETTE.grey, width: 6, dash: "dot" },
       hoverinfo: "skip",
     },
+    ...trails, // the cars' measured samples (src/trail.ts), under the dots
     {
       type: "scatter",
       mode: "markers+text",
@@ -525,13 +694,16 @@ export function buildMapFigure(map: TrackMap, pinned: string | null, colours: Re
     },
   ] as Partial<PlotData>[];
   const layout: Partial<Layout> = {
-    autosize: true,
+    ...chartBase(),
     margin: { l: 8, r: 8, t: 8, b: 8 },
-    paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: PALETTE.paper,
     showlegend: false,
-    xaxis: { visible: false, constrain: "domain" },
-    yaxis: { visible: false, scaleanchor: "x", scaleratio: 1 },
+    uirevision: "map", // one revision for every lap: Plotly keeps the view and only swaps the data
+    xaxis: range
+      ? { visible: false, constrain: "domain", autorange: false, range: [...range.x] }
+      : { visible: false, constrain: "domain" },
+    yaxis: range
+      ? { visible: false, scaleanchor: "x", scaleratio: 1, autorange: false, range: [...range.y] }
+      : { visible: false, scaleanchor: "x", scaleratio: 1 },
     annotations: map.message
       ? [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, text: map.message, showarrow: false, font: { size: 16, color: PALETTE.mid } }]
       : [],
@@ -794,9 +966,29 @@ export function auditPanel(r: DecisionAuditResult): Panel {
   };
 }
 
+/** The tyre a compared lap was on, from the API's own compound and tyre-age figures. */
+export interface ColumnTyre {
+  /** The compound name (SOFT, MEDIUM, ...), or null when the API sent none. */
+  compound: string | null;
+  /** One plain phrase, for a column header and a legend, e.g. "MEDIUM, 12 laps old". */
+  text: string;
+  /** The compound and age as separate phrases, each with the cell it came from (null when not sent). */
+  compoundText: string;
+  ageText: string;
+  compoundCell: Cell | null;
+  ageCell: Cell | null;
+  /** The cells that were sent, compound first, each with its own evidence tag. */
+  cells: Cell[];
+}
+export interface MatrixColumn {
+  key: string;
+  label: string;
+  tyre?: ColumnTyre;
+}
+
 /** A table with one column per selection (compare laps): a null cell is a value the API did not send. */
 export interface MatrixPanel {
-  columns: { key: string; label: string }[];
+  columns: MatrixColumn[];
   rows: { label: string; cells: (Cell | null)[] }[];
 }
 

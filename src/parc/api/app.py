@@ -12,10 +12,11 @@ strategy logic, never imports `parc.rules.approval` (invariant 8) and imports no
 |---|---|---|
 | `GET /api/races` | none | list of `RaceEntry` (2022 to 2024, the holdout is never listed) |
 | `GET /api/race/state` | `race_id`, `cut_lap` | the `race_state` payload at the top level + envelope |
+| `GET /api/race/positions` | `race_id`, `cut_lap` | `position_samples` (D69): the real position samples from the end of lap N-1 to the end of lap N, + envelope |
 | `POST /api/race/compare` | `race_id`, `selections` | the compare payload + envelope |
 | `POST /api/what-if` | `WhatIfRequest` | the backend's result + envelope |
 | `POST /api/decision-audit` | `DecisionAuditRequest` | the backend's result + envelope |
-| `POST /api/ask` | `AskRequest` | A6's agent; `UNAVAILABLE` until `ask_handler` is given |
+| `POST /api/ask` | `AskRequest` | A6's agent (`env_ask_handler`); `UNAVAILABLE` with no model configured |
 | `GET /health` | none | `{"status": "ok"}` |
 | `GET /metrics` | none | latency per endpoint and cost, from this app's own call log |
 
@@ -31,8 +32,8 @@ unless docs/FREEZE.md is valid. `Service.store` does this, so the MCP tools refu
 
 **Concurrency.** One lock serialises cache misses: the service builds its stores, quality reports
 and backend lazily, and the backend keeps lazy fit caches, which this layer cannot show to be safe
-under threads. A `race_state` cache hit does not take it (a finished payload is only copied), so a
-long what-if never blocks a state that was already computed.
+under threads. A `race_state` or `position_samples` cache hit does not take it (a finished payload
+is only copied), so a long what-if never blocks a state that was already computed.
 
 **Errors.** A failure is the `parc.mcp.errors.ToolError` body `{code, message, hint}` at the top
 level, never a stack trace or a path: `INVALID_ARGUMENT` and every refusal code are HTTP 422,
@@ -56,7 +57,7 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from http import HTTPMethod
 from pathlib import Path
@@ -202,6 +203,21 @@ class RaceStateResponse(Envelope):
     pace_by_tyre_age: Any
     track_outline: Any
     not_yet_timed: Any
+
+
+class PositionSamplesResponse(Envelope):
+    """`parc.mcp.views.position_samples` at the top level (D69): `lap`, `from_lap`, `label`,
+    `window_start_s`, `window_end_s`, `sampling`, `drivers` (each with `samples` as
+    `[t_s, x_m, y_m]` rows and `gaps_before`) and `message`."""
+
+    lap: int
+    from_lap: int | None
+    label: str
+    window_start_s: Any
+    window_end_s: Any
+    sampling: Any
+    drivers: list[Any]
+    message: str | None
 
 
 class CompareResponse(Envelope):
@@ -395,7 +411,12 @@ class RaceList:
     def _verdict(self, race_id: str) -> tuple[str, str | None]:
         root = self.config.server.data_root / race_id
         if not (root / "manifest.json").is_file() or not (root / "eligibility.json").is_file():
-            return "INSUFFICIENT_DATA", _NO_TABLE
+            refusal = self.service.catalogue_verdict(race_id)  # the one source Service.store reads
+            if refusal is None:
+                return "INSUFFICIENT_DATA", _NO_TABLE
+            code, raw_reasons = refusal
+            reasons = [sanitise(r, 160) for r in raw_reasons]
+            return code.value, "; ".join(reasons) or _DEFAULT_REASONS[code.value]
         try:
             code = self.service.store(race_id).eligibility
             raw = json.loads((root / "eligibility.json").read_text(encoding="utf-8"))
@@ -439,7 +460,41 @@ class RaceList:
 
 # ---- the app --------------------------------------------------------------------------------
 
-AskHandler = Callable[[Service, AskRequest], dict[str, Any]]
+AskHandler = Callable[[Any, AskRequest], dict[str, Any]]
+
+LLM_ENV = ("PARC_LLM_BASE_URL", "PARC_LLM_MODEL")  # either one names a model endpoint (A6)
+MCP_LLM_FACTORY = "parc.agent.llm:make_llm"  # the model the rules tool's tool server uses
+
+
+def env_ask_handler(environ: Mapping[str, str] | None = None) -> AskHandler | None:
+    """The agent behind `/api/ask`, when a model endpoint is configured: PARC_LLM_BASE_URL or
+    PARC_LLM_MODEL set (the sealed stack sets both). It is lazy: building it starts nothing, and the
+    tool server (a subprocess of `python -m parc.mcp.server`, which inherits every PARC_* variable)
+    and the model client are created on the first question. With neither variable it returns None
+    and `/api/ask` answers a structured `UNAVAILABLE`. Importing this module never calls a model."""
+    env = os.environ if environ is None else environ
+    if not any(env.get(name) for name in LLM_ENV):
+        return None
+    from parc.agent.ask import build_ask_handler
+    from parc.agent.llm import McpToolClient, make_llm
+
+    return build_ask_handler(
+        tools=lambda: McpToolClient(["--llm-factory", MCP_LLM_FACTORY]),
+        llm=make_llm,
+    )
+
+
+class _AskService:
+    """What the ask handler sees of the service: `store` is taken under the API's lock, everything
+    else is the service itself. The handler runs outside the lock, so a question that waits for the
+    model (seconds on a CPU) never blocks the other endpoints."""
+
+    def __init__(self, service: Service, store: Callable[[str], Any]):
+        self._service = service
+        self.store = store
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._service, name)
 
 
 def create_app(
@@ -448,7 +503,8 @@ def create_app(
     """The API over `config`. Nothing is read until a request needs it.
 
     `ask_handler` is the one hook for A6: a function `(service, AskRequest) -> dict` that answers
-    /api/ask. With none, /api/ask answers `status: "unavailable"`, `code: "UNAVAILABLE"`.
+    /api/ask. With none, /api/ask answers `status: "unavailable"`, `code: "UNAVAILABLE"`. The
+    module's `app` passes `env_ask_handler()`; `create_app` itself never reads the environment for it.
     """
     config = config or ApiConfig()
     service = Service(config.server)
@@ -464,6 +520,9 @@ def create_app(
     # cut-dependent is shared between keys. Snapshots are immutable, so entries never go stale. A
     # hit exists only for a race that passed `Service.store` (the holdout check) when it was built.
     state_cache: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+    # Finished position_samples payloads (D69), keyed by race and cut alone (nothing else shapes
+    # them); the same rules as state_cache.
+    positions_cache: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
 
     def state_key(race_id: str, cut_lap: int) -> tuple[Any, ...]:
         return (
@@ -473,25 +532,39 @@ def create_app(
             repr(service.strategy.weekend_params.long_runs),
         )
 
-    def cache_get(key: tuple[Any, ...]) -> dict[str, Any] | None:
+    def cache_get(
+        key: tuple[Any, ...], cache: OrderedDict[tuple[Any, ...], dict[str, Any]] = state_cache
+    ) -> dict[str, Any] | None:
         with cache_lock:
-            hit = state_cache.get(key)
+            hit = cache.get(key)
             if hit is None:
                 return None
-            state_cache.move_to_end(key)
+            cache.move_to_end(key)
             return copy.deepcopy(hit)
 
-    def cached_race_state(race_id: str, cut_lap: int, key: tuple[Any, ...]) -> dict[str, Any]:
+    def cached(
+        cache: OrderedDict[tuple[Any, ...], dict[str, Any]],
+        fn: Callable[..., dict[str, Any]],
+        race_id: str,
+        cut_lap: int,
+        key: tuple[Any, ...],
+    ) -> dict[str, Any]:
         """A miss, under the lock: another request may have filled the key while this one waited."""
-        hit = cache_get(key)
+        hit = cache_get(key, cache)
         if hit is not None:
             return hit
-        payload = tools.get_race_state(service, race_id, cut_lap)  # errors are never cached
+        payload = fn(service, race_id, cut_lap)  # errors are never cached
         with cache_lock:
-            state_cache[key] = copy.deepcopy(payload)
-            while len(state_cache) > STATE_CACHE_SIZE:
-                state_cache.popitem(last=False)
+            cache[key] = copy.deepcopy(payload)
+            while len(cache) > STATE_CACHE_SIZE:
+                cache.popitem(last=False)
         return payload
+
+    def cached_race_state(race_id: str, cut_lap: int, key: tuple[Any, ...]) -> dict[str, Any]:
+        return cached(state_cache, tools.get_race_state, race_id, cut_lap, key)
+
+    def cached_positions(race_id: str, cut_lap: int, key: tuple[Any, ...]) -> dict[str, Any]:
+        return cached(positions_cache, tools.get_position_samples, race_id, cut_lap, key)
 
     app = FastAPI(
         title="Parc Ferme Pit Wall Replay API",
@@ -500,6 +573,7 @@ def create_app(
         version="1",
     )
     app.state.state_cache = state_cache
+    app.state.positions_cache = positions_cache
     app.state.lock = lock
 
     def guarded(name: str, fn: Callable[..., Any], *args: Any) -> Any:
@@ -566,7 +640,10 @@ def create_app(
             route = request.scope.get("route")
             path = getattr(route, "path", None) or "unmatched"
             if path != "/metrics":
-                metrics.record(path, request.method, status, time.perf_counter() - start)
+                cost = float(getattr(request.state, "cost_usd", 0.0) or 0.0)  # set by /api/ask
+                metrics.record(
+                    path, request.method, status, time.perf_counter() - start, cost_usd=cost
+                )
 
     app.add_middleware(  # added last, so outermost: a preflight never reaches the meter
         CORSMiddleware,
@@ -590,6 +667,19 @@ def create_app(
         payload = guarded("get_race_state", cache_get, key)  # a hit never waits for the lock
         if payload is None:
             payload = call("get_race_state", cached_race_state, race_id, cut_lap, key)
+        return wrap(payload, race_id, cut_lap)
+
+    @app.get("/api/race/positions", response_model=PositionSamplesResponse, responses=_ERRORS)
+    def race_positions(
+        race_id: Annotated[str, Query(description="Race id, as listed by /api/races")],
+        cut_lap: Annotated[
+            int, Query(description="Lap N: samples from the end of lap N-1 to the end of lap N")
+        ],
+    ) -> dict[str, Any]:
+        key = (race_id, cut_lap)
+        payload = guarded("get_position_samples", cache_get, key, positions_cache)
+        if payload is None:
+            payload = call("get_position_samples", cached_positions, race_id, cut_lap, key)
         return wrap(payload, race_id, cut_lap)
 
     @app.post("/api/race/compare", response_model=CompareResponse, responses=_ERRORS)
@@ -637,12 +727,13 @@ def create_app(
         return wrap(_clean_reason(payload), req.race_id, cut)
 
     @app.post("/api/ask", response_model=AskResponse, responses=_ERRORS)
-    def ask(req: AskRequest) -> dict[str, Any]:
+    def ask(req: AskRequest, request: Request) -> dict[str, Any]:
         call("ask", service.store, req.race_id)  # the race is checked before anything answers
-        if ask_handler is None:  # A6 wires `ask_handler` in create_app; until then, no agent
+        if ask_handler is None:  # no model endpoint is configured: no agent
             error = unavailable(
-                "The agent is not available yet.",
-                "Use the what-if and decision-audit panels; the agent arrives with A6.",
+                "The agent is not available: no language model is configured.",
+                "Use the what-if and decision-audit panels, or ask the person running the stack "
+                "to set PARC_LLM_BASE_URL and PARC_LLM_MODEL.",
             ).error
             body = {
                 "status": "unavailable",
@@ -651,7 +742,11 @@ def create_app(
                 "hint": error.hint,
             }
         else:
-            body = call("ask", ask_handler, service, req)
+            view = _AskService(service, lambda rid: call("ask", service.store, rid))
+            body = guarded("ask", ask_handler, view, req)  # not under the lock: it waits on a model
+            request.state.cost_usd = float(body.get("cost_usd") or 0.0)  # into /metrics
+            if not body.get("backend_name"):  # a tool that names none: the backend in use
+                body = {**body, "backend_name": backend_name(body)}
         return {
             **body,
             "race_id": req.race_id,
@@ -670,4 +765,4 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(ask_handler=env_ask_handler())

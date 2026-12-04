@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -444,6 +445,21 @@ async def test_get_rules_without_a_language_model_is_a_structured_error(connect)
     assert_error(r, "UNAVAILABLE")
 
 
+@aio
+async def test_a_language_model_failure_in_get_rules_is_unavailable_without_detail(connect):
+    args = [
+        "--index-factory",
+        "mcp_fakes:make_index",
+        "--llm-factory",
+        "mcp_fakes:make_raising_llm",
+    ]
+    async with connect(*args) as c:
+        r = await c.call_tool("get_rules", {"query": "compounds", "season": 2023})
+    b = assert_error(r, "UNAVAILABLE")
+    assert b["hint"] == "The language model did not answer."
+    assert "secret" not in json.dumps(b) and "Traceback" not in json.dumps(b)
+
+
 # ---- config, CLI, metrics -------------------------------------------------------------------
 
 
@@ -624,3 +640,23 @@ async def test_the_driver_roster_lists_only_drivers_with_a_lap_at_the_cut(
     b = assert_error(r, "INVALID_ARGUMENT")
     listed = set(re.findall(r"\b[A-Z]{3}\b", b["hint"].split(":", 1)[1]))
     assert listed == shown, (listed, shown)
+
+
+@aio
+async def test_get_rules_with_no_index_cache_is_unavailable_at_once_with_a_hint(tmp_path):
+    from tests.rules.fia_fixtures import three_issues
+
+    rules = three_issues(tmp_path / "fia")
+    cfg = ServerConfig(
+        data_root=tmp_path,
+        rules_root=rules,
+        model_dir=tmp_path / "no_model",
+        index_cache=tmp_path / "no_cache",
+        llm_factory=lambda: object(),
+    )
+    start = time.perf_counter()
+    r = await build_server(cfg).call_tool("get_rules", {"query": "tyres", "season": 2023})
+    b = assert_error(r, "UNAVAILABLE")
+    assert time.perf_counter() - start < 5  # nothing was parsed or embedded
+    assert "scripts/build_rules_index.py" in b["hint"]
+    assert str(tmp_path) not in json.dumps(b)

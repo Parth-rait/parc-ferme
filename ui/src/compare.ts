@@ -9,10 +9,12 @@ import {
   cellOf,
   evidenceSummary,
   figValue,
+  formatFigure,
   numValue,
   plainLayout,
   type Cell,
   type ChartSpec,
+  type ColumnTyre,
   type EvidenceSummary,
   type MatrixPanel,
 } from "./charts";
@@ -167,6 +169,29 @@ const TRAP_ROWS: [string, string][] = [
 
 const selLabel = (s: CompareSelection) => `${s.driver} lap ${s.lap}`;
 
+/** The tyre of a selection from the API's compound and tyre-age figures: nothing is worked out, and a figure
+ * the API did not send is said to be missing. */
+export function selectionTyre(s: CompareSelection): ColumnTyre {
+  const compoundRaw = figValue(s.compound ?? undefined);
+  const compound = compoundRaw === null ? null : String(compoundRaw);
+  const age = s.tyre_age ? formatFigure(s.tyre_age.figure) : null;
+  const compoundCell = s.compound ? cellOf("Compound", s.compound) : null;
+  const ageCell = s.tyre_age ? cellOf("Tyre age", s.tyre_age) : null;
+  const unit = age === "1" ? "lap" : "laps";
+  const compoundText = compound ?? "tyre not given";
+  const ageText = age === null ? "age not given" : `${age} ${unit} old`;
+  return {
+    compound,
+    text: `${compoundText}, ${ageText}`,
+    compoundText,
+    ageText,
+    compoundCell,
+    ageCell,
+    cells: [compoundCell, ageCell].filter((c): c is Cell => c !== null),
+  };
+}
+const selLabelTyre = (s: CompareSelection) => `${selLabel(s)} (${selectionTyre(s).text})`;
+
 export function comparePanel(r: CompareResponse): ComparePanel {
   const sels = r.selections;
   const row = (label: string, pick: (s: CompareSelection) => Parameters<typeof cellOf>[1]) => ({
@@ -192,7 +217,7 @@ export function comparePanel(r: CompareResponse): ComparePanel {
     rows.push(row(`${name} highest speed`, (s) => of(s)?.max_speed));
   }
   return {
-    columns: sels.map((s) => ({ key: `${s.driver}:${s.lap}`, label: selLabel(s) })),
+    columns: sels.map((s) => ({ key: `${s.driver}:${s.lap}`, label: selLabel(s), tyre: selectionTyre(s) })),
     rows,
     fallbacks: sels
       .filter((s) => !s.trace_usable || !s.trace)
@@ -248,7 +273,7 @@ export function buildSectorChart(r: CompareResponse, colours?: Record<string, st
     data.push({
       type: "scatter",
       mode: "markers",
-      name: selLabel(s),
+      name: selLabelTyre(s),
       x: [1 + shift, 2 + shift, 3 + shift],
       y: secs.map((l) => (l ? (figValue(l) as number | null) : null)),
       marker: { color: styles[i].color, size: 13, opacity: styles[i].opacity, symbol: i % 2 === 0 ? "circle" : "diamond", line: { color: PALETTE.ink, width: 1 } },
@@ -280,7 +305,7 @@ function lineChart(
     data.push({
       type: "scatter",
       mode: "lines",
-      name: selLabel(s),
+      name: selLabelTyre(s),
       x: [...x.values] as number[],
       y: [...y.values] as number[],
       line: { color: st.color, dash: st.dash, width: 2.5 },
@@ -306,7 +331,7 @@ export function buildCompareCharts(r: CompareResponse, colours?: Record<string, 
     zoneFigs.push(s.zones.map((z) => z.time_s));
     zoneData.push({
       type: "bar",
-      name: selLabel(s),
+      name: selLabelTyre(s),
       x: s.zones.map((z) => z.zone),
       y: s.zones.map((z) => (figValue(z.time_s) as number | null) ?? null),
       marker: { color: st.color, opacity: st.opacity },

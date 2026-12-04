@@ -561,6 +561,174 @@ def _not_yet_timed(fv: pd.DataFrame, pos, retired: dict, cut: Cut) -> list[str]:
     return sorted(seen - timed - set(map(str, retired)))
 
 
+# ---- position_samples (D69) ---------------------------------------------------------------
+
+POSITION_MAX_SAMPLES = 150  # per driver per window; ASSUMED (payload cap, D69)
+POSITION_GAP_S = 2.0  # a step between raw samples longer than this is a gap; ASSUMED (D69)
+POSITION_COLUMNS = ["t_s", "x_m", "y_m"]
+CAVEAT_POSITION_SAMPLES = (
+    "Raw position samples, never interpolated: t_s is the sample's session time minus the window "
+    "start (both measured), rounded to 1 ms; x_m and y_m are as recorded, rounded to 1 cm, in the "
+    "frame of the track outline. When a driver has more than the cap, every k-th sample is kept "
+    "(k = ceil(raw count / cap)), plus the last one and both samples around each gap; nothing is "
+    "added. A display may draw a line only between adjacent samples, and never across a gap."
+)
+CAVEAT_POSITION_CAP = "Payload cap chosen for the dashboard (D69); assumed, not measured."
+CAVEAT_POSITION_GAP = (
+    "A step longer than this between two raw samples is marked as a gap (the real feed's median "
+    "step is about 0.24 s); the threshold is assumed (D69)."
+)
+CAVEAT_POSITION_COUNT = "Counted in code from the samples in the window."
+CAVEAT_POSITION_START_LAP1 = (
+    "For lap 1 the window starts at the first race position sample, which parc.data.clean writes "
+    "from the race start."
+)
+
+
+def position_samples(store: RaceStore, cut: Cut) -> dict:
+    """Every car's real position samples between the end of the leader's lap `cut.lap - 1` and the
+    end of the leader's lap `cut.lap` (the cut moment), read at the cut (D69). The window is
+    open at its start and closed at its end, so consecutive cuts never share a sample; for lap 1 it
+    starts at the first race sample (the race start). Both bounds come from cut-filtered reads:
+    the end is the store's cut moment, the start the least `lap_end_s` of the lap rows numbered
+    `cut.lap - 1` that are visible at the cut. Per driver: an ordered list of `[t_s, x_m, y_m]`
+    (`t_s` from the window start), downsampled only by dropping samples, and `gaps_before`, the
+    indices `i` where the step from sample `i-1` to `i` is a gap in the raw feed. At cut 0 nothing
+    is returned ("race not started"). Raises RaceNotEligible for a refused race and ValueError for a
+    bad cut."""
+    t_end = store.cut_moment_s(cut)  # checks eligibility and the cut first
+    out: dict = {
+        "race_id": store.race_id,
+        "cut_lap": cut.lap,
+        "lap": cut.lap,
+        "from_lap": cut.lap - 1 if cut.lap >= 1 else None,
+        "label": _label(
+            f"Car positions from the end of the leader's lap {cut.lap - 1} to the end of lap "
+            f"{cut.lap}"
+            if cut.lap >= 1
+            else "Car positions: the race has not started"
+        ),
+        "window_start_s": None,
+        "window_end_s": None,
+        "sampling": None,
+        "drivers": [],
+        "message": None,
+    }
+    if t_end is None:
+        out["message"] = "race not started"
+        return _jsonable(out)
+    try:
+        pos = store.table("positions", cut)  # samples at or before the cut moment only
+    except FileNotFoundError:
+        out["message"] = "no position data for this race"
+        return _jsonable(out)
+    if cut.lap == 1:
+        t_start = float(pos["session_time_s"].min()) if len(pos) else t_end
+        start_src = "positions.session_time_s (first race sample, the race start)"
+        start_caveat = CAVEAT_POSITION_START_LAP1
+        inside = pos["session_time_s"] >= t_start
+    else:
+        laps = store.table("laps", cut)
+        prev = laps.loc[laps["lap"] == cut.lap - 1, "lap_end_s"].dropna()
+        if prev.empty:
+            raise ValueError(f"lap {cut.lap - 1} has no timed lap visible at the cut")
+        t_start = float(prev.min())
+        start_src = "laps.lap_end_s (session time the leader completed the previous lap)"
+        start_caveat = None
+        inside = pos["session_time_s"] > t_start
+    win = pos[inside & (pos["session_time_s"] <= t_end)]
+    out["window_start_s"] = _fig(
+        t_start,
+        "s",
+        "MEASURED",
+        start_src,
+        f"Window start, end of the leader's lap {cut.lap - 1}",
+        start_caveat,
+    )
+    out["window_end_s"] = _fig(
+        t_end,
+        "s",
+        "MEASURED",
+        "laps.lap_end_s (session time the leader completed the cut lap)",
+        f"Window end, end of the leader's lap {cut.lap}",
+    )
+    cap = int(POSITION_MAX_SAMPLES)
+    out["sampling"] = {
+        "max_samples_per_driver": _fig(
+            cap,
+            "samples",
+            "ASSUMED",
+            "parc.mcp.views",
+            "Sample cap per driver",
+            CAVEAT_POSITION_CAP,
+        ),
+        "gap_threshold": _fig(
+            POSITION_GAP_S,
+            "s",
+            "ASSUMED",
+            "parc.mcp.views",
+            "Gap threshold between samples",
+            CAVEAT_POSITION_GAP,
+        ),
+    }
+    for d, g in win.groupby("driver", sort=True):
+        g = g.sort_values("session_time_s", kind="stable")
+        g = g[g[["session_time_s", "x_m", "y_m"]].notna().all(axis=1)]
+        g = g.drop_duplicates("session_time_s", keep="first")
+        if g.empty:
+            continue
+        out["drivers"].append(_driver_samples(str(d), g, t_start, cap))
+    return _jsonable(out)
+
+
+def _driver_samples(driver: str, g: pd.DataFrame, t_start: float, cap: int) -> dict:
+    t = g["session_time_s"].to_numpy(dtype=float)
+    n = len(t)
+    gap_at = np.flatnonzero(np.diff(t) > POSITION_GAP_S) + 1  # raw index after each gap
+    stride = max(1, math.ceil(n / cap))
+    keep = set(range(0, n, stride)) | {n - 1}
+    for i in gap_at:  # keep both samples around a gap, so it stays marked at the same pair
+        keep |= {int(i) - 1, int(i)}
+    idx = np.array(sorted(keep), dtype=int)
+    x = g["x_m"].to_numpy(dtype=float)[idx]
+    y = g["y_m"].to_numpy(dtype=float)[idx]
+    values = [
+        [round(float(t[i] - t_start), 3), round(float(a), 2), round(float(b), 2)]
+        for i, a, b in zip(idx, x, y, strict=True)
+    ]
+    pos_of = {int(r): k for k, r in enumerate(idx)}
+    return {
+        "driver": driver,
+        "raw_count": _fig(
+            n,
+            "samples",
+            "INFERRED",
+            "positions",
+            "Raw samples in the window",
+            CAVEAT_POSITION_COUNT,
+        ),
+        "stride": _fig(
+            stride,
+            "samples",
+            "INFERRED",
+            "parc.mcp.views",
+            "Every k-th raw sample kept",
+            CAVEAT_POSITION_SAMPLES,
+        ),
+        "gaps_before": [pos_of[int(i)] for i in gap_at],
+        "samples": {
+            "label": _label(f"{driver}: position samples in the window"),
+            "unit": "s, m, m",
+            "evidence": "MEASURED",
+            "source": "positions (session_time_s, x_m, y_m; samples at or before the cut moment)",
+            "caveat": CAVEAT_POSITION_SAMPLES,
+            "mode": MODE,
+            "columns": POSITION_COLUMNS,
+            "values": values,
+        },
+    }
+
+
 def _weekend_coverage(store: RaceStore, cut: Cut, params: LongRunParams | None = None) -> dict:
     """Weekend sessions and their long runs per compound (visible at every cut). Sessions the
     eligibility step excluded are listed with their reason."""

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { evidenceSummary, type Cell, type ChartSpec, type MatrixPanel } from "../charts";
+import { COMPOUND_COLOUR, COMPOUND_OUTLINE, evidenceSummary, type Cell, type ChartSpec, type MatrixPanel } from "../charts";
 import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, splitComparePanel, type Selection } from "../compare";
 import { driverColours, stateDriverCodes } from "../palette";
 import { Collapsible, ColourChip, Glossary } from "../components/Help";
@@ -145,6 +145,18 @@ function MatrixTable({ panel, colours, drivers }: { panel: MatrixPanel; colours:
           {panel.columns.map((c, i) => (
             <th key={c.key}>
               <ColourChip colour={colours[drivers[i]]} /> {c.label}
+              {c.tyre && (
+                <div className="tyre-line" data-testid={`tyre-${c.key}`}>
+                  <span
+                    className="compound-chip"
+                    style={{ background: COMPOUND_COLOUR[c.tyre.compound ?? ""] ?? "var(--grey)", borderColor: COMPOUND_OUTLINE }}
+                    title={c.tyre.compound ?? "compound not given"}
+                    aria-hidden="true"
+                  />{" "}
+                  {c.tyre.compoundText} {c.tyre.compoundCell && <EvidenceTag evidence={c.tyre.compoundCell.evidence} />}, {c.tyre.ageText}{" "}
+                  {c.tyre.ageCell && <EvidenceTag evidence={c.tyre.ageCell.evidence} />}
+                </div>
+              )}
             </th>
           ))}
         </tr>

@@ -1,0 +1,40 @@
+# Surname to timing-sheet driver code, for the drivers of the grands prix of 2022 to 2025 (A6).
+# The agent reads a question's driver from this table or from a three-letter code written in
+# capitals; it never guesses one. A name that is not here is asked about, not assumed. This is
+# a lookup of names, not a description of anyone (invariant 11). Loaded by parc.agent.playbooks.
+version: 1
+names:
+  albon: ALB
+  alonso: ALO
+  antonelli: ANT
+  bearman: BEA
+  bortoleto: BOR
+  bottas: BOT
+  colapinto: COL
+  "de vries": DEV
+  devries: DEV
+  doohan: DOO
+  gasly: GAS
+  hadjar: HAD
+  hamilton: HAM
+  hulkenberg: HUL
+  hülkenberg: HUL
+  latifi: LAT
+  lawson: LAW
+  leclerc: LEC
+  magnussen: MAG
+  norris: NOR
+  ocon: OCO
+  perez: PER
+  pérez: PER
+  piastri: PIA
+  ricciardo: RIC
+  russell: RUS
+  sainz: SAI
+  sargeant: SAR
+  schumacher: MSC
+  stroll: STR
+  tsunoda: TSU
+  verstappen: VER
+  vettel: VET
+  zhou: ZHO
