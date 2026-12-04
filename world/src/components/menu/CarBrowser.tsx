@@ -1,8 +1,9 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useState } from "react";
 import type { LiveryConfig } from "@/types/f1";
-import { LIVERIES } from "@/lib/track-data";
+import { SELECTABLE_LIVERIES } from "@/lib/track-data";
 import {
   CAR_QUALITY_META,
   CARS,
@@ -178,7 +179,7 @@ export const CarBrowser: React.FC<{
             </div>
             {carTakesPhysicsSwitch(c.id) ? <CarPhysicsSwitch /> : null}
             {carTakesLivery(c.id) ? (
-              <LiveryPicker liveries={LIVERIES} value={selectedLivery} onChange={onChangeLivery} surface="var(--color-lc-carbon)" />
+              <LiveryPicker liveries={SELECTABLE_LIVERIES} value={selectedLivery} onChange={onChangeLivery} surface="var(--color-lc-carbon)" />
             ) : c.skins?.length ? (
               <CarSkinPicker carId={c.id} surface="var(--color-lc-carbon)" />
             ) : (

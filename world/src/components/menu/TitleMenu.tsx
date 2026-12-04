@@ -1,5 +1,7 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links and credits, and the Horizon pass's brand, chips, labels, prompt dock and livery picture only, no change to the simulation; multiplayer and weekly challenge hidden (single-player World); see world/UPSTREAM.md.
 "use client";
 
+import { liveryArt } from "@/data/livery-renders";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { PauseMenuProps } from "@/components/hud/PauseMenu";
@@ -39,14 +41,16 @@ import { ConditionsPanel } from "./ConditionsPanel";
 import { RaceSetupPanel } from "./RaceSetupPanel";
 import { DEFAULT_RACE_SETUP, RACE_START_LABELS } from "@/lib/sim/race-setup";
 import { TIME_OF_DAY_LABELS, WEATHER_LABELS } from "@/lib/sim/weather";
-import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
 import { AI_SKILL_DEFAULT, aiSkillLabel } from "@/lib/sim/ai-tuning";
-import { REPO_URL, SUPPORT_URL, TAKEDOWN_URL } from "@/lib/site";
+import { REPO_URL, TAKEDOWN_URL } from "@/lib/site";
 import { withBasePath } from "@/lib/base-path";
 import { EmbeddedBadge } from "./EmbeddedBadge";
 import { InstallAppButton } from "./InstallAppButton";
 import { LiveLine } from "./LiveLine";
 import { UpdateReady } from "./UpdateReady";
+
+/** Parc Fermé: LibreCorsa's online modes (multiplayer, weekly challenge) are not part of the World; the code stays, unused */
+const PARC_FERME_ONLINE = false;
 
 type TitlePanel = "race" | "circuit" | "car" | "conditions" | "garage" | "multiplayer" | "challenge" | "leaderboard" | "display" | "credits" | "request";
 
@@ -103,22 +107,24 @@ const CreditRow: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
 const Credits: React.FC = () => (
   <div className="flex flex-col gap-4.5">
     <p className="m-0 max-w-[760px] text-[18px] leading-snug font-semibold text-lc-chalk sm:text-[20px]">
-      LibreCorsa is an open-source browser racing sim with open-wheel prototypes, GT3 cars, road cars and an open
-      circuit pipeline.
+      Parc Fermé is a 2026 F1 race-strategy world: a fictional field of twelve cars on the RISE Motordrome, with a generic 2026
+      prototype car. Every result is modelled.
     </p>
 
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-x-8">
       <div>
-        <CreditRow title="Physics & dynamics">
-          500 Hz 6-DOF rigid-body solver, Pacejka Magic Formula &amp; normalized-slip tyre models with 9-node thermal
-          dynamics, active aerodynamics, and hybrid ERS.
+        <CreditRow title="Circuit">
+          RISE Motordrome by Alp Yalay ·{" "}
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
+            CC BY-NC-SA 4.0
+          </a>{" "}
+          (non-commercial, share-alike). The full attribution is on the{" "}
+          <a href={withBasePath("/about")} className={linkClass}>
+            About page
+          </a>
+          .
         </CreditRow>
-        <CreditRow title="Graphics & audio">
-          WebGL2 PBR rendering with GPU tyre deformation, golden-hour lighting and multi-layer Web Audio synthesis.
-        </CreditRow>
-      </div>
-      <div>
-        <CreditRow title="3D car models">
+        <CreditRow title="3D car model">
           2026 Prototype: &ldquo;F1 2026 concept (polygon model)&rdquo; by{" "}
           <a href="https://qvistdesigns.framer.website/" target="_blank" rel="noreferrer" className={linkClass}>
             Qvist Designs
@@ -131,128 +137,9 @@ const Credits: React.FC = () => (
           <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
             CC BY 4.0
           </a>
-          . Its Oracle Red Bull Racing livery uses pictures from an Assetto Corsa skin made for VRC&apos;s Formula Alpha
-          2026; the logos are their owners&apos; trademarks
-          <br />
-          Mercedes-AMG GT3 Evo: &ldquo;Mercedes-AMG GT3&rdquo; (
-          <a
-            href="https://sketchfab.com/3d-models/mercedes-amg-gt3-wwwvecarzcom-6a3f7e3455064721b74b7f0b66427a07"
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            sketchfab.com
-          </a>
-          ) by{" "}
-          <a href="https://vecarz.com/" target="_blank" rel="noreferrer" className={linkClass}>
-            Vecarz
-          </a>
-          , Red Bull Racing livery from toddeppe&apos;s and VTX&apos;s versions ·{" "}
-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
-            CC BY-NC-SA 4.0
-          </a>
-          <br />
-          &ldquo;2025 BMW M4 GT3 EVO G82&rdquo; (
-          <a
-            href="https://sketchfab.com/3d-models/2025-bmw-m4-gt3-evo-g82-113f83dd87064697a5ec2511d280b9d5"
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            sketchfab.com
-          </a>
-          ) by Ddiaz Design ·{" "}
-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
-            CC BY-NC-SA 4.0
-          </a>
         </CreditRow>
-        <CreditRow title="Tyres">
-          &ldquo;2025 Pirelli tyres&rdquo; by{" "}
-          <a href="https://www.overtake.gg/members/purple-sector.3636642/" target="_blank" rel="noreferrer" className={linkClass}>
-            Purple Sector
-          </a>{" "}
-          (
-          <a href="https://www.patreon.com/cw/PurpleSector" target="_blank" rel="noreferrer" className={linkClass}>
-            patreon.com/cw/PurpleSector
-          </a>
-          ) · the 2026 car&apos;s tyres · used with permission
-          <br />
-          &ldquo;2026 Pirelli Tire Pack&rdquo; (
-          <a
-            href="https://www.overtake.gg/downloads/pirelli-tire-pack-for-formula-hybrid-x-2026.81209/"
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            overtake.gg
-          </a>
-          ) by{" "}
-          <a href="https://www.overtake.gg/members/cxjovich.4261212/" target="_blank" rel="noreferrer" className={linkClass}>
-            Cxjovich
-          </a>{" "}
-          ·{" "}
-          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={linkClass}>
-            CC BY-NC-SA 4.0
-          </a>{" "}
-          · used with permission
-        </CreditRow>
-        <CreditRow title="MTRacing 496R">
-          Model, sound and physics from &ldquo;MTRacing 496R&rdquo; by{" "}
-          <a href="https://www.overtake.gg/members/munyuturbo.1202939/" target="_blank" rel="noreferrer" className={linkClass}>
-            munyuturbo
-          </a>{" "}
-          · used with permission
-        </CreditRow>
-        <CreditRow title="Classic Nissans">
-          Models, liveries, sound and physics of the Skyline GT-R R33 JGTC and Skyline GT-R R32 JTCC by{" "}
-          <a href="https://www.patreon.com/gregsediting" target="_blank" rel="noreferrer" className={linkClass}>
-            gregsediting
-          </a>{" "}
-          · used with permission. R32 liveries also by Shin956 (UNISIA, Castrol), TOHIRA official (OTX, WISE SPORTS) and
-          tomo 427 S/C (427 Motorsports, Tamiya); R32 sound by Neko Taisen
-        </CreditRow>
-        <CreditRow title="Suzuki Liana">
-          Physics from &ldquo;Physics reworked for Top Gear Liana 1.6 GLX&rdquo; (
-          <a
-            href="https://www.overtake.gg/downloads/physics-reworked-for-top-gear-liana-1-6-glx.28636/"
-            target="_blank"
-            rel="noreferrer"
-            className={linkClass}
-          >
-            overtake.gg
-          </a>
-          ) by{" "}
-          <a href="https://www.overtake.gg/members/alekabul.294399/" target="_blank" rel="noreferrer" className={linkClass}>
-            alekabul
-          </a>{" "}
-          · used with permission
-        </CreditRow>
-        {TRACKS.some((t) => t.credit) ? (
-          <CreditRow title="Circuits">
-            {TRACKS.filter((t, i, arr) => t.credit && arr.findIndex((o) => o.credit?.url === t.credit?.url) === i).map((t) => (
-              <React.Fragment key={t.id}>
-                &ldquo;{t.credit!.title}&rdquo; (
-                <a href={t.credit!.short ?? t.credit!.url} target="_blank" rel="noreferrer" className={linkClass}>
-                  {t.credit!.short ? t.credit!.short.replace(/^https?:\/\//, "") : t.credit!.url.replace(/^https?:\/\/(www\.)?([^/]+).*$/, "$2")}
-                </a>
-                ) by{" "}
-                {t.credit!.authorUrl ? (
-                  <a href={t.credit!.authorUrl} target="_blank" rel="noreferrer" className={linkClass}>
-                    {t.credit!.author}
-                  </a>
-                ) : (
-                  t.credit!.author
-                )}{" "}
-                ·{" "}
-                <a href={t.credit!.licenseUrl} target="_blank" rel="noreferrer" className={linkClass}>
-                  {t.credit!.license}
-                </a>
-                <br />
-              </React.Fragment>
-            ))}
-            Converted for the simulator (rescaled, recentred, textures re-encoded, physics colliders added).
-          </CreditRow>
-        ) : null}
+      </div>
+      <div>
         <CreditRow title="Trackside scenery (RISE Motordrome)">
           {SCENERY_CREDITS.map((c) => (
             <React.Fragment key={c.id}>
@@ -267,8 +154,7 @@ const Credits: React.FC = () => (
               <br />
             </React.Fragment>
           ))}
-          Simplified, textures re-encoded, placed at the circuit&apos;s tree, bush and helicopter spots. The stands
-          and other props are the project&apos;s own.
+          Simplified, textures re-encoded, placed at the circuit&apos;s tree and bush spots.
         </CreditRow>
       </div>
     </div>
@@ -278,7 +164,7 @@ const Credits: React.FC = () => (
         <h3 className="lc-row-label m-0">Rights holders and takedown</h3>
         <p className="lc-body m-0">
           If you made a model, texture, sound or other asset used here and it is uncredited, credited wrongly, under the
-          wrong license, or not meant to be in LibreCorsa, tell me: I will fix it or take it down, usually within 7 days.
+          wrong license, or not meant to be in Parc Fermé, tell us and we will fix it or take it down.
         </p>
       </div>
       <Button href={TAKEDOWN_URL} target="_blank" rel="noopener noreferrer" variant="secondary" size="md" icon={<Icon name="externalLink" />}>
@@ -287,8 +173,12 @@ const Credits: React.FC = () => (
     </div>
 
     <p className="lc-hint m-0 max-w-[620px] border-t border-lc-line pt-3.5">
-      Built with Next.js, React, Three.js and Tailwind CSS. Source code licensed under MIT; 3D and audio assets are for
-      non-commercial educational use only.
+      Built with Next.js, React, Three.js and Tailwind CSS. 3D and audio assets are for non-commercial use only. The
+      project, its licences and the work it is built alongside are on the{" "}
+      <a href={withBasePath("/about")} className={linkClass}>
+        About page
+      </a>
+      .
     </p>
   </div>
 );
@@ -457,7 +347,8 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
       // The race is set up first; its panel has the start (without a setter there is nothing to set: straight to the lights)
       ...(props.onChangeRaceSetup ? { panel: "race" as const, run: () => openPanel("race") } : { run: onRaceAi }),
     } satisfies MenuItem]),
-    {
+    // Parc Fermé: the World is single-player (practice and AI races); LibreCorsa's online modes stay out of the menu
+    ...(PARC_FERME_ONLINE ? [{
       id: "multiplayer",
       label: "Multiplayer",
       detail: props.races ? "Open races · rooms with friends" : "Race friends peer-to-peer",
@@ -465,8 +356,8 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
       panel: "multiplayer",
       run: () => openPanel("multiplayer"),
       badge: props.races?.entry.state === "joined" ? "In the next race" : lobbyPlayers > 1 ? `${lobbyPlayers} in lobby` : undefined,
-    },
-    ...(props.challengePanel
+    } satisfies MenuItem] : []),
+    ...(PARC_FERME_ONLINE && props.challengePanel
       ? [
           {
             id: "challenge",
@@ -519,19 +410,9 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
       // A screen over this one: closing it lands back on this entry, with the panel that was open still open
       run: () => (props.onOpenSettings ? props.onOpenSettings() : onControls()),
     },
-    { id: "credits", label: "Credits", detail: "Open-source sim · asset sources", icon: "credits" as const, panel: "credits", run: () => openPanel("credits") },
-    {
-      id: "request",
-      label: "Feedback & requests",
-      short: "Feedback",
-      detail: "Bugs, ideas, cars and tracks",
-      icon: "feedback" as const,
-      panel: "request",
-      run: () => openPanel("request"),
-    },
-    { id: "press", label: "Press & media", detail: "Coverage and press kit", icon: "press" as const, href: withBasePath("/press") },
+    { id: "credits", label: "Credits", detail: "Asset sources", icon: "credits" as const, panel: "credits", run: () => openPanel("credits") },
+    { id: "about", label: "About", detail: "The project and its credits", icon: "credits" as const, href: withBasePath("/about") },
     { id: "privacy", label: "Privacy", detail: "What the game keeps and sends", icon: "privacy" as const, href: withBasePath("/privacy") },
-    { id: "support", label: "Buy me a coffee", detail: "Support development", icon: "support" as const, href: SUPPORT_URL },
     { id: "github", label: "GitHub", detail: "Source code", icon: "source" as const, href: REPO_URL },
   ];
   const panelItems = items.filter((i) => i.panel);
@@ -619,7 +500,7 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
       onClick={item.run}
       badge={
         item.badge ? (
-          <Badge tone="info" size="sm" className="group-focus:bg-lc-void group-focus:text-lc-volt">
+          <Badge tone="info" size="sm" className="group-focus:bg-lc-void group-focus:text-lc-volt-ink">
             {item.badge}
           </Badge>
         ) : undefined
@@ -644,16 +525,33 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
   return (
     <div
       ref={rootRef}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const el = e.currentTarget;
+        el.style.setProperty("--mx", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        el.style.setProperty("--my", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      }}
       className={`lc-ui-zoom pointer-events-auto fixed inset-0 z-40 flex flex-col overflow-y-auto pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(2.5rem,env(safe-area-inset-right))] sm:pl-[max(2.5rem,env(safe-area-inset-left))] ${
         panel
           ? "bg-linear-to-r from-lc-void/97 via-lc-void/90 via-60% to-lc-void/40 pt-[max(1.75rem,env(safe-area-inset-top))] short:pt-[max(1rem,env(safe-area-inset-top))]"
-          : "bg-linear-to-r from-lc-void/97 via-lc-void/80 via-35% to-transparent to-70% pt-[max(clamp(1.5rem,3.6vh,2.5rem),env(safe-area-inset-top))] max-lg:bg-lc-void/80 max-lg:bg-none short:pt-[max(1rem,env(safe-area-inset-top))]"
+          : "pf-play pt-[max(clamp(1.5rem,3.6vh,2.5rem),env(safe-area-inset-top))] max-lg:bg-lc-void/80 short:pt-[max(1rem,env(safe-area-inset-top))]"
       } ${raceOpen ? "scroll-pb-24" : ""}`}
     >
-      <div className={`flex w-full flex-1 flex-col ${panel ? "gap-5.5" : "gap-[clamp(20px,3vh,32px)]"} short:gap-4`}>
+      {/* Parc Fermé: the light ribbons behind the title menu (CSS; the pointer nudges them through --mx / --my) */}
+      {panel ? null : (
+        <div aria-hidden className="pf-ribbons">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
+      <div className={`relative z-[1] flex w-full flex-1 flex-col ${panel ? "gap-5.5" : "gap-[clamp(20px,3vh,32px)]"} short:gap-4`}>
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
-            <LibreCorsaLogo variant="compact" size={panel ? "sm" : "md"} />
+            <span className="fh-brand">
+              <span aria-hidden className="fh-brand-mark" />
+              Parc Fermé
+            </span>
             {/* Beside the logo: who is driving now and how many have (gone with the online side) */}
             <LiveLine className="short:hidden" />
             <EmbeddedBadge />
@@ -672,6 +570,15 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
             <InputHint pad={pad} />
+            {/* Parc Fermé: the team whose livery the car wears, beside (not instead of) the player's name */}
+            {livery ? (
+              <span className="fh-chip">
+                <span aria-hidden className="fh-chip-mark">
+                  <span className="size-[1.2vh] min-h-2.5 min-w-2.5 rounded-full" style={{ background: livery.primary, boxShadow: `0 0 0 2px ${livery.accent}` }} />
+                </span>
+                {livery.team}
+              </span>
+            ) : null}
             {panel || !props.profile ? null : props.displayPanel ? (
               <Button
                 variant="ghost"
@@ -713,7 +620,7 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
               <div aria-hidden className="h-3" />
               {byId(["circuit", "car", "conditions", "garage", "leaderboard", "settings"]).map((item) => row(item, "md", true))}
               <div aria-hidden className="h-3" />
-              {byId(["credits", "request", "press", "privacy", "support", "github"]).map((item) => row(item, "md", true))}
+              {byId(["credits", "about", "privacy", "github"]).map((item) => row(item, "md", true))}
             </nav>
 
             <section ref={panelRef} className="min-h-0 min-w-0 scroll-mt-4" data-nav-zone="panel" aria-label={panelTitle}>
@@ -791,12 +698,21 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
           <div className="flex flex-1 flex-wrap items-end justify-between gap-8 compact:items-start short:gap-5">
             {/* Landscape phones put the setup beside the actions instead of under them, so it all fits one screen */}
             <nav
-              className="flex w-full max-w-[460px] flex-col gap-1 xl:max-w-[500px] short:grid short:max-w-none short:grid-cols-2 short:items-start short:gap-x-5"
+              className="pf-rail flex w-full max-w-[min(560px,38vw)] flex-col gap-1 short:grid short:max-w-none short:grid-cols-2 short:items-start short:gap-x-5"
               data-nav-zone="rail"
               aria-label="Main menu"
             >
               <div className="flex flex-col gap-1 phone:gap-0.5">
-                <HeroAction id={drive.id} label={drive.label} detail={drive.detail} onClick={drive.run!} />
+                <button type="button" data-rail-id={drive.id} data-nav-default="" onClick={drive.run!} className="f1-feature pf-drive">
+                  <span aria-hidden className="f1-ibox h-[clamp(44px,7.5vh,80px)] w-[clamp(44px,7.5vh,80px)] border-white/50">
+                    <Icon name="drive" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[clamp(26px,4.8vh,54px)] leading-none font-bold tracking-wide uppercase">{drive.label}</span>
+                    <span className="truncate pt-1 text-[clamp(13px,2.1vh,22px)] text-white/85">{drive.detail}</span>
+                  </span>
+                  <span aria-hidden className="rounded-full border border-white/50 px-3 py-1 text-[clamp(11px,1.5vh,15px)] font-bold tracking-wider">ENTER</span>
+                </button>
                 {byId(["race", "multiplayer", "challenge"]).map((item) => row(item, "lg"))}
               </div>
               <div className="flex flex-col gap-3 pt-4 compact:pt-2 short:pt-0">
@@ -804,12 +720,13 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
                   {byId(["circuit", "car", "conditions", "garage", "leaderboard", "settings"]).map((item) => row(item, "md"))}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-0.5 gap-y-0.5 border-t border-lc-line pt-2.5 short:pt-1.5">
-                  {byId(["credits", "request", "press", "privacy", "support", "github"]).map((item) => row(item, "sm"))}
+                  {byId(["credits", "about", "privacy", "github"]).map((item) => row(item, "sm"))}
                 </div>
               </div>
             </nav>
 
-            <Sheet role="region" aria-label="Up next" className="flex w-full max-w-[340px] flex-col gap-4 short:hidden">
+            <Sheet role="region" aria-label="Up next" className="pf-session flex w-full max-w-[min(380px,24vw)] flex-col gap-4 short:hidden">
+              <span className="fh-label">Session</span>
               <div className="flex items-center gap-4">
                 {map ? <TrackOutline map={map} thin className="h-[84px] w-[104px] shrink-0" /> : null}
                 <div className="flex min-w-0 flex-col gap-1">
@@ -825,6 +742,11 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
                   </div>
                 </div>
               </div>
+              {/* Horizon pass: the Blender studio car in the livery raced, when the livery has a render */}
+              {livery && !skin && liveryArt(livery.id, "thumb") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img aria-hidden src={liveryArt(livery.id, "thumb") ?? ""} alt="" className="mb-3 block aspect-[16/7] w-full object-cover object-[55%_55%]" />
+              ) : null}
               <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 border-t border-lc-line pt-3.5">
                 <dt className="lc-hint">Car</dt>
                 <dd className="m-0 flex min-w-0 items-center justify-end gap-2 text-[14px] font-semibold">
@@ -880,7 +802,7 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
         )}
 
         {/* Touch screens have no keys to show: the footer comes back with a pad */}
-        <footer className={`flex items-center justify-between gap-3 border-t border-lc-line pt-3 ${mode === "pad" ? "" : "pointer-coarse:hidden"}`}>
+        <footer className={`f1-dock fh-dock flex items-center justify-between gap-3 pt-3 ${mode === "pad" ? "" : "pointer-coarse:hidden"}`}>
           <ShellPrompts prompts={prompts} phonePrompts={phonePrompts} />
         </footer>
       </div>

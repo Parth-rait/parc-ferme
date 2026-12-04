@@ -1,5 +1,7 @@
+// Modified by Parc Fermé (design): restyled podium; driver names and codes through the display map (src/data/team-looks.ts), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
+import { lookForDriver } from "@/data/team-looks";
 import React from "react";
 import type { PodiumRow } from "@/lib/render/podium-shot";
 import { PlayerTag } from "@/components/ui/badges";
@@ -33,7 +35,7 @@ export const PodiumOverlay: React.FC<{ rows: readonly PodiumRow[]; trackName: st
               >
                 <span
                   className={`lc-disp ${r.position === 1 ? "text-[44px] sm:text-[64px]" : "text-[32px] sm:text-[46px]"} ${
-                    r.isPlayer ? "text-lc-volt" : "text-lc-chalk"
+                    r.isPlayer ? "text-lc-volt-ink" : "text-lc-chalk"
                   }`}
                 >
                   {PLACE[r.position]}
@@ -42,14 +44,14 @@ export const PodiumOverlay: React.FC<{ rows: readonly PodiumRow[]; trackName: st
                   {/* The team's colour: data */}
                   <span aria-hidden className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: r.teamColorHex }} />
                   <span className={`truncate font-bold ${r.position === 1 ? "text-[17px] sm:text-[22px]" : "text-[15px] sm:text-[18px]"}`}>
-                    {r.name}
+                    {r.isPlayer ? r.name : lookForDriver({ code: r.driverCode, name: r.name }).name}
                   </span>
                 </span>
                 {r.isPlayer && r.name.trim().toLowerCase() !== "you" ? (
                   <PlayerTag size="sm" />
                 ) : !r.isPlayer && r.name !== r.driverCode ? (
                   // The code under the name, unless the name is the code (the AI drivers)
-                  <span className="lc-mono text-[12px] font-bold tracking-[0.12em] text-lc-slate">{r.driverCode}</span>
+                  <span className="lc-mono text-[12px] font-bold tracking-[0.12em] text-lc-slate">{lookForDriver({ code: r.driverCode, name: r.name }).code}</span>
                 ) : null}
               </div>
             ) : (

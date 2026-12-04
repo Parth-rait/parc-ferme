@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -85,7 +86,7 @@ export function KeyBindingsCard({ first }: { first?: boolean }) {
         const codes = settings.keys[id];
         const slots = Math.max(KEY_SLOTS, codes.length);
         return (
-          <SettingRow key={id} label={label} className={capture?.action === id ? "bg-lc-volt/6" : undefined}>
+          <SettingRow key={id} label={label} className={capture?.action === id ? "bg-lc-chalk/10" : undefined}>
             <span className="flex flex-wrap items-center justify-end gap-1.5">
               {Array.from({ length: slots }, (_, slot) => {
                 const listening = capture?.action === id && capture.slot === slot;

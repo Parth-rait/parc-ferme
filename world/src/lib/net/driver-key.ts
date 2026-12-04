@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
 /**
  * The driver key: a random secret kept in this browser that claims the player's name on the online board
  * (cloudflare/api/board.ts stores only its SHA-256). It is sent with uploads and nowhere else,
@@ -48,7 +49,7 @@ export function getOrCreateDriverKey(): string {
 /** The key minted while storage is blocked; lost with the page */
 let sessionKey: string | null = null;
 
-/** Downloads the key as librecorsa-driver-key.json; false when this browser has no key yet */
+/** Downloads the key as parc-ferme-driver-key.json; false when this browser has no key yet */
 export function exportDriverKeyFile(driverName: string): boolean {
   const key = loadDriverKey() ?? sessionKey;
   if (!key) return false;
@@ -57,7 +58,7 @@ export function exportDriverKeyFile(driverName: string): boolean {
     const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "librecorsa-driver-key.json";
+    anchor.download = "parc-ferme-driver-key.json";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

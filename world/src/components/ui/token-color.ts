@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour, radius and type tokens, no change to the simulation; see world/UPSTREAM.md.
 /**
  * A design token as a colour string, for drawing that CSS cannot reach: canvas 2D, three.js materials, SVG built in
  * code. `var(--color-lc-*)` is ignored there, so the token is read from the page once and kept per palette; a change
@@ -20,14 +21,14 @@ export type ColorToken = SemanticColorToken | (typeof PLAIN)[number];
 
 /** What each token is in the standard palette: used before the page exists (server render) and if a read fails */
 const FALLBACK: Record<ColorToken, string> = {
-  volt: "#ccff00", "volt-hi": "#d9ff33", "volt-dim": "#99bf00", // ui-allow: hex-in-style the fallback table
-  crimson: "#ff2a3c", cyan: "#00e5ff", purple: "#b845ff", green: "#00e676", amber: "#ffb300", pink: "#ff6b8a", // ui-allow: hex-in-style the fallback table
-  azure: "#4da6ff", tangerine: "#ff8a1f", lemon: "#f2e24a", copper: "#d98162", "crimson-hi": "#fc5d6c", "purple-hi": "#c772fe", // ui-allow: hex-in-style the fallback table
-  well: "#050608", void: "#08090d", carbon: "#11131a", titanium: "#1b1f2b", line: "#262b3d", keyline: "#3a4157", // ui-allow: hex-in-style the fallback table
-  dim: "#5b6275", slate: "#8e96aa", fog: "#c5cbd8", chalk: "#f5f7fa", // ui-allow: hex-in-style the fallback table
-  gain: "#00e676", loss: "#ff2a3c", best: "#b845ff", caution: "#ffb300", info: "#00e5ff", // ui-allow: hex-in-style the fallback table
-  cold: "#00e5ff", ideal: "#00e676", hot: "#ff2a3c", throttle: "#00e676", brake: "#ff2a3c", // ui-allow: hex-in-style the fallback table
-  "best-ink": "#c772fe", "loss-ink": "#fc5d6c", // ui-allow: hex-in-style the fallback table
+  volt: "#f0291d", "volt-hi": "#ff4a3d", "volt-dim": "#e8291c", // ui-allow: hex-in-style the fallback table
+  crimson: "#f0291d", cyan: "#4c8dff", purple: "#b845ff", green: "#22c55e", amber: "#ffb300", pink: "#ff6b8a", // ui-allow: hex-in-style the fallback table
+  azure: "#4da6ff", tangerine: "#ff8a1f", lemon: "#f2e24a", copper: "#d98162", "crimson-hi": "#ff6155", "purple-hi": "#c772fe", // ui-allow: hex-in-style the fallback table
+  well: "#050506", void: "#000000", carbon: "#0b0b0c", titanium: "#17181b", line: "#26282d", keyline: "#4a4d53", // ui-allow: hex-in-style the fallback table
+  dim: "#8f949b", slate: "#a2a6ad", fog: "#d0d2d6", chalk: "#ffffff", // ui-allow: hex-in-style the fallback table
+  gain: "#22c55e", loss: "#f5453a", best: "#b845ff", caution: "#ffb300", info: "#4c8dff", // ui-allow: hex-in-style the fallback table
+  cold: "#4c8dff", ideal: "#22c55e", hot: "#f0291d", throttle: "#22c55e", brake: "#f0291d", // ui-allow: hex-in-style the fallback table
+  "best-ink": "#c772fe", "loss-ink": "#ff6155", // ui-allow: hex-in-style the fallback table
 };
 
 const isSemantic = (t: ColorToken): t is SemanticColorToken => (SEMANTIC as readonly string[]).includes(t);

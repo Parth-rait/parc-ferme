@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links, credits, the arcade showroom (top bar, mode tiles, RACE button), the Teams carousel, the hero render and the Horizon pass shell (status chips, LB / RB tab strip, blurred world, prompt dock) only, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -5,21 +6,31 @@ import { currentInputMode, useInputMode } from "@/components/menu/input-mode";
 import { focusables, focusOnHover, useFocusNav } from "@/components/menu/useFocusNav";
 import { LayoutChoice } from "@/components/LayoutChoice";
 import { SourceChip } from "@/components/SourceChip";
-import { Button, EmptyState, MediaTile, Select, Tabs } from "@/components/ui";
+import { Button, EmptyState, MediaTile, Segmented, Select, Tabs } from "@/components/ui";
 import { Icon } from "@/components/ui/icons";
 import { LibreCorsaLogo } from "@/components/ui/LibreCorsaLogo";
 import { KeyCap, PadGlyph, PromptBar, type Prompt } from "@/components/ui/prompts";
 import { CURSOR_TILE, cx, MOTION } from "@/components/ui/styles";
+import { liveryArt, teamLiveryId } from "@/data/livery-renders";
 import { withBasePath } from "@/lib/base-path";
 import { useSavedInterfaceSettings, useUnits } from "@/lib/settings/ui-prefs";
 import { DISTANCE_LABEL, distanceIn, SPEED_LABEL, speedIn } from "@/lib/settings/units";
-import { SITE_DESCRIPTION } from "@/lib/site";
-import { day, GAME_FACTS, GRADE_NOTES, type HomeData, type HomeLayout, type HomeVenue, type WhatsNewDay } from "./home-data";
+import { ISSUES_URL, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
+import { day, GRADE_NOTES, type HomeData, type HomeLayout, type HomeVenue, type WhatsNewDay } from "./home-data";
 import { CarThumb, GradeBadge, GradeLegend, OutlineThumb } from "./home-ui";
 import { LapMap } from "./LapMap";
 import { HomeLapTimes } from "./HomeLapTimes";
 import { PLAY_HREF, rememberPicks, storedPicks } from "./play";
 import { TEXT_LINK } from "./SitePage";
+import { CircuitSelect } from "./CircuitSelect";
+import { GarageShowroom } from "./GarageShowroom";
+import { HubGrid } from "./HubGrid";
+import { BootLoader } from "./BootLoader";
+import { QuickRace } from "./QuickRace";
+import { TeamCar, TeamsPanel } from "./TeamsPanel";
+import { FIELD_TEAMS, teamBySlug } from "@/data/field";
+import { lookForTeam } from "@/data/team-looks";
+import { loadPlayerSettings, savePlayerSettings } from "@/lib/settings/player-settings";
 
 /*
  * The home page, laid out like a console racer's home hub. Sections across the top (Q / E, or a controller's
@@ -32,15 +43,29 @@ import { TEXT_LINK } from "./SitePage";
  * and Start drives.
  */
 
-type Tab = "home" | "circuits" | "cars" | "laps" | "whats-new" | "about";
-const TABS: { id: Tab; label: string }[] = [
+/** The sections. "whats-new" has no tab of its own: it is the second page of Data, beside Lap times. */
+type Tab = "home" | "quick" | "circuits" | "teams" | "cars" | "laps" | "whats-new" | "about";
+/**
+ * The tabs and where each leads. Home is the tile grid; Quick Race is the old Home (the picks, and Race); Race Weekend
+ * is the circuit wall; Garage is the car wall; Data holds Lap times and What's new.
+ */
+const TABS: { id: Exclude<Tab, "whats-new">; label: string }[] = [
   { id: "home", label: "Home" },
-  { id: "circuits", label: "Circuits" },
-  { id: "cars", label: "Cars" },
-  { id: "laps", label: "Lap times" },
-  { id: "whats-new", label: "What's new" },
+  { id: "quick", label: "Quick Race" },
+  { id: "circuits", label: "Race Weekend" },
+  { id: "teams", label: "Teams" },
+  { id: "cars", label: "Garage" },
+  { id: "laps", label: "Data" },
   { id: "about", label: "About" },
 ];
+/** Sections drawn as one edge-to-edge scene between the header and the action dock (no gutter) */
+const FULL_SCREEN: ReadonlySet<Tab> = new Set<Tab>(["home", "teams", "quick", "cars"]);
+
+/** The tab that lights for a section (What's new lives under Data) */
+const tabOf = (t: Tab): Exclude<Tab, "whats-new"> => (t === "whats-new" ? "laps" : t);
+
+/** The team picked on the Teams page (a slug), remembered in this browser; the home hero wears its car */
+const TEAM_KEY = "parcferme.team";
 
 /** The What's new feed the visitor last opened (its fingerprint), so a new or updated day lights the tab again */
 const WHATS_NEW_SEEN_KEY = "librecorsa.whatsNewSeen";
@@ -97,6 +122,47 @@ const NO_VENUE_FILTERS: Record<VenueFilterKey, string> = { type: "", country: ""
 
 export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
   const [tab, setTab] = useState<Tab>("home");
+  // The red team until another is picked (the accent colour)
+  const [teamSlug, setTeamSlug] = useState((FIELD_TEAMS.find((t) => t.slug === "scuderia-rosso") ?? FIELD_TEAMS[0]).slug);
+  const team = teamBySlug(teamSlug) ?? FIELD_TEAMS[0];
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(TEAM_KEY);
+      if (teamBySlug(saved)) setTeamSlug(saved as string);
+    } catch {
+      // Storage unavailable: the first team's car
+    }
+  }, []);
+  // The car's livery for the race (player settings' liveryId): a team pick dresses the car in that team's livery; the
+  // Garage's Livery tab can pick another
+  const [liveryId, setLiveryId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setLiveryId(loadPlayerSettings().liveryId);
+    } catch {
+      // No saved settings: the team's livery
+    }
+  }, []);
+  const pickLivery = useCallback((id: string) => {
+    setLiveryId(id);
+    try {
+      savePlayerSettings({ ...loadPlayerSettings(), liveryId: id });
+    } catch {
+      // Storage unavailable: the pick lasts for this visit
+    }
+  }, []);
+  const pickTeam = useCallback(
+    (slug: string) => {
+      setTeamSlug(slug);
+      try {
+        localStorage.setItem(TEAM_KEY, slug);
+      } catch {
+        // Storage unavailable: the pick lasts for this visit
+      }
+      pickLivery(`team-${slug}`);
+    },
+    [pickLivery]
+  );
   const [layoutId, setLayoutId] = useState(data.defaultTrackId);
   const [carId, setCarId] = useState(data.defaultCarId);
   const { mode, family } = useInputMode();
@@ -105,6 +171,8 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
   const units = useUnits();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const driveRef = useRef<HTMLAnchorElement | null>(null);
+  /** Enter with nothing focused, or the controller's Start: races from Quick Race (its START RACE), else opens Quick Race */
+  const startOrSetup = useRef<() => void>(() => {});
   /** Set when a section is opened from the controller or keys: the cursor moves into it once it has rendered */
   const focusOnOpen = useRef(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -141,7 +209,6 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
       // Storage unavailable: the dot stays off for this visit
     }
   }, [tab, whatsNewToken]);
-  const tabs = useMemo(() => TABS.map((t) => (t.id === "whats-new" && unseenUpdates ? { ...t, badge: UNREAD_DOT } : t)), [unseenUpdates]);
 
   // A returning player's last circuit and car (the page is built with the defaults)
   useEffect(() => {
@@ -161,6 +228,7 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
   const layout = venue.layouts.find((l) => l.id === layoutId) ?? venue.layouts[0];
   const car = data.cars.find((c) => c.id === carId) ?? data.cars[0];
   const picks = { trackId: layout.id, carId: car.id };
+  const tabs = useMemo(() => TABS.map((t) => (t.id === "laps" && unseenUpdates ? { ...t, badge: UNREAD_DOT } : t)), [unseenUpdates]);
   /** A layout's length and corners, in the player's units */
   const lengthOf = (l: HomeLayout) =>
     `${distanceIn(l.lengthM / 1000, units.speed).toFixed(2)} ${DISTANCE_LABEL[units.speed]}, ${l.turns} turns`;
@@ -172,7 +240,7 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
   }, []);
   const cycle = useCallback(
     (by: 1 | -1) => {
-      const at = TABS.findIndex((t) => t.id === tab);
+      const at = TABS.findIndex((t) => t.id === tabOf(tab));
       go(TABS[(at + by + TABS.length) % TABS.length].id, true);
     },
     [tab, go]
@@ -197,22 +265,50 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
       if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.activeElement && document.activeElement !== document.body) return;
       e.preventDefault();
-      driveRef.current?.click();
+      startOrSetup.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  startOrSetup.current = () => (tab === "quick" ? driveRef.current?.click() : go("quick", true));
+
   useFocusNav(rootRef, {
     onPrevTab: () => cycle(-1),
     onNextTab: () => cycle(1),
-    onStart: () => driveRef.current?.click(),
+    onStart: () => startOrSetup.current(),
     onBack: () => {
       if (tab !== "home") go("home", true);
     },
     // Nothing is focused until the controller or the keys are used: a mouse visitor sees no cursor
     autoFocus: false,
   });
+
+  /** The two pages of Data: the online lap board and the change notes */
+  const dataSwitch = (
+    <div className="flex flex-col gap-3 pb-4">
+      <span className="fh-label">Data</span>
+      <Segmented
+        aria-label="Data pages"
+        size="sm"
+        value={tab === "whats-new" ? "whats-new" : "laps"}
+        onChange={(id) => go(id as Tab)}
+        options={[
+          { id: "laps", label: "Lap times" },
+          { id: "whats-new", label: <>What&apos;s new{unseenUpdates ? UNREAD_DOT : null}</> },
+        ]}
+      />
+      {tab === "laps" && !boardShown ? (
+        <div className="fh-panel max-w-[640px]">
+          <div className="fh-panel-head fh-panel-head--plum">Lap times</div>
+          <p className="fh-callout m-0">The lap board is online: it fills in when this copy is connected to the online service.</p>
+          <p className="m-0 px-3 py-3 text-[clamp(12px,1.55vh,15px)] leading-relaxed text-lc-fog">
+            Your own laps are still saved in the game. Open them from Lap times on the game&apos;s main menu.
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
 
   /** The prompts along the bottom: the controller's buttons once one is used, else the keys */
   // The lap times' pages turn with the triggers (Z / C) while the board is on the Lap times section
@@ -224,193 +320,181 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
         ...(tab !== "home" ? [{ action: "back", label: "Back" } as const] : []),
         { action: "tabs", label: "Switch section" },
         ...pagePrompt,
-        { action: "start", label: "Drive" },
+        { action: "start", label: "Race" },
       ]
     : [
+        { action: "select", label: "Select" },
+        { action: "back", label: "Back" },
         { action: "tabs", label: "Switch section" },
         ...pagePrompt,
-        { action: "start", label: "Drive", key: "Enter" },
       ];
 
   return (
     <>
+      {/* The boot loading screen, once per session (Horizon pass) */}
+      <BootLoader />
       <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-3 focus-within:left-3 focus-within:z-(--z-lc-notice)">
         <Button href={`#${PANEL_ID}`} native variant="secondary" size="sm">
           Skip to content
         </Button>
       </div>
-      <div ref={rootRef} className="flex h-dvh flex-col bg-lc-void text-lc-chalk">
+      <div
+        ref={rootRef}
+        className="fh-stage relative flex h-dvh flex-col text-lc-chalk"
+        // The blurred world behind the menus: the Blender studio car in the livery on show (the Garage: the one raced;
+        // elsewhere the team's), over the plain studio render when a livery has no render
+        style={{
+          ["--fh-bg" as string]: [
+            liveryArt(tab === "cars" ? (liveryId ?? teamLiveryId(team.slug)) : teamLiveryId(team.slug), "blur"),
+            withBasePath(tab === "cars" ? "/menu-art/whatif-side-blur.webp" : "/menu-art/whatif-front-blur.webp"),
+          ]
+            .filter(Boolean)
+            .map((u) => `url(${u})`)
+            .join(", "),
+        }}
+      >
         {/* Read by screen readers and search engines */}
-        <h1 className="sr-only">LibreCorsa: free open-source racing simulator in your browser</h1>
+        <h1 className="sr-only">{SITE_TITLE}</h1>
         <p className="sr-only">{SITE_DESCRIPTION}</p>
 
-        <header className={`flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:gap-x-6 ${GUTTER}`}>
-          <LibreCorsaLogo variant="compact" size="sm" />
-          {/* A pointer click picks a tab without leaving the cursor's volt on it (Drive keeps the one volt fill); keys
-              and a pad keep the cursor where they put it. `contents` keeps the strip a child of the header's row. */}
-          <div
-            className="contents"
-            onClick={(e) => {
-              if (e.detail > 0 && (e.target as Element).closest('[role="tab"]')) (document.activeElement as HTMLElement | null)?.blur();
-            }}
-          >
-            <Tabs
-              tabs={tabs}
-              value={tab}
-              onChange={(id) => go(id)}
-              aria-label="Sections"
-              panelId={PANEL_ID}
-              size="sm"
-              prevPrompt={pad ? <PadGlyph button="lb" family={family} /> : <KeyCap>Q</KeyCap>}
-              nextPrompt={pad ? <PadGlyph button="rb" family={family} /> : <KeyCap>E</KeyCap>}
-              className="max-md:order-last max-md:w-full"
-            />
+        {/* One shell on every section (Horizon pass): the status chips, the LB / RB tab strip, the section, the prompt dock */}
+        <header className={`relative z-20 flex shrink-0 flex-col gap-[1.4vh] pt-[max(1.6vh,env(safe-area-inset-top))] ${GUTTER}`}>
+          <div className="fh-status flex-wrap">
+            <span className="fh-brand mr-2">
+              <span aria-hidden className="fh-brand-mark" />
+              Parc Fermé
+            </span>
+            <button
+              type="button"
+              onClick={() => go("teams", true)}
+              onPointerEnter={focusOnHover}
+              aria-label={`Team: ${lookForTeam(team).name}. Change team`}
+              className="fh-chip"
+            >
+              <span aria-hidden className="fh-chip-mark">
+                <span className="size-[1.2vh] min-h-2.5 min-w-2.5 rounded-full" style={{ background: lookForTeam(team).primary, boxShadow: "0 0 0 2px white" }} />
+              </span>
+              {lookForTeam(team).short}
+            </button>
+            <button type="button" onClick={() => go("cars", true)} onPointerEnter={focusOnHover} aria-label={`Car: ${car.title}. Open the Garage`} className="fh-chip max-md:hidden">
+              <span aria-hidden className="fh-chip-mark" data-tone="sun">
+                F1
+              </span>
+              {car.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => go("circuits", true)}
+              onPointerEnter={focusOnHover}
+              aria-label={`Circuit: ${venue.name}, ${layout.layout}. Open Race Weekend`}
+              className="fh-chip max-lg:hidden"
+            >
+              <span aria-hidden className="fh-chip-mark" data-tone="teal">
+                <Icon name="trackCircuit" size="sm" />
+              </span>
+              {venue.name}, {layout.layout}
+            </button>
+            <span className="fh-chip ml-auto max-sm:hidden">
+              <Icon name="time" size="sm" />
+              2026 season
+            </span>
           </div>
-          {/* Beside the logo on a phone too: the tabs take the row under them */}
-          <Button
-            ref={driveRef}
-            href={PLAY_HREF}
-            native
-            variant="primary"
-            size="lg"
-            icon={<Icon name="drive" />}
-            onClick={() => rememberPicks(picks)}
-            className="ml-auto"
-          >
-            Drive
-          </Button>
+          <div role="tablist" aria-label="Sections" className="fh-tabs self-center max-md:self-stretch max-md:overflow-x-auto">
+            <button type="button" tabIndex={-1} aria-label="Previous section" onClick={() => cycle(-1)} className="fh-bumper">
+              {pad ? "LB" : "Q"}
+            </button>
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tabOf(tab) === t.id}
+                aria-controls={PANEL_ID}
+                onClick={(e) => {
+                  go(t.id);
+                  if (e.detail > 0) e.currentTarget.blur();
+                }}
+                onPointerEnter={focusOnHover}
+                className="fh-tab"
+              >
+                {"badge" in t && t.badge ? (
+                  <span className="fh-tab-badge">
+                    New<span className="sr-only"> (unread updates)</span>
+                  </span>
+                ) : null}
+                {t.label}
+              </button>
+            ))}
+            <button type="button" tabIndex={-1} aria-label="Next section" onClick={() => cycle(1)} className="fh-bumper">
+              {pad ? "RB" : "E"}
+            </button>
+          </div>
         </header>
 
-        <main className="flex min-h-0 flex-1 flex-col">
+        <main className="relative flex min-h-0 flex-1 flex-col">
           {/* pt-2: room for the cursor's ring round the top row, which the scrolling box would clip */}
           <div
             ref={panelRef}
             id={PANEL_ID}
             role="tabpanel"
-            aria-label={TABS.find((t) => t.id === tab)?.label}
+            aria-label={TABS.find((t) => t.id === tabOf(tab))?.label}
             tabIndex={-1}
             data-nav-scroll
-            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none max-lg:pb-24 ${GUTTER}`}
+            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none ${FULL_SCREEN.has(tab) ? "" : `pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-lg:pb-24 ${GUTTER}`}`}
           >
+            {/* Each section slides in along the 12 degree slant (180 ms; not at all under reduced motion) */}
+            <div key={tab === "whats-new" ? "laps" : tab} className="lc-slant-in h-full">
             {tab === "home" ? (
-              <div className="grid gap-3 lg:h-full lg:min-h-[520px] lg:grid-cols-12 lg:grid-rows-2">
-                <a
-                  href={PLAY_HREF}
-                  onClick={() => rememberPicks(picks)}
-                  onPointerEnter={focusOnHover}
-                  data-nav-default
-                  aria-label={`Drive: ${venue.name}, ${layout.layout}, in the ${car.title}`}
-                  className={`${TILE} flex min-h-[300px] lg:col-span-7 lg:row-span-2`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={withBasePath("/home/hero-1600.webp")}
-                    srcSet={[960, 1600, 2560].map((w) => `${withBasePath(`/home/hero-${w}.webp`)} ${w}w`).join(", ")}
-                    sizes="(min-width: 64rem) 58vw, 100vw"
-                    alt=""
-                    fetchPriority="high"
-                    className="absolute inset-0 h-full w-full object-cover object-[62%_50%] transition-transform duration-500 ease-lc group-hover:scale-[1.02] motion-reduce:transition-none"
-                  />
-                  {/* A scrim under the words, so they read over any frame of the picture */}
-                  <span aria-hidden className="absolute inset-0 bg-linear-to-t from-lc-void/95 via-lc-void/40 via-45% to-transparent to-70%" />
-                  <span className="relative mt-auto flex w-full flex-col gap-3 p-6 sm:p-8">
-                    <span className="lc-disp text-[clamp(52px,7.4vw,112px)]">Drive</span>
-                    <span className="flex items-center gap-2 text-[15px] font-semibold text-lc-fog">
-                      <Icon name="drive" className="text-lc-chalk" />
-                      {venue.name}, {layout.layout}. {car.title}.
-                    </span>
-                  </span>
-                </a>
+              <HubGrid
+                liveryId={liveryId}
+                team={team}
+                carTitle={car.title}
+                circuit={`${venue.name}, ${layout.layout}`}
+                outline={layout.outline}
+                onOpen={(to) => go(to, true)}
+                playHref={PLAY_HREF}
+                onDrive={() => rememberPicks(picks)}
+              />
+            ) : null}
 
-                <button
-                  type="button"
-                  onClick={() => go("circuits")}
-                  onPointerEnter={focusOnHover}
-                  aria-label={`Change circuit: ${venue.name}, ${layout.layout}`}
-                  className={`${TILE} flex min-h-[230px] cursor-pointer p-6 lg:col-span-5`}
-                >
-                  <span className="relative z-10 flex max-w-[52%] flex-col items-start gap-2">
-                    <span className="lc-h2">{venue.name}</span>
-                    <span className="lc-body">{layout.layout}</span>
-                    {/* The badge shares the distance's line, so a two-line name still leaves room on a short screen */}
-                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span className="lc-mono text-[13px] text-lc-slate">{lengthOf(layout)}</span>
-                      <GradeBadge grade={layout.grade} size="sm" title={GRADE_NOTES.circuits[layout.grade]} />
-                    </span>
-                    {layout.outline?.kmh.length ? (
-                      <span className="mt-1 flex items-baseline gap-1.5">
-                        <span ref={speedRef} className="lc-data text-[34px] leading-none">
-                          {Math.round(speedIn(layout.outline.kmh[0], units.speed))}
-                        </span>
-                        <span className="text-[12px] font-semibold text-lc-slate">{SPEED_LABEL[units.speed]}</span>
-                      </span>
-                    ) : null}
-                    <span className={`${MORE} mt-auto pt-3`}>
-                      Change circuit
-                      <Icon name="next" />
-                    </span>
-                  </span>
-                  {layout.outline ? (
-                    <LapMap
-                      key={layout.id}
-                      outline={layout.outline}
-                      speedRef={speedRef}
-                      label={`Map of ${venue.name}, ${layout.layout}`}
-                      className="absolute inset-y-3 right-3 h-[calc(100%-1.5rem)] w-[50%]"
-                    />
-                  ) : null}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => go("cars")}
-                  onPointerEnter={focusOnHover}
-                  aria-label={`Change car: ${car.title}`}
-                  className={`${TILE} flex min-h-[230px] cursor-pointer flex-col gap-3 p-5 lg:col-span-3`}
-                >
-                  <span className="flex min-h-0 flex-1 items-center justify-center">
-                    <CarThumb key={car.id} src={car.thumb} eager className="h-auto max-h-full w-full object-contain" />
-                  </span>
-                  <span className="flex flex-col items-start gap-1.5">
-                    <span className={TILE_TITLE}>{car.title}</span>
-                    <span className="lc-body text-lc-slate">
-                      {car.classTitle}, {car.year}
-                    </span>
-                    <GradeBadge grade={car.grade} size="sm" title={GRADE_NOTES.cars[car.grade]} className="mt-0.5" />
-                    <span className={`${MORE} pt-2`}>
-                      Change car
-                      <Icon name="next" />
-                    </span>
-                  </span>
-                </button>
-
-                <a
-                  href={withBasePath("/press")}
-                  onPointerEnter={focusOnHover}
-                  aria-label={`Press & media: ${data.coverageCount} articles and videos, and the press kit`}
-                  className={`${TILE} flex min-h-[230px] flex-col gap-3 p-5 lg:col-span-2`}
-                >
-                  <span className="flex flex-col gap-1">
-                    <span className={TILE_TITLE}>Press & media</span>
-                    <span className="lc-hint text-[13px]">{data.coverageCount} articles and videos so far</span>
-                  </span>
-                  <span aria-hidden className="flex flex-col">
-                    {data.coverage.slice(0, 3).map((a) => (
-                      <span key={a.url} className="flex min-w-0 flex-col gap-0.5 border-t border-lc-line py-2.5">
-                        <span className="truncate text-[13px] font-semibold text-lc-chalk">{a.outlet}</span>
-                        <span className="lc-hint line-clamp-2">{a.title}</span>
-                      </span>
-                    ))}
-                  </span>
-                  <span aria-hidden className={`${MORE} mt-auto`}>
-                    Coverage and press kit
-                    <Icon name="next" />
-                  </span>
-                </a>
-              </div>
+            {tab === "quick" ? (
+              <QuickRace
+                team={team}
+                stats={`${lengthOf(layout)}.`}
+                outline={layout.outline}
+                picked={picks}
+                picks={[
+                  {
+                    id: "team",
+                    label: "Team",
+                    value: lookForTeam(team).name,
+                    help: "Your team: its car and livery are the ones shown on Home, Teams and the Garage. Enter opens Teams.",
+                    step: (by) => pickTeam(FIELD_TEAMS[(FIELD_TEAMS.findIndex((t) => t.slug === team.slug) + by + FIELD_TEAMS.length) % FIELD_TEAMS.length].slug),
+                    open: () => go("teams", true),
+                  },
+                  {
+                    id: "circuit",
+                    label: "Circuit",
+                    value: `${venue.name}, ${layout.layout}`,
+                    help: "Where you race. Enter opens Race Weekend, the full list of circuits and layouts.",
+                    step: (by) => setLayoutId(boardCircuits[(boardCircuits.findIndex((c) => c.id === layout.id) + by + boardCircuits.length) % boardCircuits.length].id),
+                    open: () => go("circuits", true),
+                  },
+                  {
+                    id: "car",
+                    label: "Car",
+                    value: car.title,
+                    help: "The car you drive. Enter opens the Garage, the full list of cars.",
+                    step: (by) => setCarId(data.cars[(data.cars.findIndex((c) => c.id === car.id) + by + data.cars.length) % data.cars.length].id),
+                    open: () => go("cars", true),
+                  },
+                ]}
+              />
             ) : null}
 
             {/* The online board of every car, loaded when the section is opened; it starts on the hub's circuit */}
+            {tab === "laps" || tab === "whats-new" ? dataSwitch : null}
+            {tab === "teams" ? <TeamsPanel picked={teamSlug} onPick={pickTeam} /> : null}
             {tab === "laps" ? (
               <HomeLapTimes circuits={boardCircuits} circuit={layout.id} carTags={data.boardCars} scrollRoot={panelRef} onShown={setBoardShown} />
             ) : null}
@@ -419,14 +503,14 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
             {tab === "whats-new" ? (
               <div className="flex max-w-[880px] flex-col">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-4">
-                  <p className="lc-body m-0 text-lc-slate">Day-by-day summary of every change to LibreCorsa.</p>
+                  <p className="lc-body m-0 text-lc-slate">Notes on what changes in Parc Fermé.</p>
                   <a href={`${data.repoUrl}/commits/main`} target="_blank" rel="noopener" onPointerEnter={focusOnHover} className={`inline-flex items-center gap-1 ${TEXT_LINK}`}>
                     Full commit log on GitHub
                     <Icon name="externalLink" />
                   </a>
                 </div>
                 {data.whatsNew.length === 0 ? (
-                  <EmptyState icon={<Icon name="info" size="lg" />}>No patch notes yet.</EmptyState>
+                  <EmptyState icon={<Icon name="info" size="lg" />}>No change notes yet.</EmptyState>
                 ) : (
                   <ol className="m-0 flex list-none flex-col p-0">
                     {data.whatsNew.map((entry, index) => (
@@ -470,8 +554,15 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
             ) : null}
 
             {tab === "circuits" ? (
-              <div className="flex flex-col gap-5">
-                <GradeLegend of="circuits" shown={data.venues.flatMap((v) => v.layouts.map((l) => l.grade))} />
+              <CircuitSelect
+                items={shownVenues.flatMap((v) =>
+                  v.layouts.map((l) => ({ id: l.id, venueName: v.name, layout: l.layout, country: v.country, lengthM: l.lengthM, turns: l.turns, grade: l.grade, outline: l.outline, source: v.source })),
+                )}
+                selectedId={layout.id}
+                onSelect={setLayoutId}
+                lengthText={(m) => `${distanceIn(m / 1000, units.speed).toFixed(2)} ${DISTANCE_LABEL[units.speed]}`}
+                toolbar={
+                  <>
                 <div role="group" aria-label="Filter circuits" className="flex flex-wrap items-center gap-2">
                   {VENUE_FILTERS.map((f) => {
                     const pool = venuesWith(f.key);
@@ -514,148 +605,87 @@ export const HomeHub: React.FC<{ data: HomeData }> = ({ data }) => {
                     No circuit matches these filters.
                   </EmptyState>
                 )}
-                <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
-                  {shownVenues.map((v) => {
-                    const on = v === venue;
-                    const shown = on ? layout : v.layouts[0];
-                    return (
-                      <div key={v.name} className="flex min-w-0 flex-col gap-2">
-                        <MediaTile
-                          onSelect={() => setLayoutId(v.layouts[0].id)}
-                          aria-pressed={on}
-                          chosen={on}
-                          navDefault={on}
-                          media={<OutlineThumb outline={shown.outline} className={`p-4 pt-10 ${on ? "text-lc-chalk" : "text-lc-slate"}`} />}
-                          overlay={<GradeBadge grade={shown.grade} size="sm" title={GRADE_NOTES.circuits[shown.grade]} />}
-                          title={v.name}
-                          meta={
-                            <>
-                              {v.country} <span aria-hidden>·</span> <span className="lc-mono">{lengthOf(shown)}</span>
-                            </>
-                          }
-                          action={v.source ? <SourceChip source={v.source} /> : undefined}
-                        />
-                        {on && v.layouts.length > 1 ? (
-                          <LayoutChoice
-                            aria-label={`${v.name} layout`}
-                            value={layout.id}
-                            onChange={setLayoutId}
-                            options={v.layouts.map((l) => ({ id: l.id, label: l.layout }))}
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                    <GradeLegend of="circuits" shown={data.venues.flatMap((v) => v.layouts.map((l) => l.grade))} />
+                  </>
+                }
+              />
             ) : null}
 
             {tab === "cars" ? (
-              <div className="flex flex-col gap-5">
-                <GradeLegend of="cars" shown={data.cars.map((c) => c.grade)} />
-                <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(210px,1fr))]">
-                  {data.cars.map((c) => {
-                    const on = c === car;
-                    return (
-                      <MediaTile
-                        key={c.id}
-                        onSelect={() => setCarId(c.id)}
-                        aria-pressed={on}
-                        chosen={on}
-                        navDefault={on}
-                        media={<CarThumb src={c.thumb} className="object-contain p-2.5 pt-8" />}
-                        overlay={<GradeBadge grade={c.grade} size="sm" title={GRADE_NOTES.cars[c.grade]} />}
-                        title={c.title}
-                        meta={`${c.classTitle}, ${c.year}`}
-                        action={<SourceChip source={c.source} />}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
+              <GarageShowroom
+                cars={data.cars}
+                selectedId={car.id}
+                onSelect={setCarId}
+                team={team}
+                legend={<GradeLegend of="cars" shown={data.cars.map((c) => c.grade)} />}
+                liveryId={liveryId}
+                onPickLivery={pickLivery}
+              />
             ) : null}
 
             {tab === "about" ? (
-              <div className="grid gap-x-16 gap-y-12 pt-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-                <div className="flex min-w-0 flex-col gap-8">
-                  <p className="m-0 max-w-[34ch] text-[22px] leading-[1.4] font-medium text-lc-chalk">
-                    LibreCorsa is a free, open-source racing simulator that runs in your browser. I make it on my own.
-                  </p>
-                  <dl className="m-0 flex flex-col">
-                    {GAME_FACTS.map(([label, text]) => (
-                      <div key={label} className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-5 border-t border-lc-line py-3.5 max-sm:grid-cols-1 max-sm:gap-y-1">
-                        <dt className="lc-lbl pt-0.5">{label}</dt>
-                        <dd className="lc-body m-0 text-[15px] text-lc-chalk">{text}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <section aria-labelledby="add-your-mod" className="flex flex-col gap-4 pt-2">
-                    <h2 id="add-your-mod" className="lc-h2">
-                      Add your mod
-                    </h2>
-                    <p className="lc-body m-0 max-w-[60ch] text-[16px] leading-[1.6]">
-                      Made a car or track mod and want to see it in LibreCorsa? Email me at{" "}
-                      <a href={`mailto:${data.contactEmail}`} translate="no" className={TEXT_LINK}>
-                        {data.contactEmail}
-                      </a>{" "}
-                      with a link to it. Every modder gets credited by name in the game.
-                    </p>
-                  </section>
-                </div>
-                <section aria-labelledby="press-and-media" className="flex min-w-0 flex-col gap-5">
-                  <h2 id="press-and-media" className="lc-h2">
-                    Press & media
-                  </h2>
-                  <ul className="m-0 flex list-none flex-col p-0">
-                    {data.coverage.map((a) => (
-                      <li key={a.url} className="border-t border-lc-line last:border-b">
-                        <a
-                          href={a.url}
-                          target="_blank"
-                          rel="noopener"
-                          onPointerEnter={focusOnHover}
-                          className="group flex items-start justify-between gap-4 rounded-lc-nub py-3.5 text-lc-chalk no-underline"
-                        >
-                          <span className="flex min-w-0 flex-col gap-1">
-                            <span className="text-[15px] leading-snug font-semibold text-lc-fog transition-colors duration-200 group-hover:text-lc-chalk">
-                              {a.title}
-                            </span>
-                            <span className="lc-hint text-[13px]">
-                              {a.outlet} <span aria-hidden>·</span> <span className="lc-mono">{day(a.date)}</span>
-                            </span>
-                          </span>
-                          <Icon name="externalLink" className="mt-0.5 text-lc-slate transition-colors duration-200 group-hover:text-lc-chalk" />
-                          <span className="sr-only">(opens in a new tab)</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap gap-x-6 gap-y-3 text-[14px]">
-                    {[
-                      ["All coverage and the press kit", withBasePath("/press")],
-                      ["Privacy", withBasePath("/privacy")],
-                      ["GitHub", data.repoUrl],
-                      ["Buy me a coffee", data.supportUrl],
-                    ].map(([label, href]) => (
-                      <a key={label} href={href} onPointerEnter={focusOnHover} className={TEXT_LINK}>
-                        {label}
-                      </a>
-                    ))}
-                  </div>
-                </section>
+              <div className="flex max-w-[1100px] flex-col gap-4 pt-1">
+                <span className="fh-label">About</span>
+                <h2 className="fh-title">Parc Fermé</h2>
+                <p className="m-0 max-w-[46ch] text-[clamp(16px,2.3vh,24px)] leading-[1.4] font-medium text-lc-chalk">
+                  Parc Fermé is a mini F1 strategy team of AI agents built around a lap-level race simulator. This is its World: a
+                  simulated 2026 grid on the RISE Motordrome. Every result it produces is modelled.
+                </p>
+                <nav aria-label="About links" className="grid w-fit grid-cols-2 gap-1 sm:grid-cols-4">
+                  {(
+                    [
+                      ["About and credits", withBasePath("/about"), "credits", "paper"],
+                      ["Privacy", withBasePath("/privacy"), "privacy", "plum"],
+                      ["GitHub", data.repoUrl, "source", "teal"],
+                      ["Report an issue", ISSUES_URL, "feedback", "paper"],
+                    ] as const
+                  ).map(([label, href, icon, tone]) => (
+                    <a
+                      key={label}
+                      href={href}
+                      onPointerEnter={focusOnHover}
+                      className={`fh-tile h-[calc(var(--u)*0.62)] w-[calc(var(--u)*0.62)] no-underline ${tone === "plum" ? "fh-tile--plum" : tone === "teal" ? "fh-tile--teal" : ""}`}
+                    >
+                      <span aria-hidden className="fh-tile-icon">
+                        <Icon name={icon} />
+                      </span>
+                      <span className="fh-tile-name text-[calc(var(--u)*0.07)]">{label}</span>
+                    </a>
+                  ))}
+                </nav>
               </div>
             ) : null}
+            </div>
           </div>
         </main>
 
         {/* The prompt bar: the controller's buttons once one is used (on any screen), else the keys */}
         <footer
-          className={`flex shrink-0 items-center justify-between gap-4 border-t border-lc-line pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${pad ? "" : "max-lg:hidden pointer-coarse:hidden"} ${GUTTER}`}
+          className={`relative z-20 flex shrink-0 items-center justify-end gap-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${GUTTER} f1-dock fh-dock`}
         >
-          <PromptBar prompts={prompts} rule={false} />
-          <span className="max-w-[34%] truncate text-[13px] font-semibold text-lc-slate max-md:hidden">
-            {venue.name}, {car.title}
-          </span>
+          {/* FH5: the button prompts sit bottom-left; Back is one of them, and clickable */}
+          <div className={`mr-auto ${pad ? "" : "max-lg:hidden pointer-coarse:hidden"}`}>
+            <PromptBar prompts={prompts} rule={false} />
+          </div>
+          {tab !== "home" ? (
+            <button
+              type="button"
+              onClick={() => go("home", true)}
+              onPointerEnter={focusOnHover}
+              className="fh-chip h-10 cursor-pointer outline-none hover:bg-white/20 focus-visible:shadow-[inset_0_0_0_2px_var(--color-fh-pink)]"
+            >
+              <KeyCap>Esc</KeyCap> Back
+            </button>
+          ) : null}
+          <a
+            ref={driveRef}
+            href={PLAY_HREF}
+            onClick={() => rememberPicks(picks)}
+            onPointerEnter={focusOnHover}
+            className={`f1-go ml-4 no-underline ${tab === "quick" ? "" : "hidden"}`}
+          >
+            Start race
+          </a>
         </footer>
       </div>
     </>

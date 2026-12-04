@@ -1,5 +1,7 @@
+// Modified by Parc Fermé (design): restyled timing panels; driver names and codes through the display map (src/data/team-looks.ts), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
+import { lookForDriver, teamColourForCode } from "@/data/team-looks";
 import { activeLapWord } from "@/lib/track-data";
 import React from "react";
 import type { CarTelemetry, RaceStatus, TireCompound } from "@/types/f1";
@@ -69,9 +71,9 @@ export const TowerRows: React.FC<{
             }`}
           >
             <span className={`text-center ${e.isPlayer ? "" : "text-lc-slate"}`}>{i + 1}</span>
-            <span className="h-4 rounded-full" style={{ backgroundColor: e.isPlayer ? "var(--color-lc-void)" : e.teamColorHex }} />
+            <span className="h-4 rounded-full" style={{ backgroundColor: e.isPlayer ? "var(--color-lc-void)" : teamColourForCode(e.driverCode, e.teamColorHex) }} />
             <span className="flex min-w-0 items-center gap-1.5 tracking-[0.1em]">
-              <span className="truncate">{e.driverCode}</span>
+              <span className="truncate">{lookForDriver({ code: e.driverCode, name: e.name ?? e.driverCode }).code}</span>
               {e.compound ? <CompoundGlyph compound={e.compound} size={14} /> : null}
               {purple ? (
                 <Badge tone="best" variant="solid" size="hud" title="Fastest lap" aria-label="Fastest lap">
@@ -120,7 +122,7 @@ export const TimingTower: React.FC<{ race: RaceStatus; trackCode?: string; gaps?
       <LibreCorsaMark className="h-7 w-7 shrink-0" />
       <span className="lc-disp flex-1 text-[18px] leading-none">
         Lap {race.lap}
-        {race.totalLaps ? <span className="opacity-40">/{race.totalLaps}</span> : null}
+        {race.totalLaps ? <span className="text-lc-slate">/{race.totalLaps}</span> : null}
       </span>
       <span className="inline-flex items-center gap-1">
         <PositionBadge position={race.position} player size="sm" />

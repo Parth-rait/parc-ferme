@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import { activeLapWord } from "@/lib/track-data";
@@ -229,7 +230,7 @@ const LapToast: React.FC<{ summary: LapSummaryData; onOpen: () => void; onClose:
       type="button"
       onClick={onOpen}
       aria-label={`${activeLapWord()} ${s.lapNumber}: show sector data`}
-      className="flex min-h-9 min-w-0 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-full text-left transition-opacity duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lc-volt sm:gap-3.5"
+      className="flex min-h-9 min-w-0 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-full text-left transition-opacity duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lc-chalk sm:gap-3.5"
     >
       <span className="lc-mono shrink-0 text-[12px] font-bold text-lc-slate">
         {activeLapWord()} {s.lapNumber}

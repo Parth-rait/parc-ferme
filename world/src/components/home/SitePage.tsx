@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links, credits, design tokens, the hatch rule, the faceted dark page and its title style only, no change to the simulation; see world/UPSTREAM.md.
 import React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -7,7 +8,7 @@ import { cx } from "@/components/ui/styles";
 import { withBasePath } from "@/lib/base-path";
 
 /*
- * The shell of the pages around the game (press and media, privacy, the owner's numbers, not found): the logo home,
+ * The shell of the pages around the game (About, privacy, the owner's numbers, not found): the logo home,
  * one action on the right, a skip link, and the page's own scroll box (the body never scrolls: the game fills the
  * screen). Read pages set long text at 16 px and about 68 characters a line.
  */
@@ -50,7 +51,7 @@ export function SitePage({
     <div
       ref={scrollRef}
       id={id}
-      className={cx("h-dvh overflow-y-auto overscroll-contain bg-lc-void text-lc-chalk", className)}
+      className={cx("lc-facets relative h-dvh overflow-y-auto overscroll-contain text-lc-chalk", className)}
     >
       <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-3 focus-within:left-3 focus-within:z-(--z-lc-notice)">
         <Button href="#content" native variant="secondary" size="sm">
@@ -64,12 +65,14 @@ export function SitePage({
         )}
       >
         <header className="flex min-h-13 flex-wrap items-center justify-between gap-4">
-          <Link href="/" aria-label="LibreCorsa home" className="inline-flex rounded-lc-nub no-underline">
+          <Link href="/" aria-label="Parc Fermé home" className="inline-flex rounded-lc-nub no-underline">
             <LibreCorsaLogo variant="compact" size="sm" />
           </Link>
           {action}
         </header>
-        <main id="content" tabIndex={-1} className="flex flex-col gap-16 pt-12 outline-none phone:gap-12 phone:pt-8">
+        {/* Seal tape under the header: the page is parc fermé, hands off */}
+        <div aria-hidden className="lc-hatch-rule mt-3" />
+        <main id="content" tabIndex={-1} className="lc-slant-in flex flex-col gap-16 pt-12 outline-none phone:gap-12 phone:pt-8">
           {children}
         </main>
       </div>
@@ -81,7 +84,8 @@ export function SitePage({
 export function SiteIntro({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="lc-h1 text-balance text-lc-chalk">{title}</h1>
+      <h1 className="lc-tile-title m-0 max-w-[24ch] text-balance text-[clamp(32px,5vw,64px)] text-lc-chalk">{title}</h1>
+      <span aria-hidden className="lc-redrule" />
       {children}
     </section>
   );

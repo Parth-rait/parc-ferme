@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour, radius, type and slant tokens, no change to the simulation; see world/UPSTREAM.md.
 import React from "react";
 import { Icon } from "./icons/Icon";
 import type { IconName } from "./icons/registry";
@@ -41,8 +42,8 @@ const SWATCH: Record<Swatch, Record<BadgeVariant | "dot" | "inkDot", string>> = 
   },
   volt: {
     solid: "bg-lc-volt text-lc-void",
-    soft: "bg-lc-volt/12 text-lc-volt",
-    outline: "border-lc-volt text-lc-volt",
+    soft: "bg-lc-volt/12 text-lc-volt-ink",
+    outline: "border-lc-volt text-lc-volt-ink",
     dot: "bg-lc-volt",
     inkDot: "bg-lc-void",
   },
@@ -196,16 +197,17 @@ export const Badge: React.FC<BadgeProps> = ({
     <span
       title={title}
       {...(ariaLabel ? { role: "img", "aria-label": ariaLabel } : {})}
-      className={`lc-chip-text inline-flex shrink-0 items-center rounded-full border leading-none whitespace-nowrap ${
+      className={`lc-chip-text lc-slant inline-flex shrink-0 items-center rounded-lc-nub border leading-none whitespace-nowrap ${
         variant === "outline" ? "" : "border-transparent"
       } ${sw[variant]} ${SIZE[size]} ${className}`}
     >
-      {dot ? (
-        <StatusDotMark className={variant === "solid" ? sw.inkDot : sw.dot} live={dot === "live"} />
-      ) : null}
-      {icon ? <Icon name={icon} size="xs" className={`shrink-0 ${ICON_BOX[size]}`} /> : null}
-      {leading}
-      {children}
+      {/* The chip leans 12 degrees; its words stand upright */}
+      <span className="lc-unslant inline-flex items-center gap-[inherit]">
+        {dot ? <StatusDotMark className={variant === "solid" ? sw.inkDot : sw.dot} live={dot === "live"} /> : null}
+        {icon ? <Icon name={icon} size="xs" className={`shrink-0 ${ICON_BOX[size]}`} /> : null}
+        {leading}
+        {children}
+      </span>
     </span>
   );
 };

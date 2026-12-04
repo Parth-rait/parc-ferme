@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): colour tokens only (the cursor is white, red text takes the -ink tone), no change to the simulation; see world/UPSTREAM.md.
 /**
  * Shared class recipes of the UI standard (spec §4 "Chosen vs cursor"). Every control builds its states from these,
  * so a chosen pill, the cursor and a disabled part look the same on every screen.
@@ -12,8 +13,8 @@ export const cx = (...parts: (string | false | null | undefined)[]): string => p
 /** One timing for every state change: 200 ms on the house curve */
 export const MOTION = "transition-[background-color,border-color,box-shadow,color,opacity] duration-200 ease-lc";
 
-/** A pill, segment or tab the setting is on: raised, white text, a lit hairline */
-export const CHOSEN_PILL = "bg-lc-line text-lc-chalk inset-ring inset-ring-white/28";
+/** A pill, segment or tab the setting is on: a white fill with black ink (the game's "selected is white") */
+export const CHOSEN_PILL = "bg-lc-chalk text-lc-void inset-ring inset-ring-transparent";
 
 /** A pill under the pointer without the focus (never volt) */
 export const HOVER_PILL = "hover:bg-white/4 hover:text-lc-chalk";
@@ -21,12 +22,12 @@ export const HOVER_PILL = "hover:bg-white/4 hover:text-lc-chalk";
 /** The cursor on a pill, segment or tab: the volt fill with void ink and the halo. Wins over chosen. */
 export const CURSOR_PILL = cx(
   "outline-none focus-visible:outline-none",
-  "focus:bg-lc-volt focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus",
-  "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus",
+  "focus:bg-lc-chalk focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus focus:outline-2 focus:outline-offset-2 focus:outline-lc-volt",
+  "data-cursor:bg-lc-chalk data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus data-cursor:outline-2 data-cursor:outline-offset-2 data-cursor:outline-lc-volt",
 );
 
 /** Pressed: one step darker, chosen and cursor alike */
-export const PRESSED_PILL = "active:bg-lc-titanium focus:active:bg-lc-volt-dim data-cursor:active:bg-lc-volt-dim";
+export const PRESSED_PILL = "active:bg-lc-fog focus:active:bg-lc-fog data-cursor:active:bg-lc-fog";
 
 /** A tile the setting is on: a 1.5 px white edge */
 export const CHOSEN_TILE = "border-lc-chalk/60 bg-white/5";
@@ -37,15 +38,15 @@ export const IDLE_TILE = "border-lc-line bg-transparent hover:border-lc-keyline 
 /** The cursor on a tile: the volt edge and the halo */
 export const CURSOR_TILE = cx(
   "outline-none focus-visible:outline-none",
-  "focus:border-lc-volt focus:inset-ring focus:inset-ring-lc-volt focus:shadow-lc-focus",
-  "data-cursor:border-lc-volt data-cursor:inset-ring data-cursor:inset-ring-lc-volt data-cursor:shadow-lc-focus",
+  "focus:border-lc-chalk focus:inset-ring focus:inset-ring-lc-chalk focus:shadow-lc-focus",
+  "data-cursor:border-lc-chalk data-cursor:inset-ring data-cursor:inset-ring-lc-chalk data-cursor:shadow-lc-focus",
 );
 
 /** The cursor on a full-width row-like button (Disclosure): the row ring, 2 px volt outline and a 6 % volt tint */
 export const CURSOR_ROW = cx(
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lc-volt focus-visible:bg-lc-volt/6",
-  "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-1 in-data-[input=pad]:focus:outline-lc-volt in-data-[input=pad]:focus:bg-lc-volt/6 in-data-[input=pad]:focus:shadow-none",
-  "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-1 data-cursor:outline-lc-volt data-cursor:bg-lc-volt/6",
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lc-chalk focus-visible:bg-lc-chalk/6",
+  "in-data-[input=pad]:focus:outline-2 in-data-[input=pad]:focus:outline-offset-1 in-data-[input=pad]:focus:outline-lc-chalk in-data-[input=pad]:focus:bg-lc-chalk/6 in-data-[input=pad]:focus:shadow-none",
+  "data-cursor:outline-2 data-cursor:outline-solid data-cursor:outline-offset-1 data-cursor:outline-lc-chalk data-cursor:bg-lc-chalk/6",
 );
 
 /** Disabled, one recipe everywhere: native `disabled` or `aria-disabled` */
@@ -64,7 +65,7 @@ export type Tone = "neutral" | "player" | "info" | "good" | "best" | "warn" | "b
 /** A tone's text colour */
 export const TONE_TEXT: Record<Tone, string> = {
   neutral: "text-lc-slate",
-  player: "text-lc-volt",
+  player: "text-lc-volt-ink",
   info: "text-lc-info",
   good: "text-lc-gain",
   best: "text-lc-best",

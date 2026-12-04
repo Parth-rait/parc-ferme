@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): tabs lean on the 12 degree slant, no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useEffect, useId, useRef } from "react";
@@ -132,9 +133,9 @@ export function Tabs<T extends string>({
           pointing.current = false;
         }}
         className={cx(
-          "flex min-w-0 gap-1 bg-lc-void/80 p-1 inset-ring inset-ring-lc-line",
-          // One row of a wrapped strip is 48 px tall, so the card radius reads as the same pill
-          wrap ? "flex-wrap rounded-lc-card" : "overflow-x-auto rounded-full [scrollbar-width:none]",
+          "flex min-w-0 gap-1.5 px-3 py-1",
+          // A wrapped strip keeps its rows; a single row scrolls sideways. The side padding holds the slanted ends.
+          wrap ? "flex-wrap" : "overflow-x-auto [scrollbar-width:none]",
           fill ? "w-full" : undefined,
         )}
       >
@@ -158,23 +159,25 @@ export function Tabs<T extends string>({
                 if (reselect || !chosen) onChange(t.id);
               }}
               className={cx(
-                "group lc-title inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full whitespace-nowrap",
+                "group lc-slant lc-title inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg tracking-[0.04em] whitespace-nowrap uppercase",
                 fill ? "flex-1 justify-center px-3" : "px-4",
                 "pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
                 size === "md" ? "min-h-10 text-[15px]" : "min-h-9 text-[14px]",
                 MOTION,
-                chosen ? CHOSEN_PILL : cx("text-lc-slate", HOVER_PILL),
+                chosen ? CHOSEN_PILL : cx("text-lc-chalk", HOVER_PILL),
                 PRESSED_PILL,
                 CURSOR_PILL,
               )}
             >
-              {t.icon ? (
-                <span aria-hidden className={cx("inline-flex", chosen ? undefined : "opacity-70 group-focus:opacity-100")}>
-                  {t.icon}
-                </span>
-              ) : null}
-              {t.label}
-              {t.badge ? <span className="inline-flex not-italic">{t.badge}</span> : null}
+              <span className="lc-unslant inline-flex items-center gap-2">
+                {t.icon ? (
+                  <span aria-hidden className={cx("inline-flex", chosen ? undefined : "opacity-70 group-focus:opacity-100")}>
+                    {t.icon}
+                  </span>
+                ) : null}
+                {t.label}
+                {t.badge ? <span className="inline-flex not-italic">{t.badge}</span> : null}
+              </span>
             </button>
           );
         })}

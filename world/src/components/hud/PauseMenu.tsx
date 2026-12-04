@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (design): Multiplayer is not offered in the pause menu (single-player World), no change to the simulation; see world/UPSTREAM.md.
 "use client";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -194,7 +195,8 @@ export const PauseMenu: React.FC<PauseMenuProps> = (props) => {
         { id: "setup" as const, label: "Garage", icon: "garage" as const },
         // No jumping round the circuit in an online race
         ...(mpRace ? [] : [{ id: "corners" as const, label: "Corners", icon: "corners" as const }]),
-        { id: "multiplayer" as const, label: "Multiplayer", icon: "multiplayer" as const },
+        // Parc Fermé: single-player World; Multiplayer only if an online race is already running (never offered)
+        ...(mpRace ? [{ id: "multiplayer" as const, label: "Multiplayer", icon: "multiplayer" as const }] : []),
         ...(leaderboardPanel ? [{ id: "leaderboard" as const, label: "Lap times", icon: "lapTimes" as const }] : []),
       ] satisfies { id: Panel; label: string; icon: IconName }[],
     [leaderboardPanel, mpRace, conditionsPanel]

@@ -1,3 +1,4 @@
+// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
 /**
  * Circuits the simulator offers, as listed in public/tracks/index.json: RISE Motordrome (built for LibreCorsa,
  * scripts/rwanda-official), hand-built sim circuits (scripts/tracks/port_ac_track.py) and community scans
@@ -46,10 +47,10 @@ export interface CircuitQualityMeta {
 export const CIRCUIT_QUALITY_META: Record<CircuitQuality, CircuitQualityMeta> = {
   original: {
     badge: "ORIGINAL",
-    filterLabel: "LibreCorsa originals",
-    color: "#CCFF00",
+    filterLabel: "Original circuits",
+    color: "#F0291D",
     variant: "solid",
-    description: "Built for LibreCorsa with its own surfaces, kerbs, elevation and trackside scenery.",
+    description: "Built from scratch with its own surfaces, kerbs, elevation and trackside scenery.",
   },
   sim: {
     badge: "SIM GRADE",
@@ -152,8 +153,8 @@ export const circuitRegion = (t: Pick<TrackInfo, "country">): CircuitRegion => C
 export const circuitType = (t: TrackInfo): CircuitType =>
   t.type ?? (/\boval\b/i.test(t.layout) ? "oval" : /\bstreet\b/i.test(`${t.name} ${t.layout}`) ? "street" : "permanent");
 
-/** Who made a circuit's model, for the circuit browser's Modder filter: its credited author, else LibreCorsa itself */
-export const LIBRECORSA_MODDER = "LibreCorsa";
+/** Who made a circuit's model, for the circuit browser's Modder filter: its credited author, else RISE Motordrome's own */
+export const LIBRECORSA_MODDER = "Alp Yalay";
 export const circuitModder = (t: Pick<TrackInfo, "credit">): string => t.credit?.author ?? LIBRECORSA_MODDER;
 
 /** One venue in the circuit browser: its layouts (Daytona's oval and road course) share a card */
