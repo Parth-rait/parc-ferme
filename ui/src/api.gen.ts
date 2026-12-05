@@ -203,6 +203,19 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * AuditRule
+         * @description The rule the backend applied to the verdict: `parc.strategy.config.default_rule_config`,
+         *     `ASSUMED` until a person approves the season's rule file. `matches_rule_file` compares it with
+         *     the race's rule file (null when the file has no such item).
+         */
+        AuditRule: {
+            figure: components["schemas"]["RuleFigure"];
+            /** Key */
+            key: string;
+            /** Matches Rule File */
+            matches_rule_file: boolean | null;
+        };
+        /**
          * CompareRequest
          * @description Mirrors `parc.mcp.tools.compare_laps`: 2 to 4 selections.
          */
@@ -241,6 +254,30 @@ export interface components {
             race_id: string;
             /** View Lap */
             view_lap?: number | null;
+        };
+        /** DecisionAuditResponse */
+        DecisionAuditResponse: {
+            audit_rule?: components["schemas"]["AuditRule"] | null;
+            /** Backend Name */
+            backend_name: string;
+            /** Cut Lap */
+            cut_lap: number;
+            /** Evidence Labels */
+            evidence_labels: ("MEASURED" | "INFERRED" | "MODELLED" | "CITED" | "ASSUMED")[];
+            /** Race Id */
+            race_id: string;
+            /**
+             * Race Rules
+             * @default []
+             */
+            race_rules: components["schemas"]["RaceRule"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unavailable";
+        } & {
+            [key: string]: unknown;
         };
         /** EndpointMetrics */
         EndpointMetrics: {
@@ -344,6 +381,25 @@ export interface components {
             season: number;
         };
         /**
+         * RaceRule
+         * @description One item of the race's rule file (fixed before the race, so no cut). `used_by_audit` is
+         *     true only for the rule the backend applies to the verdict (`AuditRule`).
+         */
+        RaceRule: {
+            citation?: components["schemas"]["RuleCitationOut"] | null;
+            figure: components["schemas"]["RuleFigure"];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Source Hint */
+            source_hint?: string | null;
+            /** Status */
+            status: string;
+            /** Used By Audit */
+            used_by_audit: boolean;
+        };
+        /**
          * RaceStateResponse
          * @description `parc.mcp.views.race_state` flattened at the top level (see its docstring for each key).
          */
@@ -384,6 +440,33 @@ export interface components {
             weekend_coverage: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /** RuleCitationOut */
+        RuleCitationOut: {
+            /** Article */
+            article: string;
+            /** Doc */
+            doc: string;
+            /** Effective Date */
+            effective_date: string;
+            /** Issue */
+            issue: string;
+            /** Page */
+            page?: number | null;
+        };
+        /** RuleFigure */
+        RuleFigure: {
+            /**
+             * Evidence
+             * @enum {string}
+             */
+            evidence: "CITED" | "ASSUMED";
+            /** Source */
+            source: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
         };
         /**
          * SelectionIn
@@ -519,7 +602,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StrategyResponse"];
+                    "application/json": components["schemas"]["DecisionAuditResponse"];
                 };
             };
             /** @description INVALID_ARGUMENT or a refusal code */

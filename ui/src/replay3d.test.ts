@@ -15,6 +15,19 @@ import {
   scenePoint,
   trailRuns,
   webglAvailable,
+  SECTOR_COLOURS,
+  SECTORLESS_COLOUR,
+  controlPoints,
+  fitDistance,
+  labelOrder,
+  labelsOverlap,
+  layoutFrame,
+  pitLaneScenePoints,
+  sectorBreaks,
+  sectorColourIndex,
+  validSectorEnds,
+  viewDirection,
+  EL_3D,
 } from "./replay3d";
 import type { TrailCar } from "./trail";
 
@@ -229,5 +242,122 @@ describe("camera frames", () => {
 describe("WebGL check", () => {
   test("is false where there is no DOM (these tests), so the 2D map is used", () => {
     expect(webglAvailable()).toBe(false);
+  });
+});
+
+describe("sector colours by row index", () => {
+  test("sector 1 ends at ends[0], sector 2 at ends[1]; no marks is one colour", () => {
+    const ends: [number, number] = [10, 25];
+    expect([0, 9, 10, 24, 25, 99].map((i) => sectorColourIndex(i, ends))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(sectorColourIndex(50, null)).toBe(0);
+    expect(SECTOR_COLOURS).toEqual(["#93a6ff", "#e0405f", "#5fc795"]);
+    expect(SECTORLESS_COLOUR).toBe(SECTOR_COLOURS[0]);
+  });
+
+  test("ends must be two finite ascending rows", () => {
+    expect(validSectorEnds([2, 5])).toEqual([2, 5]);
+    expect(validSectorEnds([5, 2])).toBeNull();
+    expect(validSectorEnds([NaN, 2])).toBeNull();
+    expect(validSectorEnds(null)).toBeNull();
+    expect(validSectorEnds([1])).toBeNull();
+  });
+
+  test("the API's row numbers are found among control points even when rows were dropped", () => {
+    // row 1 has no finite y, so it is dropped: kept points come from rows 0, 2, 3, 4, 5, 6
+    const rows: number[][] = [[0, 0], [5, NaN], [100, 0], [200, 100], [100, 200], [0, 100], [0, 50]];
+    const m = buildOutlineModel(rows, ["x_m", "y_m"])!;
+    expect(Array.from(m.sourceRows)).toEqual([0, 2, 3, 4, 5, 6]);
+    const ctrl = controlPoints(m);
+    expect(ctrl.rows).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(sectorBreaks(m, ctrl.rows, [3, 5])).toEqual([2, 4]); // API row 3 is the third kept point
+    expect(sectorBreaks(m, ctrl.rows, null)).toBeNull();
+    expect(sectorBreaks(m, ctrl.rows, [4, 2])).toBeNull();
+  });
+
+  test("control points drop repeats and a closing point equal to the first", () => {
+    const rows: number[][] = [[0, 0], [0, 0], [100, 0], [100, 100], [0, 0]];
+    const m = buildOutlineModel(rows, ["x_m", "y_m"])!;
+    const ctrl = controlPoints(m);
+    expect(ctrl.pts).toHaveLength(3);
+    expect(ctrl.rows).toEqual([0, 2, 3]);
+  });
+});
+
+describe("pit lane polyline mapping", () => {
+  const m = buildOutlineModel(RING3, XYZ)!;
+
+  test("rows map into the outline's scene space; own z is exaggerated from the outline's base", () => {
+    const pts = pitLaneScenePoints(m, { columns: XYZ, values: [[1000, 500, 20], [1400, 500, 30]] })!;
+    expect(pts).toHaveLength(2);
+    expect(pts[0]).toEqual(scenePoint(m, 1000, 500, 0));
+    expect(pts[1][1]).toBeCloseTo(10 * m.scale * Z_EXAGGERATION, 10);
+    expect(pts[1][0]).toBeCloseTo(SCENE_SPAN / 2, 8);
+  });
+
+  test("a row without z takes the height of the nearest outline point; a flat outline stays flat", () => {
+    const pts = pitLaneScenePoints(m, { columns: ["x_m", "y_m"], values: [[1000, 500], [1400, 500]] })!;
+    expect(pts[0][1]).toBe(nearestOutlineHeight(m, 1000, 500));
+    expect(pts[1][1]).toBe(nearestOutlineHeight(m, 1400, 500));
+    const flat = buildOutlineModel(RING2, ["x_m", "y_m"])!;
+    expect(pitLaneScenePoints(flat, { columns: XYZ, values: [[1000, 500, 99], [1400, 500, 99]] })!.every((p) => p[1] === 0)).toBe(true);
+  });
+
+  test("absent, null or too short means no pit lane; unusable rows are skipped", () => {
+    expect(pitLaneScenePoints(m, null)).toBeNull();
+    expect(pitLaneScenePoints(m, undefined)).toBeNull();
+    expect(pitLaneScenePoints(m, { columns: XYZ, values: [[1000, 500, 20]] })).toBeNull();
+    expect(pitLaneScenePoints(m, { columns: XYZ, values: [[1000, 500, 20], [NaN, 1, 1], [1100, 500, 21]] })).toHaveLength(2);
+  });
+});
+
+describe("framing inside insets", () => {
+  test("a full stage fits 85% of the free rectangle and centres the circuit in it", () => {
+    const none = layoutFrame({ mode: "full", insetLeft: 0, insetRight: 0, insetTop: 0, insetBottom: 0 }, 1000, 600);
+    expect(none.mx).toBeCloseTo(0.85, 10);
+    expect(none.my).toBeCloseTo(0.85, 10);
+    expect(none.shift).toEqual({ x: 0, y: 0 });
+    const f = layoutFrame({ mode: "full", insetLeft: 300, insetRight: 0, insetTop: 100, insetBottom: 0 }, 1000, 600);
+    expect(f.mx).toBeCloseTo(0.85 * 0.7, 10);
+    expect(f.my).toBeCloseTo(0.85 * (500 / 600), 10);
+    expect(f.shift.x).toBeCloseTo((300 + 350 - 500) / 1000, 10); // the free rectangle's centre is right of the canvas centre
+    expect(f.shift.y).toBeCloseTo((100 + 250 - 300) / 600, 10);
+  });
+
+  test("a mini stage uses the whole canvas and ignores insets", () => {
+    const f = layoutFrame({ mode: "mini", insetLeft: 300, insetRight: 10, insetTop: 50, insetBottom: 5 }, 380, 250);
+    expect(f.shift).toEqual({ x: 0, y: 0 });
+    expect(f.mx).toBeGreaterThan(0.85);
+  });
+
+  test("a smaller allowed share needs a bigger distance; a wider canvas a smaller one", () => {
+    const m = buildOutlineModel(RING3, XYZ)!;
+    const dir = viewDirection(0, EL_3D);
+    const t: [number, number, number] = [0, 0, 0];
+    const wide = fitDistance(m.points, t, dir, 1.8, 0.85, 0.85);
+    const narrow = fitDistance(m.points, t, dir, 1.8, 0.6, 0.85);
+    expect(narrow).toBeGreaterThan(wide);
+    expect(fitDistance(m.points, t, dir, 3, 0.85, 0.85)).toBeLessThan(wide);
+    expect(wide).toBeGreaterThan(0);
+  });
+
+  test("the view direction is a unit vector at the given elevation", () => {
+    const d = viewDirection(0.7, EL_3D);
+    expect(Math.hypot(...d)).toBeCloseTo(1, 10);
+    expect(d[1]).toBeCloseTo(Math.sin(EL_3D), 10);
+  });
+});
+
+describe("labels", () => {
+  test("order: pinned, then hovered, then tower order, then the rest, once each", () => {
+    expect(labelOrder(["A", "B", "C"], ["C", "D", "A", "B"], "C", "B")).toEqual(["C", "B", "A", "D"]);
+    expect(labelOrder([], ["X"], null, null)).toEqual(["X"]);
+  });
+
+  test("two boxes collide when they overlap with the padding", () => {
+    const a = { x: 0, y: 0, w: 50, h: 18 };
+    expect(labelsOverlap(a, { x: 40, y: 10, w: 50, h: 18 }, 3)).toBe(true);
+    expect(labelsOverlap(a, { x: 52, y: 0, w: 50, h: 18 }, 3)).toBe(true); // 2px apart, inside the 3px air
+    expect(labelsOverlap(a, { x: 54, y: 0, w: 50, h: 18 }, 3)).toBe(false);
+    expect(labelsOverlap(a, { x: 0, y: 30, w: 50, h: 18 }, 3)).toBe(false);
   });
 });

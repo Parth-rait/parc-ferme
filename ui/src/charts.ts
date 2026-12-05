@@ -26,8 +26,14 @@ export const PALETTE = {
   mid: "#8a8f98",
   grey: "#6c727c",
   light: "rgba(255,255,255,0.14)",
-  paper: "rgba(0,0,0,0)",
+  paper: "#05070c",
   accent: "#5fe3d4",
+  /** The knowledge-cut marker on lap-axis charts (raspberry: time). */
+  cut: "#e0405f",
+  /** The model's own line (satin green): the what-if alternative. */
+  model: "#5fc795",
+  /** A measured emphasis line (periwinkle). */
+  measured: "#93a6ff",
 } as const;
 
 /** The standard tyre-compound colours (a compound is not a team: invariant 12 allows them). Soft red,
@@ -171,7 +177,7 @@ function driverOrder(state: RaceState, extra: string[]): string[] {
 const CHART_FONT = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
 
 const AXIS_STYLE = {
-  gridcolor: PALETTE.light,
+  gridcolor: "rgba(255,255,255,0.07)",
   zeroline: false,
   linecolor: PALETTE.light,
   ticks: "outside",
@@ -223,6 +229,7 @@ function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
         line: { width: 0 },
         layer: "below",
       },
+      { type: "line", xref: "x", yref: "paper", x0: cut, x1: cut, y0: 0, y1: 1, line: { color: PALETTE.cut, width: 1.5 } },
     ];
     layout.annotations = [
       {
@@ -274,6 +281,117 @@ export function growGapTip(
   x[n] = s.x[p] + f * (s.x[n] - s.x[p]);
   y[n] = (s.y[p] as number) + f * ((s.y[n] as number) - (s.y[p] as number));
   return { x, y, tip: p };
+}
+
+// ---- track status and weather (the race state's `track_status` and `weather`, drawn as the API sent them) ----
+
+/** Track-status codes as the timing feed names them. Labels only: no number is computed here. */
+const STATUS_NAME: Record<string, string> = {
+  "1": "GREEN",
+  "2": "YELLOW",
+  "4": "SC",
+  "5": "RED FLAG",
+  "6": "VSC",
+  "7": "VSC ENDING",
+};
+/** Most severe first: a code string such as "16" (yellow and VSC seen together) shows as its most severe part. */
+const STATUS_PRIORITY = ["5", "4", "6", "7", "2", "1", "3"];
+
+/** Neutral band fills (invariant 12: no team colours). */
+export const BAND_FILL: Record<StatusBandKind, string> = {
+  SC: "rgba(138,143,152,0.30)",
+  VSC: "rgba(108,114,124,0.24)",
+  RED: "rgba(244,244,244,0.20)",
+};
+
+export type StatusBandKind = "SC" | "VSC" | "RED";
+
+/** The status code the API sent at the cut (the leader's lap at the cut), or null when it sent none. */
+export function statusCode(state: RaceState): string | null {
+  const v = state.track_status?.code?.figure?.value;
+  if (v === undefined || v === null || v === "") return null;
+  return String(v);
+}
+
+/** A shaded band over the laps under SC, VSC or red flag. The API sends one status for the cut lap only, so a band
+ * can cover only that lap: it spans the interval (cut-1, cut] and never reaches past the cut (invariant 3).
+ * Empty when there is no cut, no code, or only green or yellow. */
+export function statusBands(state: RaceState): { x0: number; x1: number; kind: StatusBandKind; meaning: string }[] {
+  const cut = state.cut_lap;
+  if (cut < 1) return [];
+  const kindOf = (code: string | null): StatusBandKind | null => {
+    if (code === null) return null;
+    if (code.includes("5")) return "RED";
+    if (code.includes("4")) return "SC";
+    if (code.includes("6") || code.includes("7")) return "VSC";
+    return null;
+  };
+  const nameOf = (k: StatusBandKind) => STATUS_NAME[k === "RED" ? "5" : k === "SC" ? "4" : "6"];
+  const history = state.track_status?.history;
+  if (history) {
+    const bands: { x0: number; x1: number; kind: StatusBandKind; meaning: string }[] = [];
+    const laps = history.filter((h) => h.lap >= 1 && h.lap <= cut).sort((a, b) => a.lap - b.lap);
+    for (const h of laps) {
+      const kind = kindOf(h.code);
+      if (kind === null) continue;
+      const last = bands[bands.length - 1];
+      if (last && last.kind === kind && last.x1 === h.lap - 1) last.x1 = h.lap;
+      else bands.push({ x0: h.lap - 1, x1: h.lap, kind, meaning: h.meaning.join("; ") || nameOf(kind) });
+    }
+    return bands;
+  }
+  const kind = kindOf(statusCode(state));
+  if (kind === null) return [];
+  const meaning = (state.track_status.meaning ?? []).join("; ") || nameOf(kind);
+  return [{ x0: cut - 1, x1: cut, kind, meaning }];
+}
+
+/** The compact status chip for the race header: the most severe status at the cut, its meaning as the title, and
+ * the evidence of the value it came from. Null evidence when the API sent no code (shown as "—"). */
+export function statusChip(state: RaceState): { text: string; title: string; evidence: Evidence | undefined } | null {
+  const code = statusCode(state);
+  if (code === null) {
+    return { text: "—", title: state.track_status?.note ?? "no track status at the cut", evidence: undefined };
+  }
+  const first = STATUS_PRIORITY.find((c) => code.includes(c));
+  const text = first === undefined ? code : (STATUS_NAME[first] ?? `CODE ${first}`);
+  const title = (state.track_status.meaning ?? []).join("; ") || text;
+  return { text, title, evidence: state.track_status.code?.figure.evidence };
+}
+
+export interface WeatherPart {
+  label: string;
+  text: string;
+  evidence: Evidence | undefined;
+  mode: Mode | undefined;
+}
+
+const WEATHER_PARTS: [key: string, label: string][] = [
+  ["air_temp_c", "Air"],
+  ["track_temp_c", "Track"],
+];
+
+function unitText(unit: string): string {
+  return unit === "degC" ? "°C" : unit;
+}
+
+/** Air and track temperature at the cut, as sent. A missing value is "—" with no evidence tag. */
+export function weatherLine(state: RaceState): WeatherPart[] {
+  return WEATHER_PARTS.map(([key, label]) => {
+    const l = state.weather?.[key] as MaybeLabelled | undefined;
+    const f = l?.figure;
+    if (!f || f.value === null || f.value === undefined) {
+      return { label, text: "—", evidence: undefined, mode: undefined };
+    }
+    return { label, text: `${f.value} ${unitText(f.unit)}`, evidence: f.evidence, mode: f.mode };
+  });
+}
+
+/** The weather as one line of text, e.g. "Air 24.1 °C · Track 38.0 °C". */
+export function weatherText(state: RaceState): string {
+  return weatherLine(state)
+    .map((p) => `${p.label} ${p.text}`)
+    .join(" · ");
 }
 
 function buildGapChart(state: RaceState, pinned: string | null, frac: number | null = null): ChartSpec {
@@ -336,6 +454,28 @@ function buildGapChart(state: RaceState, pinned: string | null, frac: number | n
     ...(layout.annotations ?? []),
     { xref: "paper", yref: "y", x: 0, y: 0, xanchor: "left", yanchor: "bottom", text: "leader (0 s)", showarrow: false, font: { size: 10, color: PALETTE.mid } },
   ];
+  // neutralisation bands, only at or before the cut (statusBands never returns a lap after it)
+  for (const b of statusBands(state)) {
+    layout.shapes = [
+      ...(layout.shapes ?? []),
+      { type: "rect", xref: "x", yref: "paper", x0: b.x0, x1: b.x1, y0: 0, y1: 1, fillcolor: BAND_FILL[b.kind], line: { width: 0 }, layer: "below" },
+    ];
+    layout.annotations = [
+      ...(layout.annotations ?? []),
+      {
+        xref: "x",
+        yref: "paper",
+        x: b.x1,
+        y: 1,
+        xanchor: "right",
+        yanchor: "top",
+        text: b.kind,
+        hovertext: `${b.kind} at lap ${b.x1}: ${b.meaning}`,
+        showarrow: false,
+        font: { size: 10, color: PALETTE.ink },
+      },
+    ];
+  }
   return {
     id: "gap",
     title: "Gap to leader, lap by lap (leader on top)",

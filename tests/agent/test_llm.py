@@ -23,6 +23,7 @@ from parc.agent.llm import (
     LLMUnavailable,
     McpToolClient,
     ModelsConfig,
+    ModelSpec,
     ToolCallError,
     ToolClient,
     _payload_of,
@@ -64,6 +65,31 @@ def test_the_environment_overrides_the_endpoint_and_the_model():
     assert m.resolve_model(c, None, {})[0] == "local_3b"
     with pytest.raises(KeyError):
         m.resolve_model(c, "nonsense", {})
+
+
+def test_api_prices_are_read_per_million_tokens_and_converted_to_per_thousand():
+    c = load_models_config(env={})
+    assert c.models["api"].input_usd_per_1k_tokens == pytest.approx(0.0001)
+    assert c.models["api"].output_usd_per_1k_tokens == pytest.approx(0.0005)
+    assert c.models["local_3b"].input_usd_per_1k_tokens == 0.0
+    assert c.models["local_3b"].output_usd_per_1k_tokens == 0.0
+
+
+def test_the_api_client_costs_money_and_the_local_one_does_not():
+    api = make_llm("api")
+    assert api.local is False
+    assert api._cost(1000, 1000) == pytest.approx(0.0006)
+    assert make_llm("local_3b")._cost(1000, 1000) == 0.0
+
+
+def test_price_rules_explicit_per_1k_wins_and_a_null_price_is_not_guessed():
+    explicit = ModelSpec.model_validate(
+        {"name": "m", "kind": "api", "price_in_per_mtok": 0.10, "input_usd_per_1k_tokens": 0.5}
+    )
+    assert explicit.input_usd_per_1k_tokens == 0.5
+    assert explicit.output_usd_per_1k_tokens == 0.0
+    null = ModelSpec.model_validate({"name": "m", "kind": "api", "price_out_per_mtok": None})
+    assert null.input_usd_per_1k_tokens == 0.0 and null.output_usd_per_1k_tokens == 0.0
 
 
 def test_a_config_file_can_be_pointed_to(tmp_path):
@@ -367,3 +393,44 @@ def test_the_client_can_be_closed_and_restarted(strategy_clean_root):
     assert client._thread is None
     assert client.call("get_race_state", {"race_id": MONZA, "cut_lap": 3})["cut_lap"] == 3
     client.close()
+
+
+def test_the_tool_server_inherits_the_openai_key_and_nothing_else_from_outside_parc(monkeypatch):
+    from parc.agent.llm import _PARC_ENV
+
+    assert _PARC_ENV.fullmatch("OPENAI_API_KEY")
+    assert _PARC_ENV.fullmatch("PARC_LLM_MODEL")
+    assert _PARC_ENV.fullmatch("PYTHONPATH")
+    for name in ("OPENAI_BASE_URL", "PATH", "HOME", "AWS_SECRET_ACCESS_KEY", "MY_PARC"):
+        assert not _PARC_ENV.fullmatch(name)
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-value")
+    monkeypatch.setenv("OPENAI_BASE_URL", "synthetic-url")
+    monkeypatch.setenv("PARC_LLM_MODEL", "api")
+    monkeypatch.setenv("UNRELATED_TOKEN", "synthetic-token")
+    client = McpToolClient()  # building the client starts no subprocess
+    assert client._env["OPENAI_API_KEY"] == "synthetic-value"
+    assert client._env["PARC_LLM_MODEL"] == "api"
+    assert "OPENAI_BASE_URL" not in client._env
+    assert "UNRELATED_TOKEN" not in client._env
+
+
+def test_load_api_key_reads_a_tmp_env_file_and_returns_only_a_flag(tmp_path, monkeypatch):
+    import os
+
+    from parc.agent.llm import API_KEY_NAME, load_api_key
+
+    assert API_KEY_NAME == "OPENAI_API_KEY"
+    monkeypatch.setenv(API_KEY_NAME, "placeholder")
+    monkeypatch.delenv(API_KEY_NAME)  # restored to absent at teardown
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        '# a comment\nOTHER=1\nexport OPENAI_API_KEY="synthetic-value"\n', encoding="utf-8"
+    )
+    assert load_api_key(env_file) is True
+    assert os.environ[API_KEY_NAME] == "synthetic-value"
+    monkeypatch.delenv(API_KEY_NAME)
+    monkeypatch.setenv("PARC_ENV_FILE", str(env_file))  # the default path follows PARC_ENV_FILE
+    assert load_api_key() is True
+    monkeypatch.delenv(API_KEY_NAME)
+    assert load_api_key(tmp_path / "missing.env") is False
+    assert API_KEY_NAME not in os.environ

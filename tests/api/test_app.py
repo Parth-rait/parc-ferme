@@ -776,3 +776,38 @@ def test_openapi_lists_the_positions_endpoint(client):
     assert "/api/race/positions" in spec["paths"]
     props = spec["components"]["schemas"]["PositionSamplesResponse"]["properties"]
     assert {"race_id", "cut_lap", "lap", "from_lap", "drivers", "window_start_s"} <= set(props)
+
+
+# ---- race_rules and audit_rule on the decision audit ----------------------------------------
+
+
+def test_decision_audit_lists_race_rules_and_the_rule_applied(client):
+    body = {"race_id": MONZA, "driver": "LEC", "decision_lap": 20, "view_lap": 30}
+    r = client.post("/api/decision-audit", json=body)
+    assert r.status_code == 200, r.text
+    b = r.json()
+    rules = b["race_rules"]
+    by_key = {x["key"]: x for x in rules}
+    assert by_key["min_distinct_dry_compounds"]["figure"]["value"] == 2
+    # only the rule the backend applies is marked as used by the verdict
+    assert {x["key"]: x["used_by_audit"] for x in rules}["min_distinct_dry_compounds"] is True
+    assert [x["key"] for x in rules if x["used_by_audit"]] == ["min_distinct_dry_compounds"]
+    assert by_key["pit_lane_speed_kph"]["used_by_audit"] is False
+    for x in rules:
+        assert x["figure"]["evidence"] in {"CITED", "ASSUMED"}
+        if x["figure"]["evidence"] == "CITED":
+            assert x["citation"]["article"]
+        else:
+            assert x["citation"] is None and x["source_hint"]
+    # the rule the backend applied: from the strategy default, ASSUMED, matching the rule file
+    assert b["audit_rule"]["key"] == "min_distinct_dry_compounds"
+    assert b["audit_rule"]["figure"]["value"] == 2
+    assert b["audit_rule"]["figure"]["evidence"] == "ASSUMED"
+    assert b["audit_rule"]["matches_rule_file"] is True
+
+
+def test_race_rules_and_audit_rule_empty_when_rules_do_not_load(tmp_path):
+    assert api_app.race_rules(MONZA, tmp_path) == []
+    assert api_app.race_rules("nonsense") == []
+    assert api_app.audit_rule(MONZA, tmp_path) is None
+    assert api_app.audit_rule("nonsense") is None

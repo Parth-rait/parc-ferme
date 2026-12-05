@@ -149,6 +149,52 @@ def test_race_state_contents_at_a_mid_race_cut(synthetic_race):
     assert "weekend_coverage" not in out or out["weekend_coverage"] is None
 
 
+def _status_frame(codes_by_lap: dict[int, str], n_laps: int) -> pd.DataFrame:
+    rows = []
+    for lap in range(1, n_laps + 1):
+        for i, d in enumerate(("AAA", "BBB")):  # AAA leads (earliest lap_end_s); BBB's code differs
+            rows.append(
+                {
+                    "lap": lap,
+                    "driver": d,
+                    "lap_end_s": 90.0 * lap + i,
+                    "track_status": codes_by_lap.get(lap, "1") if i == 0 else "2",
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_track_status_history_is_laps_one_to_cut_from_the_leader():
+    cut = Cut(race_id="r", lap=6)
+    out = views._track_status(
+        _status_frame({3: "4", 4: "4", 6: "6"}, 9), cut
+    )  # frame runs past cut
+    assert [h["lap"] for h in out["history"]] == [1, 2, 3, 4, 5, 6]
+    assert [h["code"] for h in out["history"]] == ["1", "1", "4", "4", "1", "6"]
+    assert out["history"][2]["meaning"] == [views.TRACK_STATUS_MEANING["4"]]
+    assert out["history_evidence"] == "MEASURED" and out["history_source"]
+    assert out["code"]["figure"]["value"] == "6"
+
+
+def test_track_status_history_is_empty_at_cut_zero():
+    out = views._track_status(_status_frame({}, 3), Cut(race_id="r", lap=0))
+    assert out["history"] == []
+
+
+def test_track_status_at_the_cut_is_identical_whatever_happens_after():
+    # two races identical up to lap 5; the second has a safety car from lap 6
+    a = _status_frame({}, 10)
+    b = _status_frame({6: "4", 7: "4", 8: "4"}, 10)
+    cut = Cut(race_id="r", lap=5)
+    assert _dump(views._track_status(a, cut)) == _dump(views._track_status(b, cut))
+    # and the same when each frame is already cut-filtered
+    assert _dump(views._track_status(a[a.lap <= 5], cut)) == _dump(
+        views._track_status(b[b.lap <= 5], cut)
+    )
+    later = Cut(race_id="r", lap=7)
+    assert _dump(views._track_status(a, later)) != _dump(views._track_status(b, later))
+
+
 def test_race_state_at_cut_zero_shows_qualifying_labelled_as_qualifying(synthetic_race):
     store = RaceStore(synthetic_race.root)
     out = race_state(store, Cut(race_id=synthetic_race.race_id, lap=0), weekend_prior_on=False)

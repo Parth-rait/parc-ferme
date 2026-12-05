@@ -131,8 +131,8 @@ stages:
       size: 80623321
     - path: src/parc/data/clean.py
       hash: md5
-      md5: 616ff6bda257c43c254ed3b2a4ab5676
-      size: 38915
+      md5: c5e04b259d89ba44433f6ed173efb0af
+      size: 38966
     - path: src/parc/data/pipeline.py
       hash: md5
       md5: 4afa00a72fe178983b1bb593c9567621
@@ -140,7 +140,7 @@ stages:
     outs:
     - path: data/clean/2024_monza.status.json
       hash: md5
-      md5: e42500e86c1a03a4b483d0f73fd7fde7
+      md5: 737337f352f38e73122082653b899cde
       size: 1329
   clean@2024_miami:
     cmd: python -m parc.data.pipeline clean 2024_miami
@@ -159,8 +159,8 @@ stages:
       size: 92010518
     - path: src/parc/data/clean.py
       hash: md5
-      md5: 616ff6bda257c43c254ed3b2a4ab5676
-      size: 38915
+      md5: c5e04b259d89ba44433f6ed173efb0af
+      size: 38966
     - path: src/parc/data/pipeline.py
       hash: md5
       md5: 4afa00a72fe178983b1bb593c9567621
@@ -168,7 +168,7 @@ stages:
     outs:
     - path: data/clean/2024_miami.status.json
       hash: md5
-      md5: 1f4d5c3755245deba315a7d1786db161
+      md5: edf5b3cbe5851bd0b52676355417a5a1
       size: 1329
   features@2024_monza:
     cmd: python -m parc.data.pipeline features 2024_monza

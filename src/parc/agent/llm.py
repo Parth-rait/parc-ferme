@@ -44,10 +44,43 @@ from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "models.yaml"
+
+# ---- the API key (read from the git-ignored .env, never printed) ---------------------------------
+
+ENV_FILE = REPO_ROOT / ".env"  # PARC_ENV_FILE names another file (tests, a person's own layout)
+API_KEY_NAME = "OPENAI_API_KEY"
+
+
+def load_api_key(path: Path | None = None, name: str = API_KEY_NAME) -> bool:
+    """Set `os.environ[name]` from a `.env` file (`NAME=value`, optional `export `, optional quotes)
+    and say whether it is set. The value is never printed, logged or returned. The file is read only
+    when a caller asks: the API's Ask handler for an `api` model, and `scripts/bench.py`."""
+    if os.environ.get(name):
+        return True
+    if path is None:
+        path = Path(os.environ.get("PARC_ENV_FILE") or ENV_FILE)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, sep, value = line.removeprefix("export ").partition("=")
+        if sep and key.strip() == name:
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            if value:
+                os.environ[name] = value
+                return True
+    return False
+
 
 # ---- configuration ------------------------------------------------------------------------------
 
@@ -63,6 +96,24 @@ class ModelSpec(BaseModel):
     base_url: str | None = None  # a model's own endpoint; None means the file's `base_url`
     input_usd_per_1k_tokens: float = 0.0
     output_usd_per_1k_tokens: float = 0.0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _prices_per_mtok_to_per_1k(cls, data: Any) -> Any:
+        """`config/models.yaml` states prices in US dollars per million tokens (`price_in_per_mtok`,
+        `price_out_per_mtok`). They become the per-1k fields here. An explicit per-1k value wins; a
+        null price is left alone, so the field keeps 0.0 (no price is guessed)."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for mtok, per_1k in (
+            ("price_in_per_mtok", "input_usd_per_1k_tokens"),
+            ("price_out_per_mtok", "output_usd_per_1k_tokens"),
+        ):
+            price = data.get(mtok)
+            if price is not None and per_1k not in data:
+                data[per_1k] = float(price) / 1000
+        return data
 
 
 class ModelsConfig(BaseModel):
@@ -326,9 +377,11 @@ class ToolClient(Protocol):
     def call(self, name: str, args: dict[str, Any]) -> dict[str, Any]: ...
 
 
-# PARC_* settings, and PYTHONPATH so a stack that runs from src/ (the Dockerfile) finds `parc` in the
-# tool server too.
-_PARC_ENV = re.compile(r"PARC_[A-Z0-9_]+|PYTHONPATH")
+# What the tool server inherits from this process: PARC_* settings, PYTHONPATH (so a stack that runs
+# from src/, the Dockerfile, finds `parc` in the tool server too), and OPENAI_API_KEY, which the
+# rules playbook needs when the `api` model is used (the playbook calls the model inside the server).
+# Nothing else from the environment is passed on.
+_PARC_ENV = re.compile(r"PARC_[A-Z0-9_]+|PYTHONPATH|OPENAI_API_KEY")
 
 
 @dataclass
