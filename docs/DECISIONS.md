@@ -600,6 +600,17 @@ Scope: `platform/`. Keep SQLite for the single-instance local portal and its run
 
 Scope: Track B Lab workspace and platform. The Lab may generate, register, browse and use its own synthetic/modelled results and World simulation results without Track A or measured data being online. Measured data is an optional comparison/calibration source and crosses into Track B only through Track A's published interface. The first workspace combines a generated read-only historical catalog with platform-registered runs and their checksummed artifacts; artifact promotion into a curated dataset requires a validated dataset manifest and explicit units/provenance. Neither missing catalog data nor missing measured data is presented as a successful empty import.
 
+### D81 The 2025 holdout is redone with per-race eligibility; the first run is recorded as incomplete (Track A, A7)
+
+Scope: Track A's holdout (PLAN_TRACK_A.md A7; D48). Decided by Neeti on 6 December 2026. Parth to note.
+
+- **The first run.** `make eval-holdout` at commit `60fb008` (freeze written 5 December 2026) ran all 120 pipeline steps without failure and built 24 eligibility records for 2025. No metric scored the 2025 races: `eligibility_agreement_pct` reads the 2022 to 2024 coverage report, and the other gate metrics are repository-wide. Its 16 MET and 2 MISSED lines are therefore not 2025 results. The lock is spent. Its files are kept under `reports/holdout_run1/`.
+- **The redo.** The holdout runs `python -m parc.data.coverage --holdout` as its last step. That path refuses unless `docs/FREEZE.md` exists, scores 2025 only, and writes `reports/holdout_coverage.json` with each race and the pooled agreement. The new gate metric `holdout_eligibility_agreement_pct` reads its pooled figure. The 2022 to 2024 coverage run is unchanged and still refuses 2025.
+- **Not in this holdout.** Decision-direction checks (no code exists, and no 2025 cases are written) and strategy accuracy. Neither is reported as a 2025 result. Each needs its own task and, if it is to be frozen, a further holdout.
+- **The 2025 expectations.** The 24 rows in `eval/eligibility_expectations.yaml` are committed in the same change, so the holdout's expectations are in git. They were drafted from Wikipedia race articles and reviewed by Neeti line by line. Several flags rest on article summaries rather than verbatim text; the notes say which. Austria's aborted start is not counted as shortened, following the file's rule.
+- **Superseded.** The freeze at `60fb008` is replaced by a new `docs/FREEZE.md` written at the commit that carries this change. The old file remains in git history.
+- **Not included.** The `parc.data.quality` empty-table change is parked in `git stash`, not in the frozen code. Whether 2025 needs it is open.
+
 ## Build log
 
 One line per entry: date, task, choice.
