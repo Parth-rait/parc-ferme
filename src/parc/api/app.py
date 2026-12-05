@@ -476,7 +476,22 @@ def env_ask_handler(environ: Mapping[str, str] | None = None) -> AskHandler | No
     if not any(env.get(name) for name in LLM_ENV):
         return None
     from parc.agent.ask import build_ask_handler
-    from parc.agent.llm import McpToolClient, make_llm
+    from parc.agent.llm import (
+        McpToolClient,
+        load_api_key,
+        load_models_config,
+        make_llm,
+        resolve_model,
+    )
+
+    # An `api` model (config/models.yaml) needs its key from the git-ignored .env. Without it the
+    # endpoint answers UNAVAILABLE, as it does with no model at all. Only the key's presence is logged.
+    _, spec = resolve_model(load_models_config(env=env), None, env)
+    if spec.kind == "api" and not load_api_key():
+        log.warning(
+            "the api model needs OPENAI_API_KEY (environment or .env); /api/ask is unavailable"
+        )
+        return None
 
     return build_ask_handler(
         tools=lambda: McpToolClient(["--llm-factory", MCP_LLM_FACTORY]),

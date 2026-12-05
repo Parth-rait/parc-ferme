@@ -438,3 +438,14 @@ dl.verdicts dd { margin: 0 0 4px; color: var(--ink-2); }
 /* lap 0: the outline is hidden before lap 1 ends (knowledge cut), so the empty stage says why */
 .hero .not-started { margin: 22px 0 0; max-width: 520px; font: 300 15px/1.7 var(--display); color: var(--ink-2); display: flex; gap: 12px; align-items: baseline; }
 .hero .not-started .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--raspberry); box-shadow: 0 0 10px var(--raspberry); transform: translateY(-2px); }
+
+/* ---- full race layout ---- */
+.fr-headline { background: var(--glass); border: 1px solid var(--line); border-left: 3px solid var(--teal); padding: 12px 16px; }
+.fr-decision { margin: 0 0 4px; font-family: var(--display); font-size: 20px; font-weight: 500; }
+.fr-sentence { margin: 0 0 8px; color: var(--ink-2); font-size: 15px; }
+.fr-badge { display: inline-block; padding: 5px 10px; margin-bottom: 8px; border: 1px solid var(--line-2); border-left-width: 3px; background: var(--paper); font-weight: 600; }
+.fr-badge-sound, .fr-badge-good_call { border-left-color: var(--green); }
+.fr-badge-poor, .fr-badge-mistake, .fr-badge-unlucky, .fr-badge-lucky { border-left-color: var(--amber); }
+.fr-badge-not_called, .fr-badge-pending, .fr-badge-too_close_to_call, .fr-badge-pending_hindsight { border-left-color: var(--ink-3); }
+.fr-verdict-help summary, .fr-caveats summary { cursor: pointer; color: var(--teal); font-size: 12px; }
+.fr-caveats { padding: 8px 12px; border: 1px solid var(--line); }

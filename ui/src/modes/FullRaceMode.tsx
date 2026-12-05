@@ -5,10 +5,22 @@ import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
 import { RunStatus } from "../components/RunStatus";
 import { useRun } from "../components/useRun";
 import { isStale } from "../stale";
-import { auditRequest, auditSide, nextStep, ruleCitations, type AuditSide } from "../fullrace";
+import {
+  alternatives,
+  auditRequest,
+  auditSide,
+  auditStory,
+  caveatLines,
+  columnTitle,
+  nextStep,
+  ruleCitations,
+  sideBadge,
+  unavailableExplanation,
+  type AuditSide,
+} from "../fullrace";
 import { VERDICT_HELP, VERDICT_ORDER } from "../glossary";
 import { VERDICT_WORDING } from "../charts";
-import type { DecisionAuditRequest, DecisionAuditResult, Mode } from "../types";
+import type { DecisionAuditRequest, DecisionAuditResult, Mode, VerdictCode } from "../types";
 import type { ModeProps } from "./types";
 import "./modes.css";
 
@@ -30,18 +42,22 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
     [ante.run, post.run],
   );
 
+  const story = auditStory(pinned, decisionLap, ante.run?.result.data, post.run?.result.data);
+  const pd = post.run?.result.data;
+  const combined: VerdictCode | undefined = pd?.status === "ok" && pd.verdict && pd.verdict !== "pending_hindsight" ? pd.verdict : undefined;
+  const caveatSides = [ante.run?.result.data, post.run?.result.data]
+    .filter((r): r is DecisionAuditResult => r !== undefined)
+    .map((r) => auditSide(r, r === pd ? "ex_post" : "ex_ante"));
+  const caveats = [...new Set(caveatSides.flatMap((sd) => caveatLines(sd)))];
+
   return (
     <div className="mode mode-fullrace" data-testid="fullrace">
       <Panel title={`Full race: ${pinned ?? "no driver pinned"}, pit call at lap ${decisionLap}`} testId="fullrace-form">
         <div className="explain" data-testid="fr-explain">
           <p>
-            <strong>What this shows.</strong> A check on one driver's pit call, seen two ways in the two panels below. The first is the verdict as it looked
-            at the time (<ModeTag mode="ex_ante" />: only what was known at the cut). The second is the verdict with hindsight (<ModeTag mode="ex_post" />:
-            what happened afterwards). Hindsight stays locked until you press &ldquo;Reveal hindsight&rdquo;.
-          </p>
-          <p>
-            <strong>The verdict is the model's judgement, not a fact.</strong> A call counts as poor when the model is very sure that another choice would
-            have scored clearly more points, and as sound when it is very sure it would not.
+            <strong>What this shows.</strong> One pit call judged twice: once on only what was known at the time (<ModeTag mode="ex_ante" />: what was
+            known at the cut), once with hindsight (<ModeTag mode="ex_post" />: what happened afterwards). Hindsight stays locked until you press
+            &ldquo;Reveal hindsight&rdquo;. Put together they give the model's verdict, which is its judgement, not a fact.
           </p>
           <details className="verdict-key" data-testid="fr-verdict-key">
             <summary>
@@ -98,18 +114,33 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
       </Panel>
       <RunStatus busy={ante.busy} seconds={ante.seconds} error={ante.error} what="The ex_ante audit" onDismiss={ante.clearError} />
       <RunStatus busy={post.busy} seconds={post.seconds} error={post.error} what="The hindsight audit" onDismiss={post.clearError} />
-      <div className="sides">
+      <section className="fr-headline" data-testid="fr-headline">
+        <h3 className="fr-decision" data-testid="fr-decision">{story.decision}</h3>
+        <p className="fr-sentence" data-testid="fr-sentence">{story.sentence}</p>
+        {story.verdictCode && story.verdictWord && (
+          <span className={`fr-badge fr-badge-${story.verdictCode}`} data-testid="fr-final-verdict">
+            Model's verdict: {story.verdictWord}
+          </span>
+        )}
+      </section>
+      <div className="sides fr-sides">
         <Side
           mode="ex_ante"
-          heading={`As it looked at the time (ex_ante), view lap ${ante.run?.result.data.cut_lap ?? cutLap}`}
+          heading={columnTitle("ex_ante", ante.run?.result.data.cut_lap ?? cutLap)}
           result={ante.run?.result.data}
+          verdict={combined}
+          decisionLap={decisionLap}
+          viewLap={cutLap}
           stale={staleOf(ante.run?.body, cutLap)}
           waiting={pinned ? "Not run yet. Choose the pit lap above, then press “Audit at the cut”." : "Not run yet. Pick a car in the timing tower, choose the pit lap, then press “Audit at the cut”."}
         />
         <Side
           mode="ex_post"
-          heading={`With hindsight (ex_post), view lap ${post.run?.result.data.cut_lap ?? hindsightLap}`}
+          heading={columnTitle("ex_post", post.run?.result.data.cut_lap ?? hindsightLap)}
           result={post.run?.result.data}
+          verdict={combined}
+          decisionLap={decisionLap}
+          viewLap={hindsightLap}
           stale={staleOf(post.run?.body, hindsightLap)}
           waiting={pinned ? "Hindsight is locked. Press “Reveal hindsight” to see how this call looks afterwards." : "Hindsight is locked. Pick a car in the timing tower first, then press “Reveal hindsight”."}
         />
@@ -130,23 +161,40 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
           </ul>
         )}
       </Panel>
+      <details className="fr-caveats" data-testid="fr-caveats">
+        <summary>Caveats and limits ({caveats.length})</summary>
+        {caveats.length === 0 ? (
+          <p className="muted small">None yet: run an audit.</p>
+        ) : (
+          <ul>
+            {caveats.map((c) => (
+              <li key={c} className="small">{c}</li>
+            ))}
+          </ul>
+        )}
+      </details>
     </div>
   );
 }
 
-function Side(p: { mode: Mode; heading: string; result: DecisionAuditResult | undefined; stale: boolean; waiting: string }) {
+function Side(p: {
+  mode: Mode;
+  heading: string;
+  result: DecisionAuditResult | undefined;
+  verdict: VerdictCode | undefined;
+  decisionLap: number;
+  viewLap: number;
+  stale: boolean;
+  waiting: string;
+}) {
   const side: AuditSide | null = useMemo(() => (p.result ? auditSide(p.result, p.mode) : null), [p.result, p.mode]);
   const cells = useMemo(() => (side ? rowCells(side.rows) : []), [side]);
+  const badge = sideBadge(p.verdict, p.mode, side !== null && side.status === "ok");
+  const alts = side && side.status === "ok" ? alternatives(side) : [];
   return (
     <Panel
       title={p.heading}
       summary={p.result ? { ...evidenceSummary(p.result), modes: [p.mode] } : undefined}
-      caveatsOpen
-      note={
-        side
-          ? `Backend ${side.backend}. ${side.verdict ? "The verdict is the model's judgement, scored by the simulator that made the recommendation." : ""}`
-          : undefined
-      }
       testId={`side-${p.mode}`}
     >
       {!side ? (
@@ -156,28 +204,24 @@ function Side(p: { mode: Mode; heading: string; result: DecisionAuditResult | un
           {p.stale && <p className="unavailable" data-testid={`side-${p.mode}-stale`}>This result was read at another cut, driver or decision lap than the one set now. Run it again.</p>}
           {side.status === "unavailable" ? (
             <div className="unavailable big" data-testid={`side-${p.mode}-unavailable`}>
-              <strong>Unavailable.</strong> {side.reason ?? "The backend gave no reason."}
+              <strong>Unavailable.</strong> {unavailableExplanation(side.reason, p.decisionLap, p.viewLap)}
             </div>
           ) : (
             <>
-              {side.verdict ? (
-                <div className={`verdict verdict-${side.verdictCode}`} data-testid={`verdict-${p.mode}`}>
-                  <ModeTag mode={p.mode} /> Model's judgement: <strong>{side.verdict}</strong>
-                </div>
-              ) : null}
+              <div className={`fr-badge fr-badge-${badge.tone}`} data-testid={`verdict-${p.mode}`}>
+                <ModeTag mode={p.mode} /> {badge.text}
+              </div>
               {side.verdictNote && <p className="small muted">{side.verdictNote}</p>}
-              <ul className="plain actions">
-                {side.actions.map((a) => (
-                  <li key={a.label}>
-                    <span>{a.label}</span> {a.text} <EvidenceTag evidence={a.evidence} />
-                  </li>
-                ))}
-              </ul>
               {cells.length > 0 ? <CellTable cells={cells} testId={`cells-${p.mode}`} /> : <p className="muted small">No {p.mode} figures in this response.</p>}
-              <p className="small">
-                {side.priorsDominant.length > 0 && <>Priors dominate: {side.priorsDominant.join(", ")}. </>}
-                {side.inventoryUnverified && "Tyre-set inventory is unverified."}
-              </p>
+              {alts.length > 0 && (
+                <ul className="plain actions fr-alts" data-testid={`alts-${p.mode}`}>
+                  {alts.map((a) => (
+                    <li key={a.label}>
+                      <span>{a.label}</span> {a.text} <EvidenceTag evidence={a.evidence} /> <ModeTag mode={p.mode} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </>
           )}
         </>

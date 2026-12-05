@@ -1,22 +1,30 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { COMPOUND_COLOUR, COMPOUND_OUTLINE, evidenceSummary, type Cell, type ChartSpec, type MatrixPanel } from "../charts";
-import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, rowGroup, splitComparePanel, type Selection } from "../compare";
+import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, explainCut, explainQuestion, rowGroup, splitComparePanel, type Selection } from "../compare";
+import { ApiError } from "../api";
+import { askView } from "../ask";
 import { driverColours, stateDriverCodes } from "../palette";
 import { Collapsible, ColourChip, Glossary } from "../components/Help";
 import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
+import { ErrorBanner } from "../components/ErrorBanner";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { RunStatus } from "../components/RunStatus";
 import { useRun } from "../components/useRun";
-import type { CompareRequest, CompareResponse } from "../types";
+import type { AskResult, CompareRequest, CompareResponse } from "../types";
 import type { ModeProps } from "./types";
 import "./modes.css";
 
 type Pick = { driver: string; lap: number };
 
+/** The agent's reply to "Explain this comparison": busy, an answer (or refusal), or an error. */
+type Explain = { kind: "busy" } | { kind: "ask"; result: AskResult } | { kind: "error"; error: unknown };
+
 export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps) {
   const opts = useMemo(() => compareLapOptions(state), [state]);
   const colours = useMemo(() => driverColours(stateDriverCodes(state)), [state]);
   const [picks, setPicks] = useState<Pick[]>([]);
+  const [explain, setExplain] = useState<Explain | null>(null);
+  const explainSeq = useRef(0);
   const { run, error, busy, seconds, start, clearError } = useRun<CompareRequest, CompareResponse>(
     "compare",
     (body, signal) => client.compare(body, signal),
@@ -57,6 +65,29 @@ export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps
 
   const go = () => {
     if (req.body) void start(req.body);
+  };
+
+  // an explanation belongs to the picks and the run it was asked about: a change clears it, and a late reply is dropped
+  const selKey = JSON.stringify(effective);
+  useEffect(() => {
+    explainSeq.current += 1;
+    setExplain(null);
+  }, [selKey, run]);
+
+  const explainRun = async () => {
+    if (!run) return;
+    const sels = run.body.selections;
+    const question = explainQuestion(sels);
+    const cut = explainCut(sels, opts.total);
+    if (!question || cut === null) return;
+    const seq = ++explainSeq.current;
+    setExplain({ kind: "busy" });
+    try {
+      const r = await client.ask({ race_id: raceId, cut_lap: cut, question });
+      if (seq === explainSeq.current) setExplain({ kind: "ask", result: r.data });
+    } catch (e) {
+      if (seq === explainSeq.current) setExplain({ kind: "error", error: e });
+    }
   };
 
   return (
@@ -131,7 +162,14 @@ export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps
           Next: choose the laps above and press Compare. The result appears here.
         </p>
       )}
-      {run && <CompareResult data={run.result.data} ms={run.result.ms} colours={colours} />}
+      {run && (
+        <CompareResult
+          data={run.result.data}
+          ms={run.result.ms}
+          colours={colours}
+          footer={<ExplainBlock explain={explain} onExplain={explainRun} />}
+        />
+      )}
       <Glossary />
     </div>
   );
@@ -239,7 +277,66 @@ function CompareDetail(p: { detail: MatrixPanel; notes: string[]; charts: ChartS
   );
 }
 
-function CompareResult({ data, ms, colours }: { data: CompareResponse; ms: number; colours: Record<string, string> }) {
+/** The button under the table and the agent's reply. The agent explains; the numbers stay the API's. */
+function ExplainBlock({ explain, onExplain }: { explain: Explain | null; onExplain: () => void }) {
+  return (
+    <div className="explain" data-testid="compare-explain-block">
+      <button onClick={onExplain} disabled={explain?.kind === "busy"} data-testid="compare-explain">
+        Explain this comparison
+      </button>
+      {explain?.kind === "busy" && <p className="small muted" data-testid="compare-explain-busy">Asking the agent&hellip;</p>}
+      {explain?.kind === "ask" && <ExplainReply result={explain.result} />}
+      {explain?.kind === "error" && <ExplainError error={explain.error} />}
+    </div>
+  );
+}
+
+function ExplainReply({ result }: { result: AskResult }) {
+  const v = askView(result);
+  const bad = v.status !== "ok";
+  return (
+    <Panel title="Agent reply" summary={evidenceSummary(result)} testId="compare-explain-result">
+      {v.unavailableNote && <div className="unavailable" data-testid="compare-explain-unavailable">{v.unavailableNote}</div>}
+      <div className={bad ? "unavailable" : undefined}>
+        {v.badge && <span className="tag tag-missing" data-testid="compare-explain-badge">{v.badge}</span>}{" "}
+        {v.text ? <span data-testid="compare-explain-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.hint && <div className="hint">{v.hint}</div>}
+      </div>
+      {v.figures.length > 0 && (
+        <table className="plain" data-testid="compare-explain-figures">
+          <tbody>
+            {v.figures.map((f, i) => (
+              <tr key={i} title={f.caveat ?? undefined}>
+                <td>{f.label}</td>
+                <td>
+                  {f.value} {f.unit}
+                </td>
+                <td>
+                  <EvidenceTag evidence={f.evidence} />
+                  <ModeTag mode={f.mode} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
+  );
+}
+
+/** HTTP 503 UNAVAILABLE means the language model is not set up on the API: said plainly, not as a failure. */
+function ExplainError({ error }: { error: unknown }) {
+  if (error instanceof ApiError && error.status === 503 && error.code === "UNAVAILABLE") {
+    return (
+      <div className="unavailable" data-testid="compare-explain-notconfigured">
+        The language model is not configured. The comparison above is unaffected.
+      </div>
+    );
+  }
+  return <ErrorBanner error={error} />;
+}
+
+function CompareResult({ data, ms, colours, footer }: { data: CompareResponse; ms: number; colours: Record<string, string>; footer?: ReactNode }) {
   const panel = useMemo(() => comparePanel(data), [data]);
   const { simple, detail } = useMemo(() => splitComparePanel(panel), [panel]);
   const sector = useMemo(() => buildSectorChart(data, colours), [data, colours]);
@@ -264,6 +361,7 @@ function CompareResult({ data, ms, colours }: { data: CompareResponse; ms: numbe
           </div>
         )}
       </Panel>
+      {footer}
       <ChartBlock c={sector} height={260} />
       <Collapsible title="More detail" hint="tyres, speed traps, zones, speed and elapsed-time traces" testId="compare-more">
         <CompareDetail detail={detail} notes={panel.notes} charts={charts} colours={colours} drivers={drivers} />

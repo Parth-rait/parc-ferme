@@ -278,3 +278,25 @@ def test_a_2025_race_is_refused_before_anything_answers(
     b = r.json()
     assert b["code"] == "OUT_OF_SCOPE_V1" and "holdout" in b["message"].lower()
     assert holdout_tools.calls == [] and llm.prompts == []
+
+
+def test_an_api_model_without_a_key_has_no_handler_and_logs_only_the_name(
+    tmp_path, monkeypatch, caplog
+):
+    import logging
+    import os
+
+    monkeypatch.setenv("OPENAI_API_KEY", "placeholder")
+    monkeypatch.delenv("OPENAI_API_KEY")  # restored to absent at teardown
+    env_file = tmp_path / ".env"
+    env_file.write_text("", encoding="utf-8")
+    monkeypatch.setenv("PARC_ENV_FILE", str(env_file))
+    with caplog.at_level(logging.WARNING, logger="parc.api"):
+        assert env_ask_handler({"PARC_LLM_MODEL": "api"}) is None
+    assert "OPENAI_API_KEY" in caplog.text
+    assert "placeholder" not in caplog.text
+    assert "OPENAI_API_KEY" not in os.environ
+    # with the key in the file, the same environment builds the handler (no model is called)
+    env_file.write_text("OPENAI_API_KEY=synthetic-value\n", encoding="utf-8")
+    assert env_ask_handler({"PARC_LLM_MODEL": "api"}) is not None
+    monkeypatch.delenv("OPENAI_API_KEY")

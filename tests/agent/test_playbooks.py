@@ -259,6 +259,32 @@ def test_each_playbook_has_its_calls_and_arguments():
     }
 
 
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        # a named stop replaces the baseline: "staying out" does not set a stop count
+        (
+            "What if LEC pitted on lap 12 for hards instead of staying out?",
+            {"alt_pit_lap": 12, "alt_compound": "HARD"},
+        ),
+        # after a named stop, "no further stops" means none after that one
+        (
+            "What if LEC pitted on lap 12 and made no further stops?",
+            {"alt_pit_lap": 12, "alt_stops": 1},
+        ),
+        # with no lap named, staying out with no more stops is the alternative itself
+        ("What if LEC stayed out and made no more stops?", {"alt_stops": 0}),
+        ("What if LEC made one more stop?", {"alt_stops": 1}),
+    ],
+)
+def test_what_if_stop_counts_follow_whether_a_stop_lap_is_named(question, expected):
+    cut = Cut(race_id=MONZA, lap=10)
+    s = plan(Playbook.WHAT_IF, question, MONZA, cut, what_if_runs=500)
+    args = s.calls[0].args
+    assert args["driver"] == "LEC" and args["cut_lap"] == 10
+    assert {k: v for k, v in args.items() if k.startswith("alt_")} == expected
+
+
 def test_a_holdout_season_rules_question_names_no_event():
     s = plan(
         Playbook.RULES, "What do the rules say?", "2025_x", Cut(race_id="2025_x", lap=3),
