@@ -13,8 +13,12 @@ import {
   caveatLines,
   columnTitle,
   nextStep,
+  appliedRule,
   ruleCitations,
+  raceRules,
   sideBadge,
+  thresholdRow,
+  thresholdSummary,
   unavailableExplanation,
   type AuditSide,
 } from "../fullrace";
@@ -39,6 +43,16 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
 
   const citations = useMemo(
     () => [...ruleCitations(ante.run?.result.raw), ...ruleCitations(post.run?.result.raw)],
+    [ante.run, post.run],
+  );
+
+  const rules = useMemo(
+    () => raceRules(ante.run?.result.raw ?? post.run?.result.raw),
+    [ante.run, post.run],
+  );
+
+  const applied = useMemo(
+    () => appliedRule(ante.run?.result.raw ?? post.run?.result.raw),
     [ante.run, post.run],
   );
 
@@ -145,20 +159,34 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
           waiting={pinned ? "Hindsight is locked. Press “Reveal hindsight” to see how this call looks afterwards." : "Hindsight is locked. Pick a car in the timing tower first, then press “Reveal hindsight”."}
         />
       </div>
-      <Panel title="Rule citations" testId="fr-citations">
-        {citations.length === 0 ? (
+      <Panel title="Rules" testId="fr-citations">
+        {applied === null && citations.length === 0 && rules.length === 0 ? (
           <p className="muted small" data-testid="fr-no-citations">
-            No rule citations in these responses. The audit endpoint carries none; the agent attaches checked citations in a later step, and none are made
-            up here.
+            No rule file for this race.
           </p>
         ) : (
-          <ul>
-            {citations.map((c) => (
-              <li key={c}>
-                {c} <EvidenceTag evidence="CITED" />
-              </li>
-            ))}
-          </ul>
+          <>
+            {applied && (
+              <p data-testid="fr-applied">
+                {applied.text} <EvidenceTag evidence={applied.evidence} />
+                {applied.matchNote && <span className="muted small"> {applied.matchNote}</span>}
+              </p>
+            )}
+            <ul>
+              {rules.map((r) => (
+                <li key={r.key} data-testid="fr-rule">
+                  {r.label}: {r.value} <EvidenceTag evidence={r.evidence} />{" "}
+                  <strong className="small">{r.usedByAudit ? "used in this verdict" : "for reference"}</strong>{" "}
+                  <span className="muted small">{r.basis}</span>
+                </li>
+              ))}
+              {citations.map((c) => (
+                <li key={c}>
+                  {c} <EvidenceTag evidence="CITED" />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Panel>
       <details className="fr-caveats" data-testid="fr-caveats">
@@ -191,6 +219,8 @@ function Side(p: {
   const cells = useMemo(() => (side ? rowCells(side.rows) : []), [side]);
   const badge = sideBadge(p.verdict, p.mode, side !== null && side.status === "ok");
   const alts = side && side.status === "ok" ? alternatives(side) : [];
+  const thr = side && side.status === "ok" ? thresholdRow(p.result) : null;
+  const thrSummary = thresholdSummary(thr);
   return (
     <Panel
       title={p.heading}
@@ -211,6 +241,19 @@ function Side(p: {
               <div className={`fr-badge fr-badge-${badge.tone}`} data-testid={`verdict-${p.mode}`}>
                 <ModeTag mode={p.mode} /> {badge.text}
               </div>
+              {thr && thrSummary && (
+                <div className="fr-th" data-testid={`fr-th-${p.mode}`}>
+                  <p className="small muted fr-th-q">How firm is this verdict?</p>
+                  <ul className="fr-th-chips">
+                    {thr.map((c) => (
+                      <li key={c.threshold} className={`vk-chip vk-${c.verdict} fr-th-chip`}>
+                        {c.text} <EvidenceTag evidence={c.evidence} />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small fr-th-summary" data-testid={`fr-th-summary-${p.mode}`}>{thrSummary}</p>
+                </div>
+              )}
               {side.verdictNote && <p className="small muted">{side.verdictNote}</p>}
               {cells.length > 0 ? <CellTable cells={cells} testId={`cells-${p.mode}`} /> : <p className="muted small">No {p.mode} figures in this response.</p>}
               {alts.length > 0 && (

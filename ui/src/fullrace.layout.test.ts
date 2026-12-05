@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { auditStory, columnTitle, sideBadge, soundnessOf, unavailableExplanation, auditSide, caveatLines } from "./fullrace";
-import { rowCells } from "./charts";
+import { auditStory, columnTitle, sideBadge, soundnessOf, unavailableExplanation, auditSide, caveatLines, raceRules, appliedRule, thresholdRow, thresholdSummary } from "./fullrace";
+import { rowCells, VERDICT_WORDING } from "./charts";
 import { auditAtFlag, auditPending, auditUnavailable, auditResponse } from "./fixtures";
 import type { DecisionAuditResult } from "./types";
 
@@ -61,5 +61,52 @@ describe("full race layout view-model", () => {
   test("caveats gather backend and priors", () => {
     const lines = caveatLines(auditSide(auditAtFlag, "ex_post"));
     expect(lines.some((l) => l.startsWith("Backend:"))).toBe(true);
+  });
+
+  test("race rules: cited and assumed rows, used-in-verdict flag, empty when absent", () => {
+    const rows = raceRules({
+      race_rules: [
+        { key: "a", label: "Pit lane speed", figure: { value: 80, unit: "km/h", evidence: "CITED", source: "x" }, status: "CITED", citation: { doc: "Sporting Regulations 2024", article: "34.7", issue: "5", effective_date: "2024-02-28" }, source_hint: null, used_by_audit: false },
+        { key: "min_distinct_dry_compounds", label: "Min compounds", figure: { value: 2, unit: "compounds", evidence: "ASSUMED", source: "x" }, status: "ASSUMED", citation: null, source_hint: "Article 30.5", used_by_audit: true },
+      ],
+    });
+    expect(rows[0].basis).toBe("FIA Sporting Regulations 2024, Article 34.7, issue 5 (2024-02-28)");
+    expect(rows[0].evidence).toBe("CITED");
+    expect(rows[0].usedByAudit).toBe(false);
+    expect(rows[1].basis).toBe("Assumed, not yet approved. Source: Article 30.5");
+    expect(rows[1].usedByAudit).toBe(true);
+    expect(raceRules(auditAtFlag)).toEqual([]);
+  });
+
+  test("applied line: the one rule the verdict used, with its match note; null when absent", () => {
+    const base = { audit_rule: { key: "min_distinct_dry_compounds", figure: { value: 2, unit: "compounds", evidence: "ASSUMED", source: "season default" }, matches_rule_file: true } };
+    const a = appliedRule(base);
+    expect(a?.text).toBe("Applied in this verdict: at least 2 dry compounds");
+    expect(a?.evidence).toBe("ASSUMED");
+    expect(a?.matchNote).toBe("(matches the race's rule file)");
+    expect(appliedRule({ audit_rule: { ...base.audit_rule, matches_rule_file: false } })?.matchNote).toBe("(differs from the race's rule file)");
+    expect(appliedRule({ audit_rule: { ...base.audit_rule, matches_rule_file: null } })?.matchNote).toBeNull();
+    expect(appliedRule(auditAtFlag)).toBeNull();
+  });
+
+  test("threshold row: one chip per threshold as sent, each labelled; null when absent or pending", () => {
+    const firm: DecisionAuditResult = { ...auditAtFlag, verdict: "mistake", threshold_verdicts: { "0.5": "mistake", "1": "mistake", "2": "mistake" } };
+    const rows = thresholdRow(firm);
+    expect(rows?.map((r) => r.threshold)).toEqual(["0.5", "1", "2"]);
+    expect(rows?.[0].text).toBe(`0.5 pts: ${VERDICT_WORDING.mistake}`);
+    for (const c of rows ?? []) expect(c.evidence).toBe("ASSUMED");
+    expect(thresholdRow({ ...auditAtFlag, threshold_verdicts: null })).toBeNull();
+    expect(thresholdRow({ ...auditAtFlag, threshold_verdicts: {} })).toBeNull();
+    expect(thresholdRow(undefined)).toBeNull();
+    expect(thresholdRow({ ...auditAtFlag, threshold_verdicts: { "0.5": "pending_hindsight", "1": "pending_hindsight", "2": "pending_hindsight" } })).toBeNull();
+  });
+
+  test("threshold summary: firm when all agree, marginal when they differ, null when empty", () => {
+    const firm: DecisionAuditResult = { ...auditAtFlag, verdict: "mistake", threshold_verdicts: { "0.5": "mistake", "1": "mistake", "2": "mistake" } };
+    expect(thresholdSummary(thresholdRow(firm))).toBe("The same verdict at every threshold: the model's judgement is firm.");
+    const mixed: DecisionAuditResult = { ...auditAtFlag, verdict: "mistake", threshold_verdicts: { "0.5": "good_call", "1": "mistake", "2": "mistake" } };
+    expect(thresholdSummary(thresholdRow(mixed))).toBe("The verdict changes with the threshold: treat it as marginal.");
+    expect(thresholdSummary(null)).toBeNull();
+    expect(thresholdSummary([])).toBeNull();
   });
 });

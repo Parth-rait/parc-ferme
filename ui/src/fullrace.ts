@@ -10,7 +10,7 @@ import {
   type PanelAction,
   type PanelRow,
 } from "./charts";
-import type { DecisionAuditRequest, DecisionAuditResult, Mode } from "./types";
+import type { DecisionAuditRequest, DecisionAuditResult, Evidence, Mode, VerdictCode } from "./types";
 
 export interface AuditRequestResult {
   body: DecisionAuditRequest | null;
@@ -127,6 +127,64 @@ export function ruleCitations(response: unknown): string[] {
   };
   walk(response);
   return out;
+}
+
+export interface RuleRow {
+  key: string;
+  label: string;
+  value: string;
+  evidence: "CITED" | "ASSUMED";
+  basis: string;
+  usedByAudit: boolean;
+}
+
+/** The race's rules (`race_rules`), one row each: value and unit with its evidence, then the FIA citation,
+ * or "Assumed, not yet approved" with the source hint. `usedByAudit` is true only for the rule the verdict
+ * applied. Nothing is invented. */
+export function raceRules(response: unknown): RuleRow[] {
+  const list = (response as { race_rules?: unknown } | null | undefined)?.race_rules;
+  if (!Array.isArray(list)) return [];
+  return list.map((r) => {
+    const x = r as Record<string, any>;
+    const c = x.citation as Record<string, any> | null | undefined;
+    const cited = x.figure?.evidence === "CITED" && c;
+    return {
+      key: String(x.key),
+      label: String(x.label),
+      value: `${x.figure?.value} ${x.figure?.unit ?? ""}`.trim(),
+      evidence: cited ? "CITED" : "ASSUMED",
+      basis: cited
+        ? `FIA ${c.doc}, Article ${c.article}, issue ${c.issue} (${c.effective_date})`
+        : `Assumed, not yet approved. Source: ${x.source_hint ?? "none given"}`,
+      usedByAudit: x.used_by_audit === true,
+    };
+  });
+}
+
+export interface AppliedRule {
+  /** "Applied in this verdict: at least 2 dry compounds". */
+  text: string;
+  evidence: "CITED" | "ASSUMED";
+  /** "(matches the race's rule file)", "(differs from the race's rule file)", or null when the file has no such item. */
+  matchNote: string | null;
+}
+
+/** The one rule the verdict applied (`audit_rule`), read off the response; null when absent. */
+export function appliedRule(response: unknown): AppliedRule | null {
+  const a = (response as { audit_rule?: unknown } | null | undefined)?.audit_rule as Record<string, any> | null | undefined;
+  if (!a || typeof a !== "object") return null;
+  const f = (a.figure ?? {}) as Record<string, any>;
+  const matches = a.matches_rule_file;
+  return {
+    text: `Applied in this verdict: at least ${f.value} dry compounds`,
+    evidence: f.evidence === "CITED" ? "CITED" : "ASSUMED",
+    matchNote:
+      typeof matches === "boolean"
+        ? matches
+          ? "(matches the race's rule file)"
+          : "(differs from the race's rule file)"
+        : null,
+  };
 }
 
 export { actionText };
@@ -268,4 +326,47 @@ export function caveatLines(side: AuditSide | null): string[] {
     side.priorsDominant.length > 0 ? `Priors dominate: ${side.priorsDominant.join(", ")}.` : "",
     side.inventoryUnverified ? "Tyre-set inventory is unverified." : "",
   ].filter(Boolean);
+}
+
+// ---- how firm is the verdict? the verdict recomputed at each "clearly better" threshold (D07) ----
+
+export interface ThresholdChip {
+  /** The threshold key exactly as the API sends it (points, as a string). */
+  threshold: string;
+  verdict: VerdictCode;
+  /** "<threshold> pts: <verdict wording>". */
+  text: string;
+  /** The API sends no label for a threshold; a threshold is a chosen input, so it is ASSUMED (glossary). */
+  evidence: Evidence;
+}
+
+export interface ThresholdRow {
+  chips: ThresholdChip[];
+}
+
+/** One chip per threshold verdict the API sent on this result, from the smallest threshold up. Pending values carry no
+ * verdict yet and are left out; no threshold gives null, so the caller shows nothing. */
+export function thresholdRow(result: DecisionAuditResult | null | undefined): ThresholdChip[] | null {
+  const tv = result?.threshold_verdicts;
+  if (!tv) return null;
+  // Object keys put "1" and "2" before "0.5", so sort numerically: the chips read 0.5, 1, 2.
+  const chips: ThresholdChip[] = Object.entries(tv)
+    .filter(([, v]) => v && v !== "pending_hindsight")
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([threshold, verdict]) => ({
+      threshold,
+      verdict,
+      text: `${threshold} pts: ${VERDICT_WORDING[verdict] ?? verdict}`,
+      evidence: "ASSUMED" as const,
+    }));
+  return chips.length > 0 ? chips : null;
+}
+
+/** One plain sentence on the chips: firm when every threshold gives the same verdict, else marginal. */
+export function thresholdSummary(rows: ThresholdChip[] | null | undefined): string | null {
+  if (!rows || rows.length === 0) return null;
+  const same = rows.every((r) => r.verdict === rows[0].verdict);
+  return same
+    ? "The same verdict at every threshold: the model's judgement is firm."
+    : "The verdict changes with the threshold: treat it as marginal.";
 }

@@ -366,12 +366,27 @@ def _stints(fv: pd.DataFrame) -> list[dict]:
 
 def _track_status(fv: pd.DataFrame, cut: Cut) -> dict | None:
     if cut.lap == 0 or fv.empty:
-        return {"note": "the race has not started", "code": None, "meaning": []}
+        return {"note": "the race has not started", "code": None, "meaning": [], "history": []}
+    fv = fv[fv["lap"] <= cut.lap]  # explicit: nothing after the cut reaches the history
     lead = fv[fv["lap"] == cut.lap].sort_values("lap_end_s", kind="stable").iloc[0]
     code = lead["track_status"]
     code = None if pd.isna(code) else str(code)
     meaning = sorted({TRACK_STATUS_MEANING.get(c, f"code {c}") for c in (code or "")})
+    history = []
+    for n, g in fv.sort_values(["lap", "lap_end_s"], kind="stable").groupby("lap", sort=True):
+        c = g.iloc[0]["track_status"]  # the leader's lap: the earliest lap_end_s row
+        c = None if pd.isna(c) else str(c)
+        history.append(
+            {
+                "lap": int(n),
+                "code": c,
+                "meaning": sorted({TRACK_STATUS_MEANING.get(x, f"code {x}") for x in (c or "")}),
+            }
+        )
     return {
+        "history": history,
+        "history_evidence": "MEASURED",
+        "history_source": "laps.track_status (leader's lap)",
         "code": _fig(
             code,
             "status code",

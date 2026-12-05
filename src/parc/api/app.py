@@ -15,7 +15,7 @@ strategy logic, never imports `parc.rules.approval` (invariant 8) and imports no
 | `GET /api/race/positions` | `race_id`, `cut_lap` | `position_samples` (D69): the real position samples from the end of lap N-1 to the end of lap N, + envelope |
 | `POST /api/race/compare` | `race_id`, `selections` | the compare payload + envelope |
 | `POST /api/what-if` | `WhatIfRequest` | the backend's result + envelope |
-| `POST /api/decision-audit` | `DecisionAuditRequest` | the backend's result + envelope |
+| `POST /api/decision-audit` | `DecisionAuditRequest` | the backend's result + envelope + `race_rules` (the race's rule file items, `CITED` if approved with a citation, else `ASSUMED` with its source hint, each with `used_by_audit`; read from config/events, never from lap data) + `audit_rule` (the one rule the backend applied, `ASSUMED`, and whether it matches the rule file) |
 | `POST /api/ask` | `AskRequest` | A6's agent (`env_ask_handler`); `UNAVAILABLE` with no model configured |
 | `GET /health` | none | `{"status": "ok"}` |
 | `GET /metrics` | none | latency per endpoint and cost, from this app's own call log |
@@ -229,6 +229,143 @@ class StrategyResponse(Envelope):
     envelope. `status` is `ok` or `unavailable` (then `refusal` and `reason` say why: HTTP 200)."""
 
     status: Literal["ok", "unavailable"]
+
+
+class RuleFigure(BaseModel):
+    value: float | int | str
+    unit: str
+    evidence: Literal["CITED", "ASSUMED"]
+    source: str
+
+
+class RuleCitationOut(BaseModel):
+    doc: str
+    article: str
+    issue: str
+    effective_date: str
+    page: int | None = None
+
+
+class RaceRule(BaseModel):
+    """One item of the race's rule file (fixed before the race, so no cut). `used_by_audit` is
+    true only for the rule the backend applies to the verdict (`AuditRule`)."""
+
+    key: str
+    label: str
+    figure: RuleFigure
+    status: str
+    citation: RuleCitationOut | None = None
+    source_hint: str | None = None
+    used_by_audit: bool
+
+
+class AuditRule(BaseModel):
+    """The rule the backend applied to the verdict: `parc.strategy.config.default_rule_config`,
+    `ASSUMED` until a person approves the season's rule file. `matches_rule_file` compares it with
+    the race's rule file (null when the file has no such item)."""
+
+    key: str
+    figure: RuleFigure
+    matches_rule_file: bool | None
+
+
+# The one rule the baseline backend applies (parc.strategy.baseline, `_rules`).
+AUDIT_RULE_KEY = "min_distinct_dry_compounds"
+
+
+class DecisionAuditResponse(StrategyResponse):
+    race_rules: list[RaceRule] = []
+    audit_rule: AuditRule | None = None
+
+
+def _rule_file(race_id: str, root: Path | None) -> tuple[int, Mapping[str, Any]] | None:
+    """(season, items) of the race's rule file (season file overlaid with the event file), or None
+    if the race id or the file does not load: rules are context, so a bad file never fails the audit."""
+    import re
+
+    from parc.rules.configs import load_rule_config
+
+    m = re.fullmatch(r"(\d{4})_(.+)", race_id)
+    if not m:
+        return None
+    season = int(m.group(1))
+    try:
+        items = load_rule_config(season, m.group(2), root or REPO_ROOT / "config" / "events").items
+    except Exception:  # noqa: BLE001 - rules are context; a bad file never fails the audit
+        log.warning("rule config for %s did not load", race_id)
+        return None
+    return season, items
+
+
+def race_rules(race_id: str, root: Path | None = None) -> list[dict[str, Any]]:
+    """The race's rule items. Empty if none load. Only `AUDIT_RULE_KEY` is used by the audit."""
+    import re
+
+    loaded = _rule_file(race_id, root)
+    if loaded is None:
+        return []
+    season, items = loaded
+    out: list[dict[str, Any]] = []
+    for key, it in items.items():
+        cited = it.status == "CITED" and it.citation is not None
+        page = None
+        if it.source_hint:
+            pm = re.search(r"page (\d+)", it.source_hint)
+            page = int(pm.group(1)) if pm and cited else None
+        out.append(
+            {
+                "key": key,
+                "label": key.replace("_", " ").capitalize(),
+                "figure": {
+                    "value": it.value,
+                    "unit": it.unit,
+                    "evidence": "CITED" if cited else "ASSUMED",
+                    "source": f"config/events/{season}",
+                },
+                "status": it.status,
+                "citation": (
+                    {
+                        "doc": it.citation.doc,
+                        "article": it.citation.article,
+                        "issue": str(it.citation.issue),
+                        "effective_date": it.citation.effective_date.isoformat(),
+                        "page": page,
+                    }
+                    if cited and it.citation
+                    else None
+                ),
+                "source_hint": it.source_hint,
+                "used_by_audit": key == AUDIT_RULE_KEY,
+            }
+        )
+    return out
+
+
+def audit_rule(race_id: str, root: Path | None = None) -> dict[str, Any] | None:
+    """The rule the backend applied, from `default_rule_config(season)`. None on any load error."""
+    from parc.strategy.config import default_rule_config
+
+    loaded = _rule_file(race_id, root)
+    if loaded is None:
+        return None
+    season, items = loaded
+    try:
+        rule = default_rule_config(season)
+    except Exception:  # noqa: BLE001 - an unknown season or a bad strategy config is context, not a failure
+        log.warning("default rule for %s did not load", race_id)
+        return None
+    file_item = items.get(AUDIT_RULE_KEY)
+    matches = None if file_item is None else file_item.value == rule.min_distinct_dry_compounds
+    return {
+        "key": AUDIT_RULE_KEY,
+        "figure": {
+            "value": rule.min_distinct_dry_compounds,
+            "unit": "compounds",
+            "evidence": "ASSUMED",
+            "source": rule.source,
+        },
+        "matches_rule_file": matches,
+    }
 
 
 class AskResponse(BaseModel):
@@ -725,7 +862,7 @@ def create_app(
         )
         return wrap(_clean_reason(payload), req.race_id, req.cut_lap)
 
-    @app.post("/api/decision-audit", response_model=StrategyResponse, responses=_ERRORS)
+    @app.post("/api/decision-audit", response_model=DecisionAuditResponse, responses=_ERRORS)
     def decision_audit(req: DecisionAuditRequest) -> dict[str, Any]:
         payload = call(
             "evaluate_decision",
@@ -739,7 +876,12 @@ def create_app(
         # With no view_lap the backend reads at decision_lap (and answers "unavailable: scrub to
         # at least decision lap + 2"), so that is the cut shown.
         cut = req.view_lap if req.view_lap is not None else req.decision_lap
-        return wrap(_clean_reason(payload), req.race_id, cut)
+        payload = {
+            **_clean_reason(payload),
+            "race_rules": race_rules(req.race_id),
+            "audit_rule": audit_rule(req.race_id),
+        }
+        return wrap(payload, req.race_id, cut)
 
     @app.post("/api/ask", response_model=AskResponse, responses=_ERRORS)
     def ask(req: AskRequest, request: Request) -> dict[str, Any]:

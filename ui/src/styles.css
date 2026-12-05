@@ -449,3 +449,16 @@ dl.verdicts dd { margin: 0 0 4px; color: var(--ink-2); }
 .fr-badge-not_called, .fr-badge-pending, .fr-badge-too_close_to_call, .fr-badge-pending_hindsight { border-left-color: var(--ink-3); }
 .fr-verdict-help summary, .fr-caveats summary { cursor: pointer; color: var(--teal); font-size: 12px; }
 .fr-caveats { padding: 8px 12px; border: 1px solid var(--line); }
+
+/* Track status chip and weather line in the race header (ts- classes only) */
+.ts-strip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; font: 400 11px/1.6 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+.ts-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--ink-3); border-radius: 999px; color: var(--ink); cursor: help; }
+.ts-weather { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ts-wx { display: inline-flex; align-items: center; gap: 6px; }
+.ts-wx b { font-weight: 400; color: var(--ink); letter-spacing: 0.04em; }
+
+.fr-th { margin: 0 0 10px; }
+.fr-th-q { margin: 0 0 4px; }
+.fr-th-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 4px; padding: 0; }
+.fr-th-chip { display: inline-flex; align-items: center; gap: 4px; }
+.fr-th-summary { margin: 0; font-weight: 600; }
