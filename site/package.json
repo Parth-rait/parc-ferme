@@ -1,0 +1,22 @@
+{
+  "name": "parc-ferme-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Parc Fermé front door: an immersive, scroll-driven index of the World, Machine, Laboratory, Simulation, Workshop and Films. Shows no simulator numbers of its own.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4174 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "5.2.5",
+    "@fontsource/share-tech-mono": "5.2.5",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}
