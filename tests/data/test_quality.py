@@ -153,6 +153,15 @@ def test_a_real_error_in_long_runs_is_not_swallowed(synthetic_race_factory, tmp_
         quality_report(_stage(r, tmp_path), [r.race_id])
 
 
+def test_long_run_coverage_of_an_empty_weekend_table_is_empty_not_an_error(tmp_path):
+    from parc.data.quality import _find_params, _long_run_coverage
+
+    d = tmp_path / "2023_spa"
+    d.mkdir()
+    pd.DataFrame().to_parquet(d / "weekend_laps.parquet")
+    assert _long_run_coverage(d, _find_params(tmp_path)) == {}
+
+
 def test_params_are_found_beside_the_clean_root_never_in_the_working_directory(
     tmp_path, monkeypatch
 ):

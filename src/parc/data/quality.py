@@ -159,13 +159,17 @@ def _counts(race_dir: Path) -> pd.DataFrame | None:
 def _long_run_coverage(race_dir: Path, params_path: Path | None) -> dict[str, int] | None:
     """Long-run stints per compound, or None when there is no weekend table or no params file.
 
-    A malformed table or params file is a real error and propagates.
+    An empty table (every weekend session excluded, e.g. 2023_spa) has no stints: {}, not an error.
+    A malformed non-empty table or params file is a real error and propagates.
     """
     wl = race_dir / "weekend_laps.parquet"
     if not wl.is_file() or params_path is None:
         return None
     cfg = yaml.safe_load(params_path.read_text(encoding="utf-8"))["long_runs"]
-    runs = long_runs(pd.read_parquet(wl), LongRunParams(**cfg))
+    laps = pd.read_parquet(wl)
+    if laps.empty:
+        return {}
+    runs = long_runs(laps, LongRunParams(**cfg))
     return {str(k): int(v) for k, v in runs.groupby("compound").size().items()}
 
 
