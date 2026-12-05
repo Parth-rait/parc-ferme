@@ -33,6 +33,7 @@ from parc.data.models import EligibilityParams, RaceConfig, RawWeekend
 from parc.data.sessions import circuit_for, load_circuits, load_race_configs
 
 BUILD_YEARS = (2022, 2023, 2024)
+HOLDOUT_YEARS = (2025,)  # scored only by the holdout path below, after docs/FREEZE.md exists (D48)
 QUARANTINE = "quarantine"  # beside data/clean: races built but failing the leak check
 QUARANTINE_FILE = "quarantine.json"  # the mark on a quarantined race folder
 
@@ -154,6 +155,8 @@ def run_coverage(
     eligibility_out: Path | None = None,
     params_path: Path | None = None,
     quarantine_out: Path | None = None,
+    holdout: bool = False,
+    freeze_path: Path | None = None,
 ) -> dict:
     if loader is None:
         from parc.data.ingest import load_weekend as loader
@@ -161,11 +164,19 @@ def run_coverage(
         from parc.data.clean import build_clean as builder
     if leak_check is None:
         leak_check = leak_check_race
-    bad = [y for y in years if y not in BUILD_YEARS]
-    if bad:
-        raise ValueError(
-            f"years {bad} are outside {BUILD_YEARS}: {RefusalCode.OUT_OF_SCOPE_V1.value}"
-        )
+    if holdout:
+        # The 2025 holdout: only after the freeze file exists (D48). eval-holdout checks the hashes
+        # before its steps run; this checks the file is there, so a manual run cannot open 2025 early.
+        if freeze_path is None or not Path(freeze_path).is_file():
+            raise ValueError("the 2025 holdout is refused: docs/FREEZE.md does not exist (D48)")
+        if tuple(years) != HOLDOUT_YEARS:
+            raise ValueError(f"the holdout scores {HOLDOUT_YEARS} only, not {tuple(years)}")
+    else:
+        bad = [y for y in years if y not in BUILD_YEARS]
+        if bad:
+            raise ValueError(
+                f"years {bad} are outside {BUILD_YEARS}: {RefusalCode.OUT_OF_SCOPE_V1.value}"
+            )
 
     races = sorted(
         (r for r in load_race_configs(config_dir).values() if r.year in years),
@@ -242,8 +253,31 @@ def run_coverage(
     return report
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
     root = Path(__file__).resolve().parents[3]
+    if args == ["--holdout"]:
+        # The 2025 holdout, run as a step of `make eval-holdout` after the freeze. Per race and pooled.
+        report = run_coverage(
+            cache_dir=root / "data" / "fastf1_cache",
+            config_dir=root / "config" / "races",
+            circuits_path=root / "config" / "circuits.yaml",
+            expectations_path=root / "eval" / "eligibility_expectations.yaml",
+            params=load_eligibility_params(root / "params.yaml"),
+            clean_out=root / "data" / "clean",
+            report_path=root / "reports" / "holdout_coverage.json",
+            years=HOLDOUT_YEARS,
+            eligibility_out=root / "data" / "eligibility",
+            params_path=root / "params.yaml",
+            quarantine_out=root / "data" / QUARANTINE,
+            holdout=True,
+            freeze_path=root / "docs" / "FREEZE.md",
+        )
+        print(json.dumps(report["summary"], indent=2))
+        return 0 if report["summary"]["errors"] == 0 else 1
+    if args:
+        print("usage: python -m parc.data.coverage [--holdout]", file=sys.stderr)
+        return 2
     report = run_coverage(
         cache_dir=root / "data" / "fastf1_cache",
         config_dir=root / "config" / "races",

@@ -51,6 +51,17 @@ metrics:
     target: 100.0
     needs_data: true
 
+  # The 2025 holdout's eligibility agreement, from the holdout coverage run (eval-holdout's last step).
+  # eligibility_agreement_pct above reads the 2022 to 2024 coverage report, so it is not a 2025 result.
+  - id: holdout_eligibility_agreement_pct
+    label: "2025 holdout: eligibility agrees with the expectations (H5), per cent, pooled over the races (per race in reports/holdout_coverage.json)"
+    kind: json
+    path: reports/holdout_coverage.json
+    key: summary.agreement_pct
+    op: ">="
+    target: 100.0
+    needs_data: true
+
   - id: leak_tests
     label: "Leak (scramble) tests: store, views, baseline, weekend tables and priors, API cache, agent"
     kind: pytest
@@ -358,3 +369,4 @@ holdout:
     - {name: "2025_yas_marina clean", argv: ["{python}", "-m", "parc.data.pipeline", "clean", "2025_yas_marina"]}
     - {name: "2025_yas_marina features", argv: ["{python}", "-m", "parc.data.pipeline", "features", "2025_yas_marina"]}
     - {name: "2025_yas_marina quality", argv: ["{python}", "-m", "parc.data.pipeline", "quality", "2025_yas_marina"]}
+    - {name: "2025 eligibility (holdout coverage run)", argv: ["{python}", "-m", "parc.data.coverage", "--holdout"]}
