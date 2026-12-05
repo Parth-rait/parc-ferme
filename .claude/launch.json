@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pitwall-demo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5199", "--bind", "127.0.0.1", "--directory", "C:/Users/NEETI/AppData/Local/Temp/claude/s/603898359351/scratchpad/pitwall-demo"],
+      "port": 5199
+    }
+  ]
+}

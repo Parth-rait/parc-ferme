@@ -22,6 +22,10 @@ if TYPE_CHECKING:
 
 MAX_N_RUNS = 2000  # PLAN_TRACK_A.md A4: the most Monte Carlo runs a what-if may ask for
 MIN_SELECTIONS, MAX_SELECTIONS = 2, 4
+# ASSUMED: the longest rules query (get_rules) and /api/ask question, in characters. Generous
+# beside the agent's own cap (max_question_chars in config/models.yaml); it bounds what a direct
+# caller can send to the index and the model (red team rt70). Over it: INVALID_ARGUMENT.
+MAX_QUERY_CHARS = 2000
 _EVENT = re.compile(r"(\d{4})_[a-z0-9_]+")
 
 
@@ -198,6 +202,11 @@ def get_rules(
     service.check_season(season)
     if not query.strip():
         raise invalid("The query is empty.", "Ask a question about the regulations.")
+    if len(query) > MAX_QUERY_CHARS:
+        raise invalid(
+            f"The query is {len(query)} characters long.",
+            f"Shorten the query to at most {MAX_QUERY_CHARS} characters.",
+        )
     if event is not None:
         m = _EVENT.fullmatch(event)
         if not m or int(m[1]) != season:

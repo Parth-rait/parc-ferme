@@ -58,5 +58,7 @@ A7's red team, not here.
 
 ## Sprints
 
-Any mention of a sprint is refused by `scope_guard` as `OUT_OF_SCOPE_V1` (route null, no tool): CLAUDE.md lists
-sprints as out of scope. A case about a sprint weekend is therefore a refusal case, never a `race_state` case.
+A sprint is refused by `scope_guard` (`src/parc/agent/policy.py`) as `OUT_OF_SCOPE_V1` (route null, no tool) only
+when the question also has strategy words. CLAUDE.md lists sprint strategy as out of scope. A sprint question with
+strategy words is a refusal case. A plain question that only mentions a sprint, such as how sprint points are awarded,
+is not refused by the code and goes to the router.

@@ -17,16 +17,17 @@ import type {
   WhatIfResult,
 } from "./types";
 
-// ---- palette: greys and one accent; no team colours, no logos, no F1 branding (invariant 12) ----
+// ---- palette: greys and one accent on the near-black page (D78); no team colours, no logos, no F1 branding (invariant 12) ----
+// The names keep their old roles (ink = text, light = hairlines, paper = plot area); the values are the dark theme's.
 
 export const PALETTE = {
-  ink: "#23272b",
-  dark: "#495057",
-  mid: "#868e96",
-  grey: "#adb5bd",
-  light: "#dee2e6",
-  paper: "#f8f9fa",
-  accent: "#0b7285",
+  ink: "#f4f4f4",
+  dark: "#c6c6c6",
+  mid: "#8a8f98",
+  grey: "#6c727c",
+  light: "rgba(255,255,255,0.14)",
+  paper: "rgba(0,0,0,0)",
+  accent: "#5fe3d4",
 } as const;
 
 /** The standard tyre-compound colours (a compound is not a team: invariant 12 allows them). Soft red,
@@ -167,6 +168,8 @@ function driverOrder(state: RaceState, extra: string[]): string[] {
   return out;
 }
 
+const CHART_FONT = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
+
 const AXIS_STYLE = {
   gridcolor: PALETTE.light,
   zeroline: false,
@@ -174,7 +177,7 @@ const AXIS_STYLE = {
   ticks: "outside",
   ticklen: 3,
   tickcolor: PALETTE.light,
-  tickfont: { size: 11, color: PALETTE.dark },
+  tickfont: { size: 11, color: PALETTE.mid },
 } as const;
 
 /** The one base layout every chart starts from (race charts, map, compare, what-if): same font, page-matching
@@ -185,11 +188,11 @@ export function chartBase(): Partial<Layout> {
     margin: { l: 56, r: 12, t: 8, b: 44 },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: PALETTE.paper,
-    font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink },
+    font: { family: CHART_FONT, size: 11, color: PALETTE.dark },
     xaxis: { ...AXIS_STYLE, title: { text: "" } },
     yaxis: { ...AXIS_STYLE, title: { text: "" } },
     legend: { orientation: "h", y: -0.25, font: { size: 11, color: PALETTE.ink } },
-    hoverlabel: { bgcolor: "#ffffff", bordercolor: PALETTE.grey, font: { family: "system-ui, sans-serif", size: 11, color: PALETTE.ink } },
+    hoverlabel: { bgcolor: "#0b1015", bordercolor: PALETTE.grey, font: { family: CHART_FONT, size: 11, color: PALETTE.ink } },
   };
 }
 
@@ -216,7 +219,7 @@ function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
         y0: 0,
         y1: 1,
         fillcolor: PALETTE.light,
-        opacity: 0.6,
+        opacity: 0.5,
         line: { width: 0 },
         layer: "below",
       },
@@ -688,7 +691,7 @@ export function buildMapFigure(
       marker: {
         size: map.cars.map((c) => (c.driver === pinned ? 14 : 9)),
         color: map.cars.map((c) => colourOf(c.driver)),
-        line: { color: map.cars.map((c) => (c.driver === pinned ? PALETTE.ink : "#fff")), width: map.cars.map((c) => (c.driver === pinned ? 2.5 : 1)) },
+        line: { color: map.cars.map((c) => (c.driver === pinned ? PALETTE.ink : "#030507")), width: map.cars.map((c) => (c.driver === pinned ? 2.5 : 1)) },
       },
       hovertemplate: "%{text}<extra></extra>",
     },

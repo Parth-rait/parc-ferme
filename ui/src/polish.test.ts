@@ -50,6 +50,19 @@ describe("driver colours", () => {
     }
   });
 
+  test("every colour can be read on the near-black page (WCAG contrast at least 4.5 against #030507)", () => {
+    const lum = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const page = lum("#030507");
+    for (const h of DRIVER_PALETTE) expect((lum(h) + 0.05) / (page + 0.05), h).toBeGreaterThanOrEqual(4.5);
+  });
+
   test("a colour does not move with the lap: it comes from every code in the state", () => {
     expect(driverColours(stateDriverCodes(stateAtLap20))).toEqual(driverColours(stateDriverCodes(stateAtLap20)));
     expect(stateDriverCodes(stateAtLap38).sort()).toEqual(["AAA", "BBB", "CCC", "DDD"]);

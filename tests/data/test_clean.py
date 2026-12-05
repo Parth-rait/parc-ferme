@@ -471,9 +471,19 @@ def test_outline_is_the_leaders_own_lap_one_or_empty(tmp_path):
     del raw.race.position_data[leader]
     b = Built(tmp_path, raw=raw)
     o = b.table("track_outline")
-    assert o.empty and list(o.columns) == ["x_m", "y_m"]
+    assert o.empty and list(o.columns) == ["x_m", "y_m", "z_m"]
+    assert o.dtypes.map(lambda d: d.kind).eq("f").all()
     store = RaceStore(b.root)
     assert store.table("track_outline", Cut(race_id=b.race.race_id, lap=1)).empty
+
+
+def test_outline_carries_the_leaders_lap_one_height(built):
+    o, pos = built.table("track_outline"), built.table("positions")
+    laps = built.table("laps")
+    first = laps[laps["lap"] == 1].dropna(subset=["lap_end_s"]).sort_values("lap_end_s")
+    one = pos[(pos["driver"] == first["driver"].iloc[0]) & (pos["lap"] == 1)]
+    assert list(o.columns) == ["x_m", "y_m", "z_m"] and len(o) == len(one) > 0
+    np.testing.assert_allclose(o["z_m"].to_numpy(), one["z_m"].to_numpy())
 
 
 def test_positions_and_outline_match_the_reference(built):

@@ -185,6 +185,22 @@ def test_ask_is_a_structured_unavailable_until_a6(client):
     assert b["race_id"] == MONZA and b["cut_lap"] == 20
 
 
+def test_an_oversized_question_is_invalid_before_any_handler(strategy_clean_root, races_dir):
+    """Red team rt70 on /api/ask: an oversized question is INVALID_ARGUMENT from the request model,
+    with or without an agent; the handler never sees it."""
+    from parc.mcp.tools import MAX_QUERY_CHARS
+
+    calls = []
+    config = ApiConfig(server=ServerConfig(data_root=strategy_clean_root), races_dir=races_dir)
+    for handler in (None, lambda service, request: calls.append(request) or {"status": "ok"}):
+        c = TestClient(create_app(config, ask_handler=handler))
+        for q in ("pit lane speed limit " * 10000, "x" * (MAX_QUERY_CHARS + 1)):
+            r = c.post("/api/ask", json={"race_id": MONZA, "cut_lap": 20, "question": q})
+            b = assert_error(r, 422, "INVALID_ARGUMENT")
+            assert "pit lane" not in json.dumps(b)
+    assert calls == []
+
+
 def test_ask_goes_through_the_one_hook(strategy_clean_root, races_dir):
     calls = []
 

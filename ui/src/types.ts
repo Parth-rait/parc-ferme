@@ -109,6 +109,10 @@ export interface CarPosition {
   z_m: MaybeLabelled;
 }
 
+/** One outline sample: `[x_m, y_m]` for a store built before D78, `[x_m, y_m, z_m]` after it (`columns` says which).
+ * `values` stays `number[][]` so both shapes load; `src/replay3d.ts` reads the third value only when `columns` names `z_m`. */
+export type OutlineRow = [number, number] | [number, number, number];
+
 export interface TrackOutlineBlock {
   label: string;
   outline: TaggedSeries;

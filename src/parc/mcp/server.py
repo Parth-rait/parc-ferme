@@ -32,8 +32,10 @@ FIA documents and their manifest), `--model-dir` (`PARC_MODEL_DIR`, the embeddin
 `--cache-root` (`PARC_CACHE_ROOT`, the FastF1 cache, for the race start times of 2022 to 2024),
 `--index-cache` (`PARC_INDEX_CACHE`, the rules index built by `scripts/build_rules_index.py`),
 `--strategy-config` (`PARC_STRATEGY_CONFIG`, `config/strategy.yaml`, which names the `backend`).
-`--index-factory` and `--llm-factory` (`PARC_MCP_INDEX_FACTORY`, `PARC_MCP_LLM_FACTORY`) take
-`module:callable` and replace the rules index and the language model; tests use them for doubles
+`--index-factory`, `--llm-factory` and `--backend-factory` (`PARC_MCP_INDEX_FACTORY`,
+`PARC_MCP_LLM_FACTORY`, `PARC_MCP_BACKEND_FACTORY`) take `module:callable` and replace the rules
+index, the language model and the strategy backend (called `factory(store, strategy)`; without it
+only `baseline_v1` is served); tests use them for doubles
 and A6 wires the model router through the second. With no language model configured `get_rules`
 answers `UNAVAILABLE`.
 """
@@ -87,6 +89,7 @@ from parc.rules.index import FastembedEmbedder, ModelMissingError, RuleIndex, as
 from parc.rules.index_cache import index_key, load_index_cache, model_identity
 from parc.strategy.baseline import BaselineBackend
 from parc.strategy.config import DEFAULT_PATH, StrategyConfig, load_strategy_config
+from parc.strategy.protocol import StrategyBackend
 
 log = logging.getLogger("parc.mcp")
 
@@ -114,6 +117,9 @@ class ServerConfig:
     strategy_config: Path = DEFAULT_PATH
     freeze_path: Path = DEFAULT_FREEZE  # docs/FREEZE.md: the holdout season opens only with it
     index_factory: Callable[[], RuleIndex] | None = None
+    # Builds the StrategyBackend named in config/strategy.yaml, e.g. Track B's make_backend, given by
+    # `module:callable` so Track A never imports it. None: only baseline_v1 can be served.
+    backend_factory: Callable[[RaceStore, StrategyConfig], StrategyBackend] | None = None
     llm_factory: Callable[[], Any] | None = None
     metrics_path: Path | None = None
     coverage_path: Path | None = None  # None: reports/coverage.json beside data/ (see Service)
@@ -148,6 +154,7 @@ def parse_args(argv: Sequence[str], env: Mapping[str, str] | None = None) -> Ser
         p.add_argument(flag, type=Path, default=Path(env.get(var, default)))
     p.add_argument("--index-factory", default=env.get("PARC_MCP_INDEX_FACTORY"))
     p.add_argument("--llm-factory", default=env.get("PARC_MCP_LLM_FACTORY"))
+    p.add_argument("--backend-factory", default=env.get("PARC_MCP_BACKEND_FACTORY"))
     a = p.parse_args(list(argv))
     metrics = env.get("PARC_MCP_METRICS")
     return ServerConfig(
@@ -159,6 +166,7 @@ def parse_args(argv: Sequence[str], env: Mapping[str, str] | None = None) -> Ser
         strategy_config=a.strategy_config,
         index_factory=_resolve(a.index_factory) if a.index_factory else None,
         llm_factory=_resolve(a.llm_factory) if a.llm_factory else None,
+        backend_factory=_resolve(a.backend_factory) if a.backend_factory else None,
         metrics_path=Path(metrics) if metrics else None,
     )
 
@@ -221,7 +229,7 @@ class Service:
         self._strategy: StrategyConfig | None = None
         self._stores: dict[str, RaceStore] = {}
         self._quality: dict[str, QualityReport | None] = {}
-        self._backend: BaselineBackend | None = None
+        self._backend: StrategyBackend | None = None
         self._index: RuleIndex | None = None
         self._race_dates: dict[str, date | None] | None = None
         self._llm: Any = None
@@ -413,9 +421,10 @@ class Service:
 
     # -- backend, rules index, model
 
-    def backend(self, store: RaceStore) -> BaselineBackend:
+    def backend(self, store: RaceStore) -> StrategyBackend:
+        factory = self.config.backend_factory
         name = self.strategy.backend
-        if name != BASELINE_BACKEND:
+        if factory is None and name != BASELINE_BACKEND:
             raise unavailable(
                 f"The strategy backend {name!r} cannot be built by this server.",
                 f"Set backend: {BASELINE_BACKEND} in config/strategy.yaml.",
@@ -423,7 +432,11 @@ class Service:
         if self._backend is None:
             with self._lock_backend:
                 if self._backend is None:
-                    self._backend = BaselineBackend(store, self.strategy)
+                    self._backend = (
+                        factory(store, self.strategy)
+                        if factory is not None
+                        else BaselineBackend(store, self.strategy)
+                    )
         return self._backend
 
     def _build_index(self) -> RuleIndex:

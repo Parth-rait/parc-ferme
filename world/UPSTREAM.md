@@ -87,7 +87,7 @@ New files: `src/components/home/{TeamsPanel,QuickRace,CircuitSelect,HubGrid,Gara
 
 ## Design pass 3 (the owner's F1 24 collage, 2 December 2026)
 
-Screens rebuilt to the layouts of the owner's F1 24 reference collage, with real team and driver names as a display layer (D47). No simulation file changed.
+Screens rebuilt to the layouts of the owner's F1 24 reference collage, with real team and driver names as a display layer (D75). No simulation file changed.
 
 - New: `src/data/team-looks.ts` (six team looks, twelve driver looks, team liveries), `scripts/verify-team-looks.ts`, `src/components/ui/BrandMark.tsx` (logo slot, `public/brand/`), `src/components/home/GarageViewer.tsx` (live studio car: the World's own LC26 GLB and rig, three.js OrbitControls and RoomEnvironment, no new library).
 - Rebuilt (Parc Fermé files): `HubGrid.tsx` (main menu), `TeamsPanel.tsx` (team select), `QuickRace.tsx` (custom race), `GarageShowroom.tsx` (Overview / Car data / Livery), `scripts/render-team-heroes.ts` and `scripts/car-thumbs/render-team.ts` (renders read the team looks).

@@ -68,7 +68,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from parc.core import Evidence
@@ -158,7 +158,7 @@ class AskRequest(_Request):
 
     race_id: str
     cut_lap: StrictInt
-    question: str
+    question: Annotated[str, Field(max_length=tools.MAX_QUERY_CHARS)]  # rt70; the agent caps lower
     driver: str | None = None
 
 

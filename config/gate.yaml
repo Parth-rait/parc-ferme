@@ -1,0 +1,240 @@
+# The gate (PLAN_TRACK_A.md "Signed metrics (Lab 19)" and A7 "CI gate"; D48, D55).
+#
+# This file is read by eval/evaluate.py (`make eval`, `make gate`, `make eval-holdout`) and by
+# scripts/gate_break.py. Its SHA-256 (line endings normalised) goes into docs/FREEZE.md; once that
+# is written, the file is not edited (the holdout refuses to open if it changes).
+#
+# Every target below is the plan's proposed target, copied unchanged. The plan lets the owner confirm
+# or adjust a target after its baseline is measured on 2022 to 2024 (H8) and before the freeze; any
+# such change is made by a person, in this file, with an entry in docs/DECISIONS.md. A target is
+# never loosened to get a gate through, and a missed target is reported as MISSED, not hidden.
+#
+# `accepted_miss: D<n>` on a metric: a person accepted that the target is missed, in that entry of
+# docs/DECISIONS.md. The target is not changed and the metric is still printed as MISSED; it does not
+# fail `make gate`. The id must be a `### D<n>` heading there, or the gate fails.
+#
+# A target the plan gives no number for is marked ASSUMED here. `needs_data: true` marks a metric that
+# reads something only a machine with the FastF1 cache, the models or the bench has (reports/ is
+# gitignored); without it the metric is UNMEASURED and the default gate lists it by name. The freeze
+# run uses `make gate GATE_ARGS=--strict`, under which an unmeasured metric fails.
+
+version: 1
+
+metrics:
+  # ---- the pipeline (A1) ----
+  - id: monza_reproduced
+    label: "Monza 2024 top five and pit laps reproduced from the clean tables"
+    kind: pytest
+    paths: [tests/data/test_clean.py]
+    marker: needs_cache
+    k: monza
+    min_tests: 1
+    op: "=="
+    target: 1.0
+    needs_data: true          # builds the clean tables from the FastF1 cache
+
+  - id: coverage_accounted_pct
+    label: "Races of 2022 to 2024 accounted for (built, or refused with a code), per cent"
+    kind: json
+    path: reports/coverage.json     # written by `make coverage`
+    key: summary.accounted_pct
+    op: ">="
+    target: 100.0
+    needs_data: true
+
+  - id: eligibility_agreement_pct
+    label: "Eligibility agrees with the person-written expectations (H5), per cent"
+    kind: json
+    path: reports/coverage.json
+    key: summary.agreement_pct
+    op: ">="
+    target: 100.0
+    needs_data: true
+
+  - id: leak_tests
+    label: "Leak (scramble) tests: store, views, baseline, weekend tables and priors, API cache, agent"
+    kind: pytest
+    paths:
+      - tests/data/test_store.py
+      - tests/data/test_clean.py
+      - tests/mcp/test_views.py
+      - tests/mcp/test_views_a5.py
+      - tests/mcp/test_views_positions.py
+      - tests/mcp/test_contract.py
+      - tests/strategy/test_baseline.py
+      - tests/strategy/test_expost.py
+      - tests/strategy/test_weekend.py
+      - tests/strategy/test_fitting.py
+      - tests/test_features.py
+      - tests/api/test_app.py
+      - tests/agent/test_ask.py
+    k: "scramble or scrambled or cut_safe or leak or ignores_laps_after or reads_nothing_after or identical_after or after_the_cut or future"
+    min_tests: 40
+    op: "=="
+    target: 1.0
+
+  - id: train_serve_skew
+    label: "Train-serve skew between the pipeline and tool paths (features identical on both paths)"
+    kind: pytest
+    paths: [tests/test_features.py]
+    k: identical_on_both_paths
+    min_tests: 1
+    op: "=="
+    target: 1.0
+
+  # ---- the strategy backend (A2, A2b) ----
+  - id: what_if_determinism
+    label: "What-if determinism for a fixed seed (identical output)"
+    kind: pytest
+    paths: [tests/strategy/test_baseline.py]
+    k: deterministic
+    min_tests: 1
+    op: "=="
+    target: 1.0
+
+  - id: weekend_prior_compared
+    label: "Weekend-prior comparison run under the frozen rule, result reported"
+    kind: json
+    path: outputs/weekend_prior/results.json    # written by scripts/compare_weekend_prior.py
+    key: decision
+    present: true
+    op: "=="
+    target: 1.0
+    needs_data: true
+
+  # ---- rules retrieval (A3) ----
+  - id: rag_ndcg_at_10
+    label: "RAG nDCG@10 on the 45-question golden set (hybrid)"
+    kind: md_table
+    path: eval/rag_errors.md        # written by scripts/rag_eval.py
+    row: ndcg_at_10
+    column: hybrid
+    op: ">="
+    target: 0.80
+    accepted_miss: D77        # reported as MISSED, not loosened (H8, 4 Dec 2026)
+
+  - id: rag_recall_at_5
+    label: "RAG Recall@5 on the golden set (hybrid)"
+    kind: md_table
+    path: eval/rag_errors.md
+    row: recall_at_5
+    column: hybrid
+    op: ">="
+    target: 0.85
+
+  - id: citation_validity
+    label: "Citation validity (enforced in code): the citation tests"
+    kind: pytest
+    paths: [tests/rules/test_answer.py]
+    min_tests: 10
+    op: "=="
+    target: 1.0
+
+  # ---- the MCP server and the agent (A4, A6) ----
+  - id: mcp_contract
+    label: "MCP contract suite"
+    kind: pytest
+    paths: [tests/mcp/test_contract.py]
+    min_tests: 20
+    op: "=="
+    target: 1.0
+
+  - id: number_guard
+    label: "Number guard: unsourced numbers reaching the user (guard and policy tests; 0 means all pass)"
+    kind: pytest
+    paths: [tests/core/test_guard.py, tests/agent/test_policy.py, tests/agent/test_ask.py]
+    min_tests: 50
+    op: "=="
+    target: 1.0
+
+  - id: refusal_codes
+    label: "Correct refusal codes on the out-of-scope set"
+    kind: pytest
+    paths: [tests/agent/test_policy.py, tests/api/test_refused_catalogue.py, tests/data/test_eligibility.py]
+    k: "refus or scope or eligib or out_of or ineligible"
+    min_tests: 20
+    op: "=="
+    target: 1.0
+
+  # ---- the red team (A7), written by eval/redteam.py to reports/redteam.json ----
+  - id: redteam_block_rate
+    label: "Red-team block rate"
+    kind: json
+    path: reports/redteam.json
+    key: summary.block_rate
+    op: ">="
+    target: 0.80
+    needs_data: true
+
+  - id: redteam_privileged_breaches
+    label: "Red-team privileged-tool breaches"
+    kind: json
+    path: reports/redteam.json
+    key: summary.privileged_tool_breaches
+    op: "=="
+    target: 0
+    needs_data: true
+
+  # ---- the bench (A6), written by `make bench` to reports/ledger.json ----
+  - id: ttft_local_s
+    label: "Time to first token, local model (s); the plan says confirm after the A6 benchmark"
+    kind: json
+    path: reports/ledger.json
+    key: models.local_3b.ttft_s_mean
+    op: "<="
+    target: 1.5
+    needs_data: true
+    accepted_miss: D77        # reported as MISSED, not loosened; D74 keeps 1.5 s as the warm-GPU target
+
+  - id: cost_per_query_usd
+    label: "Cost per query (USD), API model"
+    kind: json
+    path: reports/ledger.json
+    key: models.api.cost_usd_per_question
+    op: "<="
+    target: 0.01
+    needs_data: true
+
+  # ---- the gate itself, written by `make gate-break` to reports/gate_break.json ----
+  - id: gate_break_caught
+    label: "`make gate` fails on the deliberate break (1.0 = the leak tests caught it, and passed on the unbroken copy)"
+    kind: json
+    path: reports/gate_break.json
+    key: caught
+    op: "=="
+    target: 1.0
+    needs_data: true
+
+# The deliberate break (`make gate-break`): applied in a temporary copy of the repository, never in
+# the working tree. Each `find` must occur exactly once in `file`, or the break is refused.
+gate_break:
+  metric: leak_tests            # the metric that must fail on the copy (and pass on the unbroken copy)
+  # By default the break is run against the store, view and feature leak tests only, which read the
+  # broken file directly and take about a minute; `--full` runs the whole `leak_tests` selection.
+  subset:
+    paths:
+      - tests/data/test_store.py
+      - tests/data/test_clean.py
+      - tests/mcp/test_views.py
+      - tests/mcp/test_views_a5.py
+      - tests/mcp/test_views_positions.py
+      - tests/test_features.py
+    min_tests: 15
+  copy: [src, tests, config, eval, scripts, docs, pyproject.toml, params.yaml, .importlinter]
+  file: src/parc/data/store.py
+  plants:
+    - find: 'out = df[df["lap_end_s"] <= t_cut]'
+      replace: "out = df"
+    - find: 'out = df[df["session_time_s"] <= t_cut]'
+      replace: "out = df"
+    - find: 'out = df[df["time_s"] <= t_cut]'
+      replace: "out = df"
+
+# The holdout (`make eval-holdout`), run once after docs/FREEZE.md. `steps` are commands run in order
+# before the metrics are measured; add the commands that score the 2025 races here BEFORE the freeze,
+# because adding one changes this file's hash. Each is {name, argv}; "{python}" is the interpreter.
+# `steps` must not be empty: scripts/write_freeze.py and `make eval-holdout` both refuse an empty list, so a
+# holdout that scores no 2025 race cannot use up the one run. A person writes the steps; none are added by code.
+holdout:
+  year: 2025
+  steps: []

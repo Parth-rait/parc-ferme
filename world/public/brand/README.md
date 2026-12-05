@@ -1,6 +1,6 @@
 # Brand files (owner-supplied)
 
-The UI shows a logo from this folder when the file exists, and a text-and-colour mark when it does not (D47).
+The UI shows a logo from this folder when the file exists, and a text-and-colour mark when it does not (D75).
 Claude does not draw or download logos; put your own files here. SVG or PNG with a transparent background.
 
 - `f1-logo.svg`: top left of the main menu

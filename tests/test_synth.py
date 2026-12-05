@@ -245,7 +245,11 @@ def test_synthetic_race_internal_consistency(synthetic_race):
     assert {"driver", "lap", "session_time_s", "x_m", "y_m", "z_m"} == set(pos.columns)
     res = pd.read_parquet(root / "results.parquet")
     assert res.position.tolist() == list(range(1, 21)) and res.gap_s.iloc[0] == 0.0
-    assert pd.read_parquet(root / "track_outline.parquet").columns.tolist() == ["x_m", "y_m"]
+    assert pd.read_parquet(root / "track_outline.parquet").columns.tolist() == [
+        "x_m",
+        "y_m",
+        "z_m",
+    ]
 
 
 def test_scramble_changes_only_rows_after_the_cut_moment(synthetic_race, tmp_path):

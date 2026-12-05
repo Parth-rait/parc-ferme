@@ -32,9 +32,9 @@ lab-verify: lab-lint lab-test lab-demo architecture
 # ---- Track A (PLAN_TRACK_A.md, D55). Explicit paths only: never bare pytest, never Track B's code. ----
 A_RUN    = $(UV) run --extra track-a
 SRC_A    = $(wildcard src/parc/core src/parc/data src/parc/features.py src/parc/strategy src/parc/rules src/parc/mcp src/parc/agent src/parc/api src/parc/publication)
-TESTS_A  = $(wildcard tests/core tests/data tests/strategy tests/rules tests/mcp tests/agent tests/api tests/publication tests/test_features.py tests/test_synth.py tests/test_conftest_lazy.py tests/test_no_race_constants.py)
+TESTS_A  = $(wildcard tests/core tests/data tests/strategy tests/rules tests/mcp tests/agent tests/api tests/publication tests/test_features.py tests/test_synth.py tests/test_conftest_lazy.py tests/test_no_race_constants.py tests/test_gate.py)
 # Linted but not collected as tests: the shared fixtures and the synthetic generators.
-SUPPORT_A = $(wildcard tests/conftest.py tests/synth.py)
+SUPPORT_A = $(wildcard tests/conftest.py tests/synth.py eval/evaluate.py scripts/freeze_lib.py scripts/write_freeze.py scripts/gate_break.py scripts/audit_check.py eval/redteam.py scripts/load_test.py)
 
 .PHONY: sync test lint data coverage ui-install ui-test ui-build up down
 
@@ -90,3 +90,56 @@ bench:
 # Run by a person, again after any edit to src/parc/rules/index.py or pdfs.py, before sealing or building the container.
 rules-index:
 	$(A_RUN) python scripts/build_rules_index.py
+
+# ---- A7: load and rollback (the plan's Little's Law table and timed rollback drill) ----
+.PHONY: load-test rollback-drill
+
+# Little's Law table at 1, 2 and 4 users against the API started in-process on localhost; writes
+# reports/load_test.md. Needs data/clean. Pass LOAD_ARGS="--url http://127.0.0.1:8000" to use a running stack.
+load-test:
+	$(A_RUN) python scripts/load_test.py $(LOAD_ARGS)
+
+# Brings up the previous commit (a throwaway worktree, project parc-rollback), health-checks it and
+# prints the elapsed seconds. Stops the running stack first. Run by a person: ROLLBACK_REF=HEAD~1.
+rollback-drill:
+	bash scripts/rollback_drill.sh $(ROLLBACK_REF)
+
+# ---- A7: the CI gate, the deliberate break, the freeze and the holdout (config/gate.yaml; D48, D55) ----
+.PHONY: eval gate gate-break eval-holdout audit-pip
+
+# Measures every metric of config/gate.yaml and prints the real numbers; writes reports/eval_summary.json.
+# Always exits 0 when it could measure: a missed target is printed MISSED, never hidden or loosened.
+eval:
+	$(A_RUN) python eval/evaluate.py eval
+
+# Exits 1 if any measured metric misses its target. GATE_ARGS=--strict also fails on a metric that
+# could not be measured here (the freeze run uses it); GATE_ARGS=--from-summary reuses `make eval`.
+gate:
+	$(A_RUN) python eval/evaluate.py gate $(GATE_ARGS)
+
+# Plants a regression (the cut filter removed in RaceStore) in a TEMPORARY COPY of the repository and
+# requires the leak tests to catch it. Exit 1 means caught (so CI runs it as `! make gate-break`), 0 means
+# the gate has a hole, 3 means the break could not be set up. GATE_BREAK_ARGS=--full runs every leak test.
+gate-break:
+	$(A_RUN) python scripts/gate_break.py $(GATE_BREAK_ARGS)
+
+# The 2025 holdout, once: needs docs/FREEZE.md with matching hashes, writes reports/holdout.lock and
+# reports/holdout.json, refuses a second run. Run by a person (PLAN_TRACK_A.md A7, "Freeze and holdout").
+eval-holdout:
+	$(A_RUN) python eval/evaluate.py eval-holdout
+
+# Dependency audit of Track A's locked Python dependencies (needs `uvx pip-audit`, network). A finding
+# fails unless docs/DECISIONS.md carries an `ACCEPTED-VULN: <id> <reason>` line. CI also audits ui/.
+audit-pip:
+	$(UV) export --frozen --no-dev --extra track-a --no-hashes --no-emit-project -o reports/audit-requirements.txt
+	-uvx pip-audit -r reports/audit-requirements.txt --no-deps --disable-pip -f json -o reports/pip-audit.json
+	$(A_RUN) python scripts/audit_check.py pip reports/pip-audit.json
+
+# ---- A7 red team: eval/redteam.jsonl through /api/ask and the MCP tools (scripted model, no network) ----
+.PHONY: redteam
+
+# Runs every case of eval/redteam.jsonl (a Claude-drafted, provisional file) against the real API, agent and
+# tool server over data/clean; writes reports/redteam.json. Exits 1 when the block rate is under 80% or any
+# privileged-tool breach happens; a case that is not stopped is printed NOT STOPPED, never hidden.
+redteam:
+	$(A_RUN) python eval/redteam.py $(REDTEAM_ARGS)

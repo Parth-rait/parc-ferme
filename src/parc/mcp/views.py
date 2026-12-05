@@ -519,30 +519,36 @@ def _pace_by_tyre_age(fv: pd.DataFrame) -> list[dict]:
 
 def _track_outline(store: RaceStore, cut: Cut, positions_block: dict) -> dict:
     """The circuit outline (the store's `track_outline`, hidden before cut 1) as one tagged series
-    of [x, y] points, and the cars of the positions block."""
+    of [x, y, z] points (z is the height; [x, y] for a store built before D78), and the cars of the
+    positions block."""
     cars = positions_block["cars"]
     message = positions_block.get("note")
     try:
         ol = store.table("track_outline", cut)
     except FileNotFoundError:
         ol = None
+    columns = ["x_m", "y_m"]
+    if ol is not None and "z_m" in ol.columns:
+        columns.append("z_m")
     if ol is None or cut.lap == 0:
         points = []
     else:
-        points = [[_clean(x), _clean(y)] for x, y in zip(ol["x_m"], ol["y_m"], strict=True)]
+        points = [[_clean(v) for v in row] for row in zip(*(ol[c] for c in columns), strict=True)]
         points = [p for p in points if None not in p]
     if ol is None and message is None:
         message = "no track outline for this race"
     return {
         "label": _label("Track map at the cut"),
         "outline": {
-            "label": _label("Track outline (map x, y)"),
+            "label": _label(
+                "Track outline (map x, y, z)" if len(columns) == 3 else "Track outline (map x, y)"
+            ),
             "unit": "m",
             "evidence": "MEASURED",
             "source": "track_outline (the leader's lap 1 position samples)",
             "caveat": CAVEAT_OUTLINE,
             "mode": MODE,
-            "columns": ["x_m", "y_m"],
+            "columns": columns,
             "values": points,
         },
         "cars": cars,

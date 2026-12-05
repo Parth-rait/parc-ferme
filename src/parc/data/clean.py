@@ -718,13 +718,14 @@ def _outline(positions: pd.DataFrame, laps: pd.DataFrame) -> pd.DataFrame:
     """The leader's own lap 1 (the first car to finish lap 1), in metres. Never another car's lap,
     which would end after the cut-1 moment: with no position data for the leader it is empty, and
     the map shows nothing."""
-    empty = pd.DataFrame({"x_m": pd.Series(dtype=float), "y_m": pd.Series(dtype=float)})
+    cols = ["x_m", "y_m", "z_m"]  # z_m is the height, metres, not rotated (D78)
+    empty = pd.DataFrame({c: pd.Series(dtype=float) for c in cols})
     first = laps[(laps["lap"] == 1)].dropna(subset=["lap_end_s"]).sort_values("lap_end_s")
     if first.empty or positions.empty:
         return empty
     leader = first["driver"].iloc[0]
     one = positions[(positions["driver"] == leader) & (positions["lap"] == 1)]
-    return one[["x_m", "y_m"]].reset_index(drop=True) if len(one) else empty
+    return one[cols].reset_index(drop=True) if len(one) else empty
 
 
 # --------------------------------------------------------------------------------------------

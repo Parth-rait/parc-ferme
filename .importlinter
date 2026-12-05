@@ -43,6 +43,7 @@ source_modules =
     parc.mcp
     parc.api
     parc.agent
+    parc.publication
 forbidden_modules =
     parc.lab
     parc.runs
@@ -59,6 +60,7 @@ source_modules =
     parc.mcp
     parc.api
     parc.agent
+    parc.publication
 forbidden_modules =
     fastf1
 ignore_imports =
@@ -89,6 +91,7 @@ source_modules =
     parc.mcp
     parc.api
     parc.agent
+    parc.publication
 forbidden_modules =
     parc.strategy.expost
 ignore_imports =
@@ -130,6 +133,7 @@ forbidden_modules =
     parc.mcp
     parc.api
     parc.agent
+    parc.publication
     parc.lab
     parc.runs
     parc.world
@@ -149,6 +153,7 @@ source_modules =
     parc.mcp
     parc.api
     parc.agent
+    parc.publication
     parc.rules.configs
     parc.rules.index
     parc.rules.pdfs
@@ -171,6 +176,7 @@ source_modules =
     parc.rules
     parc.mcp
     parc.agent
+    parc.publication
     parc.lab
     parc.runs
     parc.world
@@ -219,8 +225,30 @@ source_modules =
     parc.strategy
     parc.rules
     parc.mcp
+    parc.publication
     parc.lab
     parc.runs
     parc.world
 forbidden_modules =
     parc.agent
+
+# A7 (D50, invariant 9). parc.publication imports parc.core and parc.data only. parc.data reaches
+# parc.features itself (quality.py, history.py and others read long runs and clean laps), so that
+# chain is ignored here; a direct import of parc.features from parc.publication is still caught.
+[importlinter:contract:publication-imports-only-core-and-data]
+name = parc.publication imports no package but parc.core and parc.data
+type = forbidden
+source_modules =
+    parc.publication
+forbidden_modules =
+    parc.features
+    parc.strategy
+    parc.rules
+    parc.mcp
+    parc.api
+    parc.agent
+    parc.lab
+    parc.runs
+    parc.world
+ignore_imports =
+    parc.data.* -> parc.features
