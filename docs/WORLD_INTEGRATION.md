@@ -1,3 +1,7 @@
+# Historical World integration notes
+
+This file preserves the original W0 checklist. Its statement that `world/` is absent is stale. Current interactive/headless paths and boundaries are recorded in [`ARCHITECTURE_CURRENT.md`](ARCHITECTURE_CURRENT.md) and [`INTEGRATION_MATRIX.md`](INTEGRATION_MATRIX.md).
+
 # World integration: pinned LibreCorsa fork
 
 ## Current state

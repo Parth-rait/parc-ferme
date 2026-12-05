@@ -113,19 +113,35 @@ mod tests {
 
     #[test]
     fn value_with_reason_rules() {
-        let set: ValueWithReason<String> = ValueWithReason { value: Some("x".into()), reason: None };
+        let set: ValueWithReason<String> = ValueWithReason {
+            value: Some("x".into()),
+            reason: None,
+        };
         assert!(set.check("f").is_ok());
-        let null_ok: ValueWithReason<String> = ValueWithReason { value: None, reason: Some("why".into()) };
+        let null_ok: ValueWithReason<String> = ValueWithReason {
+            value: None,
+            reason: Some("why".into()),
+        };
         assert!(null_ok.check("f").is_ok());
-        let null_bad: ValueWithReason<String> = ValueWithReason { value: None, reason: None };
+        let null_bad: ValueWithReason<String> = ValueWithReason {
+            value: None,
+            reason: None,
+        };
         assert!(null_bad.check("f").is_err());
-        let both: ValueWithReason<String> = ValueWithReason { value: Some("x".into()), reason: Some("y".into()) };
+        let both: ValueWithReason<String> = ValueWithReason {
+            value: Some("x".into()),
+            reason: Some("y".into()),
+        };
         assert!(both.check("f").is_err());
     }
 
     #[test]
     fn provenance_needs_a_class() {
-        let empty = Provenance { evidence_class: vec![], native_labels: vec![], caveat: None };
+        let empty = Provenance {
+            evidence_class: vec![],
+            native_labels: vec![],
+            caveat: None,
+        };
         assert!(empty.validate().is_err());
         assert!(count_provenance().validate().is_ok());
     }

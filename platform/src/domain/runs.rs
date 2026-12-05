@@ -163,7 +163,9 @@ impl Availability {
                 Err(format!("{field}: available must have a null reason"))
             }
             (_, Some(reason)) if !reason.is_empty() => Ok(()),
-            (_, _) => Err(format!("{field}: a status other than available needs a reason")),
+            (_, _) => Err(format!(
+                "{field}: a status other than available needs a reason"
+            )),
         }
     }
 }
@@ -177,15 +179,23 @@ impl HashRef {
                 }
             }
             (None, status) if status != AvailabilityStatus::Available => {}
-            (Some(_), _) => return Err(format!("{field}: hash is set but availability is not available")),
-            (None, _) => return Err(format!("{field}: hash is null but availability says available")),
+            (Some(_), _) => {
+                return Err(format!(
+                    "{field}: hash is set but availability is not available"
+                ))
+            }
+            (None, _) => {
+                return Err(format!(
+                    "{field}: hash is null but availability says available"
+                ))
+            }
         }
         self.availability.validate(field)
     }
 }
 
 impl ArtifactRef {
-    fn validate(&self) -> Result<(), String> {
+    pub(crate) fn validate(&self) -> Result<(), String> {
         if self.relpath.is_empty() {
             return Err("artifact relpath is empty".to_owned());
         }
@@ -200,7 +210,10 @@ impl RunManifest {
     /// Checks the rules serde cannot express: null-with-reason pairs, id shapes, hash shapes, provenance.
     pub fn validate(&self) -> Result<(), String> {
         if self.schema_version != "1.0" {
-            return Err(format!("schema_version must be \"1.0\", found {:?}", self.schema_version));
+            return Err(format!(
+                "schema_version must be \"1.0\", found {:?}",
+                self.schema_version
+            ));
         }
         if !ids::is_valid_id(&self.run_id, "run") {
             return Err(format!("run_id {:?} is not a run_ identifier", self.run_id));

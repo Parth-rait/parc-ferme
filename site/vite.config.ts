@@ -41,7 +41,16 @@ function linkedApps(): Plugin {
 
 export default defineConfig({
   plugins: [linkedApps()],
-  server: { port: 4173, strictPort: true },
+  // The Lab workspace calls the same-origin API. Development forwards /api to the local platform;
+  // deployed hosting must route that same prefix to the platform service.
+  server: {
+    port: 4173,
+    strictPort: true,
+    proxy: { "/api": { target: "http://127.0.0.1:8080", changeOrigin: false } },
+  },
   // three.js is most of the bundle; one chunk is fine for a single page
-  build: { chunkSizeWarningLimit: 800 },
+  build: {
+    chunkSizeWarningLimit: 800,
+    rollupOptions: { input: { index: resolve(__dirname, "index.html"), lab: resolve(__dirname, "lab.html") } },
+  },
 });

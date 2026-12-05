@@ -26,12 +26,22 @@ pub struct PortalOverview {
     pub warnings: Vec<String>,
 }
 
-pub async fn build(store: &Store, adapters: &[Box<dyn SystemAdapter>]) -> Result<PortalOverview, StoreError> {
+pub async fn build(
+    store: &Store,
+    adapters: &[Box<dyn SystemAdapter>],
+) -> Result<PortalOverview, StoreError> {
     let systems = adapters::statuses(adapters).await;
     let warnings: Vec<String> = systems
         .iter()
         .filter(|system| system.state != HealthState::Connected)
-        .map(|system| format!("{}: {:?}: {}", system.id.as_str(), system.state, system.reason))
+        .map(|system| {
+            format!(
+                "{}: {:?}: {}",
+                system.id.as_str(),
+                system.state,
+                system.reason
+            )
+        })
         .collect();
     let runs = store.count_runs().await?;
     let sessions = store.count_sessions().await?;
@@ -46,9 +56,18 @@ pub async fn build(store: &Store, adapters: &[Box<dyn SystemAdapter>]) -> Result
         generated_at_utc: now_utc_rfc3339(),
         systems,
         counts: Counts {
-            runs: Attributed { value: runs, provenance: count_provenance() },
-            sessions: Attributed { value: sessions, provenance: count_provenance() },
-            active_jobs: Attributed { value: active_jobs, provenance: count_provenance() },
+            runs: Attributed {
+                value: runs,
+                provenance: count_provenance(),
+            },
+            sessions: Attributed {
+                value: sessions,
+                provenance: count_provenance(),
+            },
+            active_jobs: Attributed {
+                value: active_jobs,
+                provenance: count_provenance(),
+            },
         },
         recent_runs,
         active_jobs: Vec::new(),

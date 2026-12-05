@@ -53,7 +53,11 @@ pub fn temp_dir(prefix: &str) -> PathBuf {
     dir
 }
 
-pub async fn get_json(app: Router, uri: &str, request_id: Option<&str>) -> (StatusCode, HeaderMap, Value) {
+pub async fn get_json(
+    app: Router,
+    uri: &str,
+    request_id: Option<&str>,
+) -> (StatusCode, HeaderMap, Value) {
     let mut builder = Request::builder().method("GET").uri(uri);
     if let Some(id) = request_id {
         builder = builder.header("x-request-id", id);
@@ -62,7 +66,12 @@ pub async fn get_json(app: Router, uri: &str, request_id: Option<&str>) -> (Stat
     let response = app.oneshot(request).await.expect("service is infallible");
     let status = response.status();
     let headers = response.headers().clone();
-    let bytes = response.into_body().collect().await.expect("body").to_bytes();
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("body")
+        .to_bytes();
     let value = if bytes.is_empty() {
         Value::Null
     } else {

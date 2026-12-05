@@ -51,3 +51,6 @@ npm run build      # dist/, with the linked pages copied to dist/apps/
 | `src/styles.css` | the design system |
 
 Reduced motion is honoured: no smoothing, drift, grain or glitch animation.
+# Lab workspace
+
+The first-party Lab workspace is served at `/lab.html`. It browses the generated historical results catalog and the platform's registered runs/artifacts, and can launch the allow-listed standalone synthetic Lab benchmark. Development uses the Vite `/api` proxy to `127.0.0.1:8080`; deployments must send that API prefix to the Rust platform service. See `../docs/LAB_WORKSPACE.md` for catalog generation, API configuration and provenance boundaries.

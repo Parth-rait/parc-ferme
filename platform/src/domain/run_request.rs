@@ -93,11 +93,14 @@ pub fn parse_request(value: &Value) -> Result<RunRequest, String> {
     serde_json::from_value(value.clone()).map_err(|err| format!("run_request: {err}"))
 }
 
-/// Rules that hold for every executor. The platform mints run_id and never accepts client-declared parents,
-/// world commits or fidelity, and it reads no registered inputs.
+/// Rules that hold for every executor. The platform mints run_id and never accepts client-declared parents
+/// or World commits. Each allow-listed executor validates its own fidelity and resolves inputs against its registry.
 pub fn check_common(request: &RunRequest) -> Result<(), String> {
     if request.schema_version != "1.0" {
-        return Err(format!("schema_version must be \"1.0\", found {:?}", request.schema_version));
+        return Err(format!(
+            "schema_version must be \"1.0\", found {:?}",
+            request.schema_version
+        ));
     }
     if !ids::is_valid_id(&request.request_id, "req") {
         return Err("request_id is not a req_ identifier".to_owned());
@@ -114,9 +117,6 @@ pub fn check_common(request: &RunRequest) -> Result<(), String> {
     if request.parent_run_id.value.is_some() {
         return Err("parent_run_id must be null: no parent runs are accepted yet".to_owned());
     }
-    if request.fidelity.is_some() {
-        return Err("fidelity must be null for this executor".to_owned());
-    }
     if request.configuration.is_empty() {
         return Err("configuration must name at least one hash".to_owned());
     }
@@ -125,8 +125,10 @@ pub fn check_common(request: &RunRequest) -> Result<(), String> {
             return Err(format!("configuration.{name} is not a sha256 label"));
         }
     }
-    if !request.inputs.is_empty() {
-        return Err("inputs must be empty: this executor reads no registered inputs".to_owned());
+    for input in &request.inputs {
+        let artifact: super::runs::ArtifactRef = serde_json::from_value(input.clone())
+            .map_err(|err| format!("input artifact reference: {err}"))?;
+        artifact.validate()?;
     }
     for (key, value) in &request.external_refs {
         let mut chars = key.chars();

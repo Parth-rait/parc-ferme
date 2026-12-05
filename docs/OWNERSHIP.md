@@ -9,8 +9,8 @@ Track A (Neeti) investigates real races; Track B (Parth) builds and runs the sim
 | Data | real races from FastF1 caches: every eligible dry Grand Prix of 2022 to 2025, all sessions of the weekend; 2022 to 2024 to build and choose, 2025 as the holdout (D45); FIA documents for those seasons | World races, traces and g-g-v exports; no real data until W9 |
 | Product | Pit Wall Replay with an enforced knowledge cut; what-if engine and decision auditor behind `StrategyBackend`, with its own baseline backend; FIA rules retrieval with checked citations; MCP tool server; local agent behind a policy gate | the World (LibreCorsa fork), race weekend, circuits, ideal driver and energy control, Lab strategy search, the run platform, simulation agents and cockpit, the sim-versus-real bridge |
 | Rules | rule files for the seasons it covers | the dated 2026 rules bundle (D27) |
-| Code | the packages claimed below; `ui/` (its React dashboard, D46); `scripts/fetch_fastf1_cache.py` | `src/parc/lab`, `runs`, `world`, `bridge`; `world/`; `web/` |
-| Tests and Make targets | `tests/` for its own packages (`tests/{core,data,strategy,rules,mcp,agent,api,publication}`, `tests/test_features.py`, and the shared Track A test files `tests/conftest.py`, `tests/synth.py`, `tests/test_synth.py`, `tests/test_no_race_constants.py`, `tests/test_conftest_lazy.py`) and `ui/` tests; `test`, `lint`, `ui-test`, `data`, `coverage`, `eval`, `gate`, `gate-break`, `redteam`, `bench`, `seal-check`, `up`, `down` | `tests/lab` and later `tests/{runs,world,bridge}`; `lab-*`, `architecture` |
+| Code | the packages claimed below; `ui/` (its React dashboard, D46); `scripts/fetch_fastf1_cache.py` | `src/parc/lab`, `learn`, `runs`, `runs_api`, `world`, `bridge`; `platform/`; `world/`; `site/`; `web/` |
+| Tests and Make targets | `tests/` for its own packages (`tests/{core,data,strategy,rules,mcp,agent,api,publication}`, `tests/test_features.py`, and the shared Track A test files `tests/conftest.py`, `tests/synth.py`, `tests/test_synth.py`, `tests/test_no_race_constants.py`, `tests/test_conftest_lazy.py`) and `ui/` tests; `test`, `lint`, `ui-test`, `data`, `coverage`, `eval`, `gate`, `gate-break`, `redteam`, `bench`, `seal-check`, `up`, `down` | `tests/lab`, `tests/learn`, and later `tests/{runs,world,bridge}`; `lab-*`, `learn-verify`, `architecture` |
 
 ## The two interfaces
 
@@ -39,6 +39,8 @@ Changed only by agreement, each in its own section:
 | `runs` | B | W0 |
 | `world` | B | W0 |
 | `bridge` | B | W9 |
+| `learn` | B | W6 |
+| `runs_api` | B | W8 |
 | `core` | built by A, used by both | Track A task A1 (D36) |
 | `strategy` | A | Track A task A2 (`protocol.py`; `baseline.py`, `weekend.py`, `points.py`) |
 | `data` | A | Track A task A1 |
@@ -68,4 +70,4 @@ Changed only by agreement, each in its own section:
 - The fixture question above.
 - CLAUDE.md's data rules name OpenF1 as the real-data source; Track A reads FastF1 caches offline. Track A added a "Track A data" paragraph to the Data rules on 27 November (approved by Neeti); Parth confirmed on 27 November.
 - Track B's requests of Track A (`Split`, `check_disjoint`, `ScriptedLLM`'s home, the publication bundle, roadmap R1 to R6) are listed in `TRACK_A_INTERFACE_REQUESTS.md`, not yet in `PLAN_TRACK_A.md`.
-- `scripts/verify_architecture.py` pins a hash of `BUILD_PROMPT_TRACK_A.md` from before Track A's edits; Track B updates or drops that check.
+- `scripts/verify_architecture.py` checks Track A's prompt boundary and required references; it does not pin a historical prompt hash that Track A owns.

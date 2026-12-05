@@ -24,8 +24,11 @@ import json
 from multiprocessing import Pool
 from pathlib import Path
 
+import yaml
+
 from parc.learn import calibrate_real as cal
 from parc.learn.agents import QLearningAgent
+from parc.learn.env_pit import PitParams
 from parc.learn.real_env import (
     START_COMPOUND_INDEX,
     actual_plan,
@@ -36,7 +39,6 @@ from parc.learn.real_env import (
     replay_cost,
     train_agent,
 )
-from parc.learn.env_pit import PitParams
 from parc.learn.train import check_disjoint
 
 SC_CODES = cal.SC_CODES
@@ -90,8 +92,14 @@ def _grade_race(circ_name: str, rid: str, df, n: int, block: dict, q) -> dict:
     kw, _ = params_from_calibration(block)
     drv, stops, start = _winner(df)
     kw["start_compound"] = START_COMPOUND_INDEX.get(start, 1)
-    rec: dict = {"race_id": rid, "circuit": circ_name, "winner": drv, "winner_stops": stops,
-                 "winner_start": start, "label": MODELLED}
+    rec: dict = {
+        "race_id": rid,
+        "circuit": circ_name,
+        "winner": drv,
+        "winner_stops": stops,
+        "winner_start": start,
+        "label": MODELLED,
+    }
     if n != kw["laps"]:
         rec["skipped"] = f"lap count {n} differs from circuit calibration {kw['laps']}"
         return rec
@@ -103,17 +111,19 @@ def _grade_race(circ_name: str, rid: str, df, n: int, block: dict, q) -> dict:
     o_cost, o_plan = oracle_cost(kw, real)
     rl_cost, rl_plan, rl_rule = greedy_cost(agent, kw, real)
     act_cost, act_err = replay_cost(kw, real, actual_plan(n, stops))
-    rec.update({
-        "oracle_cost_s": round(o_cost, 3),
-        "rl_cost_s": round(rl_cost, 3),
-        "rl_rule_ok": rl_rule,
-        "actual_cost_s": None if act_cost is None else round(act_cost, 3),
-        "actual_not_replayable": act_err,
-        "rl_minus_oracle_s": round(rl_cost - o_cost, 3),
-        "actual_minus_oracle_s": None if act_cost is None else round(act_cost - o_cost, 3),
-        "oracle_plan": list(o_plan),
-        "rl_plan": list(rl_plan),
-    })
+    rec.update(
+        {
+            "oracle_cost_s": round(o_cost, 3),
+            "rl_cost_s": round(rl_cost, 3),
+            "rl_rule_ok": rl_rule,
+            "actual_cost_s": None if act_cost is None else round(act_cost, 3),
+            "actual_not_replayable": act_err,
+            "rl_minus_oracle_s": round(rl_cost - o_cost, 3),
+            "actual_minus_oracle_s": None if act_cost is None else round(act_cost - o_cost, 3),
+            "oracle_plan": list(o_plan),
+            "rl_plan": list(rl_plan),
+        }
+    )
     return rec
 
 
@@ -145,7 +155,7 @@ def preliminary_split(ids, rounds: dict[str, int] | None = None) -> tuple[list[s
         rs = [r for r in fit_c if int(r[:4]) == year]
         k = len(rs) // HOLDOUT_EVERY
         if k:
-            hold += rs[len(rs) - k:]
+            hold += rs[len(rs) - k :]
     if not hold and len(fit_c) >= 2:
         hold = [fit_c[-1]]
     fit = [r for r in fit_c if r not in hold]
@@ -159,7 +169,9 @@ def unseen_block(pooled: dict, rid: str, laps: int) -> dict:
     blk = copy.deepcopy(pooled)
     blk["laps"] = {"label": "MEASURED", "value": float(laps), "source_races": [rid]}
     blk["block_label"] = "POOLED_UNSEEN_CIRCUIT"
-    blk["note"] = f"no fit-year race at {cal.circuit_of(rid)}: pooled coefficients, own lap count {laps}"
+    blk["note"] = (
+        f"no fit-year race at {cal.circuit_of(rid)}: pooled coefficients, own lap count {laps}"
+    )
     return blk
 
 
@@ -170,7 +182,9 @@ def _relabel_preliminary(doc: dict, fit_ids: list[str], holdout: list[str]) -> N
     doc["valid_races"] = []
     doc["holdout_races"] = holdout
     doc["fit_races"] = fit_ids
-    doc["split_check"] = "preliminary: holdout disjoint from fit (check_disjoint); no 2025 (year guard)"
+    doc["split_check"] = (
+        "preliminary: holdout disjoint from fit (check_disjoint); no 2025 (year guard)"
+    )
     doc["notes"] = [PRELIM_NOTE] + list(doc.get("notes", []))
     for block in [doc["pooled_all_circuits"], *doc["circuits"].values()]:
         block.pop("validation_2024", None)
@@ -185,14 +199,25 @@ def _plan(doc: dict, races: dict, holdout: list[str], mode: str, load_errors: di
     for rid in holdout:
         circ = cal.circuit_of(rid)
         if rid not in races:
-            skipped.append({"race_id": rid, "circuit": circ, "skipped": f"could not load: {load_errors.get(rid)}"})
+            skipped.append(
+                {
+                    "race_id": rid,
+                    "circuit": circ,
+                    "skipped": f"could not load: {load_errors.get(rid)}",
+                }
+            )
             continue
         if circ in doc["circuits"]:
             key, block = circ, doc["circuits"][circ]
         elif mode == PRELIMINARY:
-            key, block = f"UNSEEN:{rid}", unseen_block(doc["pooled_all_circuits"], rid, races[rid][1])
+            key, block = (
+                f"UNSEEN:{rid}",
+                unseen_block(doc["pooled_all_circuits"], rid, races[rid][1]),
+            )
         else:
-            skipped.append({"race_id": rid, "circuit": circ, "skipped": "no fit-year block for this circuit"})
+            skipped.append(
+                {"race_id": rid, "circuit": circ, "skipped": "no fit-year block for this circuit"}
+            )
             continue
         policies.setdefault(key, block)
         todo.append((key, circ, rid, block))
@@ -200,7 +225,9 @@ def _plan(doc: dict, races: dict, holdout: list[str], mode: str, load_errors: di
 
 
 def _train_all(policies: dict[str, dict], episodes: int, seed: int, workers: int) -> dict:
-    jobs = [(key, params_from_calibration(block)[0], episodes, seed) for key, block in policies.items()]
+    jobs = [
+        (key, params_from_calibration(block)[0], episodes, seed) for key, block in policies.items()
+    ]
     qs: dict[str, object] = {}
     if jobs:
         with Pool(min(workers, len(jobs))) as pool:
@@ -212,30 +239,51 @@ def _train_all(policies: dict[str, dict], episodes: int, seed: int, workers: int
 def _rounds(config_dir: Path) -> dict[str, int]:
     """Round number per race id, for ordering the holdout. Empty when the config is not there (id order is used)."""
     try:
-        from parc.data.sessions import load_race_configs
-
-        return {rid: int(r.round) for rid, r in load_race_configs(Path(config_dir)).items()}
+        config_dir = Path(config_dir)
+        if (config_dir / "races").is_dir():
+            config_dir = config_dir / "races"
+        rounds = {}
+        for path in sorted(config_dir.glob("*.yaml")):
+            document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            for race in document.get("races", []):
+                rounds[str(race["race_id"])] = int(race["round"])
+        return rounds
     except Exception:  # noqa: BLE001 - ordering falls back to the race id
         return {}
 
 
 def _write_outputs(out: Path, doc: dict, summary: dict, races: list[dict]) -> None:
-    (out / "eval.json").write_text(json.dumps({"summary": summary, "races": races}, indent=2), encoding="utf-8")
+    (out / "eval.json").write_text(
+        json.dumps({"summary": summary, "races": races}, indent=2), encoding="utf-8"
+    )
     print(json.dumps(summary, indent=2))
 
 
 def _insufficient(out: Path, ids: list[str], reason: str) -> int:
-    doc = {"label": PRELIMINARY, "mode": PRELIMINARY, "status": "NOT_CALIBRATED", "reason": reason,
-           "built_races": ids}
+    doc = {
+        "label": PRELIMINARY,
+        "mode": PRELIMINARY,
+        "status": "NOT_CALIBRATED",
+        "reason": reason,
+        "built_races": ids,
+    }
     cal.write(doc, out / "calibration.json")
-    summary = {"label": PRELIMINARY, "mode": PRELIMINARY, "n_graded": 0, "n_skipped": 0, "reason": reason,
-               "built_races": ids}
+    summary = {
+        "label": PRELIMINARY,
+        "mode": PRELIMINARY,
+        "n_graded": 0,
+        "n_skipped": 0,
+        "reason": reason,
+        "built_races": ids,
+    }
     _write_outputs(out, doc, summary, [])
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--clean-root", type=Path, default=Path("data/clean"))
     ap.add_argument("--config-dir", type=Path, default=Path("config/races"))
     ap.add_argument("--out", type=Path, required=True)
@@ -261,8 +309,12 @@ def main(argv: list[str] | None = None) -> int:
     else:
         fit_ids, holdout = preliminary_split(ids, rounds)
         if not fit_ids or not holdout:
-            return _insufficient(args.out, ids, f"no usable preliminary split from {len(ids)} built race(s): "
-                                                 "need one fit race and one held-out race")
+            return _insufficient(
+                args.out,
+                ids,
+                f"no usable preliminary split from {len(ids)} built race(s): "
+                "need one fit race and one held-out race",
+            )
         try:
             doc = cal.calibrate(args.clean_root, fit_ids, seed=args.seed)
         except RuntimeError as e:
@@ -304,14 +356,17 @@ def main(argv: list[str] | None = None) -> int:
         "fit_races": fit_ids,
         "holdout_races": holdout,
         "validation": (
-            "2024 races, fit on 2022-23 (proper split)" if mode == PROPER else
-            "held-out races of the same seasons: latest rounds of each fit season and every built 2024 race; "
+            "2024 races, fit on 2022-23 (proper split)"
+            if mode == PROPER
+            else "held-out races of the same seasons: latest rounds of each fit season and every built 2024 race; "
             "NOT the 2022-23 / 2024 split"
         ),
         "n_graded": len(done),
         "n_skipped": len(grades) - len(done),
         "mean_rl_minus_oracle_s": _mean([g["rl_minus_oracle_s"] for g in done]),
-        "mean_actual_minus_oracle_s": _mean([g["actual_minus_oracle_s"] for g in done if g["actual_minus_oracle_s"] is not None]),
+        "mean_actual_minus_oracle_s": _mean(
+            [g["actual_minus_oracle_s"] for g in done if g["actual_minus_oracle_s"] is not None]
+        ),
         "baseline_backend": "not run: BaselineBackend is a per-cut advice API, no whole-race plan output",
         "note": "Scored by the calibrated model that trained the policy; no World replay, so not validation.",
     }

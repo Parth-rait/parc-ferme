@@ -14,7 +14,10 @@ use crate::persistence::repositories::{self, NewRun, Store, StoreError};
 #[derive(Debug, Error)]
 pub enum SeedError {
     #[error("cannot read fixtures in {path}: {source}")]
-    Read { path: String, source: std::io::Error },
+    Read {
+        path: String,
+        source: std::io::Error,
+    },
     #[error("{file}: {reason}")]
     Invalid { file: String, reason: String },
     #[error("{file}: {id} was seeded from a file with a different sha256; refusing to change seeded data")]
@@ -33,9 +36,20 @@ pub struct SeedReport {
 }
 
 enum Record {
-    RunRequest { request_id: String, body_json: String },
-    Session { session_id: String, name: String, year: i64, body_json: String },
-    Run { manifest: Box<RunManifest>, body_json: String },
+    RunRequest {
+        request_id: String,
+        body_json: String,
+    },
+    Session {
+        session_id: String,
+        name: String,
+        year: i64,
+        body_json: String,
+    },
+    Run {
+        manifest: Box<RunManifest>,
+        body_json: String,
+    },
 }
 
 impl Record {
@@ -66,7 +80,10 @@ impl Record {
 }
 
 fn invalid(file: &str, reason: impl Into<String>) -> SeedError {
-    SeedError::Invalid { file: file.to_owned(), reason: reason.into() }
+    SeedError::Invalid {
+        file: file.to_owned(),
+        reason: reason.into(),
+    }
 }
 
 fn string_field(value: &Value, key: &str, file: &str) -> Result<String, SeedError> {
@@ -82,15 +99,23 @@ fn parse_record(file: &str, value: &Value) -> Result<Record, SeedError> {
     if value.get("output_artifacts").is_some() {
         let manifest: RunManifest = serde_json::from_value(value.clone())
             .map_err(|err| invalid(file, format!("not a valid run manifest: {err}")))?;
-        manifest.validate().map_err(|reason| invalid(file, reason))?;
-        return Ok(Record::Run { manifest: Box::new(manifest), body_json });
+        manifest
+            .validate()
+            .map_err(|reason| invalid(file, reason))?;
+        return Ok(Record::Run {
+            manifest: Box::new(manifest),
+            body_json,
+        });
     }
     if value.get("cut").is_some() && value.get("scenario").is_some() {
         let request_id = string_field(value, "request_id", file)?;
         if !ids::is_valid_id(&request_id, "req") {
             return Err(invalid(file, "request_id is not a req_ identifier"));
         }
-        return Ok(Record::RunRequest { request_id, body_json });
+        return Ok(Record::RunRequest {
+            request_id,
+            body_json,
+        });
     }
     if value.get("session_id").is_some() {
         let session_id = string_field(value, "session_id", file)?;
@@ -102,9 +127,17 @@ fn parse_record(file: &str, value: &Value) -> Result<Record, SeedError> {
             .get("year")
             .and_then(Value::as_i64)
             .ok_or_else(|| invalid(file, "year is missing or not an integer"))?;
-        return Ok(Record::Session { session_id, name, year, body_json });
+        return Ok(Record::Session {
+            session_id,
+            name,
+            year,
+            body_json,
+        });
     }
-    Err(invalid(file, "unrecognised fixture: no run manifest, run request or session keys"))
+    Err(invalid(
+        file,
+        "unrecognised fixture: no run manifest, run request or session keys",
+    ))
 }
 
 fn sha256_label(bytes: &[u8]) -> String {
@@ -120,18 +153,32 @@ fn enum_label<T: serde::Serialize>(value: &T) -> String {
 
 pub async fn seed_fixtures(store: &Store, dir: &Path) -> Result<SeedReport, SeedError> {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|source| SeedError::Read { path: dir.display().to_string(), source })?
+        .map_err(|source| SeedError::Read {
+            path: dir.display().to_string(),
+            source,
+        })?
         .filter_map(|entry| entry.ok().map(|e| e.path()))
         .filter(|path| path.extension().and_then(|e| e.to_str()) == Some("json"))
         // Dot-prefixed files are transfer temporaries (for example rsync's .!PID! partials); they are skipped.
-        .filter(|path| !path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('.')))
+        .filter(|path| {
+            !path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with('.'))
+        })
         .collect();
     paths.sort();
 
     let mut planned: Vec<(String, String, Record)> = Vec::new();
     for path in &paths {
-        let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let bytes = std::fs::read(path).map_err(|source| SeedError::Read { path: file.clone(), source })?;
+        let file = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let bytes = std::fs::read(path).map_err(|source| SeedError::Read {
+            path: file.clone(),
+            source,
+        })?;
         let value: Value = serde_json::from_slice(&bytes)
             .map_err(|err| invalid(&file, format!("not JSON: {err}")))?;
         let record = parse_record(&file, &value)?;
@@ -139,12 +186,20 @@ pub async fn seed_fixtures(store: &Store, dir: &Path) -> Result<SeedReport, Seed
     }
     planned.sort_by_key(|(_, _, record)| record.rank());
 
-    let mut report = SeedReport { files: paths.len(), ..Default::default() };
+    let mut report = SeedReport {
+        files: paths.len(),
+        ..Default::default()
+    };
     let mut to_insert: Vec<(String, String, Record)> = Vec::new();
     for (file, sha, record) in planned {
         match store.ledger_sha(record.id()).await? {
             Some(seeded) if seeded == sha => report.already_present.push(record.id().to_owned()),
-            Some(_) => return Err(SeedError::Changed { file, id: record.id().to_owned() }),
+            Some(_) => {
+                return Err(SeedError::Changed {
+                    file,
+                    id: record.id().to_owned(),
+                })
+            }
             None => to_insert.push((file, sha, record)),
         }
     }
@@ -153,14 +208,33 @@ pub async fn seed_fixtures(store: &Store, dir: &Path) -> Result<SeedReport, Seed
     let mut tx = store.pool().begin().await?;
     for (file, sha, record) in &to_insert {
         match record {
-            Record::RunRequest { request_id, body_json } => {
-                repositories::insert_run_request(&mut *tx, request_id, body_json, &registered_at).await?;
-            }
-            Record::Session { session_id, name, year, body_json } => {
-                repositories::insert_session(&mut *tx, session_id, name, *year, body_json, &registered_at)
+            Record::RunRequest {
+                request_id,
+                body_json,
+            } => {
+                repositories::insert_run_request(&mut *tx, request_id, body_json, &registered_at)
                     .await?;
             }
-            Record::Run { manifest, body_json } => {
+            Record::Session {
+                session_id,
+                name,
+                year,
+                body_json,
+            } => {
+                repositories::insert_session(
+                    &mut *tx,
+                    session_id,
+                    name,
+                    *year,
+                    body_json,
+                    &registered_at,
+                )
+                .await?;
+            }
+            Record::Run {
+                manifest,
+                body_json,
+            } => {
                 let kind = enum_label(&manifest.kind);
                 let mode = enum_label(&manifest.mode);
                 let execution = enum_label(&manifest.status.execution);

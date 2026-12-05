@@ -1,3 +1,7 @@
+# Historical audit notice
+
+This is an earlier pre-platform audit, retained for its route inventory. Its claims about the absence of the Rust platform, adapters, or `backend_factory` are superseded by [`ARCHITECTURE_CURRENT.md`](ARCHITECTURE_CURRENT.md), [`INTEGRATION_MATRIX.md`](INTEGRATION_MATRIX.md), and [`PHASE_1_BUILD_PLAN.md`](PHASE_1_BUILD_PLAN.md). Use those documents as the current status source.
+
 # Parc Fermé integration interface audit (Task 0)
 
 Date: 2026-12-05. Read-only audit. Blueprint: `~/Downloads/PARC_FERME_INTEGRATION_BLUEPRINT.md` (sections 12 and 14).

@@ -1,0 +1,256 @@
+mod common;
+
+use std::path::Path;
+
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+    Router,
+};
+use http_body_util::BodyExt;
+use parc_ferme_platform::adapters::{self, AdapterConfig};
+use parc_ferme_platform::application::submissions::SubmissionConfig;
+use parc_ferme_platform::http::routes::build_router_with_submissions;
+use serde_json::{json, Value};
+use tower::ServiceExt;
+
+fn request() -> Value {
+    json!({
+        "target_system":"lab",
+        "run_request":{
+            "schema_version":"1.0",
+            "request_id":"req_01M92FPNH0GGZZV6JFWK115DQK",
+            "run_id":{"value":null,"reason":"Minted by platform"},
+            "external_refs":{},
+            "kind":"lab_strategy_search",
+            "engine":{"name":"synthetic_demo","version":null},
+            "fidelity":null,
+            "mode":"NOT_APPLICABLE",
+            "cut":{"mode":"NOT_APPLICABLE","event_id":null,"session_id":null,"lap_number":null},
+            "scenario":{"track_id":null,"laps":null,"cars":null,"track_length_m":null,"native_argv":[],"native_request":{"program":"synthetic_demo"}},
+            "configuration":{"demo":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+            "inputs":[],
+            "execution":{"seed":20261125,"replicate_count":1,"max_runtime_s":null,"resource_profile":null,"output_profile":null},
+            "solver":{"name":null,"version":null,"options":{}},
+            "world_commit":{"value":null,"reason":"World is not used"},
+            "parent_run_id":{"value":null,"reason":"No parent run"},
+            "created_at_utc":null,
+            "notes":"Standalone synthetic Lab run"
+        }
+    })
+}
+
+fn graph_request(catalog: &Value) -> Value {
+    let inputs: Vec<Value> = catalog["input_artifacts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|input| {
+            json!({
+                "relpath":input["relpath"],
+                "sha256":input["sha256"],
+                "size_bytes":input["size_bytes"],
+                "media_type":input["media_type"]
+            })
+        })
+        .collect();
+    json!({
+        "target_system":"lab",
+        "run_request":{
+            "schema_version":"1.0",
+            "request_id":"req_01M92FPNH0GGZZV6JFWK115DQK",
+            "run_id":{"value":null,"reason":"Minted by platform"},
+            "external_refs":{},
+            "kind":"lab_qss",
+            "engine":{"name":"lab_graph","version":"1"},
+            "fidelity":"reduced_optimisation",
+            "mode":"NOT_APPLICABLE",
+            "cut":{"mode":"NOT_APPLICABLE","event_id":null,"session_id":null,"lap_number":null},
+            "scenario":{
+                "track_id":null,"laps":null,"cars":null,"track_length_m":1200.0,"native_argv":[],
+                "native_request":{
+                    "program":"world_ggv_to_qss","graph_id":"world_ggv_to_qss","graph_version":"1",
+                    "parameters":{"top_knot_policy":"cap_at_last_valid","integrator":"implicit_trapezoid"}
+                }
+            },
+            "configuration":catalog["configuration"],
+            "inputs":inputs,
+            "execution":{"seed":0,"replicate_count":1,"max_runtime_s":120.0,"resource_profile":"local-small","output_profile":"summary"},
+            "solver":{"name":"qss","version":"1","options":{"integrator":"implicit_trapezoid"}},
+            "world_commit":{"value":null,"reason":"Pinned source commit is carried by the World capability input."},
+            "parent_run_id":{"value":null,"reason":"No parent run"},
+            "created_at_utc":null,"notes":"Run registered World GGV capability through Lab QSS."
+        }
+    })
+}
+
+async fn post_run(app: Router, key: &str, request: Value) -> (StatusCode, Value) {
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/runs")
+                .header("content-type", "application/json")
+                .header("idempotency-key", key)
+                .body(Body::from(request.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    (status, serde_json::from_slice(&bytes).unwrap())
+}
+
+#[tokio::test]
+async fn synthetic_lab_submission_is_idempotent_and_registers_hashed_output() {
+    let store = common::open_store(&common::temp_database()).await;
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let python = repo.join(".venv/bin/python");
+    let output_root = common::temp_dir("submission").join("outputs");
+    let config = SubmissionConfig {
+        repo_dir: repo,
+        outputs_dir: output_root,
+        python: python.display().to_string(),
+    };
+    let app = build_router_with_submissions(
+        store.clone(),
+        adapters::registry(&AdapterConfig::unreachable()).unwrap(),
+        config,
+    );
+    let (status, first) = post_run(app.clone(), "same-request", request()).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    let (status, second) = post_run(app.clone(), "same-request", request()).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(first["run_id"], second["run_id"]);
+    assert_eq!(first["job_id"], second["job_id"]);
+    let (status, same_body_new_key) = post_run(app.clone(), "retry-key", request()).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(first["run_id"], same_body_new_key["run_id"]);
+    let mut changed = request();
+    changed["run_request"]["notes"] = json!("different body");
+    let (status, conflict) = post_run(app.clone(), "same-request", changed).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["code"], "IDEMPOTENCY_CONFLICT");
+
+    let run_id = first["run_id"].as_str().unwrap();
+    let mut completed = None;
+    for _ in 0..200 {
+        let run = store.get_run(run_id).await.unwrap().unwrap();
+        if run["status"]["execution"] == "SUCCEEDED" {
+            completed = Some(run);
+            break;
+        }
+        if run["status"]["execution"] == "FAILED" {
+            panic!("synthetic execution failed: {run}");
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let run = completed.expect("background run reached SUCCEEDED");
+    assert_eq!(
+        run["provenance"]["evidence_class"],
+        json!(["SYNTHETIC", "MODELLED"])
+    );
+    assert_eq!(run["external_refs"], json!({}));
+    assert_eq!(run["checks"][0]["name"], "allow_list_program");
+    assert!(run["provenance"]["native_labels"][0]
+        .as_str()
+        .unwrap()
+        .contains("no external race data"));
+    assert_eq!(run["status"]["assessment"], "UNKNOWN");
+    assert_eq!(run["status"]["verdict"], "NOT_REVIEWED");
+    assert_eq!(run["output_artifacts"].as_array().unwrap().len(), 1);
+    let job = store
+        .get_job(first["job_id"].as_str().unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(job["state"], "SUCCEEDED");
+    let (_, _, job_response) = common::get_json(
+        app.clone(),
+        &format!("/api/v1/jobs/{}", first["job_id"].as_str().unwrap()),
+        None,
+    )
+    .await;
+    assert_eq!(job_response["state"], "SUCCEEDED");
+    let artifacts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM run_artifacts WHERE run_id = $1")
+        .bind(run_id)
+        .fetch_one(store.pool())
+        .await
+        .unwrap();
+    assert_eq!(artifacts, 1);
+    let manifests: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM artifact_manifests WHERE run_id = $1")
+            .bind(run_id)
+            .fetch_one(store.pool())
+            .await
+            .unwrap();
+    assert_eq!(manifests, 1);
+    let (_, _, artifact_response) =
+        common::get_json(app, &format!("/api/v1/runs/{run_id}/artifacts"), None).await;
+    assert_eq!(artifact_response["artifacts"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn registered_world_ggv_qss_graph_runs_through_platform_and_artifact_is_retrievable() {
+    let store = common::open_store(&common::temp_database()).await;
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let output_root = common::temp_dir("lab-graph-e2e").join("outputs");
+    let app = build_router_with_submissions(
+        store.clone(),
+        adapters::registry(&AdapterConfig::unreachable()).unwrap(),
+        SubmissionConfig {
+            repo_dir: repo.clone(),
+            outputs_dir: output_root,
+            python: repo.join(".venv/bin/python").display().to_string(),
+        },
+    );
+
+    let (_, _, graph_catalog) = common::get_json(app.clone(), "/api/v1/lab/graphs", None).await;
+    assert_eq!(graph_catalog["graphs"][0]["graph_id"], "world_ggv_to_qss");
+    let (status, accepted) =
+        post_run(app.clone(), "lab-graph-e2e", graph_request(&graph_catalog)).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{accepted}");
+
+    let run_id = accepted["run_id"].as_str().unwrap();
+    let mut run = None;
+    for _ in 0..200 {
+        let value = store.get_run(run_id).await.unwrap().unwrap();
+        match value["status"]["execution"].as_str() {
+            Some("SUCCEEDED") => {
+                run = Some(value);
+                break;
+            }
+            Some("FAILED") => panic!("graph execution failed: {value}"),
+            _ => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+        }
+    }
+    let run = run.expect("registered graph run should complete");
+    assert_eq!(run["kind"], "lab_qss");
+    assert_eq!(run["status"]["assessment"], "UNKNOWN");
+    assert_eq!(run["status"]["verdict"], "NOT_REVIEWED");
+    assert_eq!(run["inputs"].as_array().unwrap().len(), 2);
+    assert!(run["output_artifacts"][0]["sha256"]
+        .as_str()
+        .unwrap()
+        .starts_with("sha256:"));
+
+    let (_, _, artifacts) = common::get_json(
+        app.clone(),
+        &format!("/api/v1/runs/{run_id}/artifacts"),
+        None,
+    )
+    .await;
+    let artifact_id = artifacts["artifacts"][0]["artifact_id"].as_str().unwrap();
+    let (status, _, result) =
+        common::get_json(app, &format!("/api/v1/artifacts/{artifact_id}"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(result["content"]["graph_id"], "world_ggv_to_qss");
+    assert!(result["content"]["outputs"]["lap_time_s"].as_f64().unwrap() > 0.0);
+}

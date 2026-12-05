@@ -46,11 +46,32 @@ impl Store {
     }
 
     pub async fn get_job(&self, job_id: &str) -> Result<Option<Value>, StoreError> {
-        let body = sqlx::query_scalar::<_, String>("SELECT body_json FROM compute_jobs WHERE job_id = $1")
-            .bind(job_id)
-            .fetch_optional(&self.pool)
-            .await?;
+        let body =
+            sqlx::query_scalar::<_, String>("SELECT body_json FROM compute_jobs WHERE job_id = $1")
+                .bind(job_id)
+                .fetch_optional(&self.pool)
+                .await?;
         body.map(|text| parse_json(&text)).transpose()
+    }
+
+    pub async fn get_artifact(&self, artifact_id: &str) -> Result<Option<Value>, StoreError> {
+        let body = sqlx::query_scalar::<_, String>(
+            "SELECT body_json FROM run_artifacts WHERE artifact_id = $1",
+        )
+        .bind(artifact_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        body.map(|text| parse_json(&text)).transpose()
+    }
+
+    pub async fn list_run_artifacts(&self, run_id: &str) -> Result<Vec<Value>, StoreError> {
+        let bodies = sqlx::query_scalar::<_, String>(
+            "SELECT body_json FROM run_artifacts WHERE run_id = $1 ORDER BY relpath",
+        )
+        .bind(run_id)
+        .fetch_all(&self.pool)
+        .await?;
+        bodies.iter().map(|text| parse_json(text)).collect()
     }
 
     /// Most recent runs first (ULID order is time order).
@@ -71,7 +92,9 @@ impl Store {
     }
 
     async fn count(&self, sql: &'static str) -> Result<i64, StoreError> {
-        Ok(sqlx::query_scalar::<_, i64>(sql).fetch_one(&self.pool).await?)
+        Ok(sqlx::query_scalar::<_, i64>(sql)
+            .fetch_one(&self.pool)
+            .await?)
     }
 
     pub async fn count_runs(&self) -> Result<i64, StoreError> {

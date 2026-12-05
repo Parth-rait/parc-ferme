@@ -1,4 +1,4 @@
-//! SQLite connection and migrations. The SQL itself is portable (see migrations/0001_init.sql).
+//! SQLite connection and migrations. The SQL is portable (see the ordered migrations/ directory, including idempotency constraints).
 use std::path::Path;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
@@ -7,7 +7,10 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum OpenError {
     #[error("cannot create database directory {path}: {source}")]
-    Directory { path: String, source: std::io::Error },
+    Directory {
+        path: String,
+        source: std::io::Error,
+    },
     #[error("cannot open database: {0}")]
     Connect(#[source] sqlx::Error),
     #[error("migrations failed: {0}")]

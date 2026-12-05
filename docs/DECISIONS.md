@@ -4,6 +4,16 @@ What a person has decided. Each entry states the outcome and the documents it ch
 
 Cheap, reversible build choices and any field or unit difference found against openf1.org go in the build log at the end, one line each (`BUILD_PROMPT.md`, `CLAUDE.md`).
 
+### Parc Fermé platform decisions (2026-12-05)
+
+| ID | Decision | Rationale and boundary |
+|---|---|---|
+| D81 | World owns simulation; Play is its interactive mode; HPC is compute infrastructure | Keep one source of World physics across interactive and headless execution. Replay is a World presentation mode to be added later. See `ARCHITECTURE_CURRENT.md`. |
+| D82 | Rust is the control plane; Lab Python and World own computation | Rust validates, tracks lifecycle, indexes artifacts and provenance. It does not perform scientific calculations, vehicle simulation, or transport large traces. |
+| D83 | First platform Lab graph is narrow and pinned | Execute one registered World-GGV → Lab-envelope → QSS graph with allow-listed functions, enumerated parameters and catalog-pinned inputs; do not expose arbitrary code or paths. |
+| D84 | Lab is independent of Pit Wall | Lab-generated and World-generated data remain usable without measured telemetry. Pit Wall imports are optional and source-labelled. |
+| D85 | Graph provenance retains fixture evidence honestly | The first checked-in World capability is labelled `MODELLED`; the track-line fixture is `SYNTHETIC`. This integration proof does not claim a fresh HPC export or measured result. |
+
 ## 2026-11-25: race and lap model
 
 Decided by Parth in one sitting, from section 11 of `docs/MATHEMATICAL_MODEL.md` and the final review of the third pass. Section numbers below are that file's.
@@ -570,6 +580,14 @@ Scope: Track A, `ui/` and the race-state view. Adds a dependency and changes an 
 - **What changes.** Only the track replay moves from 2D Plotly to a three.js scene: the track drawn with its elevation, cars as generic primitives in the neutral driver palette (`ui/src/palette.ts`), each with a short trail, driven by the existing lap clock, with a toggle between the 3D view and a plan view. The gap, stint and pace charts stay 2D in Plotly, as the plan names. The UI still computes no numbers: every shown value comes from the API with its evidence tag and mode. Placing a car at the height of the nearest outline point is drawing, not a shown figure.
 - **API.** The race state's `track_outline.outline` gains a third column, `z_m` (FastF1 position Z, tenths of a metre to metres, `MEASURED`), from the clean `track_outline` table. A store built before this change has no `z_m`; the API then sends `columns: ["x_m", "y_m"]` as before and the UI shows the plan view only. A data rebuild is needed for the 3D view to have height.
 - **Split with Track B (D19).** The World stays the 3D view of a simulated race. Track A's scene is a replay of measured position samples over a measured outline: no car model, no physics, no World assets, no branding (invariant 12; D75 applies to the World's UI only). Neither track imports the other's code; the site and the dashboard only share a version number and a style.
+
+### D79 SQLite remains the v1 platform store
+
+Scope: `platform/`. Keep SQLite for the single-instance local portal and its run registry. The versioned SQL migrations remain portable, but the service does not need a shared database while there is one platform process and one local operator. Revisit PostgreSQL when multiple platform instances or shared multi-user writes are required; that change must include driver/configuration work, migration rehearsal and concurrency tests. Artifact payloads remain files under the configured outputs root, with checksums and manifest rows in SQLite.
+
+### D80 The Lab workspace is independent of measured-data services
+
+Scope: Track B Lab workspace and platform. The Lab may generate, register, browse and use its own synthetic/modelled results and World simulation results without Track A or measured data being online. Measured data is an optional comparison/calibration source and crosses into Track B only through Track A's published interface. The first workspace combines a generated read-only historical catalog with platform-registered runs and their checksummed artifacts; artifact promotion into a curated dataset requires a validated dataset manifest and explicit units/provenance. Neither missing catalog data nor missing measured data is presented as a successful empty import.
 
 ## Build log
 

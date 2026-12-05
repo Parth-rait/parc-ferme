@@ -10,7 +10,10 @@ pub fn mint(prefix: &str) -> String {
 
 /// True when `value` is `<prefix>_` followed by a valid ULID body.
 pub fn is_valid_id(value: &str, prefix: &str) -> bool {
-    match value.strip_prefix(prefix).and_then(|rest| rest.strip_prefix('_')) {
+    match value
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.strip_prefix('_'))
+    {
         Some(body) => is_ulid_body(body),
         None => false,
     }
@@ -20,7 +23,9 @@ pub fn is_valid_id(value: &str, prefix: &str) -> bool {
 pub fn is_any_id(value: &str) -> bool {
     match value.split_once('_') {
         Some((prefix, body)) => {
-            !prefix.is_empty() && prefix.chars().all(|c| c.is_ascii_lowercase()) && is_ulid_body(body)
+            !prefix.is_empty()
+                && prefix.chars().all(|c| c.is_ascii_lowercase())
+                && is_ulid_body(body)
         }
         None => false,
     }

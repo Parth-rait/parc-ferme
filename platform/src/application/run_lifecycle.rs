@@ -33,11 +33,20 @@ pub fn allowed(from: ExecutionStatus, to: ExecutionStatus) -> bool {
     )
 }
 
-pub fn advance_execution(status: RunStatus, to: ExecutionStatus) -> Result<RunStatus, IllegalTransition> {
+pub fn advance_execution(
+    status: RunStatus,
+    to: ExecutionStatus,
+) -> Result<RunStatus, IllegalTransition> {
     if !allowed(status.execution, to) {
-        return Err(IllegalTransition { from: status.execution, to });
+        return Err(IllegalTransition {
+            from: status.execution,
+            to,
+        });
     }
-    Ok(RunStatus { execution: to, ..status })
+    Ok(RunStatus {
+        execution: to,
+        ..status
+    })
 }
 
 #[cfg(test)]
@@ -46,12 +55,17 @@ mod tests {
     use crate::domain::runs::{Assessment, Verdict};
 
     fn status(execution: ExecutionStatus) -> RunStatus {
-        RunStatus { execution, assessment: Assessment::Infeasible, verdict: Verdict::NotReviewed }
+        RunStatus {
+            execution,
+            assessment: Assessment::Infeasible,
+            verdict: Verdict::NotReviewed,
+        }
     }
 
     #[test]
     fn execution_moves_and_other_axes_stay() {
-        let next = advance_execution(status(ExecutionStatus::Running), ExecutionStatus::Succeeded).unwrap();
+        let next = advance_execution(status(ExecutionStatus::Running), ExecutionStatus::Succeeded)
+            .unwrap();
         assert_eq!(next.execution, ExecutionStatus::Succeeded);
         assert_eq!(next.assessment, Assessment::Infeasible);
         assert_eq!(next.verdict, Verdict::NotReviewed);
@@ -60,7 +74,13 @@ mod tests {
     #[test]
     fn terminal_states_do_not_move_and_skips_are_refused() {
         assert!(is_terminal(ExecutionStatus::Succeeded));
-        assert!(advance_execution(status(ExecutionStatus::Succeeded), ExecutionStatus::Running).is_err());
-        assert!(advance_execution(status(ExecutionStatus::Created), ExecutionStatus::Succeeded).is_err());
+        assert!(
+            advance_execution(status(ExecutionStatus::Succeeded), ExecutionStatus::Running)
+                .is_err()
+        );
+        assert!(
+            advance_execution(status(ExecutionStatus::Created), ExecutionStatus::Succeeded)
+                .is_err()
+        );
     }
 }
