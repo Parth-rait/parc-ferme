@@ -26,8 +26,14 @@ export const PALETTE = {
   mid: "#8a8f98",
   grey: "#6c727c",
   light: "rgba(255,255,255,0.14)",
-  paper: "rgba(0,0,0,0)",
+  paper: "#05070c",
   accent: "#5fe3d4",
+  /** The knowledge-cut marker on lap-axis charts (raspberry: time). */
+  cut: "#e0405f",
+  /** The model's own line (satin green): the what-if alternative. */
+  model: "#5fc795",
+  /** A measured emphasis line (periwinkle). */
+  measured: "#93a6ff",
 } as const;
 
 /** The standard tyre-compound colours (a compound is not a team: invariant 12 allows them). Soft red,
@@ -171,7 +177,7 @@ function driverOrder(state: RaceState, extra: string[]): string[] {
 const CHART_FONT = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
 
 const AXIS_STYLE = {
-  gridcolor: PALETTE.light,
+  gridcolor: "rgba(255,255,255,0.07)",
   zeroline: false,
   linecolor: PALETTE.light,
   ticks: "outside",
@@ -223,6 +229,7 @@ function baseLayout(state: RaceState, yTitle: string): Partial<Layout> {
         line: { width: 0 },
         layer: "below",
       },
+      { type: "line", xref: "x", yref: "paper", x0: cut, x1: cut, y0: 0, y1: 1, line: { color: PALETTE.cut, width: 1.5 } },
     ];
     layout.annotations = [
       {

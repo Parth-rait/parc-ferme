@@ -232,6 +232,14 @@ export function comparePanel(r: CompareResponse): ComparePanel {
 /** The table shown by default (lap time and the three sector times) and the rest, kept behind "More detail". */
 export const SIMPLE_ROWS = ["Lap time", "Sector 1", "Sector 2", "Sector 3"];
 
+/** The group a detail row sits in, for the grouped labels of the matrix (display only). */
+export function rowGroup(label: string): string {
+  if (label === "Compound" || label === "Tyre age") return "Tyres";
+  if (label.startsWith("Coasting")) return "Coasting";
+  if (/ (time|lowest speed|highest speed)$/.test(label)) return "Zones";
+  return "Speed traps";
+}
+
 export function splitComparePanel(panel: ComparePanel): { simple: MatrixPanel; detail: MatrixPanel } {
   const simpleRows = SIMPLE_ROWS.map((l) => panel.rows.find((r) => r.label === l)).filter((r): r is NonNullable<typeof r> => !!r);
   return {

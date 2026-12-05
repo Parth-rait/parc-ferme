@@ -10,6 +10,7 @@ import { VERDICT_HELP, VERDICT_ORDER } from "../glossary";
 import { VERDICT_WORDING } from "../charts";
 import type { DecisionAuditRequest, DecisionAuditResult, Mode } from "../types";
 import type { ModeProps } from "./types";
+import "./modes.css";
 
 export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLap, onDecisionLap }: ModeProps) {
   const total = Number(state.race_laps.figure.value);
@@ -30,7 +31,7 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
   );
 
   return (
-    <div className="mode" data-testid="fullrace">
+    <div className="mode mode-fullrace" data-testid="fullrace">
       <Panel title={`Full race: ${pinned ?? "no driver pinned"}, pit call at lap ${decisionLap}`} testId="fullrace-form">
         <div className="explain" data-testid="fr-explain">
           <p>
@@ -42,19 +43,30 @@ export function FullRaceMode({ client, raceId, cutLap, state, pinned, decisionLa
             <strong>The verdict is the model's judgement, not a fact.</strong> A call counts as poor when the model is very sure that another choice would
             have scored clearly more points, and as sound when it is very sure it would not.
           </p>
-          <dl className="verdicts" data-testid="fr-verdict-help">
-            {VERDICT_ORDER.map((v) => (
-              <div key={v}>
-                <dt>{VERDICT_WORDING[v]}</dt>
-                <dd>{VERDICT_HELP[v]}</dd>
-              </div>
-            ))}
-          </dl>
+          <details className="verdict-key" data-testid="fr-verdict-key">
+            <summary>
+              <span className="vk-label">Verdict key</span>
+              {VERDICT_ORDER.map((v) => (
+                <span key={v} className={`vk-chip vk-${v}`}>
+                  {VERDICT_WORDING[v]}
+                </span>
+              ))}
+              <span className="vk-more">definitions</span>
+            </summary>
+            <dl className="verdicts" data-testid="fr-verdict-help">
+              {VERDICT_ORDER.map((v) => (
+                <div key={v}>
+                  <dt>{VERDICT_WORDING[v]}</dt>
+                  <dd>{VERDICT_HELP[v]}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         </div>
         <p className="nextstep" data-testid="fr-next">
           {nextStep(pinned, ante.run !== null, post.run !== null)}
         </p>
-        <div className="form">
+        <div className="form fr-inputs">
           <label>
             Decision lap{" "}
             <input type="number" min={1} max={total} value={decisionLap} onChange={(e) => onDecisionLap(Number(e.target.value))} data-testid="fr-decision-lap" />

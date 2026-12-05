@@ -1,4 +1,6 @@
 import type { ApiClient } from "../api";
+import type { ReplayMotion } from "../components/useReplayMotion";
+import type { ViewMode } from "../replay3d";
 import type { MotionStatus, Speed } from "../trail";
 import type { PositionSamplesPayload, RaceState } from "../types";
 
@@ -32,4 +34,11 @@ export interface ModeProps {
   onMotion?: (m: { cut: number; status: MotionStatus }) => void;
   /** Position samples Play read ahead, for exactly this race and cut (the shown one), else null. */
   peekPositions?: (raceId: string, cut: number) => PositionSamplesPayload | null;
+  /** The one lap clock, owned by the shell so the mini player keeps it in every mode. */
+  motion?: ReplayMotion;
+  /** False when WebGL is unavailable: Replay then draws the 2D map itself. */
+  gl?: boolean;
+  /** The track view the stage shows, and the way to change it. */
+  view?: ViewMode;
+  onView?: (v: ViewMode) => void;
 }

@@ -87,7 +87,7 @@ export interface HelpSection {
 export const HELP_SECTIONS: HelpSection[] = [
   {
     title: "The cut",
-    body: "The teal bar at the top shows the lap the knowledge is cut at. Everything on screen is what was known by the end of that lap, and nothing later. Drag the lap slider or press Play to move it. The laps after the cut are greyed out on the charts.",
+    body: "The knowledge-cut line at the top left, with its red dot, shows the lap the knowledge is cut at. Everything on screen is what was known by the end of that lap, and nothing later. Drag the lap slider or press Play to move it. The laps after the cut are greyed out on the charts.",
   },
   {
     title: "Timing tower (left)",

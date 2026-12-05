@@ -112,7 +112,7 @@ export function buildWhatIfCharts(r: WhatIfResult): ChartSpec[] {
           return typeof v === "number" ? v : null;
         }),
         connectgaps: false,
-        line: { color: scenario === "alt" ? PALETTE.accent : PALETTE.dark, dash: style.dash, width: 2 },
+        line: { color: scenario === "alt" ? PALETTE.model : PALETTE.dark, dash: style.dash, width: 2 },
         hovertemplate: `${scenario === "alt" ? "Alternative" : "Baseline"} lap %{x}: %{y}<extra></extra>`,
       } as Partial<PlotData>;
     });

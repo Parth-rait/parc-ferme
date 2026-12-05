@@ -113,11 +113,36 @@ export interface CarPosition {
  * `values` stays `number[][]` so both shapes load; `src/replay3d.ts` reads the third value only when `columns` names `z_m`. */
 export type OutlineRow = [number, number] | [number, number, number];
 
+/** Where sector 1 and sector 2 end, as indices into `track_outline.outline.values` (the outline's own lap). Drawing only. */
+export interface SectorMarks {
+  label: string;
+  evidence: Evidence;
+  source: string;
+  caveat: string | null;
+  mode: Mode;
+  ends: [number, number];
+}
+
+/** A polyline in the outline's own columns (the pit lane, from stops completed at or before the cut). */
+export interface TrackPolyline {
+  label: string;
+  unit: string;
+  evidence: Evidence;
+  source: string;
+  caveat: string | null;
+  mode: Mode;
+  columns: string[];
+  values: number[][];
+}
+
 export interface TrackOutlineBlock {
   label: string;
   outline: TaggedSeries;
   cars: CarPosition[];
   message: string | null;
+  /** Both optional: null or absent when the data cannot give them. */
+  sectors?: SectorMarks | null;
+  pit_lane?: TrackPolyline | null;
 }
 
 /** One driver's real position samples for the cut lap (`GET /api/race/positions`, D69). `values` rows
