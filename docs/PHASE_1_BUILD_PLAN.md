@@ -1,6 +1,6 @@
 # Phase 0 and Phase 1 completion record
 
-**Scope:** architectural audit and the first Rust-managed Lab graph. This closes the foundation slice only; it does not claim World replay, generalized Lab Workbench, production Slurm scheduling or cross-system dataset lineage.
+**Scope:** architectural audit and the first Rust-managed Lab graph. Phase 0 is closed. Phase 1 remains open until the corrected HPC wrapper completes successfully; it does not claim World replay, generalized Lab Workbench, production Slurm scheduling or cross-system dataset lineage.
 
 ## Phase 0 deliverables
 
@@ -25,6 +25,8 @@ The graph fixture is intentionally labelled: its input is a World-generated capa
 | Rust run/job lifecycle and persisted request | platform integration tests |
 | Python GGV → envelope → QSS runner and artifact output | `make lab-verify` |
 | Registered artifacts and checksum verification | platform integration tests and vertical E2E script |
+| Independent rerun from saved request reproduces identical artifact bytes | vertical E2E script |
+| Python launch failure leaves run/job failed with no artifact | platform integration test |
 | Catalog and actual result visible to Lab | `site` build plus live vertical E2E |
 | Rust source formatting/build/test | `cargo fmt --check`, `make platform-verify` |
 | Site and system gates in CI | `make integration-verify`; CI runs the focused Lab integration, platform, site and contracts gates |
@@ -43,7 +45,7 @@ The platform and Python graph runner were started together on the Plaksha HPC co
 | Graph result | `world_ggv_to_qss`, converged, `lap_time_s = 16.0` |
 | Evidence labels | `MODELLED` World capability input, `SYNTHETIC` track line; no measured data claimed |
 
-The live API and artifact were verified. The first batch script invocation exited non-zero in its final local checksum assertion because it resolved the artifact path from the repository root instead of the configured outputs root. That path resolution is corrected in `scripts/hpc/platform_vertical_e2e.sbatch`; the corrected batch wrapper itself was not rerun to completion because its queued rerun had a multi-hour start estimate. The completed live run, API retrieval and direct artifact/database checksum match remain the evidence for the vertical slice. `platform/tests/submissions.rs` exercises the same submission, lifecycle and artifact retrieval path in the 59-test HPC Rust suite.
+The first batch script invocation exited non-zero in its final checksum assertion because it resolved the artifact path from the repository root instead of the configured outputs root. That path resolution is corrected in `scripts/hpc/platform_vertical_e2e.sbatch`. The corrected wrapper now verifies a second independent run from the saved request, checks that its output bytes and registered checksum match, and saves the run record and artifact manifest. Its clean rerun is currently queued as Slurm job `20377`; Phase 1 remains open until that job exits successfully. The previous live run, API retrieval and direct artifact/database checksum match are evidence of the already-working vertical path, not a substitute for this gate. The Rust suite now also has a focused failed-runtime test asserting `FAILED` run/job states and no registered artifact.
 
 A fresh World GGV export was not available for this demonstration. The live run therefore proves the registered graph and Rust/Python/artifact integration with explicitly labelled fixture inputs, not ingestion of a newly generated HPC export or replay suitability. A local code test is not evidence that a currently running external Pit Wall endpoint is reachable.
 

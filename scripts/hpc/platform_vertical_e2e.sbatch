@@ -124,6 +124,21 @@ curl -fsS --noproxy '*' --max-time 10 -X POST "$PL_URL/api/v1/runs" \
 
 RUN_ID=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$OUT/submission.json")
 JOB_ID=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["job_id"])' "$OUT/submission.json")
+"$PY" - "$OUT/request.json" "$OUT/reproduce_request.json" <<'PY'
+import json, secrets, sys, time
+source, destination = sys.argv[1:]
+request = json.load(open(source))
+alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+bits = (int(time.time() * 1000) << 80) | int.from_bytes(secrets.token_bytes(10), "big")
+request["run_request"]["request_id"] = "req_" + "".join(
+    alphabet[(bits >> (5 * i)) & 31] for i in range(25, -1, -1)
+)
+json.dump(request, open(destination, "w"))
+PY
+curl -fsS --noproxy '*' --max-time 10 -X POST "$PL_URL/api/v1/runs" \
+  -H 'Content-Type: application/json' -H "Idempotency-Key=platform-e2e-reproduce-${SLURM_JOB_ID}" \
+  --data-binary "@$OUT/reproduce_request.json" > "$OUT/reproduction_submission.json"
+
 "$PY" - "$OUT" "$PL_URL" "$RUN_ID" "$JOB_ID" "$REPO" <<'PY'
 import hashlib, json, pathlib, sys, time, urllib.request
 out, base, run_id, job_id, repo = sys.argv[1:]
@@ -155,12 +170,41 @@ job = get("/api/v1/jobs/" + job_id)
 assert job["state"] == "SUCCEEDED"
 replay = json.load(open(pathlib.Path(out) / "replay.json"))
 assert replay["run_id"] == run_id and replay["job_id"] == job_id
+reproduction_submission = json.load(open(pathlib.Path(out) / "reproduction_submission.json"))
+reproduction_run_id = reproduction_submission["run_id"]
+reproduction_job_id = reproduction_submission["job_id"]
+for _ in range(120):
+    reproduction_run = get("/api/v1/runs/" + reproduction_run_id)
+    reproduction_state = reproduction_run["status"]["execution"]
+    if reproduction_state in ("SUCCEEDED", "FAILED"):
+        break
+    time.sleep(1)
+assert reproduction_state == "SUCCEEDED", f"reproduction finished as {reproduction_state}: {reproduction_run}"
+reproduction_artifacts = get("/api/v1/runs/" + reproduction_run_id + "/artifacts")["artifacts"]
+assert len(reproduction_artifacts) == 1
+reproduction_artifact = reproduction_artifacts[0]
+assert reproduction_artifact["sha256"] == artifact["sha256"], "saved graph configuration did not reproduce identical artifact bytes"
+reproduction_registered = get("/api/v1/artifacts/" + reproduction_artifact["artifact_id"])
+assert reproduction_registered["sha256"] == reproduction_artifact["sha256"]
+reproduction_hash = hashlib.sha256((pathlib.Path(repo) / "outputs" / reproduction_artifact["relpath"]).read_bytes()).hexdigest()
+assert "sha256:" + reproduction_hash == reproduction_artifact["sha256"]
+assert reproduction_registered["content"]["outputs"] == registered["content"]["outputs"]
+reproduction_job = get("/api/v1/jobs/" + reproduction_job_id)
+assert reproduction_job["state"] == "SUCCEEDED"
+json.dump(run, open(pathlib.Path(out) / "run_record.json", "w"), indent=2)
+json.dump({"artifact": artifact, "manifest": get("/api/v1/artifacts/" + artifact["artifact_id"])},
+          open(pathlib.Path(out) / "artifact_manifest.json", "w"), indent=2)
 json.dump({"run_id": run_id, "job_id": job_id,
            "execution": state, "assessment": run["status"]["assessment"], "verdict": run["status"]["verdict"],
            "provenance": run["provenance"], "artifact": artifact,
-           "result": registered["content"]["outputs"]}, open(pathlib.Path(out) / "summary.json", "w"), indent=2)
+           "result": registered["content"]["outputs"],
+           "reproduction_run_id": reproduction_run_id,
+           "reproduction_job_id": reproduction_job_id,
+           "reproduction_artifact_sha256": reproduction_artifact["sha256"]},
+          open(pathlib.Path(out) / "summary.json", "w"), indent=2)
 print(json.dumps({"run_id": run_id, "job_id": job_id, "execution": state,
                   "artifact_sha256": artifact["sha256"], "result": registered["content"]["outputs"],
-                  "provenance": run["provenance"]}, indent=2))
+                  "provenance": run["provenance"], "reproduction_run_id": reproduction_run_id,
+                  "reproduction_artifact_sha256": reproduction_artifact["sha256"]}, indent=2))
 PY
 echo "E2E evidence: $OUT"

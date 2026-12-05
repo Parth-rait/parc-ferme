@@ -254,3 +254,51 @@ async fn registered_world_ggv_qss_graph_runs_through_platform_and_artifact_is_re
     assert_eq!(result["content"]["graph_id"], "world_ggv_to_qss");
     assert!(result["content"]["outputs"]["lap_time_s"].as_f64().unwrap() > 0.0);
 }
+
+#[tokio::test]
+async fn failed_registered_graph_execution_cannot_register_a_successful_run_or_artifact() {
+    let store = common::open_store(&common::temp_database()).await;
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let app = build_router_with_submissions(
+        store.clone(),
+        adapters::registry(&AdapterConfig::unreachable()).unwrap(),
+        SubmissionConfig {
+            repo_dir: repo.clone(),
+            outputs_dir: common::temp_dir("lab-graph-failure").join("outputs"),
+            python: "/missing/parc-python-runtime".into(),
+        },
+    );
+    let (_, _, catalog) = common::get_json(app.clone(), "/api/v1/lab/graphs", None).await;
+    let (status, accepted) = post_run(
+        app.clone(),
+        "lab-graph-runtime-failure",
+        graph_request(&catalog),
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{accepted}");
+    let run_id = accepted["run_id"].as_str().unwrap();
+    let job_id = accepted["job_id"].as_str().unwrap();
+
+    let mut failed = None;
+    for _ in 0..200 {
+        let value = store.get_run(run_id).await.unwrap().unwrap();
+        if value["status"]["execution"] == "FAILED" {
+            failed = Some(value);
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let run = failed.expect("runtime launch failure should reach FAILED");
+    assert_eq!(run["status"]["assessment"], "UNKNOWN");
+    assert_eq!(run["status"]["verdict"], "NOT_REVIEWED");
+    assert!(run["output_artifacts"].as_array().unwrap().is_empty());
+
+    let job = store.get_job(job_id).await.unwrap().unwrap();
+    assert_eq!(job["state"], "FAILED");
+    let (_, _, artifacts) =
+        common::get_json(app, &format!("/api/v1/runs/{run_id}/artifacts"), None).await;
+    assert!(artifacts["artifacts"].as_array().unwrap().is_empty());
+}

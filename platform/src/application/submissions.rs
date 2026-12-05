@@ -731,7 +731,7 @@ async fn fail(
     manifest.finished_at_utc = Some(finished.to_owned());
     manifest
         .limitations
-        .push("Allow-listed synthetic Lab demo failed; inspect platform logs.".into());
+        .push("Allow-listed Lab execution failed; inspect platform logs.".into());
     let _ = update(store, run_id, job_id, manifest, "FAILED").await;
 }
 
