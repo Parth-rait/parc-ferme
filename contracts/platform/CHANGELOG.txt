@@ -1,0 +1,12 @@
+Platform contracts: change log
+
+1.0 (additive, 2026-12-05): contracts/platform/v1/variable_value.schema.json
+  Added two OPTIONAL properties: native_value (number, string, boolean or null) and native_unit
+  (string or null, minLength 1). They carry the value and unit as the source system wrote them, before
+  conversion to the platform unit.
+  - Not required. Every existing variable_value document, and every existing fixture, still validates unchanged.
+  - schema_version stays "1.0". The change is backward compatible, so no new contract directory (v1_1) was created.
+  - The unit field stays SI-only (unit_si); native_unit is the only place a non-SI unit may be written.
+  - Covered by v1/examples/variable_value_native_fields.json (SYNTHETIC, invented values) in tests/contracts.
+  Note: the example lives in v1/examples/, not v1/fixtures/, because the platform seeder reads fixtures/ and
+  rejects unknown kinds.

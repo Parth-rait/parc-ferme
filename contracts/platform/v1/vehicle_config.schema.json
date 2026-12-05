@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/vehicle_config.schema.json",
+  "title": "Vehicle configuration (platform v1)",
+  "description": "A specific parameter set used by runs, with the model version that interprets it and a hash of the exact parameter snapshot. Sharing a config does not prove two engines have the same physics; each run carries its own engine and model version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "vehicle_config_id", "vehicle_id", "name", "model_version", "parameters", "config_hash", "external_refs", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "vehicle_config_id": { "type": "string", "pattern": "^vcfg_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "vehicle_id": { "type": "string", "pattern": "^veh_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "model_version": {
+      "description": "The model or physics version that interprets the parameters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "parameters": {
+      "description": "Named parameters with SI values and units.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "unit"],
+        "properties": {
+          "value": { "type": "number" },
+          "unit": { "$ref": "common.schema.json#/$defs/unit_si" }
+        }
+      }
+    },
+    "config_hash": { "$ref": "common.schema.json#/$defs/value_with_reason_sha256" },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "notes": { "type": "string" }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/track_version.schema.json",
+  "title": "Track version (platform v1)",
+  "description": "An immutable circuit geometry with its coordinate frame. geometry_hash hashes the geometry itself; it is not the hash of a simulator's track configuration, which is a separate config input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "track_version_id", "name", "version_label", "length_m", "geometry_hash", "coordinate_frame", "external_refs", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "track_version_id": { "type": "string", "pattern": "^trkv_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version_label": { "type": "string", "minLength": 1 },
+    "length_m": { "type": "number", "exclusiveMinimum": 0 },
+    "geometry_hash": { "$ref": "common.schema.json#/$defs/value_with_reason_sha256" },
+    "coordinate_frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "x_axis", "y_axis", "z_axis", "handedness", "units"],
+      "properties": {
+        "origin": { "type": "string", "minLength": 1 },
+        "x_axis": { "type": "string", "minLength": 1 },
+        "y_axis": { "type": "string", "minLength": 1 },
+        "z_axis": { "type": "string", "minLength": 1 },
+        "handedness": { "enum": ["right", "left"] },
+        "units": { "const": "m" }
+      }
+    },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "notes": { "type": "string" }
+  }
+}

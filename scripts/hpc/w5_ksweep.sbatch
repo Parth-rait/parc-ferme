@@ -17,5 +17,6 @@ cd "${F1_DIR:-$HOME/f1}"
 export PATH="$HOME/.local/bin:$PATH" OMP_NUM_THREADS=1 PYTHONPATH=src
 OUT=outputs/w5/ksweep_2026-12-05
 mkdir -p logs "$OUT"
-.venv/bin/python scripts/w5_convergence_chain.py --track "$TRACK" --ds "${DS:-5}" --ks "${KS//:/,}" --cold --grip-model legacy \
+START=(--cold); [ -n "${WARM:-}" ] && START=(--warm-line "$WARM")
+.venv/bin/python scripts/w5_convergence_chain.py --track "$TRACK" --ds "${DS:-5}" --ks "${KS//:/,}" "${START[@]}" --grip-model legacy \
   --extra-margin 0.03 --corridor-ds 2 --grip-backoff 1.0 --speed-scale "${SPEED:-0.995}" --out-dir "$OUT" --tag "$TAG"

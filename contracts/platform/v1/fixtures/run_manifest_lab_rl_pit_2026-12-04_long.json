@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_01M92FPNH0DQ0T8T9SPC5601GB",
+  "external_refs": {
+    "learn_run_name": "pit_2026-12-04_long",
+    "runs_api_id": "learn__pit_2026-12-04_long__summary"
+  },
+  "kind": "lab_rl",
+  "mode": "NOT_APPLICABLE",
+  "team_id": {
+    "value": null,
+    "reason": "No team is recorded in the learn run output."
+  },
+  "vehicle_config_id": {
+    "value": null,
+    "reason": "The Lab toy race model has no vehicle configuration."
+  },
+  "track_version_id": {
+    "value": null,
+    "reason": "The Lab toy race model has no track version; it is a lap-count model."
+  },
+  "request_id": {
+    "value": null,
+    "reason": "No run request file exists in outputs/learn/pit_2026-12-04_long; the run record has no request."
+  },
+  "parent_run_id": {
+    "value": null,
+    "reason": "No parent run is recorded."
+  },
+  "session_ids": [],
+  "dataset_ids": [],
+  "engine": {
+    "name": "lab_toy_race_model",
+    "version": null,
+    "source_commit": {
+      "value": null,
+      "reason": "No source commit is recorded in summary.json or in the per-seed run files."
+    }
+  },
+  "fidelity": null,
+  "seed": {
+    "value": null,
+    "reason": "One learning run covers training seeds 0..999 and held-out seeds 1000000..1000199, with one agent seed per file. The per-file agent seeds are in parameters.agent_seeds."
+  },
+  "parameters": {
+    "agent": "q_learning",
+    "agent_seeds": [0, 1, 2, 3],
+    "n_seeds": 4,
+    "episodes": 300000,
+    "train_seeds": "0..999",
+    "heldout_seeds": "1000000..1000199",
+    "n_heldout": 200,
+    "compounds": ["S", "M", "H"],
+    "lab_toy_params": {
+      "laps": 30,
+      "base_lap_s": 90.0,
+      "offsets_s": [-0.5, 0.0, 0.3],
+      "deg_s_per_lap": [0.1, 0.05, 0.03],
+      "fuel_slope": 0.03,
+      "deg_mult_range": [0.85, 1.15],
+      "pit_loss_range": [20.0, 24.0],
+      "p_sc_per_lap": 0.02,
+      "sc_lap_delta_s": 30.0,
+      "sc_pit_factor": 0.4,
+      "penalty_s": 1000.0,
+      "max_stops": 3,
+      "start_compound": 1,
+      "two_compound_min": 2
+    },
+    "held_out_mean_cost_s": {
+      "agent": 2759.9348214417364,
+      "oracle_hindsight": 2756.436833898075,
+      "half_distance_hard": 2764.5148524494357
+    },
+    "regret_vs_oracle_s_mean_over_seeds": 3.497987543662071,
+    "win_rate_vs_half_distance_mean_over_seeds": 0.875,
+    "agent_legal_rate": 1.0,
+    "pit_lap_vs_oracle_within_1_share": 0.43625,
+    "pit_compound_match_share": 0.90125
+  },
+  "config_inputs": {},
+  "inputs": [],
+  "output_artifacts": [
+    { "relpath": "outputs/learn/pit_2026-12-04_long/summary.json", "sha256": "sha256:5bb386eea997710aafd292775fae44469da5b38770fe01c14da5950a57c30a7a", "size_bytes": 250164, "media_type": "application/json" },
+    { "relpath": "outputs/learn/pit_2026-12-04_long/runs/q_learning_seed0.json", "sha256": "sha256:d4c474c239f12889ac50e29e061b5cfcb0f26a7316a9edaa4ec53988dba9ef1a", "size_bytes": 321142, "media_type": "application/json" },
+    { "relpath": "outputs/learn/pit_2026-12-04_long/runs/q_learning_seed1.json", "sha256": "sha256:e89b7bae60ff0b6b649f5aeec56d4157f8d623aef348a69044ea1702eca161a2", "size_bytes": 321204, "media_type": "application/json" },
+    { "relpath": "outputs/learn/pit_2026-12-04_long/runs/q_learning_seed2.json", "sha256": "sha256:5b1df4359d0af36211f576da6e6cca23ea31b869d5a2eef389dfd366cec0c39c", "size_bytes": 321369, "media_type": "application/json" },
+    { "relpath": "outputs/learn/pit_2026-12-04_long/runs/q_learning_seed3.json", "sha256": "sha256:e255581ca575e9a881cd53e04f826ac762711296b9f35319a965ee1997e3fbd4", "size_bytes": 321275, "media_type": "application/json" }
+  ],
+  "status": {
+    "execution": "SUCCEEDED",
+    "assessment": "UNKNOWN",
+    "verdict": "NOT_REVIEWED"
+  },
+  "native_status": [],
+  "checks": [],
+  "provenance": {
+    "evidence_class": ["MODELLED", "ASSUMED"],
+    "native_labels": ["EXPERIMENTAL / MODELLED / ASSUMED: trained and evaluated on the simplified Lab toy race model, not the World."],
+    "caveat": "trained and evaluated on the simplified Lab toy race model, not the World"
+  },
+  "created_at_utc": null,
+  "started_at_utc": null,
+  "finished_at_utc": null,
+  "limitations": [
+    "Trained and evaluated on the simplified Lab toy race model, not the World (native label).",
+    "The agent_legal_rate of 1.0 is a rule-legality rate, not a feasibility assessment, so assessment stays UNKNOWN.",
+    "The label token EXPERIMENTAL is a maturity tag with no platform evidence class; it is kept in native_labels only."
+  ],
+  "notes": "Source: outputs/learn/pit_2026-12-04_long/summary.json (label, agents.q_learning metrics) and outputs/learn/pit_2026-12-04_long/runs/q_learning_seed0.json to seed3.json (episodes, seeds, lab toy params, held-out cost, n_heldout). Values copied; the five checksums were recomputed on disk. Minted for this fixture, not in the source: run_id run_01M92FPNH0DQ0T8T9SPC5601GB. The summary has no config hash, seed, commit or timestamps, so those are null with reasons. The run kind lab_rl is a proposed addition to the W8 RunKind list. real_STATUS.txt was not used: it describes a different run."
+}

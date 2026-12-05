@@ -17,4 +17,6 @@
 + /tests/***
 + /uv.lock
 + /README.md
+- /platform/target/
++ /platform/***
 - *

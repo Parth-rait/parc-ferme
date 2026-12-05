@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/vehicle.schema.json",
+  "title": "Vehicle (platform v1)",
+  "description": "A named car or platform, such as an F3, Formula Student or kart vehicle. A vehicle is not a configuration; see vehicle_config.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "vehicle_id", "team_id", "name", "class", "external_refs", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "vehicle_id": { "type": "string", "pattern": "^veh_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "team_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "name": { "type": "string", "minLength": 1 },
+    "class": { "enum": ["f1", "f3", "formula_student", "kart", "prototype", "other"] },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "notes": { "type": "string" }
+  }
+}

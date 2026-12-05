@@ -1,0 +1,22 @@
+# PROPOSED for owner and Track A (Neeti) approval. NOT applied. Track A files are not edited by Track B.
+# Off by default: nothing changes unless PARC_STRATEGY_BACKEND_FACTORY is set to a factory path ("module:function").
+# The factory is resolved with importlib at construction time, so no Track A module names a Track B module.
+# Check on a copy only: git apply --check <this file>   (run from a copy of the repo; never apply it here)
+--- a/src/parc/mcp/server.py
++++ b/src/parc/mcp/server.py
+@@ -414,6 +414,15 @@
+     # -- backend, rules index, model
+ 
+     def backend(self, store: RaceStore) -> BaselineBackend:
++        factory_path = os.environ.get("PARC_STRATEGY_BACKEND_FACTORY")
++        if factory_path:
++            if self._backend is None:
++                with self._lock_backend:
++                    if self._backend is None:
++                        module_name, _, func_name = factory_path.partition(":")
++                        make = getattr(importlib.import_module(module_name), func_name)
++                        self._backend = make(store, self.strategy)
++            return self._backend
+         name = self.strategy.backend
+         if name != BASELINE_BACKEND:
+             raise unavailable(

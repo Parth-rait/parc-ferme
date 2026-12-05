@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "variable_value_id": "vv_01J9ZQ8K7M3N5P2R4T6V8W0X2Y",
+  "variable_id": "pv_01J9ZQ8K7M3N5P2R4T6V8W0X2Y",
+  "value": 291.5,
+  "unit": "m/s",
+  "native_value": 1049.4,
+  "native_unit": "km/h",
+  "observed_at_utc": null,
+  "mode": "NOT_APPLICABLE",
+  "provenance": {
+    "evidence_class": [
+      "SYNTHETIC"
+    ],
+    "native_labels": [
+      "speed"
+    ],
+    "caveat": "Contract fixture: the value is invented to exercise the optional native fields. It is not an observation."
+  },
+  "source_kind": "dataset",
+  "source_ref": "contract fixture variable_value_native_fields",
+  "model_version_id": {
+    "value": null,
+    "reason": "not applicable to a synthetic contract fixture"
+  },
+  "uncertainty": {
+    "value": null,
+    "kind": "not_quantified"
+  },
+  "notes": "Source: contract test fixture for the optional native_value and native_unit fields (added to variable_value in platform v1). Values are invented."
+}

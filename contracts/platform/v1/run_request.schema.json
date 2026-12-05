@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/run_request.schema.json",
+  "title": "Run request / scenario (platform v1)",
+  "description": "What is asked of the platform before a run exists: kind, engine, fidelity, cut, scenario inputs, configuration hashes, seed and solver options. The request is hashed by its producer; this schema does not define that hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "request_id", "run_id", "external_refs", "kind", "engine", "fidelity", "mode",
+    "cut", "scenario", "configuration", "inputs", "execution", "solver", "world_commit",
+    "parent_run_id", "created_at_utc", "notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "request_id": {
+      "type": "string",
+      "pattern": "^req_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "run_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "kind": {
+      "enum": ["world_race", "lab_qss", "lab_ocp", "lab_strategy_search", "calibration", "comparison", "lab_rl"]
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "fidelity": { "enum": ["full_physics", "reduced_optimisation", "reduced_monte_carlo", null] },
+    "mode": { "$ref": "common.schema.json#/$defs/mode" },
+    "cut": {
+      "description": "W8 Cut: ex_ante needs event, session and lap; otherwise they may be null.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "event_id", "session_id", "lap_number"],
+      "properties": {
+        "mode": { "$ref": "common.schema.json#/$defs/mode" },
+        "event_id": { "type": ["string", "null"], "minLength": 1 },
+        "session_id": { "type": ["string", "null"], "minLength": 1 },
+        "lap_number": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "scenario": {
+      "description": "Run-specific inputs in native field names, SI units in the key names (for example track_length_m). The native command line is kept in native_argv.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["track_id", "laps", "cars", "native_argv"],
+      "properties": {
+        "track_id": { "type": ["string", "null"], "minLength": 1 },
+        "laps": { "type": ["integer", "null"], "minimum": 1 },
+        "cars": { "type": ["integer", "null"], "minimum": 1 },
+        "track_length_m": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "native_argv": {
+          "description": "The native command line, as a list of strings. Host-specific absolute paths are rewritten to repository-relative paths and the rewrite is stated in notes.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "native_request": {
+          "description": "The native request document, copied as written, when the source has one.",
+          "type": ["object", "null"]
+        }
+      }
+    },
+    "configuration": {
+      "description": "Named configuration hashes that the run depends on.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/sha256" }
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/artifact_ref" }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "replicate_count", "max_runtime_s", "resource_profile", "output_profile"],
+      "properties": {
+        "seed": { "type": "integer", "minimum": 0 },
+        "replicate_count": { "type": "integer", "minimum": 1 },
+        "max_runtime_s": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "resource_profile": { "type": ["string", "null"], "minLength": 1 },
+        "output_profile": { "enum": ["summary", "race", "traces", "full", null] }
+      }
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "options"],
+      "properties": {
+        "name": { "type": ["string", "null"], "minLength": 1 },
+        "version": { "type": ["string", "null"], "minLength": 1 },
+        "options": { "type": "object" }
+      }
+    },
+    "world_commit": { "$ref": "common.schema.json#/$defs/value_with_reason_commit" },
+    "parent_run_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "created_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "notes": { "type": "string" }
+  }
+}

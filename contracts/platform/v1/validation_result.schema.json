@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/validation_result.schema.json",
+  "title": "Validation result (platform v1)",
+  "description": "A named test or engineering check against explicit criteria. It records an outcome; it does not record an engineering verdict, which is set by a reviewer on the run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "validation_id", "run_id", "name", "criterion", "outcome", "measured_value", "threshold", "unit", "provenance", "checked_at_utc", "native_ref", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "validation_id": { "type": "string", "pattern": "^val_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "run_id": { "type": "string", "pattern": "^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "criterion": { "type": "string", "minLength": 1 },
+    "outcome": { "enum": ["PASS", "FAIL", "NOT_RUN", "NOT_APPLICABLE"] },
+    "measured_value": { "type": ["number", "null"] },
+    "threshold": { "type": ["number", "null"] },
+    "unit": { "anyOf": [{ "$ref": "common.schema.json#/$defs/unit_si" }, { "type": "null" }] },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" },
+    "checked_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "native_ref": { "type": ["string", "null"], "minLength": 1 },
+    "notes": { "type": "string" }
+  }
+}

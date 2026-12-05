@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_01M92FPNH0MTW0AM49NX78781N",
+  "external_refs": {
+    "w6_run_id": "w6-2a6a2bf842730ceb",
+    "world_race_id": "w-0092afaa5ccf73ac",
+    "world_track_id": "catalunya",
+    "w6_corpus_id": "w6_corpus_proposed",
+    "runs_api_id": "w6__pilot__w6-2a6a2bf842730ceb__w6_run"
+  },
+  "kind": "world_race",
+  "mode": "NOT_APPLICABLE",
+  "team_id": {
+    "value": null,
+    "reason": "No team is recorded in the World pilot run record."
+  },
+  "vehicle_config_id": {
+    "value": null,
+    "reason": "The World car is defined in source (F12026CarConfig.ts); no platform vehicle_config is registered for it."
+  },
+  "track_version_id": {
+    "value": null,
+    "reason": "No platform track_version is registered for catalunya; the native track id is in external_refs.world_track_id."
+  },
+  "request_id": {
+    "value": "req_01M92FPNH0AXN9TKCCR8Q61D7J",
+    "reason": null
+  },
+  "parent_run_id": {
+    "value": null,
+    "reason": "The W6 pilot run has no parent run recorded."
+  },
+  "session_ids": [],
+  "dataset_ids": [],
+  "engine": {
+    "name": "world_full_physics",
+    "version": "parc.world-race-export 0.2.0",
+    "source_commit": {
+      "value": "70b4bf7fb42e410c91782687f49af1bb3ae0161b",
+      "reason": null
+    }
+  },
+  "fidelity": "full_physics",
+  "seed": {
+    "value": 9001,
+    "reason": null
+  },
+  "parameters": {
+    "circuit": "catalunya",
+    "cars": 12,
+    "laps": 5,
+    "track_length_m": 4655,
+    "corpus_id": "w6_corpus_proposed",
+    "cell": {
+      "cars": 12,
+      "compound": "MH",
+      "driver_error": "base",
+      "events": "sc_0.3_h3",
+      "timing": 0.5
+    },
+    "rules_profile": "rules_2026_v1",
+    "damage": "reduced",
+    "race_events": "scripted",
+    "trace_hz": 10,
+    "timestep_s": 0.008333333333333333,
+    "trace_sample_interval_s": 0.1,
+    "export_kind": "replay",
+    "conventions_version": "0.2",
+    "exporter": { "id": "parc.world-race-export", "version": "0.2.0" },
+    "unstable": false,
+    "crash": { "n_cars": 12, "n_retired": 1, "unstable_if_retired_over": 2 },
+    "row_counts": { "laps": 58, "intervals": 58, "grid": 12, "pits": 12, "race_control": 83, "weather": 1, "traces": 92257 }
+  },
+  "config_inputs": {
+    "world_manifest": {
+      "hash": "sha256:216ba4f7a693da1746dc468be2cb3458acdc54736d0f8306ef3424644379ea07",
+      "availability": { "status": "available", "reason": null }
+    },
+    "track": {
+      "hash": "sha256:250dd66b59f1cd8038e7b402e1389da5fc97219b53b70468a719347e9300f13d",
+      "availability": { "status": "available", "reason": null }
+    },
+    "rules": {
+      "hash": "sha256:4969fd9e35ee6237c962fa5dea1285ea3dd5364dc81d2f3266911086f452ddf5",
+      "availability": { "status": "available", "reason": null }
+    },
+    "car": {
+      "hash": null,
+      "availability": { "status": "not_yet_exported", "reason": "The World car is defined in source (F12026CarConfig.ts), not in a canonical config file; a car config file arrives with W2." }
+    },
+    "compound": {
+      "hash": null,
+      "availability": { "status": "not_yet_exported", "reason": "There is no compound config file yet; the compound parameters are in World source." }
+    },
+    "driver_style": {
+      "hash": null,
+      "availability": { "status": "not_yet_exported", "reason": "There is no driver-style config file yet; the AI driver definitions are in World source." }
+    }
+  },
+  "inputs": [
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/field.json", "sha256": "sha256:0bac1cf7e1a54e575d6b6b4502757df51e564c1258223106985a8e104ab3c13e", "size_bytes": 3066, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/pit_plan.json", "sha256": "sha256:7e9dd895c7aab78f261f2d420fe4dd1ceb47a066efdfa0615a2b3e60a44092ed", "size_bytes": 1683, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/race_events.json", "sha256": "sha256:278beb3c8195547529f45c9c7ce46bdea6b20ec1cd8593e6607c70d9e0dbdc94", "size_bytes": 215, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/run_request.json", "sha256": "sha256:77d02be37e9f8c0a389e974540c064826b6124090af29ee3060913dc34bd77b7", "size_bytes": 337, "media_type": "application/json" }
+  ],
+  "output_artifacts": [
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/grid.json", "sha256": "sha256:52929cb04c86d251b3bf71408fb6c747da1d30482a3916e212bdcf86ff873f1e", "size_bytes": 2732, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/intervals.json", "sha256": "sha256:efbdf7e532c7be299486ad6bf24bf965dd23e8b418c805810d7c75ccaf81de91", "size_bytes": 10402, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/laps.json", "sha256": "sha256:209a82060195333a829bb2d1dd83616442ae28280afc0cc1a446b1ee5fdc2e52", "size_bytes": 34555, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/manifest.json", "sha256": "sha256:dc2e981ca7d2ca889fdd218754161b12a72dc1da9d886bb59c40899bf607b429", "size_bytes": 108291, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/pit_stops.json", "sha256": "sha256:43846f4451c4dfcde416da5d12e5437c3981a5725b5b2c6d77f507f9de1c30d7", "size_bytes": 54643, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/pits.json", "sha256": "sha256:0b6b1c75816eb8258311a8ed4096b1a26a0207f0ed07e480a6f00147db9e3241", "size_bytes": 4363, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/race.json", "sha256": "sha256:9edf861a29cba932e1a051f2aabddc0460f51d161a93b75ea22dbc8f22e0ccba", "size_bytes": 10014, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/race_control.json", "sha256": "sha256:ed2b76446cc05e79191bb689d2f1a305fb02b7c13624e8d6ed3d645f946040a8", "size_bytes": 25375, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/race_control_params.json", "sha256": "sha256:e1f1212d715bfa032429c95071e58168e361aa12fd682547a4099afd4a8d8f0d", "size_bytes": 2754, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/export/weather.json", "sha256": "sha256:aff7bad6169ff8758623de90d2d628f87cb59082c1b4f68a88d97acae8ee0396", "size_bytes": 414, "media_type": "application/json" }
+  ],
+  "status": {
+    "execution": "SUCCEEDED",
+    "assessment": "UNKNOWN",
+    "verdict": "NOT_REVIEWED"
+  },
+  "native_status": [
+    { "system": "world_w6", "field": "w6_run.status", "value": "finished" }
+  ],
+  "checks": [
+    { "name": "w6.unstable", "passed": null, "native_value": false }
+  ],
+  "provenance": {
+    "evidence_class": ["MODELLED", "ASSUMED"],
+    "native_labels": ["MODELLED"],
+    "caveat": "World simulation of fictional drivers (ASSUMED driver and tyre settings). Not real data; never pooled with OpenF1."
+  },
+  "created_at_utc": null,
+  "started_at_utc": null,
+  "finished_at_utc": null,
+  "limitations": [
+    "Output of the LibreCorsa-derived World simulator (fictional AI drivers, clear weather, no pit lane, no safety car); it is a model, never evidence about real cars or races (from the export provenance caveat).",
+    "Execution SUCCEEDED (exit code 0) does not assess the race; assessment is UNKNOWN."
+  ],
+  "notes": "Source: outputs/w6/pilot/w6-2a6a2bf842730ceb/w6_run.json (run record, export_files, input_files, status, provenance) and outputs/w6/pilot/w6-2a6a2bf842730ceb/export/manifest.json (World race manifest: world_commit, track and rules hashes, availability, exporter, race_id, tables row counts). Values copied; the ten export and four input checksums were recomputed on disk and match w6_run.json. Minted for this fixture, not in the source: run_id run_01M92FPNH0MTW0AM49NX78781N and request_id req_01M92FPNH0AXN9TKCCR8Q61D7J. Not copied: the per-column availability table of export/manifest.json (175 column records, kept at its source path), and the 2 kHz and per-lap energy columns. Timestamps are null because w6_run.json records none in the fields used here (timing.json was not read)."
+}

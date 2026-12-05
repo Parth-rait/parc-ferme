@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/run_manifest.schema.json",
+  "title": "Run manifest (platform v1)",
+  "description": "The immutable record of one run: identity, native references, engine, inputs and outputs, the three separate statuses, evidence, and the limitations that stop it being reproduced. A null value always carries a reason. Mode is separate from evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "run_id", "external_refs", "kind", "mode", "team_id", "vehicle_config_id",
+    "track_version_id", "request_id", "parent_run_id", "session_ids", "dataset_ids", "engine",
+    "fidelity", "seed", "parameters", "config_inputs", "inputs", "output_artifacts", "status",
+    "native_status", "checks", "provenance", "created_at_utc", "started_at_utc", "finished_at_utc",
+    "limitations", "notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id": {
+      "description": "Platform identifier, prefix run_. Minted by the platform; never a native id.",
+      "type": "string",
+      "pattern": "^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "kind": {
+      "description": "Run kind. Uses the W8 RunKind names, plus lab_rl for the learning runs (a proposed addition, see label_mapping).",
+      "enum": ["world_race", "lab_qss", "lab_ocp", "lab_strategy_search", "calibration", "comparison", "lab_rl"]
+    },
+    "mode": { "$ref": "common.schema.json#/$defs/mode" },
+    "team_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "vehicle_config_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "track_version_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "request_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "parent_run_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "session_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ses_[0-7][0-9A-HJKMNP-TV-Z]{25}$" }
+    },
+    "dataset_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ds_[0-7][0-9A-HJKMNP-TV-Z]{25}$" }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "source_commit"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": ["string", "null"], "minLength": 1 },
+        "source_commit": { "$ref": "common.schema.json#/$defs/value_with_reason_commit" }
+      }
+    },
+    "fidelity": {
+      "description": "W8 fidelity name, or null when the source does not record one.",
+      "enum": ["full_physics", "reduced_optimisation", "reduced_monte_carlo", null]
+    },
+    "seed": { "$ref": "common.schema.json#/$defs/value_with_reason_integer" },
+    "parameters": {
+      "description": "Run-specific values in their native field names. Numeric values use SI units named in the key (_s, _m, _mps, _mps2, _1_m). Free-form on purpose; the source of each value is in notes.",
+      "type": "object"
+    },
+    "config_inputs": {
+      "description": "Named input hashes with availability, for example the World track and rules hashes.",
+      "type": "object",
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/hash_ref" }
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/artifact_ref" }
+    },
+    "output_artifacts": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/artifact_ref" }
+    },
+    "status": {
+      "description": "Three separate statuses: execution, assessment and verdict. There is no merged status.",
+      "$ref": "common.schema.json#/$defs/run_status"
+    },
+    "native_status": {
+      "description": "The source statuses exactly as written, so the mapping to status axes can be audited.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/native_status" }
+    },
+    "checks": {
+      "description": "Named checks the source reports, such as the W5 gates.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/check_result" }
+    },
+    "provenance": {
+      "description": "evidence_class is required. The W5 and learn runs are MODELLED plus ASSUMED, from their native labels.",
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "created_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "started_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "finished_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "notes": {
+      "description": "Free text. For fixtures it starts with 'Source:' and names the native file the values were copied from.",
+      "type": "string"
+    }
+  }
+}

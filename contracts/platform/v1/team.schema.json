@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/team.schema.json",
+  "title": "Team (platform v1)",
+  "description": "The customer or engineering group that owns data and configurations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "team_id", "name", "external_refs", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "team_id": { "type": "string", "pattern": "^team_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "notes": { "type": "string" }
+  }
+}
