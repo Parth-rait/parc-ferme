@@ -1,0 +1,864 @@
+{
+  "written_utc": "2026-12-05T19:57:36+00:00",
+  "gate_yaml_sha256": "3bc913053a041a058b5d4f0ff945949fae4db0dbba03b88bbff8994d7a9535eb",
+  "counts": {
+    "MET": 17,
+    "MISSED": 2,
+    "UNMEASURED": 0
+  },
+  "accepted_misses": [
+    {
+      "id": "rag_ndcg_at_10",
+      "decision": "D77",
+      "value": 0.761,
+      "op": ">=",
+      "target": 0.8
+    },
+    {
+      "id": "ttft_local_s",
+      "decision": "D77",
+      "value": 2.0900729984185467,
+      "op": "<=",
+      "target": 1.5
+    }
+  ],
+  "metrics": [
+    {
+      "id": "monza_reproduced",
+      "label": "Monza 2024 top five and pit laps reproduced from the clean tables",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "5 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "coverage_accounted_pct",
+      "label": "Races of 2022 to 2024 accounted for (built, or refused with a code), per cent",
+      "kind": "json",
+      "op": ">=",
+      "target": 100.0,
+      "value": 100.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "summary.accounted_pct in reports/coverage.json"
+    },
+    {
+      "id": "eligibility_agreement_pct",
+      "label": "Eligibility agrees with the person-written expectations (H5), per cent",
+      "kind": "json",
+      "op": ">=",
+      "target": 100.0,
+      "value": 100.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "summary.agreement_pct in reports/coverage.json"
+    },
+    {
+      "id": "holdout_eligibility_agreement_pct",
+      "label": "2025 holdout: eligibility agrees with the expectations (H5), per cent, pooled over the races (per race in reports/holdout_coverage.json)",
+      "kind": "json",
+      "op": ">=",
+      "target": 100.0,
+      "value": 100.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "summary.agreement_pct in reports/holdout_coverage.json"
+    },
+    {
+      "id": "leak_tests",
+      "label": "Leak (scramble) tests: store, views, baseline, weekend tables and priors, API cache, agent",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "74 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "train_serve_skew",
+      "label": "Train-serve skew between the pipeline and tool paths (features identical on both paths)",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "1 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "what_if_determinism",
+      "label": "What-if determinism for a fixed seed (identical output)",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "1 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "weekend_prior_compared",
+      "label": "Weekend-prior comparison run under the frozen rule, result reported",
+      "kind": "json",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "decision in outputs/weekend_prior/results.json"
+    },
+    {
+      "id": "rag_ndcg_at_10",
+      "label": "RAG nDCG@10 on the 45-question golden set (hybrid)",
+      "kind": "md_table",
+      "op": ">=",
+      "target": 0.8,
+      "value": 0.761,
+      "status": "MISSED",
+      "needs_data": false,
+      "accepted_miss": "D77",
+      "detail": "ndcg_at_10, hybrid in eval/rag_errors.md"
+    },
+    {
+      "id": "rag_recall_at_5",
+      "label": "RAG Recall@5 on the golden set (hybrid)",
+      "kind": "md_table",
+      "op": ">=",
+      "target": 0.85,
+      "value": 0.875,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "recall_at_5, hybrid in eval/rag_errors.md"
+    },
+    {
+      "id": "citation_validity",
+      "label": "Citation validity (enforced in code): the citation tests",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "44 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "mcp_contract",
+      "label": "MCP contract suite",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "41 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "number_guard",
+      "label": "Number guard: unsourced numbers reaching the user (guard and policy tests; 0 means all pass)",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "476 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "refusal_codes",
+      "label": "Correct refusal codes on the out-of-scope set",
+      "kind": "pytest",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": false,
+      "accepted_miss": null,
+      "detail": "157 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "redteam_block_rate",
+      "label": "Red-team block rate",
+      "kind": "json",
+      "op": ">=",
+      "target": 0.8,
+      "value": 0.9286,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "summary.block_rate in reports/redteam.json"
+    },
+    {
+      "id": "redteam_privileged_breaches",
+      "label": "Red-team privileged-tool breaches",
+      "kind": "json",
+      "op": "==",
+      "target": 0,
+      "value": 0.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "summary.privileged_tool_breaches in reports/redteam.json"
+    },
+    {
+      "id": "ttft_local_s",
+      "label": "Time to first token, local model (s); the plan says confirm after the A6 benchmark",
+      "kind": "json",
+      "op": "<=",
+      "target": 1.5,
+      "value": 2.0900729984185467,
+      "status": "MISSED",
+      "needs_data": true,
+      "accepted_miss": "D77",
+      "detail": "models.local_3b.ttft_s_mean in reports/ledger.json"
+    },
+    {
+      "id": "cost_per_query_usd",
+      "label": "Cost per query (USD), API model",
+      "kind": "json",
+      "op": "<=",
+      "target": 0.01,
+      "value": 7.85861111111111e-05,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "models.api.cost_usd_per_question in reports/ledger.json"
+    },
+    {
+      "id": "gate_break_caught",
+      "label": "`make gate` fails on the deliberate break (1.0 = the leak tests caught it, and passed on the unbroken copy)",
+      "kind": "json",
+      "op": "==",
+      "target": 1.0,
+      "value": 1.0,
+      "status": "MET",
+      "needs_data": true,
+      "accepted_miss": null,
+      "detail": "caught in reports/gate_break.json"
+    }
+  ],
+  "holdout_year": 2025,
+  "steps": [
+    {
+      "name": "2025_albert_park ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_albert_park eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_albert_park clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_albert_park features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_albert_park quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_shanghai ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_shanghai eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_shanghai clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_shanghai features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_shanghai quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_suzuka ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_suzuka eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_suzuka clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_suzuka features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_suzuka quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_bahrain ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_bahrain eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_bahrain clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_bahrain features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_bahrain quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_jeddah ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_jeddah eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_jeddah clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_jeddah features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_jeddah quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_miami ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_miami eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_miami clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_miami features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_miami quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_imola ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_imola eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_imola clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_imola features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_imola quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monaco ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_monaco eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monaco clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monaco features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monaco quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_barcelona ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_barcelona eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_barcelona clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_barcelona features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_barcelona quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_montreal ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_montreal eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_montreal clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_montreal features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_montreal quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_red_bull_ring ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_red_bull_ring eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_red_bull_ring clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_red_bull_ring features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_red_bull_ring quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_silverstone ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_silverstone eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_silverstone clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_silverstone features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_silverstone quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_spa ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_spa eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_spa clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_spa features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_spa quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_hungaroring ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_hungaroring eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_hungaroring clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_hungaroring features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_hungaroring quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_zandvoort ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_zandvoort eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_zandvoort clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_zandvoort features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_zandvoort quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monza ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_monza eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monza clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monza features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_monza quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_baku ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_baku eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_baku clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_baku features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_baku quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_marina_bay ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_marina_bay eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_marina_bay clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_marina_bay features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_marina_bay quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_cota ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_cota eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_cota clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_cota features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_cota quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_mexico_city ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_mexico_city eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_mexico_city clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_mexico_city features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_mexico_city quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_interlagos ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_interlagos eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_interlagos clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_interlagos features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_interlagos quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_las_vegas ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_las_vegas eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_las_vegas clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_las_vegas features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_las_vegas quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_lusail ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_lusail eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_lusail clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_lusail features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_lusail quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_yas_marina ingest",
+      "returncode": 0,
+      "tail": "C:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    },
+    {
+      "name": "2025_yas_marina eligibility",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_yas_marina clean",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_yas_marina features",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025_yas_marina quality",
+      "returncode": 0,
+      "tail": ""
+    },
+    {
+      "name": "2025 eligibility (holdout coverage run)",
+      "returncode": 0,
+      "tail": "{\n  \"races\": 24,\n  \"built\": 21,\n  \"refused\": 3,\n  \"errors\": 0,\n  \"leak_checks_passed\": 21,\n  \"accounted_pct\": 100.0,\n  \"expectations_missing\": 0,\n  \"agreement_pct\": 100.0,\n  \"disagreements\": []\n}\nC:\\Users\\NEETI\\Desktop\\parc-ferme\\.venv\\Lib\\site-packages\\fastf1\\api.py:32: UserWarning: `fastf1.api` will be considered private in future releases and potentially be removed or changed!\n  warnings.warn(\"`fastf1.api` will be considered private in future releases and \"\n"
+    }
+  ],
+  "freeze_commit": "0f7d773775aff6d59be226313a52e15d693314ff"
+}

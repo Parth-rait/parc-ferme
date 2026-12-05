@@ -610,6 +610,8 @@ Scope: Track A's holdout (PLAN_TRACK_A.md A7; D48). Decided by Neeti on 6 Decemb
 - **The 2025 expectations.** The 24 rows in `eval/eligibility_expectations.yaml` are committed in the same change, so the holdout's expectations are in git. They were drafted from Wikipedia race articles and reviewed by Neeti line by line. Several flags rest on article summaries rather than verbatim text; the notes say which. Austria's aborted start is not counted as shortened, following the file's rule.
 - **Superseded.** The freeze at `60fb008` is replaced by a new `docs/FREEZE.md` written at the commit that carries this change. The old file remains in git history.
 - **Not included.** The `parc.data.quality` empty-table change is parked in `git stash`, not in the frozen code. Whether 2025 needs it is open.
+- **Result (redo, run at commit `0f7d773`, `reports/holdout.json`).** All 121 steps succeeded. 2025 eligibility, per race and pooled (`reports/holdout_coverage.json`): 24 races, 21 built, 3 refused (Australia, Silverstone and Spa, wet tyres), no errors; 24 of 24 agree with the expectations; pooled agreement 100%. The check compares verdicts, not reasons: Miami, Montreal and Marina Bay were built with `rain_on_slicks` against dry expectations and pass. Two repository-wide gate lines are MISSED and accepted under D77 (`rag_ndcg_at_10`, `ttft_local_s`). Neither is a 2025 result.
+- **Closed.** The holdout as planned is not complete. Decision-direction and strategy accuracy on 2025 were not measured, and no 2025 cases or metric exist for them. Measuring them needs a new freeze and a new decision. The lock is written, so 2025 cannot be re-run under this freeze.
 
 ## Build log
 
