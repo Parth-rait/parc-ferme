@@ -147,7 +147,7 @@ class _GuardedLLM:
             return self._llm.complete(prompt)
         except Exception as exc:  # noqa: BLE001 - any model failure is "the model did not answer"
             raise unavailable(
-                "The language model did not answer.", "The language model did not answer."
+                "The language model did not answer.", "Try again in a moment."
             ) from exc
 
 
@@ -226,7 +226,8 @@ def get_rules(
     except ValueError as exc:
         raise invalid(
             "The event is unknown for that season.",
-            "Event start times are known for 2022 to 2024; leave event out for the end of "
+            "Event start times are known for the open seasons (2025 only once the freeze is "
+            "valid); leave event out for the end of "
             "the season.",
         ) from exc
     return answer.model_dump(mode="json")

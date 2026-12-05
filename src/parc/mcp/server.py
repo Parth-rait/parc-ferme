@@ -462,9 +462,18 @@ class Service:
         embedder = FastembedEmbedder(cfg.model_dir)  # ModelMissingError when it is not there
         starts = {}
         for season in self.strategy.era.seasons:
-            if season == HOLDOUT_SEASON:
-                continue  # the holdout season stays closed (D48)
-            for event, start in race_starts(season, cfg.cache_root).items():
+            try:
+                self.check_holdout(season)
+            except ToolFailure:
+                continue  # the holdout season stays closed until the freeze is valid (D48)
+            try:
+                season_starts = race_starts(season, cfg.cache_root, freeze_path=cfg.freeze_path)
+            except ScheduleError as exc:
+                if season != HOLDOUT_SEASON:
+                    raise
+                log.warning("holdout %s race starts are not available, skipped: %s", season, exc)
+                continue
+            for event, start in season_starts.items():
                 starts[(season, event)] = start
         return assemble_index(versions, vectors, embedder, starts)
 

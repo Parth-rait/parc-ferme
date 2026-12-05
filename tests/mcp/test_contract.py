@@ -477,7 +477,8 @@ async def test_a_language_model_failure_in_get_rules_is_unavailable_without_deta
     async with connect(*args) as c:
         r = await c.call_tool("get_rules", {"query": "compounds", "season": 2023})
     b = assert_error(r, "UNAVAILABLE")
-    assert b["hint"] == "The language model did not answer."
+    assert b["message"] == "The language model did not answer."
+    assert b["hint"] == "Try again in a moment."  # the hint is not the message again
     assert "secret" not in json.dumps(b) and "Traceback" not in json.dumps(b)
 
 

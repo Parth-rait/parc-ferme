@@ -297,7 +297,6 @@ function ExplainReply({ result }: { result: AskResult }) {
   const bad = v.status !== "ok";
   return (
     <Panel title="Agent reply" testId="compare-explain-result">
-      {v.unavailableNote && <div className="unavailable" data-testid="compare-explain-unavailable">{v.unavailableNote}</div>}
       <div className={bad ? "unavailable" : undefined}>
         {v.badge && <span className="tag tag-missing" data-testid="compare-explain-badge">{v.badge}</span>}{" "}
         {v.text ? <span className="ask-verdict" data-testid="compare-explain-text">{v.text}</span> : <span className="muted">No answer text.</span>}

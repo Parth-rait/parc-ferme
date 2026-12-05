@@ -10,7 +10,7 @@ strategy logic, never imports `parc.rules.approval` (invariant 8) and imports no
 
 | Endpoint | Body or query | Answer |
 |---|---|---|
-| `GET /api/races` | none | list of `RaceEntry` (2022 to 2024, the holdout is never listed) |
+| `GET /api/races` | none | list of `RaceEntry` (2022 to 2024; 2025 only when the freeze record is valid) |
 | `GET /api/race/state` | `race_id`, `cut_lap` | the `race_state` payload at the top level + envelope |
 | `GET /api/race/positions` | `race_id`, `cut_lap` | `position_samples` (D69): the real position samples from the end of lap N-1 to the end of lap N, + envelope |
 | `POST /api/race/compare` | `race_id`, `selections` | the compare payload + envelope |
@@ -28,7 +28,8 @@ sorted evidence labels found in the payload).
 
 **The 2025 holdout.** config/strategy.yaml lists 2025, but the holdout is closed (D48): every
 race-scoped endpoint (and `/api/ask`, before any answer) refuses a 2025 race with `OUT_OF_SCOPE_V1`
-unless docs/FREEZE.md is valid. `Service.store` does this, so the MCP tools refuse it too.
+unless docs/FREEZE.md is valid; `/api/races` lists the 2025 races only when the same check
+(`Service.check_holdout`) passes. `Service.store` does this, so the MCP tools refuse it too.
 
 **Concurrency.** One lock serialises cache misses: the service builds its stores, quality reports
 and backend lazily, and the backend keeps lazy fit caches, which this layer cannot show to be safe
@@ -74,7 +75,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from parc.core import Evidence
 from parc.data.schedule import HOLDOUT_SEASON
 from parc.mcp import tools
-from parc.mcp.errors import ECHO_LIMIT, ToolError, sanitise, to_tool_error, unavailable
+from parc.mcp.errors import ECHO_LIMIT, ToolError, ToolFailure, sanitise, to_tool_error, unavailable
 from parc.mcp.server import REPO_ROOT, ServerConfig, Service, parse_args
 
 log = logging.getLogger("parc.api")
@@ -608,7 +609,11 @@ class RaceList:
     def entries(self) -> list[RaceEntry]:
         with self._lock:
             if self._entries is None:
-                seasons = set(self.service.strategy.era.seasons) - {HOLDOUT_SEASON}
+                seasons = set(self.service.strategy.era.seasons)
+                try:  # the holdout is listed exactly when the freeze check passes (D48)
+                    self.service.check_holdout(HOLDOUT_SEASON)
+                except ToolFailure:
+                    seasons -= {HOLDOUT_SEASON}
                 rows: list[dict[str, Any]] = []
                 for path in sorted(self.config.races_dir.glob("*.yaml")):
                     doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}

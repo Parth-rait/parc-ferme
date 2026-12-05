@@ -110,7 +110,10 @@ def test_state_endpoint_masks_future_laps(client):
     assert "timing_tower" in body and "track_outline" in body and "not_yet_timed" in body
 
 
-def test_race_list_marks_refused_races(client):
+def test_race_list_marks_refused_races(strategy_clean_root, races_dir, tmp_path):
+    # no freeze record at this path (the repo's own docs/FREEZE.md is now valid): holdout closed
+    server = ServerConfig(data_root=strategy_clean_root, freeze_path=tmp_path / "absent.md")
+    client = TestClient(create_app(ApiConfig(server=server, races_dir=races_dir)))
     r = client.get("/api/races")
     assert r.status_code == 200
     races = r.json()
@@ -118,7 +121,7 @@ def test_race_list_marks_refused_races(client):
         x["eligibility"] in {"ok", "UNSUPPORTED_RACE_CONDITION", "INSUFFICIENT_DATA"} for x in races
     )
     by_id = {x["race_id"]: x for x in races}
-    assert "2025_holdout_fixture" not in by_id  # a season outside 2022 to 2024 is not listed
+    assert "2025_holdout_fixture" not in by_id  # no freeze record: the holdout is not listed
     assert set(by_id) == {rid for rid, y in RACE_ENTRIES if y != 2025}  # none dropped
     assert by_id[MONZA]["eligibility"] == "ok" and by_id[MONZA]["openable"] is True
     assert by_id[MONZA]["refusal_code"] is None
@@ -578,6 +581,24 @@ def test_the_holdout_opens_only_with_a_valid_freeze_record(holdout_root, races_d
         422,
         "OUT_OF_SCOPE_V1",
     )
+
+
+def test_the_race_list_shows_the_holdout_only_with_a_valid_freeze(
+    holdout_root, races_dir, tmp_path
+):
+    ids = lambda c: {x["race_id"] for x in c.get("/api/races").json()}  # noqa: E731
+    freeze = tmp_path / "FREEZE.md"
+    freeze.write_text("Frozen.\n", encoding="utf-8")  # the record the state endpoint accepts
+    assert "2025_holdout_fixture" in ids(holdout_client(holdout_root, races_dir, freeze))
+    missing = holdout_client(holdout_root, races_dir, tmp_path / "absent.md")
+    assert "2025_holdout_fixture" not in ids(missing)
+    root = tmp_path / "repo"
+    (root / "docs").mkdir(parents=True)
+    (root / "config").mkdir()
+    (root / "config" / "gate.yaml").write_text("gate: 1\n", encoding="utf-8")
+    (root / "docs" / "FREEZE.md").write_text("gate.yaml " + "0" * 64 + "\n", encoding="utf-8")
+    bad = holdout_client(holdout_root, races_dir, root / "docs" / "FREEZE.md")
+    assert "2025_holdout_fixture" not in ids(bad)
 
 
 WIN_PATH = r"C:\Users\neeti\Desktop\parc-ferme\data\clean\2024_monza\laps.parquet"

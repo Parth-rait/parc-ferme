@@ -41,7 +41,9 @@ export interface AuditorProps {
 }
 
 export function AuditorPanel(p: AuditorProps) {
-  const suggestions = p.state ? auditorSuggestions(p.state, p.pinned) : { questions: [], note: null };
+  const suggestions = p.state ? auditorSuggestions(p.state, p.pinned) : { questions: [] };
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const answered = p.entries.length > 0;
   const seconds = useRunSeconds(p.running !== null);
   const endRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -52,7 +54,7 @@ export function AuditorPanel(p: AuditorProps) {
     <aside className="auditor" data-testid="auditor">
       <div className="thread-area">
         {p.entries.length === 0 && !p.pendingLabel && (
-          <p className="muted small">Nothing asked yet. To judge a pit call: pick a car in the tower, choose the pit lap, press Judge. A verdict is the model's judgement, not a fact.</p>
+          <p className="muted small" data-testid="empty-state">Ask me about the FIA regulations or this race. I answer from the rules and from what was known at this lap.</p>
         )}
         <ol className="thread plain" data-testid="thread">
           {p.entries.map((e) => (
@@ -72,24 +74,19 @@ export function AuditorPanel(p: AuditorProps) {
         <div ref={endRef} />
       </div>
       <div className="composer">
-        <div className="chips" data-testid="suggestions">
-          {suggestions.questions.map((q) => (
-            <button
-              key={q.text}
-              className="chip"
-              onClick={() => {
-                if (q.decisionLap !== undefined) p.onDecisionLap(q.decisionLap);
-                p.onQuestion(q.text);
-              }}
-            >
-              {q.text}
-            </button>
-          ))}
-        </div>
-        {suggestions.note && (
-          <p className="muted small" data-testid="suggestions-note">
-            {suggestions.note}
-          </p>
+        {suggestions.questions.length > 0 && (answered ? (
+          <button className="link-button small" onClick={() => setShowSuggestions((o) => !o)} aria-expanded={showSuggestions} data-testid="suggestions-toggle">
+            {showSuggestions ? "Hide suggestions" : "Suggestions"}
+          </button>
+        ) : null)}
+        {suggestions.questions.length > 0 && (!answered || showSuggestions) && (
+          <div className="chips" data-testid="suggestions">
+            {suggestions.questions.map((q) => (
+              <button key={q.text} className="chip" onClick={() => p.onQuestion(q.text)}>
+                {q.text}
+              </button>
+            ))}
+          </div>
         )}
         <textarea
           value={p.question}
@@ -100,7 +97,7 @@ export function AuditorPanel(p: AuditorProps) {
               if (canAsk) p.onAsk();
             }
           }}
-          placeholder="Ask a question about this race at the cut"
+          placeholder="Ask about the rules or this race…"
           rows={3}
           data-testid="question"
         />
@@ -108,7 +105,7 @@ export function AuditorPanel(p: AuditorProps) {
           <button onClick={p.onAsk} disabled={!canAsk} data-testid="ask">
             {p.running === "ask" ? "Asking…" : "Ask"}
           </button>
-          <button onClick={p.onJudge} disabled={p.busy || !p.pinned} data-testid="judge-auditor" title={p.pinned ? "" : "Pin a driver in the timing tower first"}>
+          <button className="secondary" onClick={p.onJudge} disabled={p.busy || !p.pinned} data-testid="judge-auditor" title={p.pinned ? "" : "Pin a driver in the timing tower first"}>
             Judge {p.state ? decisionNoun(p.state, p.pinned, p.decisionLap) : "pit call"} at lap {p.decisionLap}
           </button>
         </div>
@@ -152,8 +149,7 @@ function AskResultView({ r }: { r: AskResult }) {
   const bad = v.status !== "ok";
   return (
     <Panel title="Agent" testId="ask-result">
-      {v.unavailableNote && <div className="unavailable" data-testid="ask-unavailable">{v.unavailableNote}</div>}
-      <div className={bad ? "unavailable" : undefined}>
+      <div className={bad ? "unavailable" : undefined} data-testid={v.status === "unavailable" ? "ask-unavailable" : undefined}>
         {v.badge && <span className="tag tag-missing" data-testid="ask-badge">{v.badge}</span>}{" "}
         {v.text ? <span className="ask-verdict" data-testid="ask-text">{v.text}</span> : <span className="muted">No answer text.</span>}
         {v.text && v.figures.some((f) => f.evidence === "MODELLED") && <ModelledTag />}

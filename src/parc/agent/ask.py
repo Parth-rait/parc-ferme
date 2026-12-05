@@ -27,7 +27,11 @@ The order, which is the policy and is tested by mutation:
     payloads, so D53 still holds, and every number must also pass against the full payloads (a
     summariser fault cannot launder one). Every driver the reply names must be named by the facts
     or the call. On a hit one regeneration names the offending numbers or drivers as forbidden; a
-    second hit gives a template made from the summary only, with no model. The policy log counts
+    second hit gives a template made from the summary only, with no model. A reply must also make
+    the points its summary requires (`Summary.required`, checked by words only: for a what-if the
+    direction, noise and the probability figure; for a compare the speed traps; for a tyre-set
+    question that the count is not public). A reply that leaves one out is regenerated once with
+    the missing points named, then the template is used. The policy log counts
     what was blocked ("number_guard: blocked 2 numbers"); the blocked values are never stored. The
     full payloads stay in `tool_trace` as the evidence. The rules playbook passes the rules tool's
     own answer through: its number guard runs inside the tool, against the retrieved passages
@@ -95,21 +99,21 @@ REFUSAL_TEXT: dict[RefusalCode, str] = {
         "approximated, so there is no answer for it."
     ),
     RefusalCode.INSUFFICIENT_DATA: (
-        "The timing data of this race is too thin to answer from, so there is no answer for it."
+        "There is too little timing data for this race to answer from."
     ),
     RefusalCode.UNOBSERVABLE_VARIABLE: (
-        "That cannot be observed in public data: tyre or brake temperature, fuel load, battery "
-        "state, damage, setup, radio and team intent are not guessed. Ask about timing, gaps, "
-        "stints or the modelled strategy instead."
+        "That is not in the public data: tyre or brake temperature, fuel load, battery state, "
+        "damage, setup, how many tyre sets a driver has left, radio and team intent. They are not "
+        "guessed. Ask about timing, gaps, stints or the simulated strategy instead."
     ),
     RefusalCode.OUT_OF_SCOPE_V1: (
         "That is outside version one. It answers dry Grand Prix races of the seasons "
-        "{first} to {last}, not testing, qualifying or sprint strategy, wet running or "
-        "aerodynamic simulation."
+        "{first} to {last}. It does not cover testing, qualifying or sprint strategy, wet running "
+        "or aerodynamic simulation."
     ),
     RefusalCode.FUTURE_LAP_BLOCKED: (
-        "That asks about a lap after lap {cut}, the lap you are viewing. Nothing after the cut is "
-        "visible, so it is not answered. Move the view forward to ask about it."
+        "That asks about a lap after lap {cut}, the lap you are viewing. Nothing after it can be "
+        "seen yet, so it is not answered. Move the view forward to ask about it."
     ),
     RefusalCode.RULE_WRITE_REQUIRES_APPROVAL: (
         "A rule file changes only when a person approves the change. This agent proposes and "
@@ -131,17 +135,24 @@ LAP_AFTER_CUT_TEXT = (
     "Lap {lap} is after the lap you are viewing ({cut}). Move the dashboard to lap {lap} or "
     "later to ask about it."
 )
-RULES_EMPTY = "The rules tool returned no answer text, so nothing is answered."
+RULES_EMPTY = "The rules search came back with no answer text, so there is nothing to show."
 
 UNAVAILABLE_MODEL = (
-    "The language model is unavailable, so no written answer is given and nothing is recommended. "
-    "The figures the tools returned are in the evidence, with their labels."
+    "The written answer is unavailable because the language model is not responding. Nothing is "
+    "recommended. The figures behind the answer are listed below, with their labels."
 )
 TEMPLATE_INTRO = (
-    "The written answer did not pass the checks, so this is made from the figures the tools "
-    "returned, with their labels, and nothing else."
+    "The written answer did not pass the safety checks, so this one is built directly from the "
+    "race figures, with nothing added. The figures are listed below, with their labels."
 )
-WITHHELD = "The answer was withheld because it failed the number check. Nothing is recommended."
+# What a tool says when the model failed inside it (parc.mcp.tools._GuardedLLM), in plain words.
+MODEL_DID_NOT_ANSWER = "The language model did not answer."
+MODEL_DID_NOT_RESPOND_TEXT = (
+    "The answer could not be written because the language model did not respond."
+)
+WITHHELD = (
+    "The answer was held back because it did not pass the number check. Nothing is recommended."
+)
 
 
 # ---- the result ---------------------------------------------------------------------------------
@@ -491,7 +502,12 @@ def _call_tool(tools: ToolClient, call: playbooks.Call, state: _Turn) -> ToolCal
 
 
 def _tool_failure(state: _Turn, exc: ToolCallError, cut: Cut) -> AskResult:
-    answer = f"{exc.message} {exc.hint}".strip()
+    message, hint = exc.message.strip(), exc.hint.strip()
+    if message == MODEL_DID_NOT_ANSWER:
+        message = MODEL_DID_NOT_RESPOND_TEXT
+    if hint and hint.rstrip(".").lower() in message.lower():  # one sentence, not said twice
+        hint = ""
+    answer = f"{message} {hint}".strip()
     refusal: RefusalCode | None = None
     try:
         refusal = RefusalCode(exc.code)
@@ -503,7 +519,6 @@ def _tool_failure(state: _Turn, exc: ToolCallError, cut: Cut) -> AskResult:
         status = "invalid"
     else:
         status = "unavailable"
-        answer = f"The tool is unavailable. {answer}"
     return AskResult(
         status=status,
         answer=answer,
@@ -655,7 +670,8 @@ def _written(
             or any(m in low for m in MARKERS)
             or playbooks.content_words(reply) < playbooks.MIN_REPLY_WORDS  # a label, or empty
         )
-        if not numbers and not names and not malformed:
+        missing = [] if malformed else playbooks.missing_points(reply, summary)
+        if not numbers and not names and not malformed and not missing:
             state.log.append(f"number_guard: ok (attempt {attempt + 1})")
             return reply.strip(), "model"
         tag = f" (attempt {attempt + 1})"
@@ -665,8 +681,12 @@ def _written(
             state.log.append(f"name_check: blocked {_plural(len(names), 'driver name')}{tag}")
         if malformed and not numbers and not names:
             state.log.append(f"number_guard: blocked a malformed reply{tag}")
+        if missing:
+            state.log.append(f"required points: missing {_plural(len(missing), 'point')}{tag}")
         if attempt == 0:
-            prompt = playbooks.regeneration_prompt(question, summary, numbers, names)
+            prompt = playbooks.regeneration_prompt(
+                question, summary, numbers, names, missing, malformed and not (numbers or names)
+            )
     state.log.append("answer: template, no model")
     return "", "template"
 
