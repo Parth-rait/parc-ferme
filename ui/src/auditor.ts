@@ -42,22 +42,32 @@ export interface Suggestions {
   note: string | null;
 }
 
-const GENERAL: Suggestion = { kind: "general", text: "Why did the gap to the leader change?" };
+/** The question every state can answer: about the pinned car's gap to the leader, or the leader when none is pinned. */
+function generalQuestion(driver: string | null): Suggestion {
+  return {
+    kind: "general",
+    text: driver ? `How far is ${driver} behind the leader?` : "Who is leading?",
+  };
+}
 
 /** How many of the latest stops are offered as audit questions. */
 const MAX_AUDIT = 2;
 
 export function auditorSuggestions(state: RaceState, driver: string | null): Suggestions {
+  const GENERAL = generalQuestion(driver);
   if (!driver) return { questions: [GENERAL], note: "Pin a car in the timing tower to get questions about its decisions." };
   const total = numValue(state.race_laps) ?? 0;
   const cut = state.cut_lap;
   if (cut < 1) return { questions: [GENERAL], note: "The race has not started: there is no decision to judge yet." };
   const calls = pitCalls(state, driver);
-  const questions: Suggestion[] = calls
+  // A stop on lap 1 has nothing known before it, so it cannot be judged.
+  const judgeable = calls.filter((c) => c.lap >= 2);
+  const questions: Suggestion[] = judgeable
     .slice(-MAX_AUDIT)
     .map((c) => ({ kind: "audit", text: `Was ${driver}'s pit call at lap ${c.lap} a good one?`, decisionLap: c.lap }));
   let note: string | null = null;
   if (calls.length === 0) note = `${driver} has not stopped yet, so there is no pit call to judge. Ask what a stop would do instead.`;
+  else if (judgeable.length === 0) note = `${driver}'s lap-1 stop can't be judged: nothing about the race was known before it.`;
   const b = whatIfBounds(cut, total);
   if (b.ok) {
     const laps = [...new Set([Math.min(cut + 3, b.maxPit), Math.min(cut + 8, b.maxPit)])].filter((l) => l >= b.minPit);
@@ -72,6 +82,13 @@ export function defaultDecisionLap(state: RaceState, driver: string | null): num
   const calls = pitCalls(state, driver);
   if (calls.length > 0) return calls[calls.length - 1].lap;
   return Math.max(1, state.cut_lap - 2);
+}
+
+/** The decision-lap hint sent with an Ask request: the driver's latest stop at or before the cut that is judgeable
+ * (lap 2 or later), or null when no driver is pinned or there is no such stop. Stops come from `pitCalls`. */
+export function latestDecisionStop(state: RaceState, driver: string | null): number | null {
+  const judgeable = pitCalls(state, driver).filter((c) => c.lap >= 2);
+  return judgeable.length > 0 ? judgeable[judgeable.length - 1].lap : null;
 }
 
 /** What a judgement at this lap is about: the driver's stop if they stopped on that lap, else their staying out. */

@@ -168,6 +168,8 @@ export interface components {
         AskRequest: {
             /** Cut Lap */
             cut_lap: number;
+            /** Decision Lap */
+            decision_lap?: number | null;
             /** Driver */
             driver?: string | null;
             /** Question */
@@ -191,6 +193,11 @@ export interface components {
              * @default []
              */
             evidence_labels: ("MEASURED" | "INFERRED" | "MODELLED" | "CITED" | "ASSUMED")[];
+            /**
+             * Evidence Notes
+             * @default []
+             */
+            evidence_notes: string[];
             /** Hint */
             hint?: string | null;
             /** Race Id */
@@ -264,6 +271,8 @@ export interface components {
             cut_lap: number;
             /** Evidence Labels */
             evidence_labels: ("MEASURED" | "INFERRED" | "MODELLED" | "CITED" | "ASSUMED")[];
+            /** Ex Ante Judgement */
+            ex_ante_judgement?: ("sound" | "poor" | "between") | null;
             /** Race Id */
             race_id: string;
             /**

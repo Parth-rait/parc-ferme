@@ -587,6 +587,78 @@ def test_a_driver_who_has_just_pitted_is_unavailable_until_the_new_tyre_shows(ba
     assert baseline.run_what_if(MONZA, "PIA", PIA_VISIBLE_CUT, 25, "HARD").status == "ok"
 
 
+def test_a_refusal_at_the_cut_says_so_in_plain_words(baseline):
+    """The hidden tyre and a car that is not running are refusals at the cut, coded, worded
+    plainly (no exception name) and naming only the laps the call gave (the cut and the next)."""
+    cut = PIA_TYRE_HIDDEN_CUT
+    r = baseline.run_what_if(MONZA, "PIA", cut, 25, "HARD")
+    assert r.status == "unavailable" and r.refusal == "FUTURE_LAP_BLOCKED"
+    assert "TyreUnknownAtCut" not in r.reason and "Error" not in r.reason
+    assert r.reason.startswith("PIA has just pitted") and f"lap {cut + 1} or later" in r.reason
+    a = baseline.evaluate_decision(MONZA, "PIA", cut + 1, view_lap=cut + 3)
+    assert a.status == "unavailable" and a.refusal == "FUTURE_LAP_BLOCKED"
+    assert "TyreUnknownAtCut" not in a.reason
+    # the stop was the in-lap visible at the audit's cut (lap 19): the user is pointed to it
+    assert a.reason == "PIA's stop was on lap 19 (its in-lap): ask about lap 19"
+    assert baseline.evaluate_decision(MONZA, "PIA", 19, view_lap=cut + 3).status == "ok"
+    gone = baseline.run_what_if(MONZA, "ZZZ", cut, 25, "HARD")
+    assert gone.status == "unavailable" and gone.refusal == "INSUFFICIENT_DATA"
+    assert gone.reason == f"ZZZ is not running at lap {cut}, so there is nothing to decide"
+    assert figures_in(r) == figures_in(a) == figures_in(gone) == []
+
+
+def _retire_in_the_pits(monkeypatch, driver: str, in_lap: int) -> None:
+    """Every laps read loses `driver`'s rows after `in_lap`: the car went in and never came out."""
+    real = RaceStore.table
+
+    def table(self, name, cut):
+        df = real(self, name, cut)
+        if name != "laps" or df.empty:
+            return df
+        return df[~((df["driver"] == driver) & (df["lap"].astype(int) > in_lap))]
+
+    monkeypatch.setattr(RaceStore, "table", table)
+
+
+@pytest.mark.parametrize("cut", [21, 22])
+def test_a_car_that_went_into_the_pits_and_never_came_out_is_not_running(
+    baseline, monkeypatch, cut
+):
+    """PIA's in-lap 19 is the last lap two or more laps before the cut, with no out-lap: not
+    "view the next lap" (it would never show), but a plain not-running refusal."""
+    _retire_in_the_pits(monkeypatch, "PIA", 19)
+    r = baseline.run_what_if(MONZA, "PIA", cut, None, None, alt_stops=1)
+    assert r.status == "unavailable" and r.refusal == "INSUFFICIENT_DATA"
+    assert r.reason.startswith(f"PIA went into the pits and has not come back out by lap {cut}")
+    a = baseline.evaluate_decision(MONZA, "PIA", cut + 1, view_lap=cut + 3)
+    assert a.status == "unavailable" and a.refusal == "INSUFFICIENT_DATA"
+    assert a.reason.startswith(f"PIA went into the pits and has not come back out by lap {cut}")
+    assert figures_in(r) == figures_in(a) == []
+
+
+def test_one_lap_after_the_in_lap_is_still_just_pitted(baseline, monkeypatch):
+    _retire_in_the_pits(monkeypatch, "PIA", 19)
+    r = baseline.run_what_if(MONZA, "PIA", PIA_TYRE_HIDDEN_CUT, None, None, alt_stops=1)
+    assert r.refusal == "FUTURE_LAP_BLOCKED" and r.reason.startswith("PIA has just pitted")
+
+
+@pytest.mark.parametrize("pit_lap", [53, 60])
+def test_a_stop_on_or_after_the_last_lap_is_a_plain_refusal(
+    baseline, scrambled_backend_at, pit_lap
+):
+    """The bound comes from the race length (53 laps), not from any row after the cut: the answer
+    is the same over a race scrambled after the cut."""
+    r = baseline.run_what_if(MONZA, "LEC", 45, pit_lap, None)
+    assert r.status == "unavailable" and r.refusal == "OUT_OF_SCOPE_V1"
+    assert r.reason == (
+        f"A stop on lap {pit_lap} is not a legal plan from here: the last lap you can stop on "
+        "is lap 52"
+    )
+    assert "Error" not in r.reason and figures_in(r) == []
+    other = scrambled_backend_at(45).run_what_if(MONZA, "LEC", 45, pit_lap, None)
+    assert other.model_dump() == r.model_dump()
+
+
 @pytest.mark.parametrize("race", ["2024_wet_fixture", "2024_red_fixture", "2024_thin_fixture"])
 def test_a_refused_race_carries_no_recommended_action(baseline, race):
     r = baseline.evaluate_decision(race, "AAA", 5)

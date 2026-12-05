@@ -811,3 +811,49 @@ def test_race_rules_and_audit_rule_empty_when_rules_do_not_load(tmp_path):
     assert api_app.race_rules("nonsense") == []
     assert api_app.audit_rule(MONZA, tmp_path) is None
     assert api_app.audit_rule("nonsense") is None
+
+
+def test_decision_audit_says_what_the_ex_ante_half_alone_says(client):
+    """Before the flag the verdict is pending_hindsight; the response still carries the ex_ante
+    judgement, so the interface can lead with it. It follows the same lines as classify_verdict."""
+    from parc.api.app import ex_ante_judgement
+    from parc.strategy.config import load_strategy_config
+
+    r = client.post(
+        "/api/decision-audit",
+        json={"race_id": MONZA, "driver": "LEC", "decision_lap": 15, "view_lap": 20},
+    )
+    b = r.json()
+    assert b["status"] == "ok" and b["verdict"] == "pending_hindsight"
+    assert b["ex_ante_judgement"] in ("sound", "poor", "between")
+    assert b["ex_ante_judgement"] == ex_ante_judgement(b)
+    rule = load_strategy_config().verdict
+    fig = lambda v: {"status": "ok", "p_poor_ex_ante": {"value": v}}  # noqa: E731
+    assert ex_ante_judgement(fig(rule.sound_probability)) == "sound"
+    assert ex_ante_judgement(fig(rule.poor_probability)) == "poor"
+    assert ex_ante_judgement(fig((rule.sound_probability + rule.poor_probability) / 2)) == "between"
+    assert ex_ante_judgement({"status": "unavailable", "p_poor_ex_ante": None}) is None
+    assert ex_ante_judgement({"status": "ok"}) is None
+
+
+def test_ask_request_takes_an_optional_decision_lap_and_ex_ante_follows_the_server_config(
+    tmp_path,
+):
+    import shutil
+
+    import yaml
+
+    from parc.api.app import AskRequest, ex_ante_judgement
+    from parc.strategy.config import DEFAULT_PATH
+
+    base = {"race_id": MONZA, "cut_lap": 20, "question": "Was the stop good?"}
+    assert AskRequest(**base).decision_lap is None
+    assert AskRequest(**base, decision_lap=15).decision_lap == 15
+    other = tmp_path / "strategy.yaml"
+    shutil.copy(DEFAULT_PATH, other)
+    data = yaml.safe_load(other.read_text(encoding="utf-8"))
+    data["verdict"]["sound_probability"] = 0.01
+    data["verdict"]["poor_probability"] = 0.02
+    other.write_text(yaml.safe_dump(data), encoding="utf-8")
+    payload = {"status": "ok", "p_poor_ex_ante": {"value": 0.5}}
+    assert ex_ante_judgement(payload, strategy_config=other) == "poor"

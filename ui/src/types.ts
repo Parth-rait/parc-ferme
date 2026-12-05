@@ -273,7 +273,11 @@ export interface DecisionAuditResult extends StrategyEnvelope {
   ci_90: Figure[] | null;
   recommended_action: Action | null;
   actual_action: Action | null;
+  /** What the ex_ante half alone says, by the verdict rule's lines (set by the API, never computed here). */
+  ex_ante_judgement?: AnteJudgement | null;
 }
+
+export type AnteJudgement = "sound" | "poor" | "between";
 
 export interface AskResult {
   status: string;

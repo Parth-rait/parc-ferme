@@ -241,15 +241,18 @@ def evaluate_decision(
 ) -> dict[str, Any]:
     store = service.store(race_id)
     if store.eligibility == "ok":
-        if not 1 <= decision_lap <= store.total_laps:
-            raise invalid(
-                f"decision_lap {decision_lap} is outside the race.",
-                f"decision_lap is from 1 to {store.total_laps} for {race_id}.",
-            )
+        if decision_lap == 1 or not 1 <= decision_lap <= store.total_laps:
+            if decision_lap == 1:
+                what = "A lap-1 stop can't be judged: nothing about the race was known before it."
+                fix = "Ask about a stop from lap 2 on."
+            else:
+                what = f"Lap {decision_lap} is outside the race."
+                fix = f"Ask about a stop from lap 2 to lap {store.total_laps}."
+            raise invalid(what, fix)
         if view_lap is not None and not decision_lap <= view_lap <= store.total_laps:
             raise invalid(
-                f"view_lap {view_lap} is not from decision_lap to the last lap.",
-                f"view_lap is from {decision_lap} to {store.total_laps}, or leave it out.",
+                f"Lap {view_lap} can't be the lap the stop on lap {decision_lap} is viewed from.",
+                f"View it from lap {decision_lap} to lap {store.total_laps}.",
             )
         service.check_driver(store, driver, decision_lap - 1)
     result = service.backend(store).evaluate_decision(race_id, driver, decision_lap, view_lap)
@@ -274,17 +277,20 @@ def run_what_if(
             "alt_stops is negative.", "alt_stops is the number of further stops, 0 or more."
         )
     if store.eligibility == "ok":
-        if not 1 <= cut_lap <= store.total_laps - 1:
+        if cut_lap < 1:
             raise invalid(
-                f"cut_lap {cut_lap} is outside what can be simulated.",
-                f"cut_lap must be from 1 to total_laps-1, that is 1 to {store.total_laps - 1} "
-                f"for {race_id}.",
+                f"The race has not started at lap {cut_lap}.",
+                "Move the dashboard to lap 1 or later.",
+            )
+        if cut_lap > store.total_laps - 1:
+            raise invalid(
+                f"At lap {cut_lap} the race is over: there is nothing left to simulate.",
+                f"Move the dashboard to a lap from 1 to {store.total_laps - 1}.",
             )
         if alt_pit_lap is not None and not cut_lap < alt_pit_lap <= store.total_laps:
             raise invalid(
-                f"alt_pit_lap {alt_pit_lap} is not after the cut (lap {cut_lap}).",
-                f"alt_pit_lap is from {cut_lap + 1} to {store.total_laps}: a stop comes after "
-                "the cut.",
+                f"A stop on lap {alt_pit_lap} is not after the lap you are viewing (lap {cut_lap}).",
+                f"Ask about a stop from lap {cut_lap + 1} on.",
             )
         service.check_driver(store, driver, cut_lap)
     result = service.backend(store).run_what_if(

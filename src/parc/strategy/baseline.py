@@ -63,8 +63,9 @@ from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
+import pandas as pd
 
-from parc.core import Figure, RefusalCode
+from parc.core import Cut, Figure, RefusalCode
 from parc.data.models import RaceNotEligible
 from parc.data.store import RaceStore
 from parc.strategy import expost, fitting, points, sim
@@ -90,6 +91,80 @@ SCORE_BLOCK = 256
 rows do not depend on the block."""
 
 _STATE = {"SC": 2, "VSC": 1}  # sim.py's neutralisation states for expost's window kinds
+
+
+class NoMatchingAlternative(ValueError):
+    """No legal plan matches a what-if's request (stop lap, compound, further stops). The message
+    is plain words for the user; its only laps are the request's and bounds from the race length
+    and the rule config, never a lap after the cut."""
+
+
+def _last_visible_row(store: RaceStore, driver: str, cut_lap: int) -> tuple[int, bool] | None:
+    """The last lap of `driver` visible at the cut (`store.table("laps", Cut(race, cut_lap))`)
+    and whether it is an in-lap, or None with none visible."""
+    laps = store.table("laps", Cut(race_id=store.race_id, lap=cut_lap))
+    mine = laps[laps["driver"] == driver]
+    if not len(mine):
+        return None
+    last = mine.loc[mine["lap"].astype(int).idxmax()]
+    pit_in = last.get("pit_in")
+    return int(last["lap"]), bool(not pd.isna(pit_in) and pit_in)
+
+
+def _last_visible_lap(store: RaceStore, driver: str, cut_lap: int) -> int | None:
+    row = _last_visible_row(store, driver, cut_lap)
+    return None if row is None else row[0]
+
+
+def _last_stop_lap(total_laps: int, rules: RuleConfig) -> int:
+    """The last lap a stop may be made on: before the last lap, and leaving the rule file's
+    shortest final stint (as `enumerate_alternatives` bounds it). From the race length and the
+    rule config only, both known before the race."""
+    cap = total_laps - 1
+    if rules.min_stint_laps is not None:
+        cap = min(cap, total_laps - rules.min_stint_laps)
+    return cap
+
+
+def _no_match_reason(
+    total_laps: int,
+    rules: RuleConfig,
+    cut_lap: int,
+    alt_pit_lap: int | None,
+    alt_compound: str | None,
+    stops: int | None,
+) -> str:
+    """Why no legal plan matches a what-if's request, in plain words."""
+    last = _last_stop_lap(total_laps, rules)
+    if alt_pit_lap is not None and alt_pit_lap > last:
+        if last <= cut_lap:
+            return f"A stop on lap {alt_pit_lap} is not a legal plan from here: no stop is left"
+        return (
+            f"A stop on lap {alt_pit_lap} is not a legal plan from here: the last lap you can "
+            f"stop on is lap {last}"
+        )
+    parts = []
+    if alt_pit_lap is not None:
+        parts.append(f"a stop on lap {alt_pit_lap}")
+    if alt_compound is not None:
+        parts.append(f"a change to {alt_compound.lower()}s")
+    if stops is not None:
+        parts.append(f"{stops} further stop{'' if stops == 1 else 's'}")
+    asked = " with ".join(parts) if parts else "this plan"
+    return f"No legal plan from here has {asked} under the race's rules"
+
+
+def _in_pits(store: RaceStore, driver: str, cut_lap: int) -> int | None:
+    """The in-lap of a car whose last lap visible at the cut is an in-lap two or more laps before
+    it, with no out-lap visible (so it is not running: typically retired in the pits), else None.
+    Reads only the laps visible at the cut."""
+    if cut_lap < 1:
+        return None
+    row = _last_visible_row(store, driver, cut_lap)
+    if row is None or not row[1] or cut_lap - row[0] < 2:
+        return None
+    return row[0]
+
 
 NOT_VISIBLE_YET = (
     "the actual action is not visible yet at this view; scrub to at least decision lap + 2"
@@ -450,6 +525,25 @@ class BaselineBackend:
         except RaceNotEligible as e:
             code = RefusalCode(e.code)
             return self._what_if_unavailable(code, f"the race is refused ({code})", caveats)
+        except fitting.TyreUnknownAtCut:
+            if _in_pits(store, driver, cut_lap) is not None:
+                reason = (
+                    f"{driver} went into the pits and has not come back out by lap {cut_lap}, "
+                    "so there is nothing to decide"
+                )
+                return self._what_if_unavailable(RefusalCode.INSUFFICIENT_DATA, reason, caveats)
+            reason = (
+                f"{driver} has just pitted: the tyre fitted shows on the out-lap, which ends after "
+                f"the cut at lap {cut_lap}; it can be known at lap {cut_lap + 1} or later"
+            )
+            return self._what_if_unavailable(RefusalCode.FUTURE_LAP_BLOCKED, reason, caveats)
+        except fitting.DriverNotRunning:
+            reason = f"{driver} is not running at lap {cut_lap}, so there is nothing to decide"
+            return self._what_if_unavailable(RefusalCode.INSUFFICIENT_DATA, reason, caveats)
+        except NoMatchingAlternative as e:
+            # no refusal code says "not a legal plan"; OUT_OF_SCOPE_V1 is the one the ask layer
+            # words with the backend's own reason for a what-if
+            return self._what_if_unavailable(RefusalCode.OUT_OF_SCOPE_V1, str(e), caveats)
         except Exception as e:  # noqa: BLE001 - any failure is unavailable, never a pick
             return self._what_if_unavailable(None, f"{type(e).__name__}: {e}", caveats)
 
@@ -472,6 +566,33 @@ class BaselineBackend:
         except RaceNotEligible as e:
             code = RefusalCode(e.code)
             reason = f"the race is refused ({code})"
+            return self._audit_unavailable(race_id, driver, decision_lap, code, reason, caveats)
+        except fitting.TyreUnknownAtCut:
+            cut = decision_lap - 1
+            if _in_pits(store, driver, cut) is not None:
+                code = RefusalCode.INSUFFICIENT_DATA
+                reason = (
+                    f"{driver} went into the pits and has not come back out by lap {cut}, so "
+                    f"the decision at lap {decision_lap} cannot be judged"
+                )
+                return self._audit_unavailable(race_id, driver, decision_lap, code, reason, caveats)
+            code = RefusalCode.FUTURE_LAP_BLOCKED
+            in_lap = _last_visible_lap(store, driver, cut)  # the in-lap, visible at the cut
+            if in_lap is not None and 1 < in_lap < decision_lap:
+                reason = f"{driver}'s stop was on lap {in_lap} (its in-lap): ask about lap {in_lap}"
+            else:
+                reason = (
+                    f"{driver} had just pitted at the cut after lap {cut}: the tyre fitted shows "
+                    "on the out-lap, after that cut, so the decision at lap "
+                    f"{decision_lap} cannot be judged from what was known then"
+                )
+            return self._audit_unavailable(race_id, driver, decision_lap, code, reason, caveats)
+        except fitting.DriverNotRunning:
+            code = RefusalCode.INSUFFICIENT_DATA
+            reason = (
+                f"{driver} is not running at the cut after lap {decision_lap - 1}, so the "
+                f"decision at lap {decision_lap} cannot be judged"
+            )
             return self._audit_unavailable(race_id, driver, decision_lap, code, reason, caveats)
         except Exception as e:  # noqa: BLE001 - any failure is unavailable, never a pick
             reason = f"{type(e).__name__}: {e}"
@@ -514,10 +635,8 @@ class BaselineBackend:
                 mask &= False
         candidates = np.flatnonzero(mask)
         if candidates.size == 0:
-            raise ValueError(
-                "no legal alternative matches the request "
-                f"(stop lap {alt_pit_lap}, compound {alt_compound}, further stops {k}) under the "
-                f"rules ({ctx.rules.source})"
+            raise NoMatchingAlternative(
+                _no_match_reason(store.total_laps, ctx.rules, cut_lap, alt_pit_lap, alt_compound, k)
             )
 
         # every legal alternative is scored once on the same draws: the alternative is the best
@@ -795,6 +914,8 @@ class BaselineBackend:
     ) -> DecisionAuditResult:
         cfg = self.cfg
         cut = decision_lap - 1
+        if _in_pits(store, driver, cut) is not None:  # its next lap would never show: not running
+            raise fitting.TyreUnknownAtCut(f"driver {driver!r} is in the pits at cut {cut}")
         try:
             actual = expost.actual_action_at(store, driver, decision_lap, view)
         except expost.ActionNotKnown:

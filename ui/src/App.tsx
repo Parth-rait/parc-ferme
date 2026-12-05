@@ -1,8 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "./api";
-import { defaultDecisionLap } from "./auditor";
+import { defaultDecisionLap, latestDecisionStop } from "./auditor";
+import type { AskRequest } from "./types";
 import { racePicker } from "./charts";
 import { AuditorPanel, type AuditorEntry } from "./components/AuditorPanel";
+import { appendEntry, entryLabel } from "./thread";
+import { decisionNoun } from "./auditor";
 import { MiniPlayer, ReplayControls } from "./components/Controls";
 import { ErrorBanner } from "./components/ErrorBanner";
 import { Hero } from "./components/Hero";
@@ -57,8 +60,13 @@ export function App() {
   const [pinned, setPinned] = useState<string | null>(null);
   const [decisionOverride, setDecisionOverride] = useState<number | null>(null);
   const [question, setQuestion] = useState("");
-  const [entry, setEntry] = useState<AuditorEntry | null>(null);
+  const [entries, setEntries] = useState<AuditorEntry[]>([]);
+  const [pendingLabel, setPendingLabel] = useState<string | null>(null);
+  const entryId = useRef(0);
+  const addEntry = (e: AuditorEntry extends infer U ? (U extends AuditorEntry ? Omit<U, "id"> : never) : never) => setEntries((l) => appendEntry(l, { ...e, id: ++entryId.current } as AuditorEntry));
   const [busy, setBusy] = useState(false);
+  /** Which Auditor request is in flight, so the drawer can say which one it is waiting for. */
+  const [running, setRunning] = useState<"ask" | "judge" | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [towerOpen, setTowerOpen] = useState(false);
   const [auditorOpen, setAuditorOpen] = useState(false);
@@ -242,7 +250,8 @@ export function App() {
     shownRef.current = null;
     setState(null);
     setPinned(null);
-    setEntry(null);
+    setEntries([]);
+    setPendingLabel(null);
     setPlaying(false);
   }, []);
 
@@ -254,33 +263,52 @@ export function App() {
 
   const judge = async () => {
     if (!state || !pinned || !raceId) return;
+    const label = entryLabel({ judge: { noun: decisionNoun(state, pinned, decisionLap), lap: decisionLap } });
     setBusy(true);
+    setRunning("judge");
+    setPendingLabel(label);
     try {
       const read = { raceId, cut: state.cut_lap, driver: pinned, decisionLap };
       try {
         const r = await client.decisionAudit({ race_id: raceId, driver: pinned, decision_lap: decisionLap, view_lap: state.cut_lap });
-        setEntry({ kind: "audit", result: r.data, raw: r.raw, ms: r.ms, endpoint: r.endpoint, read });
+        addEntry({ kind: "audit", label, result: r.data, raw: r.raw, ms: r.ms, endpoint: r.endpoint, read });
       } catch (e) {
-        setEntry({ kind: "error", error: e, endpoint: "/api/decision-audit", ms: null, read });
+        addEntry({ kind: "error", label, error: e, endpoint: "/api/decision-audit", ms: null, read });
       }
     } finally {
       setBusy(false);
+      setRunning(null);
+      setPendingLabel(null);
     }
   };
 
   const ask = async (text: string) => {
     if (!raceId) return;
+    const label = entryLabel({ question: text });
     setBusy(true);
+    setRunning("ask");
+    setPendingLabel(label);
     try {
       const read = { raceId, cut: state?.cut_lap ?? requestedLap, driver: pinned, decisionLap: null };
       try {
-        const r = await client.ask({ race_id: raceId, cut_lap: read.cut, question: text, driver: pinned ?? undefined });
-        setEntry({ kind: "ask", result: r.data, raw: r.raw, ms: r.ms, endpoint: r.endpoint, read });
+        // decision_lap: a hint for the backend (its field is being added to /api/ask); null when no driver is pinned or no judgeable stop
+        const body: AskRequest & { decision_lap?: number | null } = {
+          race_id: raceId,
+          cut_lap: read.cut,
+          question: text,
+          driver: pinned ?? undefined,
+          decision_lap: state && pinned ? latestDecisionStop(state, pinned) : null,
+        };
+        const r = await client.ask(body);
+        addEntry({ kind: "ask", label, result: r.data, raw: r.raw, ms: r.ms, endpoint: r.endpoint, read });
+        setQuestion("");
       } catch (e) {
-        setEntry({ kind: "error", error: e, endpoint: "/api/ask", ms: null, read });
+        addEntry({ kind: "error", label, error: e, endpoint: "/api/ask", ms: null, read });
       }
     } finally {
       setBusy(false);
+      setRunning(null);
+      setPendingLabel(null);
     }
   };
 
@@ -338,7 +366,7 @@ export function App() {
             mode: "full" as const,
             insetLeft: 20 + (towerOpen ? TOWER_W.open : TOWER_W.collapsed) + 24,
             insetRight: auditorOpen && vw >= 1100 ? DRAWER_W + 44 : 0,
-            insetTop: 100 + 96,
+            insetTop: 290, // nav + race title + lap line + weather line: the track is framed below them
             insetBottom: 104,
           },
     [mini, towerOpen, auditorOpen, vw],
@@ -484,11 +512,12 @@ export function App() {
           <AuditorPanel
             client={client}
             state={state}
-            entry={entry}
+            entries={entries}
+            pendingLabel={pendingLabel}
             busy={busy}
+            running={running}
             pinned={pinned}
             decisionLap={decisionLap}
-            cutLap={cut}
             raceId={raceId}
             question={question}
             onQuestion={setQuestion}

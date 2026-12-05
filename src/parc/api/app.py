@@ -160,6 +160,9 @@ class AskRequest(_Request):
     cut_lap: StrictInt
     question: Annotated[str, Field(max_length=tools.MAX_QUERY_CHARS)]  # rt70; the agent caps lower
     driver: str | None = None
+    # The stop lap the interface proposes when the question names none: the pinned driver's latest
+    # stop before the cut. The agent uses it only for a decision question with no lap of its own.
+    decision_lap: StrictInt | None = None
 
 
 RefusalOrOk = Literal["ok", "UNSUPPORTED_RACE_CONDITION", "INSUFFICIENT_DATA"]
@@ -276,6 +279,10 @@ AUDIT_RULE_KEY = "min_distinct_dry_compounds"
 class DecisionAuditResponse(StrategyResponse):
     race_rules: list[RaceRule] = []
     audit_rule: AuditRule | None = None
+    # What the ex_ante half alone says (`sound`, `poor` or `between`), by the verdict rule's lines in
+    # config/strategy.yaml, so the interface can lead with it before the flag, when `verdict` is
+    # `pending_hindsight`. Words only: the interface compares and computes nothing.
+    ex_ante_judgement: Literal["sound", "poor", "between"] | None = None
 
 
 def _rule_file(race_id: str, root: Path | None) -> tuple[int, Mapping[str, Any]] | None:
@@ -368,6 +375,35 @@ def audit_rule(race_id: str, root: Path | None = None) -> dict[str, Any] | None:
     }
 
 
+def ex_ante_judgement(
+    payload: Mapping[str, Any], strategy_config: str | Path | None = None
+) -> str | None:
+    """`sound`, `poor` or `between` for the audit's ex_ante probability of a poor outcome, by the
+    rule `classify_verdict` applies (poor at or above the poor line, sound at or below the sound
+    line, both from the server's strategy config, `config/strategy.yaml` by default). None when the
+    audit is not ok or has no such figure."""
+    from parc.strategy.config import load_strategy_config
+
+    fig = payload.get("p_poor_ex_ante")
+    if isinstance(fig, Mapping) and isinstance(fig.get("figure"), Mapping):
+        fig = fig["figure"]
+    value = fig.get("value") if isinstance(fig, Mapping) else None
+    if (
+        payload.get("status") != "ok"
+        or isinstance(value, bool)
+        or not isinstance(value, int | float)
+    ):
+        return None
+    try:
+        rule = load_strategy_config(strategy_config).verdict
+    except Exception:  # noqa: BLE001 - context for the interface; a bad config never fails the audit
+        log.warning("verdict rule did not load")
+        return None
+    if value >= rule.poor_probability:
+        return "poor"
+    return "sound" if value <= rule.sound_probability else "between"
+
+
 class AskResponse(BaseModel):
     """A6's answer, or `status: "unavailable"` with `code: "UNAVAILABLE"` until it is wired."""
 
@@ -378,6 +414,9 @@ class AskResponse(BaseModel):
     cut_lap: int
     backend_name: str | None = None
     evidence_labels: list[Evidence] = []
+    # The plain verdict is `answer`; this is what stands behind it (notes, evidence labels,
+    # knowledge modes, the caveat; the facts when the answer is a template), shown folded away.
+    evidence_notes: list[str] = []
     code: str | None = None
     reason: str | None = None
     hint: str | None = None
@@ -880,6 +919,7 @@ def create_app(
             **_clean_reason(payload),
             "race_rules": race_rules(req.race_id),
             "audit_rule": audit_rule(req.race_id),
+            "ex_ante_judgement": ex_ante_judgement(payload, config.server.strategy_config),
         }
         return wrap(payload, req.race_id, cut)
 

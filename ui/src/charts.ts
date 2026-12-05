@@ -14,6 +14,7 @@ import type {
   RaceEntry,
   RaceState,
   VerdictCode,
+  AnteJudgement,
   WhatIfResult,
 } from "./types";
 
@@ -974,6 +975,15 @@ export const VERDICT_WORDING: Record<VerdictCode, string> = {
   pending_hindsight: "Pending hindsight",
 };
 
+/** The ex_ante half of a decision audit in plain words, as the model's judgement from what was known then. */
+export const ANTE_WORDING: Record<AnteJudgement, string> = {
+  sound: "Sound with what was known at the time",
+  poor: "Poor with what was known at the time",
+  between: "Too close to call with what was known at the time",
+};
+export const HINDSIGHT_NEEDED =
+  "Whether it was good, unlucky, lucky or a mistake also needs hindsight, which is only shown when you view the race at the flag.";
+
 export interface PanelRow {
   label: string;
   figure: Figure | null;
@@ -999,6 +1009,8 @@ export interface Panel {
   inventoryUnverified: boolean;
   verdict?: string;
   verdictCode?: VerdictCode;
+  /** A plain line under the verdict, e.g. why a verdict before the flag is only half. */
+  verdictNote?: string;
   rows: PanelRow[];
   actions: PanelAction[];
   notes: string[];
@@ -1082,6 +1094,8 @@ export function auditPanel(r: DecisionAuditResult): Panel {
     ...ciRows(r.ci_90, "Ex-ante regret"),
   ].filter((row) => row.figure !== null && row.figure !== undefined);
   const label = r.evidence_labels[0];
+  // Before the flag the verdict is pending_hindsight, but the ex_ante half still answers "was it sound?".
+  const pendingAnte = r.status === "ok" && r.verdict === "pending_hindsight" ? r.ex_ante_judgement ?? null : null;
   return {
     title: "Decision audit",
     status: r.status,
@@ -1091,8 +1105,9 @@ export function auditPanel(r: DecisionAuditResult): Panel {
     priorsDominant: r.priors_dominant ?? [],
     priorSources: Object.entries(r.prior_sources ?? {}).map(([name, source]) => ({ name, source })),
     inventoryUnverified: r.inventory_unverified === true,
-    verdict: r.verdict ? VERDICT_WORDING[r.verdict] : undefined,
+    verdict: pendingAnte ? ANTE_WORDING[pendingAnte] : r.verdict ? VERDICT_WORDING[r.verdict] : undefined,
     verdictCode: r.verdict ?? undefined,
+    verdictNote: pendingAnte ? HINDSIGHT_NEEDED : undefined,
     rows,
     actions:
       r.status === "ok"
