@@ -80,26 +80,35 @@ export interface ReplayMotion {
  * its overshoot, the last frame stays on screen until the next lap is in, and a pause or scrub is at rest. */
 export function useReplayMotion(p: {
   client: ApiClient;
-  state: RaceState;
+  /** null while no race state is on screen: the hook then has nothing to read and returns an empty clock. */
+  state: RaceState | null;
   playing: boolean;
   speed: Speed;
   onMotion?: (m: { cut: number; status: MotionStatus }) => void;
   peekPositions?: (raceId: string, cut: number) => PositionSamplesPayload | null;
 }): ReplayMotion {
   const { client, state, playing } = p;
-  const cut = state.cut_lap;
-  const raceId = state.race_id;
+  const cut = state?.cut_lap ?? 0;
+  const raceId = state?.race_id ?? "";
   const { lap, payload, arrivedAt, fromBuffer, problem } = usePositions(client, raceId, cut, p.peekPositions);
 
   // The cut shown before this one, and when this one appeared: a one-lap Play step animates, a scrub does not.
-  const shownAt = useRef({ raceId, cut, from: null as number | null, at: performance.now() });
+  const shownAt = useRef({ raceId, cut, from: null as number | null, at: performance.now(), opened: false });
   if (shownAt.current.cut !== cut || shownAt.current.raceId !== raceId) {
-    shownAt.current = { raceId, cut, from: shownAt.current.raceId === raceId ? shownAt.current.cut : null, at: performance.now() };
+    // A race opens at lap 1 (App's OPEN_LAP); count that as a step from the start (lap 0) so the first Play
+    // animates lap 1 itself instead of jumping on to lap 2. Display only: the cut shown is unchanged.
+    const from = shownAt.current.raceId === raceId ? shownAt.current.cut : cut === 1 ? 0 : null;
+    shownAt.current = { raceId, cut, from, at: performance.now(), opened: from === 0 && shownAt.current.raceId !== raceId };
   }
   const animated = useRef<string | null>(null);
   const carry = useRef(0);
 
   const [clock, setClock] = useState<{ key: string; t: number } | null>(null);
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
+  // Display only: where a lap was paused, so the cars stay where they were (and Play resumes from there)
+  // instead of jumping back to rest. A scrub or a new cut changes the key, and the freeze no longer applies.
+  const [frozen, setFrozen] = useState<{ key: string; t: number } | null>(null);
   const speedRef = useRef<number>(p.speed);
   speedRef.current = p.speed; // read every frame: a change mid-lap continues from the current time
   const motionRef = useRef(p.onMotion);
@@ -114,7 +123,8 @@ export function useReplayMotion(p: {
       reducedMotion: prefersReducedMotion(),
       fromCut: shownAt.current.from,
       toCut: lap.cut,
-      waitedMs: fromBuffer ? 0 : arrivedAt === null ? Number.POSITIVE_INFINITY : arrivedAt - shownAt.current.at,
+      // the opening lap waits for Play, not for its data, so its samples always count as ready
+      waitedMs: fromBuffer || shownAt.current.opened ? 0 : arrivedAt === null ? Number.POSITIVE_INFINITY : arrivedAt - shownAt.current.at,
       hasSamples: lap.cars.length > 0,
     });
 
@@ -138,6 +148,7 @@ export function useReplayMotion(p: {
     }
     if (animated.current === key) return; // this lap has run: its last frame stays
     animated.current = key;
+    if (frozen && frozen.key === key) carry.current = frozen.t; // resume where the pause left the cars
     let running = true;
     report("running");
     const stop = runLapClock(
@@ -156,7 +167,9 @@ export function useReplayMotion(p: {
     return () => {
       stop(); // pause, scrub, a new cut or leaving the map
       if (running) {
-        animated.current = null; // a lap cut short starts again from its beginning when Play resumes
+        const last = clockRef.current;
+        setFrozen(last && last.key === key ? { key, t: last.t } : null); // a pause holds the frame
+        animated.current = null; // Play resumes this lap from the held frame (or its start after a scrub)
         carry.current = 0;
         report("idle");
       }
@@ -164,6 +177,7 @@ export function useReplayMotion(p: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, playing, animatable]);
 
-  const tm = key ? displayClock({ playing, animatable, clock, key, startS: carry.current }) : null;
+  const held = !playing && frozen !== null && frozen.key === key ? frozen.t : null;
+  const tm = key ? (held ?? displayClock({ playing, animatable, clock, key, startS: carry.current })) : null;
   return { lap, payload, problem, tm, totalS, frac: lapFraction(tm, totalS) };
 }

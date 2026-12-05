@@ -47,7 +47,7 @@ export function Glossary() {
 /** The "How to read this" panel opened from the top bar. */
 export function HelpPanel({ onClose }: { onClose: () => void }) {
   return (
-    <section className="helppanel" data-testid="help-panel" aria-label="How to read this">
+    <section className="helppanel glass" data-testid="help-panel" aria-label="How to read this">
       <div className="helphead">
         <h3>How to read this</h3>
         <button onClick={onClose} data-testid="help-close">

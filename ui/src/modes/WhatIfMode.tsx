@@ -8,6 +8,7 @@ import { useRun } from "../components/useRun";
 import type { WhatIfRequest, WhatIfResult } from "../types";
 import { COMPOUNDS, DEFAULT_RUNS, MAX_RUNS, MAX_STOPS, MIN_RUNS, buildWhatIfCharts, whatIfBounds, whatIfRequest } from "../whatif";
 import type { ModeProps } from "./types";
+import "./modes.css";
 
 export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps) {
   const total = Number(state.race_laps.figure.value);
@@ -31,7 +32,7 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
   });
 
   return (
-    <div className="mode" data-testid="whatif">
+    <div className="mode mode-whatif" data-testid="whatif">
       <Panel title={`What-if for ${pinned ?? "no driver pinned"} at the cut after lap ${cutLap}`} testId="whatif-form">
         {!bounds.ok && (
           <div className="unavailable" data-testid="whatif-bounds">
@@ -43,7 +44,7 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
             Pin a driver in the timing tower; the what-if is run for that driver.
           </p>
         )}
-        <div className="form">
+        <div className="form wi-grid">
           <label>
             Alternative stop lap{" "}
             <input type="checkbox" checked={pitAuto} onChange={(e) => setPitAuto(e.target.checked)} data-testid="pit-auto" /> model chooses
@@ -87,7 +88,7 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
             <input type="number" min={MIN_RUNS} max={MAX_RUNS} value={runs} onChange={(e) => setRuns(Number(e.target.value))} data-testid="runs" />
           </label>
         </div>
-        <div className="row">
+        <div className="row wi-actions">
           <button onClick={() => req.body && void start(req.body)} disabled={busy || !req.body} data-testid="whatif-run" className="primary">
             Run what-if
           </button>
@@ -139,7 +140,7 @@ function WhatIfResultView(p: { data: WhatIfResult; body: WhatIfRequest; ms: numb
             <div className={`verdict ${panel.distinguishable ? "verdict-good_call" : "verdict-too_close_to_call"}`} data-testid="whatif-badge">
               <EvidenceTag evidence="MODELLED" /> {panel.badge ?? "The model gave no distinguishability flag."}
             </div>
-            <ul className="plain actions">
+            <ul className="plain actions wi-actions-list">
               {panel.actions.map((a) => (
                 <li key={a.label}>
                   <span>{a.label}</span> {a.text} <EvidenceTag evidence={a.evidence} />

@@ -13,7 +13,13 @@ import {
 import { carsAt, clockText, lapSeconds, mapSummary, trailTraces } from "../trail";
 import type { ReplayMotion } from "./useReplayMotion";
 import type { RaceState } from "../types";
-import { EvidenceTag, ModeTag, Panel } from "./Evidence";
+import { EvidenceTag, ModeTag, Panel, type PanelAccent } from "./Evidence";
+
+/** How a Replay section is drawn as a collapsible bar: its index numeral, accent tick and whether it opens closed. */
+export interface BarProps {
+  bar?: { index: string; accent: PanelAccent; open?: boolean };
+}
+const barProps = (b: BarProps["bar"]) => (b ? { collapsible: true, index: b.index, accent: b.accent, defaultOpen: b.open ?? true } : {});
 import { PlotlyChart } from "./PlotlyChart";
 
 /** The words under the map: what the lap-end points are, what the coloured lines are, and what was drawn for display.
@@ -57,7 +63,7 @@ export function MapNotes(p: {
 
 /** The map. It draws the one lap clock of `useReplayMotion` (owned by the Replay view, so it never
  * unmounts between laps) on axes that are fixed for the race. */
-export function TrackMapPanel({ state, pinned, motion }: { state: RaceState; pinned: string | null; motion: ReplayMotion }) {
+export function TrackMapPanel({ state, pinned, motion, bar }: { state: RaceState; pinned: string | null; motion: ReplayMotion } & BarProps) {
   const cut = state.cut_lap;
   const { lap, payload, problem, tm } = motion;
   const map = useMemo(() => trackMap(state), [state]);
@@ -82,6 +88,7 @@ export function TrackMapPanel({ state, pinned, motion }: { state: RaceState; pin
       summary={summary}
       testId="map-panel"
       note={<MapNotes cut={cut} lap={lap} problem={problem} payload={payload} closing={map.closing !== null} />}
+      {...barProps(bar)}
     >
       <p className="muted small lap-clock" data-testid="lap-clock" style={{ visibility: lap && lap.cars.length > 0 ? "visible" : "hidden" }}>
         {lap && lap.cars.length > 0 ? clockText(tm, lapSeconds(lap)) : "lap time"}
@@ -100,7 +107,7 @@ const CHART_NOTE: Partial<Record<ChartId, string>> = {
   pace: "One panel per tyre compound, all on the same lap-time axis; each line is one stint and each dot a clean lap. A line sloping up means the lap times grew as the tyres aged. The pinned car's stints are thick and in its own colour; the others are thin grey lines.",
 };
 
-function ChartPanel(props: { state: RaceState; pinned: string | null; id: ChartId; height: number; frac?: number | null }) {
+function ChartPanel(props: { state: RaceState; pinned: string | null; id: ChartId; height: number; frac?: number | null } & BarProps) {
   const frac = props.frac ?? null;
   const spec = useMemo(
     () => buildCharts(props.state, props.pinned, frac).find((c) => c.id === props.id)!,
@@ -112,6 +119,7 @@ function ChartPanel(props: { state: RaceState; pinned: string | null; id: ChartI
       summary={{ evidence: spec.evidence, modes: spec.modes, caveats: spec.caveats }}
       note={CHART_NOTE[spec.id]}
       testId={`chart-${spec.id}`}
+      {...barProps(props.bar)}
     >
       <PlotlyChart data={spec.data} layout={spec.layout} height={props.height} testId={`plot-${spec.id}`} revision={`${spec.id}:${props.state.race_id}`} />
     </Panel>
@@ -120,25 +128,25 @@ function ChartPanel(props: { state: RaceState; pinned: string | null; id: ChartI
 
 /** The lap-by-lap gap line, 1.6 times its old height so the lines overlap less; the height is reserved. */
 export const GAP_CHART_HEIGHT = 480;
-export const GapPanel = (p: { state: RaceState; pinned: string | null; frac?: number | null }) => (
+export const GapPanel = (p: { state: RaceState; pinned: string | null; frac?: number | null } & BarProps) => (
   <ChartPanel {...p} id="gap" height={GAP_CHART_HEIGHT} />
 );
-export const StintPanel = (p: { state: RaceState; pinned: string | null }) => (
+export const StintPanel = (p: { state: RaceState; pinned: string | null } & BarProps) => (
   <ChartPanel {...p} id="stints" height={Math.max(300, 22 * p.state.stints.length + 90)} />
 );
-export const PacePanel = (p: { state: RaceState; pinned: string | null }) => <ChartPanel {...p} id="pace" height={340} />;
+export const PacePanel = (p: { state: RaceState; pinned: string | null } & BarProps) => <ChartPanel {...p} id="pace" height={340} />;
 
-export function WeekendPanel({ state }: { state: RaceState }) {
+export function WeekendPanel({ state, bar }: { state: RaceState } & BarProps) {
   const cells = weekendCells(state);
   if (!state.weekend_coverage) {
     return (
-      <Panel title="Weekend so far" testId="weekend-panel">
+      <Panel title="Weekend so far" testId="weekend-panel" {...barProps(bar)}>
         <p className="muted small">The weekend prior is off for this view, so no weekend coverage is shown.</p>
       </Panel>
     );
   }
   return (
-    <Panel title="Weekend so far" summary={evidenceSummary(state.weekend_coverage)} testId="weekend-panel">
+    <Panel title="Weekend so far" summary={evidenceSummary(state.weekend_coverage)} testId="weekend-panel" {...barProps(bar)}>
       <table className="plain">
         <tbody>
           {cells.map((c) => (
