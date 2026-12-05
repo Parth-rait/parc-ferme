@@ -28,7 +28,23 @@ import {
   validSectorEnds,
   viewDirection,
   EL_3D,
+  FINISH_LIFT,
+  finishLinePoint,
 } from "./replay3d";
+import {
+  kerbRuns,
+  leftNormal,
+  lineAcross,
+  resampleClosed,
+  resampleOpen,
+  sideOf,
+  sideOfTrack,
+  signedCurvature,
+  smoothClosed,
+  straightAround,
+  terrainGrid,
+  terrainSample,
+} from "./scene/trackgeom";
 import type { TrailCar } from "./trail";
 
 // a 400 m by 200 m rectangle of five samples, climbing 10 m from the first to the last
@@ -359,5 +375,174 @@ describe("labels", () => {
     expect(labelsOverlap(a, { x: 52, y: 0, w: 50, h: 18 }, 3)).toBe(true); // 2px apart, inside the 3px air
     expect(labelsOverlap(a, { x: 54, y: 0, w: 50, h: 18 }, 3)).toBe(false);
     expect(labelsOverlap(a, { x: 0, y: 30, w: 50, h: 18 }, 3)).toBe(false);
+  });
+});
+
+describe("finish line point", () => {
+  test("null for an empty or one-point model", () => {
+    const one = buildOutlineModel(RING3, XYZ)!;
+    expect(finishLinePoint({ ...one, count: 0 })).toBeNull();
+    expect(finishLinePoint({ ...one, count: 1 })).toBeNull();
+  });
+
+  test("the scene position of the last outline row, lifted slightly above the track", () => {
+    const m = buildOutlineModel(RING3, XYZ)!;
+    const last = m.count - 1;
+    const got = finishLinePoint(m)!;
+    const want = scenePoint(m, m.xs[last], m.ys[last], m.ySceneOf[last] + FINISH_LIFT);
+    expect(got).toEqual(want);
+    expect(got[1]).toBeGreaterThan(m.ySceneOf[last]);
+    expect(got[1] - m.ySceneOf[last]).toBeLessThan(2);
+  });
+});
+
+// ---- the scenery's geometry (scene/trackgeom.ts): pure, drawn only ----
+type V3 = [number, number, number];
+/** A square of side s, travelled anticlockwise on the map (left turns): scene z is minus the map's y. */
+const square = (s: number): V3[] => [
+  [0, 0, 0],
+  [s, 0, 0],
+  [s, 0, -s],
+  [0, 0, -s],
+];
+/** A circle of radius r, anticlockwise on the map (left turns) when `dir` is 1. */
+const circle = (r: number, n: number, dir = 1): V3[] =>
+  Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), 0, -dir * r * Math.sin((2 * Math.PI * i) / n)] as V3);
+
+describe("road centreline spline", () => {
+  test("a closed spline is resampled evenly, passes through the control points and runs u along them", () => {
+    const ctrl = square(100);
+    const r = resampleClosed(ctrl, 4);
+    const n = r.pts.length;
+    const gap = (i: number) => Math.hypot(r.pts[i][0] - r.pts[(i + 1) % n][0], r.pts[i][2] - r.pts[(i + 1) % n][2]);
+    const gaps = r.pts.map((_, i) => gap(i));
+    expect(Math.max(...gaps) / Math.min(...gaps)).toBeLessThan(1.05);
+    expect(r.length).toBeGreaterThan(400); // longer than the polygon: the corners are rounded outwards
+    expect(r.length).toBeLessThan(460);
+    for (const c of ctrl) expect(Math.min(...r.pts.map((p) => Math.hypot(p[0] - c[0], p[2] - c[2])))).toBeLessThan(4);
+    expect(r.u[0]).toBe(0);
+    for (let i = 1; i < n; i++) expect(r.u[i]).toBeGreaterThan(r.u[i - 1]);
+    expect(r.u[n - 1]).toBeLessThan(ctrl.length);
+  });
+
+  test("the curve is smooth: no resampled point turns sharply, unlike the polygon's right angles", () => {
+    const turn = signedCurvature(resampleClosed(square(100), 4).pts).map((k) => Math.abs(k) * 4);
+    expect(Math.max(...turn)).toBeLessThan(0.5);
+  });
+
+  test("fewer than three control points come back unchanged; an open line keeps its ends", () => {
+    expect(resampleClosed([[0, 0, 0], [1, 0, 0]], 0.1).pts).toEqual([[0, 0, 0], [1, 0, 0]]);
+    const o = resampleOpen([[0, 0, 0], [10, 2, 0]], 1);
+    expect(o).toHaveLength(11);
+    expect(o[0]).toEqual([0, 0, 0]);
+    expect(o[10][0]).toBeCloseTo(10, 10);
+    expect(o[5][1]).toBeCloseTo(1, 10);
+  });
+});
+
+describe("curvature and kerbs", () => {
+  test("a left-turning circle has curvature +1/r; the same circle the other way round has -1/r", () => {
+    for (const k of signedCurvature(circle(50, 200))) expect(k).toBeCloseTo(1 / 50, 4);
+    for (const k of signedCurvature(circle(50, 200, -1))) expect(k).toBeCloseTo(-1 / 50, 4);
+    expect(smoothClosed([0, 3, 0, 0], 1)).toEqual([1, 1, 1, 0]);
+  });
+
+  test("tight corners become kerb runs on their inside, padded, one per corner and turn direction", () => {
+    const c = [0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0, 0, -0.1, -0.1, -0.1, 0, 0, 0];
+    expect(kerbRuns(c, 0.05)).toEqual([
+      { start: 3, length: 7, side: 1 },
+      { start: 13, length: 5, side: -1 },
+    ]);
+  });
+
+  test("a run across the lap's start is one run; short ones go; small gaps close; an all-tight path has none", () => {
+    const wrap = [0.2, 0.2, 0, 0, 0, 0, 0, 0, 0.2, 0.2];
+    expect(kerbRuns(wrap, 0.1, { pad: 0 })).toEqual([{ start: 8, length: 4, side: 1 }]);
+    expect(kerbRuns([0, 0, 0.2, 0.2, 0, 0, 0, 0], 0.1, { pad: 0 })).toEqual([]);
+    expect(kerbRuns([0, 0.2, 0.2, 0, 0.2, 0.2, 0, 0, 0, 0], 0.1, { pad: 0 })).toEqual([{ start: 1, length: 5, side: 1 }]);
+    expect(kerbRuns([0.2, 0.2, 0.2, 0.2], 0.1)).toEqual([]);
+  });
+
+  test("the straight around a point runs until the curvature rises", () => {
+    const c = [0.3, 0, 0, 0, 0, 0.3, 0.3, 0.3];
+    expect(straightAround(c, 2, 0.1, 10)).toEqual({ back: 1, fwd: 2 });
+    expect(straightAround(c, 2, 0.1, 1)).toEqual({ back: 1, fwd: 1 });
+  });
+});
+
+describe("ground height from the outline", () => {
+  const line: V3[] = Array.from({ length: 41 }, (_, i) => [i - 20, 2 + i * 0.1, 0] as V3);
+  const opts = { clearance: 0.1, rise: 0.3, relax: 12, base: 3 };
+
+  test("at a sample the ground is that sample's height less the clearance", () => {
+    const s = terrainSample(0, 0, line, opts);
+    expect(s.d).toBeCloseTo(0, 10);
+    expect(s.h).toBeCloseTo(4 - 0.1, 6);
+  });
+
+  test("next to the circuit it stays within rise x distance of the nearest sample; far away it relaxes to base", () => {
+    for (const z of [0.5, 1, 2, 4]) {
+      const s = terrainSample(5, z, line, opts);
+      const yNear = 2 + 25 * 0.1;
+      expect(Math.abs(s.h + opts.clearance - yNear)).toBeLessThanOrEqual(opts.rise * s.d + 1e-9);
+    }
+    expect(terrainSample(0, 80, line, opts).h).toBeCloseTo(opts.base - opts.clearance, 6);
+  });
+
+  test("a flat circuit gives a flat ground", () => {
+    const flat: V3[] = line.map((p) => [p[0], 0, p[2]]);
+    for (const z of [0, 3, 9, 40]) expect(terrainSample(2, z, flat, { ...opts, base: 0 }).h).toBeCloseTo(-0.1, 9);
+  });
+
+  test("the splatted grid agrees with the point formula near the circuit and fills in far distances", () => {
+    const half = 30;
+    const cells = 30;
+    const g = terrainGrid(half, cells, line, opts);
+    const N = cells + 1;
+    for (const [c, r] of [[15, 15], [20, 16], [10, 18], [25, 13]]) {
+      const x = -half + 2 * c;
+      const z = -half + 2 * r;
+      const want = terrainSample(x, z, line, opts);
+      expect(g.d[r * N + c]).toBeCloseTo(want.d, 5);
+      expect(Math.abs(g.h[r * N + c] - want.h)).toBeLessThan(0.1); // only near samples are blended
+    }
+    // a corner past `relax` from the line: its distance comes from the distance transform (within a tenth)
+    const far = Math.hypot(10, 30);
+    expect(g.d[0]).toBeGreaterThan(far * 0.9);
+    expect(g.d[0]).toBeLessThan(far * 1.1);
+    expect(g.h[0]).toBeCloseTo(opts.base - opts.clearance, 5);
+    const flat = terrainGrid(half, cells, line, opts, false);
+    expect(flat.h.every((v) => Math.abs(v + 0.1) < 1e-6)).toBe(true);
+  });
+});
+
+describe("start/finish band and sides", () => {
+  const straight: V3[] = [
+    [-10, 1, 0],
+    [0, 1, 0],
+    [10, 1, 0],
+    [10, 1, -20],
+    [-10, 1, -20],
+  ];
+
+  test("the band is centred on the point, at the road's height, across the direction of travel", () => {
+    const f = lineAcross(straight, 0.5, 0.2)!;
+    expect(f.index).toBe(1);
+    expect(f.centre).toEqual([0.5, 1, 0.2]);
+    expect(f.tangent[0]).toBeCloseTo(1, 10);
+    expect(f.tangent[1]).toBeCloseTo(0, 10);
+    // left of travel along +x is the map's +y, which is scene -z
+    expect(f.normal[0]).toBeCloseTo(0, 10);
+    expect(f.normal[1]).toBeCloseTo(-1, 10);
+    expect(f.normal).toEqual(leftNormal(straight, 1, true));
+    expect(lineAcross(straight.slice(0, 2), 0, 0)).toBeNull();
+  });
+
+  test("which side of the road a point or a pit lane lies on", () => {
+    expect(sideOf(straight, 1, true, 0, -5)).toBe(1);
+    expect(sideOf(straight, 1, true, 0, 5)).toBe(-1);
+    const pitOutside: V3[] = [[-5, 1, 3], [0, 1, 3], [5, 1, 3]];
+    expect(sideOfTrack(straight, pitOutside)).toBe(-1);
+    expect(sideOfTrack(straight, pitOutside.map((p) => [p[0], p[1], -3] as V3))).toBe(1);
   });
 });

@@ -1,15 +1,19 @@
 // The three.js scene of the Pit Wall Replay (D78, glass design). It draws what `src/replay3d.ts` computed and
-// nothing else: a very dark road with sector-lit edge lines, a barrier curtain and a light pool on the ground,
-// the track's height (a dark skirt down to the ground), the pit lane when the API has one, and every car as a pure
-// glowing orb (additive sprite, white-hot centre fading through the driver colour to nothing; no opaque core).
+// nothing else: a black world; a dark ground whose height is interpolated from the outline's measured z and that
+// fades to black away from the circuit, lit by a soft pool in each sector's colour; a near-black road (a smooth
+// spline through the outline) with thin sector-lit edge lines, kerbs on its tight corners and ribbed glowing
+// barriers; a chequered start/finish band; the pit lane when the API has one; generic illustrative scenery (a
+// pit building, grandstands on the start/finish straight); and every car as a pure glowing orb (additive
+// sprite, white-hot centre fading through the driver colour to nothing; no opaque core).
 // One renderer, one WebGL context, one canvas: RenderPass -> UnrealBloomPass (subtle) -> OutputPass with neutral
 // tone mapping. It renders on demand (a new clock value, a drag, a resize), so a paused replay costs nothing.
 // Ring markers and invisible pick spheres sit in a second scene drawn after the composer, so they never bloom.
 // Loaded only with the track stage (React.lazy), so three stays out of the main chunk.
 //
-// Units: the outline is scaled so its longest side is SCENE_SPAN (100) units, so the road, line, curtain and
-// marker sizes below are in scene units (display choices, never shown as numbers). Height is exaggerated by
-// Z_EXAGGERATION (replay3d.ts) for display; the curtain height is a fixed display size.
+// Units: the outline is scaled so its longest side is SCENE_SPAN (100) units. Road, kerb and scenery sizes are
+// set in metres and turned into scene units with the outline's scale (clamped so they stay readable); the
+// barrier and marker sizes are fixed display sizes. None is ever shown as a number. Height is exaggerated by
+// Z_EXAGGERATION (replay3d.ts) for display, for the road and the ground alike.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -17,14 +21,32 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { createGantry, createStartLine, disposeStartLine } from "./startflag";
+import { buildGrandstands, buildKerbs, buildPitBuilding, buildTerrain, type RGB, type StandSpec } from "./scene/scenery";
+import {
+  kerbRuns,
+  leftNormal,
+  lineAcross,
+  nearestIndex,
+  resampleClosed,
+  resampleOpen,
+  signedCurvature,
+  sideOf,
+  sideOfTrack,
+  smoothClosed,
+  straightAround,
+  type LineFrame,
+} from "./scene/trackgeom";
 import {
   EL_3D,
   EL_PLAN,
   SECTORLESS_COLOUR,
   SECTOR_COLOURS,
   STAGE_FOV,
+  Z_EXAGGERATION,
   carScenePoint,
   controlPoints,
+  finishLinePoint,
   fitDistance,
   labelOrder,
   labelsOverlap,
@@ -69,15 +91,20 @@ export interface SceneOptions {
   onLost?: () => void;
 }
 
+// ---- display sizes: metres (turned into scene units by the outline's scale, then clamped) ----
+const RESAMPLE_M = 4; // the road's centreline is resampled this often
+const ROAD_HALF_M = 6.5;
+const EDGE_M = 1.1;
+const KERB_M = 1.6;
+const KERB_RADIUS_M = 110; // corners tighter than this get kerbs
+const STRAIGHT_RADIUS_M = 700; // the start/finish straight is where the road is straighter than this
+const RUNOFF_OUT_M = 9;
+const RUNOFF_IN_M = 5;
 // ---- display sizes, in scene units ----
-const ROAD_HALF = 0.5;
-const EDGE_IN = 0.43;
-const EDGE_OUT = 0.62;
-const POOL_ROWS = [-5.2, -3.9, -2.7, -1.7, -0.8, 0, 0.8, 1.7, 2.7, 3.9, 5.2];
-const POOL_W = 5.2;
-const PIT_HALF = 0.36;
-const CURTAIN_H = 0.6;
-const GROUND_Y = -1.2;
+const FENCE_H = 0.7;
+const FENCE_IN_H = 0.32;
+const RIB_EVERY = 0.3;
+const POOL_SIGMA = 2.3;
 const MARKER_R = 0.42;
 const MAX_TRAIL_POINTS = 360;
 const LAB_W = 52;
@@ -127,34 +154,13 @@ void main(){
     float a = 1.0 - smoothstep(0.0, uPoolW, abs(vLat));
     a = a * a * a;
     gl_FragColor = vec4(sec(vS) * uGain, a * uAlpha);
-  #elif MODE == 3
-    float t = 1.0 - vV;
-    vec3 c = mix(uDark, sec(vS) * 0.6, t * t * t * 0.6);
-    gl_FragColor = vec4(c, uAlpha * (0.15 + 0.85 * t) * vF);
+  #elif MODE == 5
+    // asphalt: near-black with a faint sheen of the sector's light towards the edges
+    float e = clamp(abs(vLat) / uPoolW, 0.0, 1.0);
+    gl_FragColor = vec4(uDark * (1.0 + 0.35 * (1.0 - e)) + sec(vS) * uGain * (0.25 + 0.75 * e * e * e), 1.0);
   #else
     gl_FragColor = vec4(sec(vS) * uGain, uAlpha * (1.0 - 0.78 * vV) * vF);
   #endif
-}`;
-
-const GROUND_VERT = /* glsl */ `varying vec2 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const GROUND_FRAG = /* glsl */ `
-uniform vec3 uBase; uniform vec3 uLine; uniform vec3 uBg; varying vec2 vP;
-float grid(vec2 p, float size, float w){
-  vec2 q = p / size; vec2 g = abs(fract(q - 0.5) - 0.5) / max(fwidth(q), vec2(1e-5));
-  return 1.0 - min(min(g.x, g.y) / w, 1.0);
-}
-void main(){
-  float a = grid(vP, 10.0, 1.0) * 0.4 + grid(vP, 50.0, 1.2) * 0.8;
-  float fade = 1.0 - smoothstep(50.0, 270.0, length(vP));
-  vec3 c = uBase + uLine * a * fade * 0.04;
-  c = mix(c, uBg, smoothstep(140.0, 420.0, length(vP)));
-  gl_FragColor = vec4(c, 1.0);
-}`;
-
-const CHECK_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const CHECK_FRAG = /* glsl */ `varying vec2 vUv; void main(){
-  float c = mod(floor(vUv.x * 12.0) + floor(vUv.y * 2.0), 2.0);
-  gl_FragColor = vec4(mix(vec3(0.004), vec3(0.62), c), 1.0);
 }`;
 
 // ---------- geometry helpers (P: points in scene space) ----------
@@ -306,7 +312,7 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
   let reduced = reduce?.matches ?? false;
 
   const BG = lift(cssVar("--void", "#030507"));
-  const GROUND = lift("#05070a");
+  const rgb = (c: THREE.Color, k = 1): RGB => [c.r * k, c.g * k, c.b * k];
 
   // ----- renderer / composer (a single WebGL context) -----
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -325,6 +331,10 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
   host.appendChild(layer);
 
   const scene = new THREE.Scene(); // lit world (blooms), orbs included
+  // The clear colour set on the renderer is encoded for the screen (sRGB) even when the composer clears its
+  // linear render target with it, which turns the black world grey; a scene background is cleared in the right
+  // colour space for whatever target is bound.
+  scene.background = BG;
   const carsScene = new THREE.Scene(); // rings and pick spheres (never bloom)
   const camera = new THREE.PerspectiveCamera(STAGE_FOV, 1, 0.5, 3000);
 
@@ -355,34 +365,24 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       vertexShader: VERT,
       fragmentShader: FRAG,
       defines: o.facing ? { MODE: mode, FACING: 1 } : { MODE: mode },
-      uniforms: { ...shared, uGain: { value: o.gain ?? 1 }, uAlpha: { value: o.alpha ?? 1 }, uPoolW: { value: o.poolW ?? POOL_W } },
+      uniforms: { ...shared, uGain: { value: o.gain ?? 1 }, uAlpha: { value: o.alpha ?? 1 }, uPoolW: { value: o.poolW ?? 1 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: o.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
     });
 
-  // ground: black, with a very faint map grid
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1000, 1000),
-    new THREE.ShaderMaterial({
-      vertexShader: GROUND_VERT,
-      fragmentShader: GROUND_FRAG,
-      uniforms: {
-        uBase: { value: new THREE.Vector3(GROUND.r, GROUND.g, GROUND.b) },
-        uBg: { value: new THREE.Vector3(BG.r, BG.g, BG.b) },
-        uLine: { value: new THREE.Vector3(1, 1, 1) },
-      },
-    }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = GROUND_Y;
-  ground.renderOrder = -10;
-  scene.add(ground);
-
+  // no ground plane and no grid: the world is the clear colour; the ground is part of the scenery (below)
   let trackGroup = new THREE.Group();
   let pitGroup = new THREE.Group();
-  scene.add(trackGroup, pitGroup);
+  let sceneryGroup = new THREE.Group();
+  scene.add(trackGroup, pitGroup, sceneryGroup);
+  let sceneryDirty = false;
+  /** Fine detail (fence ribs, kerbs, gantry) is hidden on the mini stage, where it would only be noise. */
+  let detail: THREE.Object3D[] = [];
+  const applyDetail = () => {
+    for (const o of detail) o.visible = layout.mode !== "mini";
+  };
 
   // ----- state -----
   let model: OutlineModel | null = null;
@@ -405,6 +405,21 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
   let curShift = { x: 0, y: 0 };
   const cars = new Map<string, CarObj>();
   const heightCache = new Map<string, number>();
+  /** What the scenery needs from the last track build. */
+  let road: {
+    V: Vec3[];
+    S: number[];
+    curv: number[];
+    spacing: number;
+    half: number;
+    outerSide: 1 | -1;
+    runOut: number;
+    runIn: number;
+    breaks: [number, number] | null;
+    cols: readonly string[];
+    finish: LineFrame | null;
+  } | null = null;
+  let startLine: THREE.Mesh | null = null;
 
   // ----- controls -----
   const controls = new OrbitControls(camera, canvas);
@@ -427,8 +442,13 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
   reduce?.addEventListener?.("change", onReduce);
 
   // ----- the track -----
+  const clampU = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  /** The sector (0, 1, 2) of a position in control-point units. */
+  const sectorAt = (s: number) => (!road?.breaks ? 0 : s < road.breaks[0] ? 0 : s < road.breaks[1] ? 1 : 2);
+
   function buildTrack(m: OutlineModel, sectorEnds: readonly number[] | null): THREE.Group {
     const g = new THREE.Group();
+    road = null;
     const ctrl = controlPoints(m);
     if (ctrl.pts.length < 3) return g;
     const n = ctrl.pts.length;
@@ -441,80 +461,74 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
     shared.uB2.value = breaks ? breaks[1] : 1e9;
     shared.uBl.value = Math.max(1.2, n * 0.003);
 
-    const curve = new THREE.CatmullRomCurve3(
-      ctrl.pts.map((p) => new THREE.Vector3(...p)),
-      true,
-      "centripetal",
-    );
-    const M = Math.min(2400, n * 3);
-    const P: THREE.Vector3[] = [];
-    const S: number[] = [];
-    for (let j = 0; j < M; j++) {
-      P.push(curve.getPoint(j / M));
-      S.push((j / M) * n); // control-point units: where the API's sector ends are expressed
-    }
+    // the centreline: a smooth closed spline through the outline, every RESAMPLE_M metres
+    const sc = m.scale;
+    const res = resampleClosed(ctrl.pts, RESAMPLE_M * sc, 4000);
+    const V = res.pts;
+    const M = V.length;
+    const P = V.map((p) => new THREE.Vector3(...p));
+    const S = res.u; // control-point units: where the API's sector ends are expressed
     const totalS = n;
-    let lap = 0;
-    for (let i = 0; i < M; i++) lap += P[i].distanceTo(P[(i + 1) % M]);
-    const spacing = lap / M || 0.1;
+    const spacing = res.length / M || 0.1;
     const every = (units: number) => Math.max(1, Math.round(units / spacing));
     let area = 0;
     for (let i = 0; i < M; i++) {
       const k = (i + 1) % M;
       area += P[i].x * P[k].z - P[k].x * P[i].z;
     }
-    const outerSide = area < 0 ? -1 : 1; // lateral sign of the outside of the lap (+ = left of travel)
-    const tall = m.hasHeight && m.height > 0.3;
+    const outerSide: 1 | -1 = area < 0 ? -1 : 1; // lateral sign of the outside of the lap (+ = left of travel)
+    const curv = smoothClosed(signedCurvature(V), 2);
 
-    // very dark road
-    const road = new THREE.Mesh(
-      strip(P, S, true, [-ROAD_HALF, ROAD_HALF], totalS),
-      new THREE.MeshBasicMaterial({ color: lift("#020304"), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+    const half = clampU(ROAD_HALF_M * sc, 0.3, 0.8);
+    const edgeW = clampU(EDGE_M * sc, 0.075, 0.12);
+    const runOut = clampU(RUNOFF_OUT_M * sc, 0.22, 0.6);
+    const runIn = clampU(RUNOFF_IN_M * sc, 0.14, 0.4);
+
+    // asphalt: near-black, a faint sheen of sector light towards its edges
+    const roadMesh = new THREE.Mesh(
+      strip(P, S, true, [-half, 0, half], totalS),
+      new THREE.ShaderMaterial({
+        vertexShader: VERT,
+        fragmentShader: FRAG,
+        defines: { MODE: 5 },
+        uniforms: { ...shared, uDark: { value: lift("#06080b") }, uGain: { value: 0.05 }, uAlpha: { value: 1 }, uPoolW: { value: half } },
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
     );
-    road.renderOrder = -5;
-    g.add(road);
+    roadMesh.renderOrder = -5;
+    g.add(roadMesh);
 
-    // light pool on the ground (under and around the track)
-    const pool = new THREE.Mesh(strip(P, S, true, POOL_ROWS, totalS, GROUND_Y + 0.35), sectorMat(2, { gain: 0.9, alpha: 0.15 }));
-    pool.renderOrder = -4;
-    g.add(pool);
-
-    // lit edge lines
-    const lineMat = sectorMat(1, { gain: 1.3, alpha: 1 });
+    // thin lit edge lines
+    const lineMat = sectorMat(1, { gain: 1.45, alpha: 1 });
     for (const sgn of [1, -1]) {
-      const e = new THREE.Mesh(strip(P, S, true, sgn > 0 ? [EDGE_IN, EDGE_OUT] : [-EDGE_OUT, -EDGE_IN], totalS), lineMat);
-      e.position.y = 0.06;
+      const e = new THREE.Mesh(strip(P, S, true, sgn > 0 ? [half - edgeW, half] : [-half, -half + edgeW], totalS), lineMat);
+      e.position.y = 0.035;
       e.renderOrder = 2;
       g.add(e);
     }
 
-    // skirt under both edges and thin supports, so the height reads
-    if (tall) {
-      const skirtMat = sectorMat(3, { alpha: 0.5, additive: false, facing: true });
-      for (const sgn of [1, -1]) {
-        const w = new THREE.Mesh(wall(P, S, true, sgn * ROAD_HALF, (y) => y - 0.04, () => GROUND_Y, totalS), skirtMat);
-        w.renderOrder = -3;
-        g.add(w);
-      }
-      const pos: number[] = [];
-      const sA: number[] = [];
-      const vA: number[] = [];
-      const st = every(2.4);
-      for (let i = 0; i < M; i += st) {
-        const p = P[i];
-        pos.push(p.x, p.y - 0.06, p.z, p.x, GROUND_Y, p.z);
-        sA.push(S[i], S[i]);
-        vA.push(0, 1);
-      }
-      const sup = new THREE.LineSegments(segGeo(pos, sA, vA), sectorMat(4, { gain: 0.6, alpha: 0.4 }));
-      sup.renderOrder = -2;
-      g.add(sup);
-    }
+    // kerbs on the tight corners
+    const runs = kerbRuns(curv, 1 / (KERB_RADIUS_M * sc), { minPts: 3, mergeGap: 2, pad: 1 });
+    const kerbs = buildKerbs(V, runs, {
+      half,
+      width: clampU(KERB_M * sc, 0.07, 0.16),
+      lift: 0.02,
+      every: 1,
+      light: rgb(new THREE.Color("#9aa2b4"), 0.34),
+      dark: rgb(new THREE.Color("#3a1a20"), 0.35),
+    });
+    if (kerbs) g.add(kerbs);
 
-    // barrier curtain on the outer edge: faint fill, fine vertical ribs, top rail
-    {
-      const lat = outerSide * (EDGE_OUT + 0.12);
-      const fill = new THREE.Mesh(wall(P, S, true, lat, (y) => y + CURTAIN_H, (y) => y, totalS), sectorMat(4, { gain: 1, alpha: 0.07, facing: true }));
+    // barriers: a ribbed glowing fence on the outside of the lap, a lower one on the inside
+    const fenceDetail: THREE.Object3D[] = [];
+    for (const [lat, H, alpha] of [
+      [outerSide * (half + runOut), FENCE_H, 1],
+      [-outerSide * (half + runIn), FENCE_IN_H, 0.7],
+    ] as const) {
+      const fill = new THREE.Mesh(wall(P, S, true, lat, (y) => y + H, (y) => y, totalS), sectorMat(4, { gain: 1, alpha: 0.06 * alpha, facing: true }));
       fill.renderOrder = 1;
       g.add(fill);
       const pos: number[] = [];
@@ -526,51 +540,49 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       const rv: number[] = [];
       const rn: number[] = [];
       let prevTop: [number, number, number, number] | null = null;
-      const st = every(0.55);
+      const st = every(RIB_EVERY);
       for (let i = 0; i <= M; i += st) {
         const k = i % M;
         const [nx, nz] = leftN(P, k, true);
         const x = P[k].x + nx * lat;
         const z = P[k].z + nz * lat;
         const s = i >= M ? totalS : S[k];
-        pos.push(x, P[k].y, z, x, P[k].y + CURTAIN_H, z);
+        pos.push(x, P[k].y, z, x, P[k].y + H, z);
         sA.push(s, s);
         vA.push(0, 1);
         nA.push(nx, nz, nx, nz);
         if (prevTop) {
-          rp.push(prevTop[0], prevTop[1], prevTop[2], x, P[k].y + CURTAIN_H, z);
+          rp.push(prevTop[0], prevTop[1], prevTop[2], x, P[k].y + H, z);
           rs.push(prevTop[3], s);
-          rv.push(1, 1);
+          rv.push(0, 0);
           rn.push(nx, nz, nx, nz);
         }
-        prevTop = [x, P[k].y + CURTAIN_H, z, s];
+        prevTop = [x, P[k].y + H, z, s];
       }
-      const ribs = new THREE.LineSegments(segGeo(pos, sA, vA, nA), sectorMat(4, { gain: 1.1, alpha: 0.5, facing: true }));
+      const ribs = new THREE.LineSegments(segGeo(pos, sA, vA, nA), sectorMat(4, { gain: 1.1, alpha: 0.42 * alpha, facing: true }));
       ribs.renderOrder = 1;
       g.add(ribs);
-      const rail = new THREE.LineSegments(segGeo(rp, rs, rv, rn), sectorMat(4, { gain: 1.2, alpha: 0.9, facing: true }));
+      fenceDetail.push(ribs);
+      const rail = new THREE.LineSegments(segGeo(rp, rs, rv, rn), sectorMat(4, { gain: 1.2, alpha: 0.6 * alpha }));
       rail.renderOrder = 1;
       g.add(rail);
     }
 
-    // chequered start/finish marker
-    {
-      const c = P[0];
-      const [nx, nz] = leftN(P, 0, true);
-      const tx = -nz;
-      const tz = nx;
-      const hw = ROAD_HALF;
-      const hl = 0.32;
-      const v = (a: number, b: number): number[] => [c.x + nx * a + tx * b, c.y + 0.1, c.z + nz * a + tz * b];
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute([...v(-hw, -hl), ...v(hw, -hl), ...v(hw, hl), ...v(-hw, hl)], 3));
-      geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-      geo.setIndex([0, 1, 2, 0, 2, 3]);
-      const chk = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: CHECK_VERT, fragmentShader: CHECK_FRAG, side: THREE.DoubleSide }));
-      chk.renderOrder = 3;
-      g.add(chk);
+    // start/finish: a chequered band across the road where the leader's lap 1 crossed the line, and a gantry
+    const fp = finishLinePoint(m);
+    const finish = fp ? lineAcross(V, fp[0], fp[2]) : null;
+    let gantry: THREE.LineSegments | null = null;
+    if (finish) {
+      const spec = { centre: finish.centre, tangent: finish.tangent, normal: finish.normal, halfWidth: half, lift: 0.05 };
+      startLine = createStartLine(spec);
+      g.add(startLine);
+      gantry = createGantry({ ...spec, height: Math.max(0.9, half * 2.2), postOut: Math.max(runOut, runIn) * 0.6 });
+      g.add(gantry);
     }
 
+    road = { V, S, curv, spacing, half, outerSide, runOut, runIn, breaks, cols, finish };
+    detail = [...fenceDetail, ...(kerbs ? [kerbs] : []), ...(gantry ? [gantry] : [])];
+    applyDetail();
     trackFit = [];
     for (let i = 0; i < M; i += 6) trackFit.push([P[i].x, P[i].y, P[i].z]);
     return g;
@@ -581,29 +593,146 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
     const PP = points.map((p) => new THREE.Vector3(...p));
     if (PP.length < 2) return g;
     const S = PP.map(() => 0);
-    const tall = !!model && model.hasHeight && model.height > 0.3;
+    const ph = (road?.half ?? 0.4) * 0.72;
+    const ew = Math.max(0.05, ph * 0.14);
     const lane = new THREE.Mesh(
-      strip(PP, S, false, [-PIT_HALF, PIT_HALF], 0),
-      new THREE.MeshBasicMaterial({ color: lift("#1b2027"), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      strip(PP, S, false, [-ph, ph], 0),
+      new THREE.MeshBasicMaterial({ color: lift("#0d1015"), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     );
     lane.renderOrder = -5;
     g.add(lane);
-    const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color("#c3cde6").multiplyScalar(0.75), side: THREE.DoubleSide });
+    const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color("#c3cde6").multiplyScalar(0.55), side: THREE.DoubleSide });
     for (const sgn of [1, -1]) {
-      const e = new THREE.Mesh(strip(PP, S, false, sgn > 0 ? [PIT_HALF - 0.1, PIT_HALF] : [-PIT_HALF, -PIT_HALF + 0.1], 0), edge);
-      e.position.y = 0.05;
+      const e = new THREE.Mesh(strip(PP, S, false, sgn > 0 ? [ph - ew, ph] : [-ph, -ph + ew], 0), edge);
+      e.position.y = 0.03;
       e.renderOrder = 2;
       g.add(e);
     }
-    if (tall) {
-      const sk = new THREE.MeshBasicMaterial({ color: lift("#05070a"), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-      for (const sgn of [1, -1]) {
-        const w = new THREE.Mesh(wall(PP, S, false, sgn * PIT_HALF, (y) => y - 0.04, () => GROUND_Y, 0), sk);
-        w.renderOrder = -3;
-        g.add(w);
+    return g;
+  }
+
+  /** The ground, the pit building and the grandstands: built once the track and the pit lane are both known (the
+   * first frame after either changes), so the ground is computed once per outline. */
+  function buildScenery(): THREE.Group {
+    const g = new THREE.Group();
+    const m = model;
+    if (!m || !road) return g;
+    const sc = m.scale;
+    const { V, S, spacing, half } = road;
+    const M = V.length;
+    const thin = Math.max(1, Math.round(0.8 / spacing));
+    const lane = pitPts.length >= 2 ? resampleOpen(pitPts, 0.8) : [];
+    const samples: Vec3[] = [];
+    for (let i = 0; i < M; i += thin) samples.push(V[i]);
+    samples.push(...lane);
+
+    // the ground: height from the outline's z, a sector light pool, faint contours, fading to black
+    const secCol = road.cols.map((c) => rgb(new THREE.Color(c)));
+    const poolStep = Math.max(1, Math.round(1 / spacing));
+    const pool: { p: Vec3; c: RGB }[] = [];
+    for (let i = 0; i < M; i += poolStep) pool.push({ p: V[i], c: secCol[sectorAt(S[i])] });
+    let base = 0;
+    for (const s of samples) base += s[1];
+    base /= samples.length || 1;
+    const tall = m.hasHeight && m.height > 0.3;
+    const terrain = buildTerrain({
+      samples,
+      hasHeight: m.hasHeight,
+      pool,
+      poolSpacing: poolStep * spacing,
+      poolSigma: POOL_SIGMA,
+      poolGain: 0.2,
+      half: Math.max(m.halfX, m.halfZ) + 75,
+      cells: 200,
+      terrain: { clearance: 0.12, rise: 0.3, relax: 28, base },
+      contourStep: tall ? 5 * sc * Z_EXAGGERATION : 0,
+      base: lift("#12161e"),
+      bg: BG,
+      line: new THREE.Color(0.012, 0.014, 0.02),
+      fadeNear: 3,
+      fadeFar: 60,
+    });
+    g.add(terrain);
+
+    const dark = rgb(lift("#07090d"));
+    const darkTop = rgb(lift("#0c0f15"));
+    const pale = new THREE.Color("#c3cde6");
+
+    // the pit building: on the side of the pit lane away from the track
+    let pitSide: 1 | -1 | null = null;
+    if (lane.length >= 6) {
+      const mid = lane.slice(Math.floor(lane.length * 0.25), Math.ceil(lane.length * 0.75));
+      pitSide = sideOfTrack(V, mid);
+      let s = 0;
+      for (let j = Math.floor(lane.length * 0.25); j < Math.ceil(lane.length * 0.75); j++) {
+        const t = V[nearestIndex(V, lane[j][0], lane[j][2])];
+        s += sideOf(lane, j, false, t[0], t[2]);
       }
+      const ph = half * 0.72;
+      g.add(
+        buildPitBuilding({
+          lane,
+          side: s >= 0 ? -1 : 1,
+          front: ph + clampU(4 * sc, 0.12, 0.3),
+          depth: clampU(24 * sc, 0.9, 2.2),
+          height: clampU(12 * sc, 0.45, 1.1),
+          bay: clampU(16 * sc, 0.5, 1.4),
+          fillTop: darkTop,
+          fillFront: dark,
+          opening: rgb(new THREE.Color("#8d97ad"), 0.16),
+          edge: rgb(pale, 0.7),
+          edgeDim: rgb(pale, 0.22),
+        }),
+      );
+    }
+
+    // grandstands: along the start/finish straight, on the side away from the pit lane
+    const f = road.finish;
+    if (f) {
+      const { back, fwd } = straightAround(road.curv, f.index, 1 / (STRAIGHT_RADIUS_M * sc), Math.round(380 / RESAMPLE_M));
+      const len = clampU(60 * sc, 2.2, 4.2);
+      const gap = clampU(14 * sc, 0.4, 1.2);
+      const avail = (back + fwd) * spacing;
+      const count = Math.min(3, Math.floor((avail + gap) / (len + gap)));
+      const side: 1 | -1 = pitSide !== null ? (-pitSide as 1 | -1) : road.outerSide;
+      const front = half + (side === road.outerSide ? road.runOut : road.runIn) + clampU(5 * sc, 0.2, 0.5);
+      const total = count * len + (count - 1) * gap;
+      const c0 = clampU(0, -back * spacing + total / 2, fwd * spacing - total / 2);
+      const stands: StandSpec[] = [];
+      for (let k = 0; k < count; k++) {
+        const along = c0 - total / 2 + len / 2 + k * (len + gap);
+        const i = (((f.index + Math.round(along / spacing)) % M) + M) % M;
+        const [nx, nz] = leftNormal(V, i, true);
+        const col = new THREE.Color(road.cols[sectorAt(S[i])]);
+        stands.push({ centre: V[i], tangent: [-nz, nx], normal: [nx, nz], side, front, length: len, edge: rgb(col, 0.75) });
+      }
+      if (stands.length)
+        g.add(
+          buildGrandstands(stands, {
+            steps: 4,
+            stepDepth: clampU(4 * sc, 0.2, 0.32),
+            stepHeight: clampU(2.6 * sc, 0.12, 0.17),
+            fillTop: darkTop,
+            fillFront: dark,
+          }),
+        );
     }
     return g;
+  }
+
+  function rebuildScenery() {
+    sceneryDirty = false;
+    scene.remove(sceneryGroup);
+    disposeTree(sceneryGroup);
+    sceneryGroup = buildScenery();
+    scene.add(sceneryGroup);
+  }
+
+  function dropStartLine() {
+    if (!startLine) return;
+    startLine.parent?.remove(startLine);
+    disposeStartLine(startLine);
+    startLine = null;
   }
 
   // ----- framing -----
@@ -752,6 +881,10 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       needs = true;
       if (!raf) raf = requestAnimationFrame(frame);
     }
+    if (sceneryDirty) {
+      rebuildScenery();
+      needs = true;
+    }
     if (needs) {
       needs = false;
       render();
@@ -778,11 +911,13 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       const c2 = new THREE.Color(hex).convertLinearToSRGB();
       const css = (a: number) => `rgba(${Math.round(c2.r * 255)},${Math.round(c2.g * 255)},${Math.round(c2.b * 255)},${a})`;
       const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      // tight: white-hot centre, driver colour by ~25% radius, a faint halo, nothing by ~55%
       gr.addColorStop(0, "rgba(255,255,255,1)");
-      gr.addColorStop(0.07, "rgba(255,255,255,0.95)");
-      gr.addColorStop(0.18, css(0.85));
-      gr.addColorStop(0.36, css(0.42));
-      gr.addColorStop(0.6, css(0.14));
+      gr.addColorStop(0.1, "rgba(255,255,255,0.97)");
+      gr.addColorStop(0.25, css(0.95));
+      gr.addColorStop(0.36, css(0.34));
+      gr.addColorStop(0.45, css(0.1));
+      gr.addColorStop(0.55, css(0));
       gr.addColorStop(1, css(0));
       g.fillStyle = gr;
       g.fillRect(0, 0, S, S);
@@ -855,11 +990,11 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(hex), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true }));
     glow.renderOrder = 6;
     glow.visible = false;
-    scene.add(glow);
+    carsScene.add(glow); // after the composer: sharp, never bloomed
     const slate = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(SLATE), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0 }));
     slate.renderOrder = 6;
     slate.visible = false;
-    scene.add(slate);
+    carsScene.add(slate);
 
     const trailGeo = new THREE.BufferGeometry();
     const trailPos = new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 2 * 3), 3);
@@ -903,8 +1038,8 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
 
   function dropCar(c: CarObj) {
     carsScene.remove(c.group);
-    scene.remove(c.glow);
-    scene.remove(c.slate);
+    carsScene.remove(c.glow);
+    carsScene.remove(c.slate);
     scene.remove(c.trail);
     c.trail.geometry.dispose();
     (c.trail.material as THREE.Material).dispose();
@@ -984,6 +1119,7 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
   }
 
   const camFwd = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
   const beaconDir = new THREE.Vector3();
   const beaconSide = new THREE.Vector3();
   function placeMarkers() {
@@ -1000,7 +1136,9 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       c.group.position.set(c.surf.x, c.surf.y + r * 0.9, c.surf.z);
       c.glow.position.copy(c.group.position);
       c.slate.position.copy(c.group.position);
-      const size = r * (isPinned ? 20 : hover ? 14 : 11.5);
+      // constant on-screen size: the texture's core is ~55% of the quad, so the quad is ~1.8x the dot
+      const px = (isPinned ? 14 : hover ? 12 : 10) * 1.8;
+      const size = (px * 2 * camFwd.copy(c.group.position).sub(camera.position).dot(camLook.set(0, 0, -1).applyQuaternion(camera.quaternion))) / (hostH * camera.projectionMatrix.elements[5]);
       c.glow.scale.setScalar(size);
       c.slate.scale.setScalar(size * (1 - 0.45 * c.dim));
       (c.glow.material as THREE.SpriteMaterial).opacity = 1 - c.dim;
@@ -1161,8 +1299,19 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       scene.remove(trackGroup);
       disposeTree(trackGroup);
       trackFit = [];
+      dropStartLine();
+      detail = [];
       trackGroup = m ? buildTrack(m, sectorEnds) : new THREE.Group();
       scene.add(trackGroup);
+      if (!m) road = null;
+      if (pitPts.length >= 2) {
+        // the pit lane's width follows the road's
+        scene.remove(pitGroup);
+        disposeTree(pitGroup);
+        pitGroup = m ? buildPit(pitPts) : new THREE.Group();
+        scene.add(pitGroup);
+      }
+      sceneryDirty = true;
       userMoved = false;
       refit();
     },
@@ -1172,6 +1321,7 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       pitPts = points ?? [];
       pitGroup = points && model ? buildPit(points) : new THREE.Group();
       scene.add(pitGroup);
+      sceneryDirty = true;
       refit();
     },
     setCars(list, trails, pin, order) {
@@ -1216,6 +1366,7 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
     setLayout(l) {
       layout = l;
       host.classList.toggle("ts-mini", l.mode === "mini");
+      applyDetail();
       userMoved = false;
       resize();
     },
@@ -1249,6 +1400,7 @@ export function createReplayScene(host: HTMLElement, opts: SceneOptions): Replay
       canvas.removeEventListener("webglcontextlost", onLost);
       controls.dispose();
       for (const c of [...cars.values()]) dropCar(c);
+      dropStartLine();
       const seenG = new Set<THREE.BufferGeometry>();
       const seenM = new Set<THREE.Material>();
       disposeTree(scene, seenG, seenM);

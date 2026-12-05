@@ -148,6 +148,18 @@ export function carScenePoint(m: OutlineModel, x: number, y: number): Vec3 {
   return scenePoint(m, x, y, nearestOutlineHeight(m, x, y));
 }
 
+/** How far above the track surface the finish marker sits, in scene units (the scene spans SCENE_SPAN). */
+export const FINISH_LIFT = 0.5;
+
+/** The scene point of the outline's last sample, lifted slightly above the track. The outline runs from the race
+ * start to the end of the leader's lap 1, so its last sample is a measured crossing of the finish line. Null when
+ * the model has fewer than two points. */
+export function finishLinePoint(m: OutlineModel): Vec3 | null {
+  if (m.count < 2) return null;
+  const last = m.count - 1;
+  return scenePoint(m, m.xs[last], m.ys[last], m.ySceneOf[last] + FINISH_LIFT);
+}
+
 /** One piece of a trail: points oldest first, each with `u` from 0 (the tail, fully faded) to 1 (the car). */
 export interface TrailRun {
   pts: { x: number; y: number; u: number }[];
