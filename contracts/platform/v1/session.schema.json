@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/session.schema.json",
+  "title": "Session (platform v1)",
+  "description": "A real or simulated event or session. The native identity of the source is kept in external_refs; the platform id is never a display name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "session_id", "team_id", "kind", "track_version_id", "name", "year", "round", "date", "session_names", "external_refs", "source", "provenance", "limitations", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "session_id": { "type": "string", "pattern": "^ses_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "team_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "kind": { "enum": ["event", "race", "qualifying", "practice", "sprint", "simulated_session", "simulated_race", "other"] },
+    "track_version_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "name": { "type": "string", "minLength": 1 },
+    "year": { "type": "integer", "minimum": 1950, "maximum": 2100 },
+    "round": { "type": ["integer", "null"], "minimum": 1 },
+    "date": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "session_names": {
+      "description": "The native list of session names for the event, in order.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "path"],
+      "properties": {
+        "system": { "type": "string", "minLength": 1 },
+        "path": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" },
+    "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "notes": { "type": "string" }
+  }
+}

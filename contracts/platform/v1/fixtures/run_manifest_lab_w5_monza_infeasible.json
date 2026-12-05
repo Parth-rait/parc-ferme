@@ -1,0 +1,139 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run_01M92FPNH0GGZZV6JFWK115DQK",
+  "external_refs": {
+    "w5_study_id": "w5-convergence-and-tracking-v0.3",
+    "w5_tag": "mon_K96_ds10_B0_base",
+    "w5_track": "monza",
+    "runs_api_id": "w5__diagnostics_2026-12-03__mon_K96_ds10_B0_base"
+  },
+  "kind": "lab_ocp",
+  "mode": "NOT_APPLICABLE",
+  "team_id": {
+    "value": null,
+    "reason": "No team is recorded in the W5 diagnostic record."
+  },
+  "vehicle_config_id": {
+    "value": null,
+    "reason": "No platform vehicle_config is registered for the study car. Its dimensions (half-width 0.95 m, clearance 0.10 m, half-length 2.75 m) are in parameters."
+  },
+  "track_version_id": {
+    "value": null,
+    "reason": "No platform track_version is registered for monza; the native track name is in external_refs.w5_track."
+  },
+  "request_id": {
+    "value": null,
+    "reason": "The diagnostic record has no run request."
+  },
+  "parent_run_id": {
+    "value": null,
+    "reason": "No parent run is recorded."
+  },
+  "session_ids": [],
+  "dataset_ids": [],
+  "engine": {
+    "name": "lab_ocp",
+    "version": null,
+    "source_commit": {
+      "value": null,
+      "reason": "No source commit is recorded in the diagnostic file."
+    }
+  },
+  "fidelity": null,
+  "seed": {
+    "value": null,
+    "reason": "The diagnostic record has no seed field."
+  },
+  "parameters": {
+    "solver": "ipopt",
+    "ipopt_status": "Solve_Succeeded",
+    "native_status": "SOLVED",
+    "iterations": 2676,
+    "solve_wall_s": 792.9,
+    "K": 96,
+    "start": "cold",
+    "mesh_ds_requested_m": 10.0,
+    "mesh_ds_m": 9.999917582782759,
+    "n_nodes": 578,
+    "knot_spacing_m": 60.20783711300453,
+    "subsample": 2,
+    "corridor_check_ds_m": 4.0,
+    "extra_margin_m": 0.0,
+    "control_smoothing_weight": 1e-05,
+    "top_knot_policy": "cap_at_last_valid",
+    "style": "qualifying",
+    "car_half_length_m": 2.75,
+    "car_half_width_m": 0.95,
+    "clearance_m": 0.1,
+    "path_change_tol_m_ASSUMED": 0.1,
+    "lap_change_tol_s": 0.05,
+    "ocp_lap_s": 99.73134421822789,
+    "verifier_lap_ds2_s": 99.04104368532268,
+    "verifier_lap_ds1_s": 99.07982641624506,
+    "verifier_ds_change_s": -0.03878273092237805,
+    "reevaluation_gap_fraction": 0.0069216006092801255,
+    "boundary_full_car_margin_min_m": -0.0026630819185458066,
+    "boundary_width_only_margin_min_m": 0.0032900128728252653,
+    "boundary_full_car_margin_ds1_m": -0.003491795052208424,
+    "path_length_m": 5767.498253778809,
+    "max_abs_offset_m": 4.3778112319007825,
+    "control_points_abs_max_m": 6.916605624995948,
+    "lateral_accel_max_mps2_verifier": 34.64591232611743,
+    "lateral_utilisation_fine_ocp_profile": 1.0446312288060327,
+    "lateral_utilisation_fine_verifier_profile": 0.999834941949857,
+    "longitudinal_excess_fine_mps2": 5.362393878110766,
+    "speed_max_mps": 74.99782947638563,
+    "speed_min_mps": 15.000054342714698,
+    "reference_length_m": 5779.952362848435,
+    "reference_kappa_max_1_m": 0.0912248142690251,
+    "reference_sigma_m": 8.0,
+    "energy_checks": {
+      "feasible": true,
+      "store_in_window": true,
+      "balance_ok": true,
+      "deploy_within_cap": true,
+      "harvest_within_recharge_limit": true,
+      "d44_end_rule_ok": true,
+      "style": "qualifying"
+    }
+  },
+  "config_inputs": {},
+  "inputs": [],
+  "output_artifacts": [
+    { "relpath": "outputs/w5/diagnostics_2026-12-03/mon_K96_ds10_B0_base.json", "sha256": "sha256:e0cb5ce15d194ab8fa135906413fb05a6cd338ca43c4c58333494b837a693548", "size_bytes": 3671, "media_type": "application/json" }
+  ],
+  "status": {
+    "execution": "SUCCEEDED",
+    "assessment": "INFEASIBLE",
+    "verdict": "NOT_REVIEWED"
+  },
+  "native_status": [
+    { "system": "w5", "field": "ipopt", "value": "Solve_Succeeded" },
+    { "system": "w5", "field": "status", "value": "SOLVED" },
+    { "system": "w5", "field": "feasible", "value": "false" }
+  ],
+  "checks": [
+    { "name": "gates.envelope_boundary_margin_ge_0_owner_rule", "passed": false, "native_value": false },
+    { "name": "gates.fine_path_lateral_utilisation_le_1", "passed": false, "native_value": false },
+    { "name": "gates.fine_path_longitudinal_excess_le_study_tol", "passed": false, "native_value": false },
+    { "name": "gates.no_speed_below_lowest_knot", "passed": true, "native_value": true },
+    { "name": "gates.reevaluation_gap_abs_le_study_tol", "passed": true, "native_value": true },
+    { "name": "gates.verifier_ds_change_le_study_tol", "passed": true, "native_value": true },
+    { "name": "gates.ipopt_solve_succeeded", "passed": true, "native_value": true },
+    { "name": "gates.energy_feasible_qualifying", "passed": true, "native_value": true }
+  ],
+  "provenance": {
+    "evidence_class": ["MODELLED", "ASSUMED"],
+    "native_labels": ["MODELLED; car half-width 0.95 + clearance 0.10 + half-length 2.75 ASSUMED; top speed 75 m/s is the validated g-g-v domain limit (model-domain-limited), NOT a top speed"],
+    "caveat": "top speed 75 m/s is the validated g-g-v domain limit (model-domain-limited), NOT a top speed"
+  },
+  "created_at_utc": null,
+  "started_at_utc": null,
+  "finished_at_utc": null,
+  "limitations": [
+    "The solve SUCCEEDED but the result is INFEASIBLE: the file's own feasible flag is false and three gates are false. Execution SUCCEEDED must not be read as feasible.",
+    "Study status is PROPOSED (ASSUMED), registered before any spline-line result was seen (native study field).",
+    "Top speed 75 m/s is a model domain limit, not a top speed."
+  ],
+  "notes": "Source: outputs/w5/diagnostics_2026-12-03/mon_K96_ds10_B0_base.json, runs[0]. This is the only W5 record with ipopt Solve_Succeeded and feasible false in the same file, so it shows the three statuses stay separate: execution SUCCEEDED, assessment INFEASIBLE, verdict NOT_REVIEWED. Values copied; the gates are copied from the record and their flags match the feasible flag. Minted for this fixture, not in the source: run_id run_01M92FPNH0GGZZV6JFWK115DQK. Omitted: the energy state-of-charge and harvest totals, which are in MJ (SI-only rule); only the energy booleans are kept. Not recorded in this file, so not copied: the study hash (it is in the sibling ksweep file) and the tolerance file config/lab/w5_study.json (an input the record refers to but does not hash)."
+}

@@ -4,6 +4,16 @@ What a person has decided. Each entry states the outcome and the documents it ch
 
 Cheap, reversible build choices and any field or unit difference found against openf1.org go in the build log at the end, one line each (`BUILD_PROMPT.md`, `CLAUDE.md`).
 
+### Parc Fermé platform decisions (2026-12-05)
+
+| ID | Decision | Rationale and boundary |
+|---|---|---|
+| D81 | World owns simulation; Play is its interactive mode; HPC is compute infrastructure | Keep one source of World physics across interactive and headless execution. Replay is a World presentation mode to be added later. See `ARCHITECTURE_CURRENT.md`. |
+| D82 | Rust is the control plane; Lab Python and World own computation | Rust validates, tracks lifecycle, indexes artifacts and provenance. It does not perform scientific calculations, vehicle simulation, or transport large traces. |
+| D83 | First platform Lab graph is narrow and pinned | Execute one registered World-GGV → Lab-envelope → QSS graph with allow-listed functions, enumerated parameters and catalog-pinned inputs; do not expose arbitrary code or paths. |
+| D84 | Lab is independent of Pit Wall | Lab-generated and World-generated data remain usable without measured telemetry. Pit Wall imports are optional and source-labelled. |
+| D85 | Graph provenance retains fixture evidence honestly | The first checked-in World capability is labelled `MODELLED`; the track-line fixture is `SYNTHETIC`. This integration proof does not claim a fresh HPC export or measured result. |
+
 ## 2026-11-25: race and lap model
 
 Decided by Parth in one sitting, from section 11 of `docs/MATHEMATICAL_MODEL.md` and the final review of the third pass. Section numbers below are that file's.
@@ -581,6 +591,14 @@ Scope: Track A, the API's `/api/ask` and the tool server's rules playbook. Chang
 - **What does not change.** The number guard, cut guard, scope guard and refusals are unchanged. Every number still comes from the simulator or the tools, and the model's text still goes through `find_unsourced_numbers`.
 - **Where the key lives.** Only in the git-ignored `.env`, read by `load_api_key` in `parc.agent.llm`. The tool server inherits `OPENAI_API_KEY` (and nothing else non-PARC) so the rules playbook can call the model. If no key is found, `/api/ask` answers `UNAVAILABLE`, as with no model.
 - **The sealed profile stays.** `make seal-check` and the `local_3b` and `local_7b` profiles remain. `PARC_LLM_MODEL=local_7b` selects the sealed local model and is also the fallback without network. The plan's sealed claim (A6, D51) holds for the sealed profile; the demo run is not sealed.
+
+### D79 SQLite remains the v1 platform store
+
+Scope: `platform/`. Keep SQLite for the single-instance local portal and its run registry. The versioned SQL migrations remain portable, but the service does not need a shared database while there is one platform process and one local operator. Revisit PostgreSQL when multiple platform instances or shared multi-user writes are required; that change must include driver/configuration work, migration rehearsal and concurrency tests. Artifact payloads remain files under the configured outputs root, with checksums and manifest rows in SQLite.
+
+### D80 The Lab workspace is independent of measured-data services
+
+Scope: Track B Lab workspace and platform. The Lab may generate, register, browse and use its own synthetic/modelled results and World simulation results without Track A or measured data being online. Measured data is an optional comparison/calibration source and crosses into Track B only through Track A's published interface. The first workspace combines a generated read-only historical catalog with platform-registered runs and their checksummed artifacts; artifact promotion into a curated dataset requires a validated dataset manifest and explicit units/provenance. Neither missing catalog data nor missing measured data is presented as a successful empty import.
 
 ## Build log
 

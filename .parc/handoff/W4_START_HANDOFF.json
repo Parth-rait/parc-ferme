@@ -1,0 +1,15 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "for": "W4 builders (fresh Sonnet), start 2026-12-03",
+  "w4_scope": "PLAN.md lines 188-207 (extract in .parc/handoff/W4_SOURCES.txt): TUMFTM-pinned track generator -> World track_data.json + collider; metadata, centreline, widths, sectors, pit lane, speed traps; flat_elevation caveat; benchmark RISE, Monza, Silverstone, Spa, Catalunya, Red Bull Ring; exit gate geometry, length within 1%, licence, AI clean lap",
+  "tumftm": "data/sources/tumftm/e59595d1f357/ (commit e59595d1f3573b30d1ded6a08984935b957688e0, LGPL-3.0): reimplement, never copy code; generated circuits keep the licence notice and are not committed (CLAUDE.md)",
+  "w3_facts_w4_needs": [
+    "race-export flags: --field, --pit-repair, --repair-tyres, --blue-flags, --racecraft, --traffic-safety, --wreck-recovery; all default off, canonical hash dcad55fe must stay",
+    "current track rwanda_official_short (5340 m); pit lane modelled abstractly in world/scripts/parc/pit-stop.ts (600 m lane at 80 km/h, removed=true off track, teleportToDistance at exit through merge guard) - W4 pit-lane geometry must feed exitS/lane length",
+    "per-track pit plan files config/world/w3_gate_pit_plan_field2026.json and events config/world/w3_gate_events.json are Rwanda-specific",
+    "W3 gate script scripts/w3/run_gate.py usable for a W4 smoke race per circuit",
+    "HPC: race_job.sbatch env TRACK=...; partition rtx, -A general, srun 16G"
+  ],
+  "owner_rules": "no git; ask before deletes and .md/plan/prompt/docs/.claude edits; world/src diffs need explicit owner yes; build state in .parc/build_state.json",
+  "w3_gate": ".parc/gates/W3.json"
+}

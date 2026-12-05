@@ -9,7 +9,7 @@ LAB_RUN = $(UV) run --extra lab --extra optim --extra dev
 SRC_B   = $(wildcard src/parc/lab src/parc/runs src/parc/world src/parc/bridge)
 TESTS_B = $(wildcard tests/lab tests/runs tests/world tests/bridge)
 
-.PHONY: lab-sync lab-test lab-lint lab-demo architecture lab-verify
+.PHONY: lab-sync lab-test lab-lint lab-demo architecture lab-verify learn-lint learn-test learn-verify lab-platform-test lab-platform-lint lab-platform-verify
 
 lab-sync:
 	$(UV) sync --inexact --extra lab --extra optim --extra dev
@@ -28,6 +28,52 @@ architecture:
 	python3 scripts/verify_architecture.py
 
 lab-verify: lab-lint lab-test lab-demo architecture
+
+learn-lint:
+	$(UV) run --extra track-a --extra lab --extra optim --extra dev ruff check src/parc/learn tests/learn
+	$(UV) run --extra track-a --extra lab --extra optim --extra dev ruff format --check src/parc/learn tests/learn
+
+learn-test:
+	$(UV) run --extra track-a --extra lab --extra optim --extra dev pytest tests/learn -q
+
+learn-verify: learn-lint learn-test
+
+# Narrow CI gate for the registered Rust ↔ Lab graph boundary. The full Lab lint gate also
+# checks legacy modules outside this integration slice.
+lab-platform-test:
+	$(LAB_RUN) pytest tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py tests/contracts -q
+
+lab-platform-lint:
+	$(LAB_RUN) ruff check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py
+	$(LAB_RUN) ruff format --check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py
+
+lab-platform-verify: lab-platform-lint lab-platform-test
+
+# ---- Parc Fermé integration platform and front-door site ----
+PLATFORM_DIR = platform
+
+.PHONY: platform-build platform-test platform-verify site-install site-build results-catalog integration-verify
+
+platform-build:
+	cd $(PLATFORM_DIR) && cargo build --locked
+
+platform-test:
+	cd $(PLATFORM_DIR) && cargo test --locked
+
+platform-verify: platform-build platform-test
+
+site-install:
+	cd site && npm ci
+
+site-build:
+	cd site && npm run build
+
+# Generate the historical archive index from the preserved source tree; never edits source files.
+results-catalog:
+	@test -n "$(RESULTS_INPUT)" || { echo "set RESULTS_INPUT to the root holding results/ and results_2026-12-04/"; exit 2; }
+	python3 scripts/results_catalog.py "$(RESULTS_INPUT)" outputs/catalog
+
+integration-verify: lab-platform-verify learn-verify platform-verify site-build architecture
 
 # ---- Track A (PLAN_TRACK_A.md, D55). Explicit paths only: never bare pytest, never Track B's code. ----
 A_RUN    = $(UV) run --extra track-a

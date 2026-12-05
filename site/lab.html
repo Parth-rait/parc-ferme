@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080d11" />
+    <title>Lab Workspace · Parc Fermé</title>
+  </head>
+  <body class="lab-page">
+    <header class="lab-topbar">
+      <a class="lab-brand" href="/">PARC FERMÉ <span>/ LAB</span></a>
+      <nav aria-label="Workspace navigation"><a href="/">Project index</a><a href="#catalog">Results catalog</a><a href="#runs">Platform runs</a></nav>
+      <span id="platform-state" class="connection" role="status">CONNECTING TO PLATFORM</span>
+    </header>
+    <main class="lab-shell">
+      <section class="lab-intro">
+        <p class="eyebrow">INDEPENDENT ENGINEERING DATA WORKSPACE</p>
+        <h1>THE LAB<br /><span>MAKES ITS OWN EVIDENCE.</span></h1>
+        <p>Explore Lab experiments and World simulation results together. Real-world data is an optional comparison source; the Lab runs without it.</p>
+      </section>
+
+      <section class="source-grid" aria-label="Data sources">
+        <article class="source-card source-lab"><span class="source-state" id="lab-source-state">PLATFORM RUNS</span><h2>Lab</h2><p>Controlled mathematical models and synthetic experiments.</p><span class="source-note">INDEPENDENT SOURCE</span></article>
+        <article class="source-card source-world"><span class="source-state" id="world-source-state">WORLD OUTPUTS</span><h2>World</h2><p>Simulator experiments, race exports, and traces.</p><span class="source-note">MODELLED · SOURCE KEPT PER RUN</span></article>
+        <article class="source-card source-real"><span class="source-state">OPTIONAL · NOT REQUIRED</span><h2>Real world</h2><p>Measured data can be added through Track A’s published interface for comparison and calibration.</p><span class="source-note">NO DIRECT PIT WALL DEPENDENCY</span></article>
+      </section>
+
+      <section class="workspace-panel" id="catalog">
+        <div class="section-heading"><div><p class="eyebrow">HISTORICAL EXPERIMENT INDEX</p><h2>Results catalog</h2></div><span id="catalog-total" class="count">LOADING</span></div>
+        <p class="panel-copy">Rows retain the source paths and labels from the generated results catalog. Filters only select entries; they do not recompute experiment metrics.</p>
+        <div id="milestone-summary" class="milestone-summary" aria-label="Catalog entries by milestone"></div>
+        <div class="filters">
+          <label>Search <input id="catalog-search" type="search" placeholder="Run, track, source…" /></label>
+          <label>Milestone <select id="milestone-filter"><option value="">All milestones</option></select></label>
+          <label>Kind <select id="kind-filter"><option value="">All kinds</option></select></label>
+          <button id="catalog-refresh" type="button">Refresh</button>
+        </div>
+        <p id="catalog-message" class="message" role="status"></p>
+        <div class="table-scroll"><table><thead><tr><th>Run / entry</th><th>Milestone</th><th>Kind</th><th>Status</th><th>Evidence</th><th>Source</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+        <div class="pager"><button id="catalog-prev" type="button">← Previous</button><span id="catalog-page"></span><button id="catalog-next" type="button">Next →</button></div>
+      </section>
+
+      <section class="workspace-panel" id="runs">
+        <div class="section-heading"><div><p class="eyebrow">REGISTERED WITH PROVENANCE AND ARTIFACT HASHES</p><h2>Platform runs</h2></div><button id="runs-refresh" type="button">Refresh runs</button></div>
+        <div class="run-launch graph-launch">
+          <div><p class="eyebrow">REGISTERED GRAPH · PYTHON EXECUTION THROUGH RUST</p><h3 id="graph-title">World GGV capability → Lab QSS lap</h3><p id="graph-description">Loading the registered graph and its pinned input hashes…</p>
+            <div class="graph-controls">
+              <label>Top-knot policy <select id="top-knot-policy"></select></label>
+              <label>QSS integrator <select id="qss-integrator"></select></label>
+            </div>
+          </div>
+          <button id="launch-graph" type="button" disabled>Run Lab graph</button>
+        </div>
+        <p id="graph-message" class="message" role="status"></p>
+        <div class="run-launch">
+          <div><p class="eyebrow">ALLOW-LISTED PROGRAM</p><h3>Synthetic Lab benchmark</h3><p>Runs the bundled Lab demo on its synthetic benchmark. It does not call Pit Wall or World, and its output is labelled synthetic/modelled.</p></div>
+          <button id="launch-demo" type="button">Run benchmark</button>
+        </div>
+        <p id="run-message" class="message" role="status"></p>
+        <div class="table-scroll"><table><thead><tr><th>Run ID</th><th>Kind</th><th>Execution</th><th>Assessment</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+        <pre id="run-detail" class="run-detail" hidden></pre>
+      </section>
+
+      <footer class="lab-footer"><span>PARC FERMÉ · LAB WORKSPACE</span><span>SIMULATED OUTPUTS ARE MODELLED · MEASURED DATA IS NEVER INFERRED</span></footer>
+    </main>
+    <script type="module" src="/src/lab.ts"></script>
+  </body>
+</html>

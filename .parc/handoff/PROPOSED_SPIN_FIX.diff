@@ -1,0 +1,45 @@
+PROPOSED_SPIN_FIX: NOT RECOMMENDED AS THE FIX (kept for the record; not applied; the owner approves inherited-file diffs).
+Apply from the repo root with: patch -p1 < .parc/handoff/PROPOSED_SPIN_FIX.diff
+What it does: a car may report the share of the AI's planning grip (new tyres, 35 kg fuel) that it has (`aiPlanStateGrip`); the drive plan's grip is multiplied by it.
+Absent (every car today): 1. Its value would come from world/scripts/parc/plan-grip.ts (worn tyres, fuel above 35 kg).
+Measured (MODELLED, diag-ggv.ts): the rules car at 84 kg has 0.99-0.96 of the planned grip, a tyre worn to 0.9 / 1.0 has 0.76-0.85 / 0.67-0.73 of it.
+Tested as a runtime emulation (diag-stability.ts --plan-aware), seed 2, 12 cars, 58 laps: it did NOT help. Retired 9 of 12 against 11 without it (rules off: 8), own spins 51 against 12,
+spins 76 against 37. 8 laps: wall hits 12 -> 3, spins and contacts not lower. The cause of the crashes is the dense field, not the planned grip (see the report).
+--- a/world/src/lib/sim/ai-opponents.ts
++++ b/world/src/lib/sim/ai-opponents.ts
+@@ -907,7 +907,10 @@
+     // it, Alien GT3 fields went off at Spielberg's Turn 1 on lap 1 two races in six)
+     const reach = this.started && car.clock.lapsDone === 0 ? 0 : this.mods.gripReach;
+     const planGrip = PLAN_GRIP + (ceiling - PLAN_GRIP) * reach;
+-    const grip = Math.round(planGrip * car.pace * car.pace * weather * weather * damaged * 200) / 200;
++    // The car's own state against the table the plan is measured on (src/lib/sim/ai/ggv.ts: new tyres, default fuel): a car that
++    // reports less grip than that (worn tyres, a heavy fuel load) plans on what it has. Absent: 1, the plan as it always was
++    const state = sim.aiPlanStateGrip?.() ?? 1;
++    const grip = Math.round(planGrip * car.pace * car.pace * weather * weather * damaged * state * 200) / 200;
+     if (sim.aiPlan && grip === car.planGrip) return;
+     this.aiTrack ??= aiTrackFor(this.track);
+     const t = this.aiTrack;
+--- a/world/src/lib/sim/simulator-car.ts
++++ b/world/src/lib/sim/simulator-car.ts
+@@ -119,6 +119,11 @@
+   aiPaceScale?: number;
+   /** A car that plans its autopilot speeds on its tyres' grip on this road (0.05 steps); the weather pace then leaves it be */
+   aiPlanGrip?(): number;
++  /**
++   * Share of the planning table's grip (new tyres, default fuel) this car has now, 0..1 (worn tyres, a heavy fuel load): the drive
++   * plan's grip is multiplied by it. Absent: 1
++   */
++  aiPlanStateGrip?(): number;
+   /** Traffic lateral offset bias from the racing line (m) */
+   aiLineBiasM?: number;
+   /** Traffic speed cap (m/s) */
+--- a/world/src/lib/sim/runtime/remote-car.ts
++++ b/world/src/lib/sim/runtime/remote-car.ts
+@@ -111,6 +111,7 @@
+   getChassisSetup: "localCall",
+   getLiveTunerState: "localCall",
+   aiPlanGrip: "localCall",
++  aiPlanStateGrip: "localCall",
+   aiBaseSpeedProfile: "localCall",
+   createAiPeerCar: "localCall",
+ 

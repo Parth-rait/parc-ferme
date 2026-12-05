@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "request_id": "req_01M92FPNH0AXN9TKCCR8Q61D7J",
+  "run_id": {
+    "value": "run_01M92FPNH0MTW0AM49NX78781N",
+    "reason": null
+  },
+  "external_refs": {
+    "w6_run_id": "w6-2a6a2bf842730ceb",
+    "w6_corpus_id": "w6_corpus_proposed",
+    "world_race_id": "w-0092afaa5ccf73ac"
+  },
+  "kind": "world_race",
+  "engine": {
+    "name": "world_full_physics",
+    "version": "parc.world-race-export 0.2.0"
+  },
+  "fidelity": "full_physics",
+  "mode": "NOT_APPLICABLE",
+  "cut": {
+    "mode": "NOT_APPLICABLE",
+    "event_id": null,
+    "session_id": null,
+    "lap_number": null
+  },
+  "scenario": {
+    "track_id": "catalunya",
+    "laps": 5,
+    "cars": 12,
+    "track_length_m": 4655,
+    "native_argv": [
+      "node",
+      "--disable-warning=THREE_CJS_DEPRECATED",
+      "--import",
+      "tsx",
+      "scripts/parc/race-export.ts",
+      "--track", "catalunya",
+      "--car", "f12026-car",
+      "--laps", "5",
+      "--cars", "12",
+      "--seed", "9001",
+      "--rules-profile", "rules_2026_v1",
+      "--damage", "reduced",
+      "--trace-hz", "10",
+      "--progress-laps", "1",
+      "--wreck-recovery", "off",
+      "--pit-repair", "off",
+      "--blue-flags", "off",
+      "--racecraft", "off",
+      "--traffic-safety", "off",
+      "--race-events", "scripted",
+      "--race-events-file", "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/race_events.json",
+      "--pit-plan", "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/pit_plan.json",
+      "--field", "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/field.json",
+      "--out-dir", "outputs/w6/pilot/w6-2a6a2bf842730ceb/export"
+    ],
+    "native_request": {
+      "cars": 12,
+      "cell": {
+        "cars": 12,
+        "compound": "MH",
+        "driver_error": "base",
+        "events": "sc_0.3_h3",
+        "timing": 0.5
+      },
+      "circuit": "catalunya",
+      "corpus_id": "w6_corpus_proposed",
+      "laps": 5,
+      "phase": "pilot",
+      "role": "pilot",
+      "run_id": "w6-2a6a2bf842730ceb",
+      "seed": 9001,
+      "track_length_m": 4655
+    }
+  },
+  "configuration": {
+    "track": "sha256:250dd66b59f1cd8038e7b402e1389da5fc97219b53b70468a719347e9300f13d",
+    "rules": "sha256:4969fd9e35ee6237c962fa5dea1285ea3dd5364dc81d2f3266911086f452ddf5"
+  },
+  "inputs": [
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/field.json", "sha256": "sha256:0bac1cf7e1a54e575d6b6b4502757df51e564c1258223106985a8e104ab3c13e", "size_bytes": 3066, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/pit_plan.json", "sha256": "sha256:7e9dd895c7aab78f261f2d420fe4dd1ceb47a066efdfa0615a2b3e60a44092ed", "size_bytes": 1683, "media_type": "application/json" },
+    { "relpath": "outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/race_events.json", "sha256": "sha256:278beb3c8195547529f45c9c7ce46bdea6b20ec1cd8593e6607c70d9e0dbdc94", "size_bytes": 215, "media_type": "application/json" }
+  ],
+  "execution": {
+    "seed": 9001,
+    "replicate_count": 1,
+    "max_runtime_s": null,
+    "resource_profile": null,
+    "output_profile": null
+  },
+  "solver": {
+    "name": null,
+    "version": null,
+    "options": {}
+  },
+  "world_commit": {
+    "value": "70b4bf7fb42e410c91782687f49af1bb3ae0161b",
+    "reason": null
+  },
+  "parent_run_id": {
+    "value": null,
+    "reason": "The W6 pilot run has no parent run recorded."
+  },
+  "created_at_utc": null,
+  "notes": "Source: outputs/w6/pilot/w6-2a6a2bf842730ceb/inputs/run_request.json (cell, circuit, corpus_id, laps, cars, seed, track_length_m, run_id) and the argv in outputs/w6/pilot/w6-2a6a2bf842730ceb/w6_run.json (the remaining flags). native_argv has the same tokens as that argv, except that the host path prefix /home/<host>/f1/ is removed from the four path arguments; nothing else is changed. The configuration hashes are copied from the World manifest config_hashes (outputs/w6/pilot/w6-2a6a2bf842730ceb/export/manifest.json), because run_request.json carries no hashes. Minted for this fixture: request_id req_01M92FPNH0AXN9TKCCR8Q61D7J; the run_id is the run_manifest fixture's. max_runtime_s, resource_profile, output_profile and created_at_utc are not recorded in the source, so they are null."
+}

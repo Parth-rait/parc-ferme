@@ -37,6 +37,9 @@ ui/screenshots/
 site/node_modules/
 site/dist/
 
+# Rust build output
+platform/target/
+
 # Playwright MCP browser logs
 .playwright-mcp/
 

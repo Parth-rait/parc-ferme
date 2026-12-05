@@ -30,8 +30,22 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
 
-      - name: Install the locked Track A environment
-        run: uv sync --frozen --extra track-a
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platform
+
+      - name: Cache front-door site dependencies
+        uses: actions/cache@v4
+        with:
+          path: site/node_modules
+          key: site-node-${{ runner.os }}-${{ hashFiles('site/package-lock.json') }}
+
+      - name: Install the locked project environments
+        run: uv sync --frozen --extra track-a --extra lab --extra optim --extra dev
 
       - name: Lint
         run: make lint
@@ -60,6 +74,26 @@ jobs:
           make gate-break || rc=$?
           echo "gate-break exit code: $rc"
           test "$rc" -eq 1
+
+      - name: Platform build and tests
+        run: make platform-verify
+
+      - name: Registered Lab runtime integration checks
+        run: make lab-platform-verify
+
+      - name: Track B learning experiments
+        run: make learn-verify
+
+      - name: Architecture boundaries
+        run: make architecture
+
+      - name: Build front-door site
+        run: |
+          make site-install
+          make site-build
+
+      - name: Validate platform contract fixtures
+        run: uv run --extra dev pytest tests/contracts -q
 
   audit:
     runs-on: ubuntu-latest

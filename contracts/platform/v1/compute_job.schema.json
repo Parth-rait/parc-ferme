@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/compute_job.schema.json",
+  "title": "Compute job (platform v1)",
+  "description": "The execution record for local or Slurm-backed work. Its state uses the execution axis only; it says nothing about feasibility or verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "run_id", "backend", "scheduler_job_id", "partition", "account", "state", "submitted_at_utc", "started_at_utc", "finished_at_utc", "exit_code", "resources", "script_path", "log_paths", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "job_id": { "type": "string", "pattern": "^job_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "run_id": { "type": "string", "pattern": "^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "backend": { "enum": ["local", "slurm"] },
+    "scheduler_job_id": { "type": ["string", "null"], "minLength": 1 },
+    "partition": { "type": ["string", "null"], "minLength": 1 },
+    "account": { "type": ["string", "null"], "minLength": 1 },
+    "state": { "$ref": "common.schema.json#/$defs/execution_status" },
+    "submitted_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "started_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "finished_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "exit_code": { "type": ["integer", "null"] },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpus", "memory_bytes", "time_limit_s"],
+      "properties": {
+        "cpus": { "type": "integer", "minimum": 1 },
+        "memory_bytes": { "type": "integer", "minimum": 0 },
+        "time_limit_s": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "script_path": { "type": ["string", "null"], "minLength": 1 },
+    "log_paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "notes": { "type": "string" }
+  }
+}

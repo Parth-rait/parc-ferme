@@ -1,0 +1,777 @@
+diff --git a/world/CREDITS.md b/world/CREDITS.md
+--- a/world/CREDITS.md
++++ b/world/CREDITS.md
+@@ -94,6 +94,7 @@
+ * **Titillium Web** — Accademia di Belle Arti di Urbino
+ * **Orbitron** — The Orbitron Project Authors (The League of Moveable Type); Reserved Font Name "Orbitron"
+ * **JetBrains Mono** — The JetBrains Mono Project Authors
++* **Big Shoulders Display** — The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders): the interface's display face (`src/app/fonts/big-shoulders-display-variable.woff2`, the Latin variable file as served by Google Fonts); added by Parc Fermé's design pass
+ 
+ ### Optional circuits (`public/tracks/<id>/`)
+ 
+diff --git a/world/PATCHES.json b/world/PATCHES.json
+--- a/world/PATCHES.json
++++ b/world/PATCHES.json
+@@ -1,12 +1,29 @@
+ {
+- "note": "Parc Ferm\u00e9 patches to inherited files; every hook is off by default and the rebrand patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
++ "note": "Parc Ferm\u00e9 patches to inherited files; every hook is off by default and the rebrand and design patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
+  "patches": [
+   {
++   "file": "CREDITS.md",
++   "hooks": [
++    "design"
++   ],
++   "patched_sha256": "af6d1946aea45f7bd76af5130759cd335692fccbd41dd7f44577bdc53c1c7b8a",
++   "upstream_sha256": "4ed43ebca5537c9335288432ab272c9a7c7ed54b6a7b10dcfd7a97c42bfd27c8"
++  },
++  {
++   "file": "src/app/globals.css",
++   "hooks": [
++    "design"
++   ],
++   "patched_sha256": "b1ac752f60f978017ee9ff75a99087af52081528eaf4ef1c2aa93e7f66ed43a8",
++   "upstream_sha256": "39082a12e1248bf7f0aef6065a43788f1341d2159ef9b9508de6221be22fa9a3"
++  },
++  {
+    "file": "src/app/layout.tsx",
+    "hooks": [
+-    "rebrand"
++    "rebrand",
++    "design"
+    ],
+-   "patched_sha256": "cc74322f3dbcd63f2f871f9311a545490d22aa2a2fd950bd48cc07e448662f8b",
++   "patched_sha256": "6bb713674071819bf444035b8c96a24fcd73d192a5513e411495dd4ae8312e8e",
+    "upstream_sha256": "11fda4a5a25ad1738790b0a55d162a7196a699dcf43fee8bf060e0e228357fe5"
+   },
+   {
+@@ -92,9 +109,10 @@
+   {
+    "file": "src/components/home/SitePage.tsx",
+    "hooks": [
+-    "rebrand"
++    "rebrand",
++    "design"
+    ],
+-   "patched_sha256": "b0060f181f31e4d48d222aae5d7427cf262986267ab80848b430d498d032d46c",
++   "patched_sha256": "b24236d7f1a545644f83d55bd4278a8c1b2801eafbb9229da6b2fe5a7bdbd0ac",
+    "upstream_sha256": "1a91b720768cc74920ae45e842faa17867ea6ce5b0a710b1ac4570b8dc15f0c6"
+   },
+   {
+@@ -168,6 +186,14 @@
+    ],
+    "patched_sha256": "8cfdf9aec327c7d8006609b36fa8fb9b265f6e376e724985cb00373606983f37",
+    "upstream_sha256": "400ff8a003f5468766d572f611f15757da735ff6d3db882c246bbad26450ca59"
++  },
++  {
++   "file": "src/components/ui/Button.tsx",
++   "hooks": [
++    "design"
++   ],
++   "patched_sha256": "be98eba6d7650587b67410c9cdd29eb4c3a25d947492368717c7eb926eefd16b",
++   "upstream_sha256": "aa038cf0a9fcbe6774d0697e3c4e1637f0e011a4060fe456d3d4b441feb19429"
+   },
+   {
+    "file": "src/components/ui/ConfirmDialog.tsx",
+@@ -186,11 +212,20 @@
+    "upstream_sha256": "87c490b8a926482a524965394dcedf2b0c6abab4697d5130cf7ec17c25f650e8"
+   },
+   {
++   "file": "src/components/ui/token-color.ts",
++   "hooks": [
++    "design"
++   ],
++   "patched_sha256": "79068240f49b5078213d44b0fa574caf96eff6fe5f08a177dd28c1ee020dd28e",
++   "upstream_sha256": "bc4eafa672a569493413399c579b29301601b877e02b40c777b89b79388d2b49"
++  },
++  {
+    "file": "src/lib/cars/car-registry.ts",
+    "hooks": [
+-    "rebrand"
++    "rebrand",
++    "design"
+    ],
+-   "patched_sha256": "df1f9341ad3a54653ca1203513375ce9a376a7cdfb6a6d39ddf8139d01ff3c6f",
++   "patched_sha256": "1cea8d828f63a44cdcfe75d23b9f84cd2453e4d9d15f21f4228bc9ae3ebe0be2",
+    "upstream_sha256": "be5c888cb53039bd5bf60af45bbacc48fd78eb29968786977ebc9454d5da96e2"
+   },
+   {
+@@ -266,9 +301,10 @@
+   {
+    "file": "src/lib/track-registry.ts",
+    "hooks": [
+-    "rebrand"
++    "rebrand",
++    "design"
+    ],
+-   "patched_sha256": "f36c129c14f8426e31539e2d785673be87c6618a087b6fbc065b1db50bb382cb",
++   "patched_sha256": "460194604c0d3ab49d83aea0aae6423d6e578f85e5bd9ab0363b64ee37dd098f",
+    "upstream_sha256": "4e31d8a6858de4e18ea3c59aec15277d7b172fdc29eb110613b63b97cf6d9c2a"
+   }
+  ],
+diff --git a/world/UPSTREAM.md b/world/UPSTREAM.md
+--- a/world/UPSTREAM.md
++++ b/world/UPSTREAM.md
+@@ -67,6 +67,16 @@
+ `src/app/press/CoverageList.tsx`, `src/app/press/press-ui.ts`, `src/lib/press.ts`, `src/lib/home/whats-new.json` (kept: `verify-whats-new`
+ reads it), `src/components/ui/logo/geometry.ts` (still read by `scripts/build-brand.ts`).
+ 
++## Design pass (UI tokens)
++
++A look change at the token level (owner request): near-black neutral surfaces, one racing-red accent in place of the acid volt, small
++rectangular buttons with a 1 px outline for the secondary kind, a tall condensed display face (Big Shoulders Display, SIL OFL 1.1, added
++as `src/app/fonts/big-shoulders-display-variable.woff2` with its licence alongside and a line in `CREDITS.md`) and a light reading surface
++for the About and Privacy pages. Files with the hook `design` in `PATCHES.json`: `globals.css` (the tokens and the `.lc-paper` remap),
++`layout.tsx` (loads the font), `Button.tsx`, `SitePage.tsx`, `token-color.ts` (its fallback table follows the tokens), the two class-colour
++constants in `car-registry.ts` and `track-registry.ts`, and `CREDITS.md`. Token names (`lc-volt`, `lc-void`, ...) are unchanged: `lc-volt`
++now holds the red. No layout, menu or flow changed; nothing under `src/lib/sim/` or `scripts/parc/`, so the canonical race hashes are the same.
++
+ ## Licence decision
+ 
+ Owner confirmed on 2026-11-25, with the owner's mentor, that the pinned commit is used as MIT; the owner handles all legal review.
+diff --git a/world/src/app/globals.css b/world/src/app/globals.css
+--- a/world/src/app/globals.css
++++ b/world/src/app/globals.css
+@@ -1,3 +1,4 @@
++/* Modified by Parc Fermé (design): colour, radius and type tokens only; see world/UPSTREAM.md. */
+ @import "tailwindcss";
+ @import "./palette.css";
+ 
+@@ -8,9 +9,9 @@
+  */
+ @theme {
+   /* Brand and focus */
+-  --color-lc-volt: #ccff00; /* the cursor, the main action, the player */
+-  --color-lc-volt-hi: #d9ff33; /* volt under the pointer */
+-  --color-lc-volt-dim: #99bf00; /* volt pressed */
++  --color-lc-volt: #f0291d; /* the cursor, the main action, the player */
++  --color-lc-volt-hi: #ff4435; /* volt under the pointer */
++  --color-lc-volt-dim: #e8291c; /* volt pressed */
+ 
+   /* Meaning */
+   --color-lc-crimson: #ff2a3c; /* losing time, invalid, braking, alerts, destructive */
+@@ -30,30 +31,31 @@
+   --color-lc-copper: #d98162; /* best, apart from caution, the player's volt and information in red-green vision */
+ 
+   /* Surfaces, darkest first */
+-  --color-lc-well: #050608; /* inset wells inside a card: inputs, stat tiles */
+-  --color-lc-void: #08090d; /* the canvas, ink on volt */
+-  --color-lc-carbon: #11131a; /* panels and cards */
+-  --color-lc-titanium: #1b1f2b; /* raised wells, slider track, an off switch */
+-  --color-lc-line: #262b3d; /* hairlines inside a sheet, a chosen pill */
+-  --color-lc-keyline: #3a4157; /* key caps, prompt outlines, hairline under the pointer */
++  --color-lc-well: #030304; /* inset wells inside a card: inputs, stat tiles */
++  --color-lc-void: #060607; /* the canvas, ink on volt */
++  --color-lc-carbon: #0e0e10; /* panels and cards */
++  --color-lc-titanium: #1a1a1d; /* raised wells, slider track, an off switch */
++  --color-lc-line: #262628; /* hairlines inside a sheet, a chosen pill */
++  --color-lc-keyline: #3c3c41; /* key caps, prompt outlines, hairline under the pointer */
+ 
+   /* Text, dimmest first */
+-  --color-lc-dim: #5b6275; /* placeholders, disabled text */
+-  --color-lc-slate: #8e96aa; /* labels, secondary text */
+-  --color-lc-fog: #c5cbd8; /* body copy on dark sheets */
+-  --color-lc-chalk: #f5f7fa; /* primary text */
++  --color-lc-dim: #6e6e74; /* placeholders, disabled text */
++  --color-lc-slate: #8a8a8f; /* labels, secondary text */
++  --color-lc-fog: #c9c9cc; /* body copy on dark sheets */
++  --color-lc-chalk: #f5f5f5; /* primary text */
+ 
+   /* Shape */
+-  --radius-lc-sheet: 28px; /* a sheet over the scene */
+-  --radius-lc-card: 24px; /* a card inside a sheet */
+-  --radius-lc-tile: 18px; /* choice tiles, content cards, rail entries, cards nested in a card */
+-  --radius-lc-row: 14px; /* setting rows, inputs */
+-  --radius-lc-nub: 10px; /* small tiles inside a row or a HUD panel */
++  --radius-lc-sheet: 10px; /* a sheet over the scene */
++  --radius-lc-card: 8px; /* a card inside a sheet */
++  --radius-lc-tile: 6px; /* choice tiles, content cards, rail entries, cards nested in a card */
++  --radius-lc-row: 4px; /* setting rows, inputs */
++  --radius-lc-nub: 3px;
++  --radius-lc-btn: 3px; /* every button: a small rectangle */ /* small tiles inside a row or a HUD panel */
+ 
+   /* Depth: one shadow per level, hairline or shadow but not both for the same edge */
+   --shadow-lc-pop: 0 12px 32px rgba(0, 0, 0, 0.5); /* popovers, toasts, HUD panels */
+   --shadow-lc-sheet: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+-  --shadow-lc-focus: 0 0 0 5px rgba(204, 255, 0, 0.12); /* the cursor's halo */
++  --shadow-lc-focus: 0 0 0 5px rgba(240, 41, 29, 0.12); /* the cursor's halo */
+ 
+   /* Motion: 200 ms on this curve for every state change */
+   --ease-lc: cubic-bezier(0.2, 0.8, 0.2, 1);
+@@ -73,7 +75,7 @@
+   --color-lc-cold: var(--lc-sem-cold);
+   --color-lc-ideal: var(--lc-sem-ideal);
+   --color-lc-hot: var(--lc-sem-hot);
+-  --font-lc-display: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
++  --font-lc-display: var(--font-display), var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+   --font-lc-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+   --font-lc-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+ }
+@@ -147,22 +149,22 @@
+   color-scheme: dark;
+ 
+   /* ---- LibreCorsa Brand & Telemetry Palette ---- */
+-  --lc-volt: #ccff00;          /* Primary Brand: Endurance Pro-Class Acid Volt */
+-  --lc-volt-dim: #99bf00;      /* Pressed / Secondary Volt */
++  --lc-volt: #f0291d;          /* Primary Brand: Endurance Pro-Class Acid Volt */
++  --lc-volt-dim: #e8291c;      /* Pressed / Secondary Volt */
+   --lc-crimson: #ff2a3c;       /* Secondary Brand: Monza Rosso / Braking Zone */
+   --lc-cyan: #00e5ff;          /* Engineering / Aero X-Mode / WebRTC Telemetry */
+-  --lc-void: #08090d;          /* Deepest Asphalt Canvas */
+-  --lc-carbon: #11131a;        /* Primary Autoclave Carbon Panel */
+-  --lc-titanium: #1b1f2b;      /* Elevated Surface / Card Well */
+-  --lc-border: #262b3d;        /* Precision Chassis Hairline */
+-  --lc-slate: #8e96aa;         /* Alcantara Muted Telemetry Label */
+-  --lc-fog: #c5cbd8;           /* Body copy and secondary text on dark sheets */
+-  --lc-keyline: #3a4157;       /* Key-cap and prompt outlines */
+-  --lc-white: #f5f7fa;         /* Pitboard High-Contrast White */
++  --lc-void: #060607;          /* Deepest Asphalt Canvas */
++  --lc-carbon: #0e0e10;        /* Primary Autoclave Carbon Panel */
++  --lc-titanium: #1a1a1d;      /* Elevated Surface / Card Well */
++  --lc-border: #262628;        /* Precision Chassis Hairline */
++  --lc-slate: #8a8a8f;         /* Alcantara Muted Telemetry Label */
++  --lc-fog: #c9c9cc;           /* Body copy and secondary text on dark sheets */
++  --lc-keyline: #3c3c41;       /* Key-cap and prompt outlines */
++  --lc-white: #f5f5f5;         /* Pitboard High-Contrast White */
+ 
+   /* ---- Racing Line shape & motion ---- */
+-  --lc-r-sheet: 26px;          /* Rounded sheets over the live 3D scene */
+-  --lc-r-card: 18px;           /* Cards, choice tiles, menu entries */
++  --lc-r-sheet: 10px;          /* Rounded sheets over the live 3D scene */
++  --lc-r-card: 6px;           /* Cards, choice tiles, menu entries */
+   --lc-ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* Focus moves, 220 ms */
+ 
+   /* ---- Semantic Motorsport Telemetry ---- */
+@@ -172,8 +174,8 @@
+ 
+   /* Legacy aliases kept for backwards compatibility */
+   --f1-red: #ff2a3c;
+-  --f1-carbon: #11131a;
+-  --f1-carbon-deep: #08090d;
++  --f1-carbon: #0e0e10;
++  --f1-carbon-deep: #060607;
+   --f1-purple: #b845ff;
+   --f1-green: #00e676;
+ }
+@@ -181,22 +183,22 @@
+ body {
+   margin: 0;
+   padding: 0;
+-  background-color: #08090d;
+-  color: #f5f7fa;
++  background-color: #060607;
++  color: #f5f5f5;
+   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+   overflow: hidden;
+ }
+ 
+ .f1-panel {
+-  background: linear-gradient(165deg, rgba(17, 19, 26, 0.94) 0%, rgba(8, 9, 13, 0.97) 100%);
+-  border: 1px solid #262b3d;
++  background: linear-gradient(165deg, rgba(14, 14, 16, 0.94) 0%, rgba(6, 6, 7, 0.97) 100%);
++  border: 1px solid #262628;
+   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+ }
+ 
+ .f1-corner-tr {
+-  border-top: 2px solid #ccff00;
+-  border-right: 2px solid #ccff00;
+-  border-top-right-radius: 10px;
++  border-top: 2px solid #f0291d;
++  border-right: 2px solid #f0291d;
++  border-top-right-radius: 3px;
+ }
+ 
+ .f1-clip-card {
+@@ -205,8 +207,8 @@
+ 
+ /* ---- LibreCorsa In-Race Telemetry HUD ---- */
+ .hud-panel {
+-  background: linear-gradient(165deg, rgba(17, 19, 26, 0.88) 0%, rgba(8, 9, 13, 0.93) 100%);
+-  border: 1px solid rgba(38, 43, 61, 0.95);
++  background: linear-gradient(165deg, rgba(14, 14, 16, 0.88) 0%, rgba(6, 6, 7, 0.93) 100%);
++  border: 1px solid rgba(38, 38, 40, 0.95);
+   backdrop-filter: blur(10px);
+   box-shadow:
+     0 12px 32px rgba(0, 0, 0, 0.65),
+@@ -227,7 +229,7 @@
+   font-size: 10px;
+   letter-spacing: 0.14em;
+   text-transform: uppercase;
+-  color: #8e96aa;
++  color: #8a8a8f;
+ }
+ 
+ .hud-slant {
+@@ -283,16 +285,16 @@
+     outline: 2px solid var(--lc-volt);
+     outline-offset: 2px;
+     box-shadow:
+-      0 0 0 5px rgba(204, 255, 0, 0.14),
+-      0 0 22px rgba(204, 255, 0, 0.28);
++      0 0 0 5px rgba(240, 41, 29, 0.14),
++      0 0 22px rgba(240, 41, 29, 0.28);
+   }
+   /* Toggles and sliders hide their input inside a label: ring the whole row */
+   :where(label):has(:where(input):focus-visible),
+   :where(html[data-input="pad"]) :where(label):has(:where(input):focus) {
+     outline: 2px solid var(--lc-volt);
+     outline-offset: 1px;
+-    border-radius: 14px;
+-    background-color: rgba(204, 255, 0, 0.06);
++    border-radius: 4px;
++    background-color: rgba(240, 41, 29, 0.06);
+   }
+   :where(label) :where(input[type="range"]):focus-visible,
+   :where(html[data-input="pad"]) :where(label) :where(input[type="range"]):focus {
+@@ -350,19 +352,21 @@
+ 
+ @layer components {
+   /* ---- Racing Line foundations ----
+-     Display: Chakra Petch 700 italic, uppercase. UI text: Geist. Label: Geist Mono 600, tracked. Data: Geist Mono 700. */
++     Display: Big Shoulders Display 800, upright, uppercase (Chakra Petch is the fallback). UI text: Geist. Label: Geist Mono 600, tracked. Data: Geist Mono 700. */
+   .lc-disp {
+-    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+-    font-weight: 700;
+-    font-style: italic;
++    font-family: var(--font-display), var(--font-chakra), "Segoe UI", system-ui, sans-serif;
++    font-weight: 800;
++    font-style: normal;
++    letter-spacing: 0.02em;
+     text-transform: uppercase;
+     line-height: 0.95;
+   }
+ 
+   .lc-title {
+-    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+-    font-weight: 700;
+-    font-style: italic;
++    font-family: var(--font-display), var(--font-chakra), "Segoe UI", system-ui, sans-serif;
++    font-weight: 800;
++    font-style: normal;
++    letter-spacing: 0.05em;
+     text-transform: uppercase;
+   }
+ 
+@@ -372,7 +376,7 @@
+     font-size: 11px;
+     letter-spacing: 0.16em;
+     text-transform: uppercase;
+-    color: #8e96aa;
++    color: #8a8a8f;
+   }
+ 
+   /* The name of a field, above it: sentence case, never tracked caps (that would read as an eyebrow) */
+@@ -394,9 +398,10 @@
+   .lc-h1,
+   .lc-h2,
+   .lc-h3 {
+-    font-family: var(--font-chakra), "Segoe UI", system-ui, sans-serif;
+-    font-weight: 700;
+-    font-style: italic;
++    font-family: var(--font-display), var(--font-chakra), "Segoe UI", system-ui, sans-serif;
++    font-weight: 800;
++    font-style: normal;
++    letter-spacing: 0.02em;
+     text-transform: uppercase;
+     margin: 0;
+   }
+@@ -542,7 +547,7 @@
+ 
+   /* Frosted sheet floating over the live scene */
+   .lc-glass {
+-    background: rgba(14, 16, 22, 0.72);
++    background: rgba(12, 12, 14, 0.72);
+     border: 1px solid rgba(255, 255, 255, 0.07);
+     backdrop-filter: blur(22px);
+     -webkit-backdrop-filter: blur(22px);
+@@ -553,14 +558,14 @@
+ 
+   /* Opaque sheet (menus over a dimmed scene, cards inside a sheet use .lc-card) */
+   .lc-sheet {
+-    background: rgba(17, 19, 26, 0.9);
++    background: rgba(14, 14, 16, 0.9);
+     border: 1px solid rgba(255, 255, 255, 0.07);
+     border-radius: var(--lc-r-sheet);
+   }
+ 
+   .lc-card {
+-    background: #11131a;
+-    border: 1px solid #262b3d;
++    background: #0e0e10;
++    border: 1px solid #262628;
+     border-radius: var(--lc-r-card);
+   }
+ 
+@@ -581,23 +586,23 @@
+     border-radius: 999px;
+     outline: none;
+     cursor: pointer;
+-    background: linear-gradient(90deg, #ccff00 0 var(--lc-fill, 50%), #1b1f2b var(--lc-fill, 50%) 100%);
++    background: linear-gradient(90deg, #f0291d 0 var(--lc-fill, 50%), #1a1a1d var(--lc-fill, 50%) 100%);
+   }
+   .lc-range::-webkit-slider-thumb {
+     -webkit-appearance: none;
+     width: 20px;
+     height: 20px;
+     border-radius: 50%;
+-    background: #f5f7fa;
+-    border: 4px solid #ccff00;
+-    box-shadow: 0 0 0 5px rgba(204, 255, 0, 0.14);
++    background: #f5f5f5;
++    border: 4px solid #f0291d;
++    box-shadow: 0 0 0 5px rgba(240, 41, 29, 0.14);
+   }
+   .lc-range::-moz-range-thumb {
+     width: 13px;
+     height: 13px;
+     border-radius: 50%;
+-    background: #f5f7fa;
+-    border: 4px solid #ccff00;
++    background: #f5f5f5;
++    border: 4px solid #f0291d;
+   }
+   .lc-range:disabled {
+     cursor: not-allowed;
+@@ -667,10 +672,10 @@
+   @keyframes lc-listen {
+     0%,
+     100% {
+-      box-shadow: 0 0 0 0 rgba(204, 255, 0, 0.5);
++      box-shadow: 0 0 0 0 rgba(240, 41, 29, 0.5);
+     }
+     50% {
+-      box-shadow: 0 0 0 6px rgba(204, 255, 0, 0);
++      box-shadow: 0 0 0 6px rgba(240, 41, 29, 0);
+     }
+   }
+   /* Flags */
+@@ -827,3 +832,25 @@
+     animation: none;
+   }
+ }
++
++/*
++ * A light reading surface (SitePage: About, Privacy). The same token names, remapped on the page's root, so every
++ * `bg-lc-*` / `text-lc-*` inside it turns light with no component change. Body ink is 0b0b0c on f2f2f2 (17:1); the red
++ * deepens so light ink on it holds 4.5:1.
++ */
++.lc-paper {
++  color-scheme: light;
++  --color-lc-well: #ebebec;
++  --color-lc-void: #f2f2f2;
++  --color-lc-carbon: #ffffff;
++  --color-lc-titanium: #e6e6e8;
++  --color-lc-line: #d6d6d9;
++  --color-lc-keyline: #b9b9be;
++  --color-lc-dim: #85858b;
++  --color-lc-slate: #5e5e64;
++  --color-lc-fog: #2e2e33;
++  --color-lc-chalk: #0b0b0c;
++  --color-lc-volt: #c4160b;
++  --color-lc-volt-hi: #d81f12;
++  --color-lc-volt-dim: #a81209;
++}
+diff --git a/world/src/app/layout.tsx b/world/src/app/layout.tsx
+--- a/world/src/app/layout.tsx
++++ b/world/src/app/layout.tsx
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
+ import type { Metadata, Viewport } from "next";
+ import localFont from "next/font/local";
+ import "./globals.css";
+@@ -21,6 +21,15 @@
+   display: "swap",
+ });
+ 
++// The display face: tall and condensed, one variable file (SIL OFL 1.1, licence alongside). Chakra Petch stays for the
++// timing numbers and as the fallback
++const bigShoulders = localFont({
++  src: "./fonts/big-shoulders-display-variable.woff2",
++  weight: "100 900",
++  variable: "--font-display",
++  display: "swap",
++});
++
+ const geistMono = localFont({
+   src: "./fonts/geist-mono-variable.woff2",
+   weight: "100 900",
+@@ -107,7 +116,7 @@
+   return (
+     <html
+       lang="en"
+-      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable}`}
++      className={`dark ${geist.variable} ${geistMono.variable} ${chakraPetch.variable} ${bigShoulders.variable}`}
+     >
+       <body className="bg-lc-void text-lc-chalk antialiased">
+         {/* Old links to "/" go on to the game at /play before the home page is drawn (forward-to-game.ts) */}
+diff --git a/world/src/components/home/SitePage.tsx b/world/src/components/home/SitePage.tsx
+--- a/world/src/components/home/SitePage.tsx
++++ b/world/src/components/home/SitePage.tsx
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
+ import React from "react";
+ import Link from "next/link";
+ import { Button } from "@/components/ui/Button";
+@@ -51,7 +51,7 @@
+     <div
+       ref={scrollRef}
+       id={id}
+-      className={cx("h-dvh overflow-y-auto overscroll-contain bg-lc-void text-lc-chalk", className)}
++      className={cx("lc-paper h-dvh overflow-y-auto overscroll-contain bg-lc-void text-lc-chalk", className)}
+     >
+       <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-3 focus-within:left-3 focus-within:z-(--z-lc-notice)">
+         <Button href="#content" native variant="secondary" size="sm">
+diff --git a/world/src/components/ui/Button.tsx b/world/src/components/ui/Button.tsx
+--- a/world/src/components/ui/Button.tsx
++++ b/world/src/components/ui/Button.tsx
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): colour, radius and type tokens, no change to the simulation; see world/UPSTREAM.md.
+ "use client";
+ 
+ import React from "react";
+@@ -23,7 +24,7 @@
+     "aria-disabled:bg-lc-titanium aria-disabled:text-lc-slate aria-disabled:shadow-none aria-disabled:inset-ring aria-disabled:inset-ring-lc-line",
+   ),
+   secondary: cx(
+-    "bg-lc-titanium text-lc-chalk inset-ring inset-ring-lc-line hover:bg-lc-line hover:inset-ring-lc-keyline active:bg-lc-carbon",
++    "bg-transparent text-lc-chalk inset-ring inset-ring-lc-keyline hover:bg-white/6 hover:inset-ring-lc-chalk/50 active:bg-white/3",
+     "outline-none focus-visible:outline-none",
+     "focus:bg-lc-volt focus:text-lc-void focus:inset-ring-transparent focus:shadow-lc-focus focus:active:bg-lc-volt-dim",
+     "data-cursor:bg-lc-volt data-cursor:text-lc-void data-cursor:inset-ring-transparent data-cursor:shadow-lc-focus",
+@@ -115,7 +116,7 @@
+ 
+ /**
+  * The one button: `primary` (the screen's main action), `secondary`, `ghost` and `danger`, in `lg` 52, `md` 44 and
+- * `sm` 36 px pills. With `href` it is a link with the same look.
++ * `sm` 36 px small rectangles. With `href` it is a link with the same look.
+  */
+ export function Button(props: ButtonProps) {
+   const {
+@@ -136,7 +137,7 @@
+   // A link has no disabled state; a button greyed out with a reason wears the readable recipe
+   const withReason = Boolean(disabledReason) && rest.href === undefined;
+   const classes = cx(
+-    "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full whitespace-nowrap select-none",
++    "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lc-btn whitespace-nowrap select-none",
+     "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+     MOTION,
+     withReason ? WITH_REASON : VARIANT[variant],
+diff --git a/world/src/components/ui/token-color.ts b/world/src/components/ui/token-color.ts
+--- a/world/src/components/ui/token-color.ts
++++ b/world/src/components/ui/token-color.ts
+@@ -1,3 +1,4 @@
++// Modified by Parc Fermé (design): colour, radius and type tokens, no change to the simulation; see world/UPSTREAM.md.
+ /**
+  * A design token as a colour string, for drawing that CSS cannot reach: canvas 2D, three.js materials, SVG built in
+  * code. `var(--color-lc-*)` is ignored there, so the token is read from the page once and kept per palette; a change
+@@ -20,11 +21,11 @@
+ 
+ /** What each token is in the standard palette: used before the page exists (server render) and if a read fails */
+ const FALLBACK: Record<ColorToken, string> = {
+-  volt: "#ccff00", "volt-hi": "#d9ff33", "volt-dim": "#99bf00", // ui-allow: hex-in-style the fallback table
++  volt: "#f0291d", "volt-hi": "#ff4435", "volt-dim": "#e8291c", // ui-allow: hex-in-style the fallback table
+   crimson: "#ff2a3c", cyan: "#00e5ff", purple: "#b845ff", green: "#00e676", amber: "#ffb300", pink: "#ff6b8a", // ui-allow: hex-in-style the fallback table
+   azure: "#4da6ff", tangerine: "#ff8a1f", lemon: "#f2e24a", copper: "#d98162", "crimson-hi": "#fc5d6c", "purple-hi": "#c772fe", // ui-allow: hex-in-style the fallback table
+-  well: "#050608", void: "#08090d", carbon: "#11131a", titanium: "#1b1f2b", line: "#262b3d", keyline: "#3a4157", // ui-allow: hex-in-style the fallback table
+-  dim: "#5b6275", slate: "#8e96aa", fog: "#c5cbd8", chalk: "#f5f7fa", // ui-allow: hex-in-style the fallback table
++  well: "#030304", void: "#060607", carbon: "#0e0e10", titanium: "#1a1a1d", line: "#262628", keyline: "#3c3c41", // ui-allow: hex-in-style the fallback table
++  dim: "#6e6e74", slate: "#8a8a8f", fog: "#c9c9cc", chalk: "#f5f5f5", // ui-allow: hex-in-style the fallback table
+   gain: "#00e676", loss: "#ff2a3c", best: "#b845ff", caution: "#ffb300", info: "#00e5ff", // ui-allow: hex-in-style the fallback table
+   cold: "#00e5ff", ideal: "#00e676", hot: "#ff2a3c", throttle: "#00e676", brake: "#ff2a3c", // ui-allow: hex-in-style the fallback table
+   "best-ink": "#c772fe", "loss-ink": "#fc5d6c", // ui-allow: hex-in-style the fallback table
+diff --git a/world/src/lib/cars/car-registry.ts b/world/src/lib/cars/car-registry.ts
+--- a/world/src/lib/cars/car-registry.ts
++++ b/world/src/lib/cars/car-registry.ts
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
+ import type { VehicleModelId } from "@/types/f1";
+ import { BMW_M4_GT3_SOUND, F1_2026_SOUND, type CarSoundSource } from "@/lib/sim/CarAudio";
+ import { AMG_GT3_SOUND } from "@/lib/sim/gt3/AmgGt3Sim";
+@@ -218,7 +218,7 @@
+ }
+ 
+ export const CAR_CLASSES: readonly CarClass[] = [
+-  { id: "f1", title: "Formula Open-Wheel", sub: "Single-seaters · DRS / active aero", color: "#CCFF00" },
++  { id: "f1", title: "Formula Open-Wheel", sub: "Single-seaters · DRS / active aero", color: "#F0291D" },
+   { id: "gt3", title: "GT3", sub: "Closed-wheel · ABS / TC", color: "#00E5FF" },
+   { id: "proto", title: "Prototypes", sub: "Closed-wheel · high downforce · TC", color: "#B388FF" },
+   { id: "classic", title: "Classic GT & Touring", sub: "1990s JGTC and Group A · turbo", color: "#FFD23F" },
+diff --git a/world/src/lib/track-registry.ts b/world/src/lib/track-registry.ts
+--- a/world/src/lib/track-registry.ts
++++ b/world/src/lib/track-registry.ts
+@@ -1,4 +1,4 @@
+-// Modified by Parc Fermé (rebrand): UI name, links and credits only, no change to the simulation; see world/UPSTREAM.md.
++// Modified by Parc Fermé (rebrand, design): UI name, links, credits and design tokens only, no change to the simulation; see world/UPSTREAM.md.
+ /**
+  * Circuits the simulator offers, as listed in public/tracks/index.json: RISE Motordrome (built for LibreCorsa,
+  * scripts/rwanda-official), hand-built sim circuits (scripts/tracks/port_ac_track.py) and community scans
+@@ -48,7 +48,7 @@
+   original: {
+     badge: "ORIGINAL",
+     filterLabel: "Original circuits",
+-    color: "#CCFF00",
++    color: "#F0291D",
+     variant: "solid",
+     description: "Built from scratch with its own surfaces, kerbs, elevation and trackside scenery.",
+   },
+diff --git a/world/src/app/fonts/OFL-BigShouldersDisplay.txt b/world/src/app/fonts/OFL-BigShouldersDisplay.txt
+--- a/world/src/app/fonts/OFL-BigShouldersDisplay.txt
++++ b/world/src/app/fonts/OFL-BigShouldersDisplay.txt
+@@ -0,0 +1,93 @@
++Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
++
++This Font Software is licensed under the SIL Open Font License, Version 1.1.
++This license is copied below, and is also available with a FAQ at:
++http://scripts.sil.org/OFL
++
++
++-----------------------------------------------------------
++SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
++-----------------------------------------------------------
++
++PREAMBLE
++The goals of the Open Font License (OFL) are to stimulate worldwide
++development of collaborative font projects, to support the font creation
++efforts of academic and linguistic communities, and to provide a free and
++open framework in which fonts may be shared and improved in partnership
++with others.
++
++The OFL allows the licensed fonts to be used, studied, modified and
++redistributed freely as long as they are not sold by themselves. The
++fonts, including any derivative works, can be bundled, embedded, 
++redistributed and/or sold with any software provided that any reserved
++names are not used by derivative works. The fonts and derivatives,
++however, cannot be released under any other type of license. The
++requirement for fonts to remain under this license does not apply
++to any document created using the fonts or their derivatives.
++
++DEFINITIONS
++"Font Software" refers to the set of files released by the Copyright
++Holder(s) under this license and clearly marked as such. This may
++include source files, build scripts and documentation.
++
++"Reserved Font Name" refers to any names specified as such after the
++copyright statement(s).
++
++"Original Version" refers to the collection of Font Software components as
++distributed by the Copyright Holder(s).
++
++"Modified Version" refers to any derivative made by adding to, deleting,
++or substituting -- in part or in whole -- any of the components of the
++Original Version, by changing formats or by porting the Font Software to a
++new environment.
++
++"Author" refers to any designer, engineer, programmer, technical
++writer or other person who contributed to the Font Software.
++
++PERMISSION & CONDITIONS
++Permission is hereby granted, free of charge, to any person obtaining
++a copy of the Font Software, to use, study, copy, merge, embed, modify,
++redistribute, and sell modified and unmodified copies of the Font
++Software, subject to the following conditions:
++
++1) Neither the Font Software nor any of its individual components,
++in Original or Modified Versions, may be sold by itself.
++
++2) Original or Modified Versions of the Font Software may be bundled,
++redistributed and/or sold with any software, provided that each copy
++contains the above copyright notice and this license. These can be
++included either as stand-alone text files, human-readable headers or
++in the appropriate machine-readable metadata fields within text or
++binary files as long as those fields can be easily viewed by the user.
++
++3) No Modified Version of the Font Software may use the Reserved Font
++Name(s) unless explicit written permission is granted by the corresponding
++Copyright Holder. This restriction only applies to the primary font name as
++presented to the users.
++
++4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
++Software shall not be used to promote, endorse or advertise any
++Modified Version, except to acknowledge the contribution(s) of the
++Copyright Holder(s) and the Author(s) or with their explicit written
++permission.
++
++5) The Font Software, modified or unmodified, in part or in whole,
++must be distributed entirely under this license, and must not be
++distributed under any other license. The requirement for fonts to
++remain under this license does not apply to any document created
++using the Font Software.
++
++TERMINATION
++This license becomes null and void if any of the above conditions are
++not met.
++
++DISCLAIMER
++THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
++OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
++COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
++DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
++OTHER DEALINGS IN THE FONT SOFTWARE.
+diff --git a/scripts/rules/write_world_patches.py b/scripts/rules/write_world_patches.py
+--- a/scripts/rules/write_world_patches.py
++++ b/scripts/rules/write_world_patches.py
+@@ -60,6 +60,20 @@
+     "src/lib/track-registry.ts",
+ ]
+ HOOKS.update({rel: ["rebrand"] for rel in REBRAND})
++# The design pass (owner-approved): colour, radius and type tokens, one display font, nothing in the simulation. A file may
++# carry both hooks. Each starts with a "Modified by Parc Fermé" line (`/* */` in CSS); CREDITS.md cannot carry one.
++DESIGN = [
++    "CREDITS.md",
++    "src/app/globals.css",
++    "src/app/layout.tsx",
++    "src/components/home/SitePage.tsx",
++    "src/components/ui/Button.tsx",
++    "src/components/ui/token-color.ts",
++    "src/lib/cars/car-registry.ts",
++    "src/lib/track-registry.ts",
++]
++for _rel in DESIGN:
++    HOOKS[_rel] = [*HOOKS.get(_rel, []), "design"]
+ 
+ 
+ def main() -> None:
+@@ -80,7 +94,7 @@
+         )
+     doc = {
+         "schema": "parc.world-patches/1",
+-        "note": "Parc Fermé patches to inherited files; every hook is off by default and the rebrand patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
++        "note": "Parc Fermé patches to inherited files; every hook is off by default and the rebrand and design patches touch the UI only. MANIFEST.sha256 stays the upstream record.",
+         "patches": patches,
+     }
+     (WORLD / "PATCHES.json").write_text(
+diff --git a/tests/world/test_world_patches.py b/tests/world/test_world_patches.py
+--- a/tests/world/test_world_patches.py
++++ b/tests/world/test_world_patches.py
+@@ -132,15 +132,16 @@
+         "src/lib/sim/ai-opponents.ts",
+     }
+     assert sim <= files
+-    # the rebrand patches (UI name, links, credits) never touch the simulation or the Parc Fermé scripts
+-    rebrand = files - sim
+-    assert rebrand and not any(f.startswith(("src/lib/sim/", "scripts/parc/")) for f in rebrand)
++    # the rebrand and design patches (UI name, links, credits, tokens) never touch the simulation or the Parc Fermé scripts
++    ui = files - sim
++    assert ui and not any(f.startswith(("src/lib/sim/", "scripts/parc/")) for f in ui)
+     assert E.manifest_problems(WORLD_DIR) == []
+     for p in patches["patches"]:
+-        if p["file"] in rebrand:
+-            assert p["hooks"] == ["rebrand"], p["file"]
+-        if p["file"].endswith(".txt"):  # alt texts: no comment syntax, so no header
++        if p["file"] in ui:
++            assert p["hooks"] and set(p["hooks"]) <= {"rebrand", "design"}, p["file"]
++        if p["file"].endswith((".txt", ".md")):  # no comment syntax to carry a header
+             continue
+         text = (WORLD_DIR / p["file"]).read_text(encoding="utf-8")
+-        assert text.startswith("// Modified by Parc Fermé"), p["file"]
++        mark = "/* Modified by Parc Fermé" if p["file"].endswith(".css") else "// Modified by Parc Fermé"
++        assert text.startswith(mark), p["file"]
+         assert all(hook in text for hook in p["hooks"]), p["file"]

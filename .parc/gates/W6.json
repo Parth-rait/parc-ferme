@@ -1,0 +1,121 @@
+{
+  "gate": "W6",
+  "date": "2026-12-04",
+  "overall": "IN_PROGRESS",
+  "owner_decision": null,
+  "scope_this_round": "foundation only: corpus spec, proposed split, check_disjoint, corpus planner and sbatch, pilot (6 races, 5 laps), tests-first items that need no corpus. No model fitting, no held-out scoring, no full corpus.",
+  "criteria": [
+    {
+      "item": "config/lab/w6_corpus_spec.json: every factor labelled supported or unsupported with code evidence",
+      "result": "WRITTEN, not yet reviewed by owner",
+      "evidence": "config/lab/w6_corpus_spec.json F1..F17"
+    },
+    {
+      "item": "check_disjoint in src/parc/runs/splits.py with tests",
+      "result": "PASSED on HPC",
+      "evidence": "job 20032 (COMPLETED 0:0, 54 passed); outputs/w6/tests/pytest_20032.txt; job 20046 re-run 54 passed + tests/runs 119 passed"
+    },
+    {
+      "item": "proposed split verified by check_disjoint",
+      "result": "PASSED in test (tests load w6_split_PROPOSED.json and run check_disjoint); split still frozen false, owner_signature null",
+      "evidence": "tests/runs/test_w6_splits.py:96,105; outputs/w6/tests/pytest_20046.txt"
+    },
+    {
+      "item": "corpus generator and repo sbatch",
+      "result": "PASSED: planner and pilot runner ran on HPC",
+      "evidence": "scripts/w6_make_corpus.py; scripts/hpc/w6_pilot_job.sbatch; job 20046"
+    },
+    {
+      "item": "pilot: at most 6 short races, timings and storage",
+      "result": "DONE: 6 of 6 finished, exit 0, 5 laps, 12 cars, seed 9001",
+      "evidence": "outputs/w6/pilot/index.jsonl; per-run timing.json; pulled to ~/Desktop/f1/outputs/w6 (178 files, 531 MB)"
+    },
+    {
+      "item": "synthetic recovery, one-stop oracle, paired MC coverage tests",
+      "result": "PASSED on HPC (within the 54)",
+      "evidence": "tests/lab/test_w6_synthetic_recovery.py, test_w6_one_stop_oracle.py, test_w6_paired_mc.py"
+    },
+    {
+      "item": "crash handling declared before corpus data",
+      "result": "DECLARED in spec crash_handling; no corpus data exists",
+      "evidence": "config/lab/w6_corpus_spec.json"
+    },
+    {
+      "item": "full-corpus cost and storage model",
+      "result": "MODELLED / ASSUMED from pilot (see handoff measured_and_modelled)",
+      "evidence": ".parc/handoff/W6_BUILDER_HANDOFF.json"
+    }
+  ],
+  "open_for_owner": [
+    "Sign or amend config/lab/w6_split_PROPOSED.json (the builder never marks it frozen)",
+    "Decide the corpus trace_hz and storage after the pilot measures size (15 GB ceiling)",
+    "Accept or reject the proposed racecraft and traffic-safety knob values (not accepted; excluded from the corpus until then)",
+    "Owner call on fuel, wear, thermal, pit loss and energy as sweepable factors (currently unsupported: no run control; hooks to be proposed)",
+    "config/splits.yaml named in CLAUDE.md invariant 13 does not exist; this W6 split does not replace it",
+    "Storage choice for traces: default proposal is summary-only in home (about 0.1 GB) and gzipped 1 Hz traces in /scratch (about 11 GB, MODELLED); the owner decides trace_hz and location",
+    "Corpus lap rule: target 300 km is ASSUMED; it gives 43 to 69 laps per race (see handoff)",
+    "Seed count of 3 is implied by 378 races = 6 circuits x 3 seeds x 21 cells; the owner confirms the seed list"
+  ],
+  "pilot_table": [
+    {
+      "circuit": "rwanda_official_short",
+      "track_m": 5340,
+      "wall_s": 478.55,
+      "disk_MB": 76.4,
+      "run_id": "w6-b5ed761cc226036d",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    },
+    {
+      "circuit": "monza",
+      "track_m": 5793,
+      "wall_s": 822.88,
+      "disk_MB": 83.7,
+      "run_id": "w6-76869fb696d06bcb",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    },
+    {
+      "circuit": "spa",
+      "track_m": 7004,
+      "wall_s": 1000.39,
+      "disk_MB": 100.6,
+      "run_id": "w6-af328ef0fd1332bb",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    },
+    {
+      "circuit": "silverstone",
+      "track_m": 5891,
+      "wall_s": 988.07,
+      "disk_MB": 95.5,
+      "run_id": "w6-6fa0b1da22797f18",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    },
+    {
+      "circuit": "catalunya",
+      "track_m": 4655,
+      "wall_s": 889.5,
+      "disk_MB": 85.1,
+      "run_id": "w6-2a6a2bf842730ceb",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    },
+    {
+      "circuit": "spielberg_tumftm",
+      "track_m": 4318,
+      "wall_s": 673.91,
+      "disk_MB": 69.9,
+      "run_id": "w6-fe16ef1bb9cc44a8",
+      "laps": 5,
+      "cars": 12,
+      "exit": 0
+    }
+  ]
+}

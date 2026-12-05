@@ -1,0 +1,140 @@
+{
+  "_meta": {
+    "author": "W4 reader/helper (Haiku 5.5)",
+    "date": "2026-12-03",
+    "status_legend": {
+      "CITED": "source URL or file:line given",
+      "MEASURED": "computed by the W4 reader from a file; method given",
+      "ASSUMED": "not verified"
+    }
+  },
+  "tumftm": {
+    "licence_of_data": {
+      "file": "data/sources/tumftm/e59595d1f357/LICENSE",
+      "value": "GNU LESSER GENERAL PUBLIC LICENSE Version 3 (LGPL-3.0)",
+      "status": "CITED (file:1)"
+    },
+    "readme_format": {
+      "file": "data/sources/tumftm/e59595d1f357/README.md:41",
+      "text": "tracks: [x_m, y_m, w_tr_right_m, w_tr_left_m] ... The center lines were smoothed.",
+      "units": "metres (x_m, y_m, w_tr_right_m, w_tr_left_m)",
+      "racelines_format": "racelines: [x_m, y_m] (README.md:44), minimum summed curvature optimisation",
+      "status": "CITED"
+    },
+    "readme_accuracy_statements": [
+      {"file": "README.md:35", "quote": "The original center lines were fetched as GPS points from the OpenStreetMap project", "status": "CITED"},
+      {"file": "README.md:42", "quote": "Therefore, they do not lie perfectly in the middle of the track anymore.", "status": "CITED"},
+      {"file": "README.md:48-50", "quote": "The quality of the source data ... varies greatly depending on the location.", "note": "README says check accuracy for your application", "status": "CITED"}
+    ],
+    "racelines_present": "Yes, racelines/<Name>.csv and racelines/<Name>_raceline.png and _curvature.png exist for all 5 (MEASURED by ls)",
+    "tracks": {
+      "Monza": {"file": "data/sources/tumftm/e59595d1f357/tracks/Monza.csv", "data_rows": 1159, "header": "x_m,y_m,w_tr_right_m,w_tr_left_m", "closed_centreline_length_m": 5790.2, "status": "MEASURED (sum of hypot over consecutive points plus last-to-first; 1159 rows, '#' header skipped; script in scratchpad len.py)"},
+      "Silverstone": {"file": "data/sources/tumftm/e59595d1f357/tracks/Silverstone.csv", "data_rows": 1178, "header": "x_m,y_m,w_tr_right_m,w_tr_left_m", "closed_centreline_length_m": 5886.8, "status": "MEASURED"},
+      "Spa": {"file": "data/sources/tumftm/e59595d1f357/tracks/Spa.csv", "data_rows": 1401, "header": "x_m,y_m,w_tr_right_m,w_tr_left_m", "closed_centreline_length_m": 7000.1, "status": "MEASURED"},
+      "Catalunya": {"file": "data/sources/tumftm/e59595d1f357/tracks/Catalunya.csv", "data_rows": 931, "header": "x_m,y_m,w_tr_right_m,w_tr_left_m", "closed_centreline_length_m": 4649.8, "status": "MEASURED"},
+      "Spielberg": {"file": "data/sources/tumftm/e59595d1f357/tracks/Spielberg.csv", "data_rows": 864, "header": "x_m,y_m,w_tr_right_m,w_tr_left_m", "closed_centreline_length_m": 4315.4, "status": "MEASURED"}
+    },
+    "racelines_files": {
+      "Monza": "racelines/Monza.csv (header '# x_m,y_m')",
+      "Silverstone": "racelines/Silverstone.csv",
+      "Spa": "racelines/Spa.csv",
+      "Catalunya": "racelines/Catalunya.csv",
+      "Spielberg": "racelines/Spielberg.csv"
+    }
+  },
+  "official": {
+    "note": "Current F1 layout lap lengths. formula1.com was not returned by WebSearch; figures are from Wikipedia/RaceFans/Motorsport Week aggregators, so status is CITED but secondary.",
+    "Monza": {"lap_km": 5.793, "source": "https://en.wikipedia.org/wiki/Monza_Circuit (via WebSearch; RaceFans also cited 5.793)", "status": "CITED (secondary)", "layout_note": "No layout change found in search", "pit_lane_speed_limit_kmh": "unknown (only a 50 km/h figure from a GT4 Europe race-director note for 2024, not F1)"},
+    "Silverstone": {"lap_km": 5.891, "source": "https://en.wikipedia.org/wiki/Silverstone_Circuit (Wikipedia race pages 2015-2021 also give 5.891)", "status": "CITED (secondary)", "layout_note": "Current layout in use since 2011 per Wikipedia; older layouts were 5.140 km (2000) and 5.226 km (1991)", "pit_lane_speed_limit_kmh": "unknown"},
+    "Spa": {"lap_km": 7.004, "source": "https://en.wikipedia.org/wiki/Circuit_de_Spa-Francorchamps (Wikipedia 2021/2022 Belgian GP pages also give 7.004)", "status": "CITED (secondary)", "layout_note": "GP configuration in use since 2007 per Wikipedia", "pit_lane_speed_limit_kmh": "unknown"},
+    "Catalunya": {"lap_km": 4.657, "source": "https://www.motorsportweek.com/2023/02/27/barcelona-to-remove-final-sector-chicane-for-2023-spanish-gp/ and https://en.wikipedia.org/wiki/2023_Spanish_Grand_Prix", "status": "CITED (secondary)", "layout_note": "Final sector chicane (added 2007) removed for 2023; lap 18 m shorter (4.675 km before). Corners reported 16 to 14 (planetf1.com). TUMFTM Catalunya.csv measured 4649.8 m, consistent with the post-2023 layout (inference, ASSUMED vintage unless the file was checked)", "pit_lane_speed_limit_kmh": "unknown"},
+    "Spielberg": {"lap_km": 4.326, "source": "https://en.wikipedia.org/wiki/Red_Bull_Ring (Grand Prix circuit 2025-present row); 2016-2024 layout 4.318 km per 2024 Austrian GP page", "status": "CITED (secondary)", "layout_note": "Length changed from 4.318 km (2016-2024) to 4.326 km (2025 onward) per the same Wikipedia listing", "pit_lane_speed_limit_kmh": "unknown (not found in search)"}
+  },
+  "world_track_format": {
+    "track_data_json": {
+      "file": "world/public/tracks/rwanda_official_short/track_data.json",
+      "size_bytes": 444077,
+      "lines": 1,
+      "top_level_keys": {
+        "metadata": "object; keys: name, shortName, description, country, city, lengthMeters (int 5340), widthMeters (str '12m-15m'), pitboxes (int 20), direction, geotags (list of str), author, originOffset ([0,0,0]), latProfileOffsets (list of 9 numbers), sampleSpacingM (int 5), elevationRangeM ([8.4,80.4]), baseAltitudeM (int 1328), surfaces (object), surfaceTable (object), mesh (object with url and scenery list), racingLine (object), racingLineGt3 (object), aiPlans (object), otherLayoutRoads (list of 3 [s0,s1] pairs)",
+        "drsZones": "list, length 2; element {id, detection, start, end}",
+        "cameras": "list, length 11; element {name, position[3], forward[3], up[3], minFov, maxFov, inPoint, outPoint}",
+        "turns": "list, length 14; element {number, name, complexName, sector, elevationM, bankingDeg, apexSpeedKmh, gear, direction, radiusM, angleDeg, description, sApprox}",
+        "sectors": "list, length 3; element {id, startS, endS, gate{s, left[3], right[3], normal[3]}}. Ranges: 1: 0-1379, 2: 1379-3493, 3: 3493-5340",
+        "checkpoints": "list, length 22; element {id, s, left[3], right[3], normal[3]}",
+        "spawnGrid": "list, length 20; element {slot, s, lateral, position[3], yawRad, forward[3]}",
+        "pitLane": "object; keys entryS (int 5086), exitS (int 346), widthM (float 5.5), centerline (list, length 121)",
+        "boundaries": "object; keys spacingM (int 10), left, right, wallLeft, wallRight (each list, length 534)",
+        "samples": "list, length 1068; element keys s, p[3], r[3], t[3], yProf (list of 9), ro, w, b, g, v, gas, brk, sec, turn, zone, kL, kR, rL, rR, gL, gR, wL, wR, roGt3"
+      },
+      "status": "MEASURED (python json load in scratchpad session; first 2 elements inspected only)",
+      "speed_traps": "no key named speedTrap/speedTraps found in the file (grep -o). Speed traps NOT defined in this JSON: ASSUMED absent for this track",
+      "lines_in_file": "single-line minified JSON; key byte offsets: drsZones @3305, sectors @9265, pitLane @14895 (grep -b)"
+    },
+    "index_json": {
+      "file": "world/public/tracks/index.json",
+      "size_bytes": 17218,
+      "lines": 552,
+      "type": "JSON array of 28 track entries",
+      "element_shape": "{id, name, layout, country, city, lengthM, turns, direction, dataUrl, quality, optional credit{title, author, url, short, license, licenseUrl}}",
+      "ids": ["rwanda_official_short", "rwanda_official", "chang", "okayama", "okayama_piper", "okayama_drift", "spielberg", "spielberg_south", "spielberg_inner", "monaco", "dunsfold", "istanbul_park", "oschersleben", "grobnik", "barbagallo", "vir", "le_mans_82", "sachsenring", "sachsenring_short", "norisring", "borgloh", "goodwood", "vir_north", "vir_south", "vir_grand_east", "vir_grand_west", "vir_patriot", "vir_patriot_reverse"],
+      "full_content_pasted": false,
+      "note": "File is 552 lines (over 60), so not pasted in full. First entry: rwanda_official_short lengthM 5340, turns 14, anticlockwise, quality original",
+      "status": "MEASURED"
+    }
+  },
+  "world_track_loading": {
+    "summary": [
+      "World has a static default import of the rwanda_official_short track_data.json (world/src/lib/track-data.ts:11), so the default circuit is bundled.",
+      "Track id is chosen via DEFAULT_TRACK_ID = 'rwanda_official_short' (world/src/lib/track-data.ts:24). Selecting another circuit calls setActiveTrack(id, raw) (track-data.ts:361), which fetches dataUrl from track-registry (world/src/lib/track-registry.ts:226-231) for non-default ids.",
+      "race-export.ts takes --track ID (default DEFAULT_TRACK_ID, line 463), validates /^[a-z0-9_]+$/ (464), reads public/tracks/<id>/track_data.json (509-510), calls setActiveTrack (522) and getActiveTrackData(1200) (523), then loads the GLB at track.meshUrl (524)."
+    ],
+    "pointers": {
+      "track_data_import": "world/src/lib/track-data.ts:11",
+      "default_track_id": "world/src/lib/track-data.ts:24",
+      "active_track_id_var": "world/src/lib/track-data.ts:35",
+      "setActiveTrack": "world/src/lib/track-data.ts:361",
+      "getActiveTrackData(build)": "world/src/lib/track-data.ts:470",
+      "registry_fetch_by_dataUrl": "world/src/lib/track-registry.ts:226-231",
+      "registry_index_import": "world/src/lib/track-registry.ts:8",
+      "index_json_used_by": "world/src/lib/track-kinds.ts:5, world/src/lib/track-registry.ts:8, world/src/components/menu/circuit-outline.tsx:96,111",
+      "race_export_flag": "world/scripts/parc/race-export.ts:463-464, 509-510, 522-524",
+      "gate_mount": "world/src/components/TrackGate.tsx:50-58"
+    },
+    "collider_mesh": {
+      "answer": "Collider is a separate GLB node set, not built from track_data.json. Colliders are named Track_Collider_* nodes in the mesh GLB (metadata.mesh.url -> /tracks/rwanda_official/rwanda_official.glb for the short track's metadata) and read at runtime via trackColliders(root).",
+      "pointers": [
+        "world/src/lib/sim/track-colliders.ts:37 getObjectByName('Track_Collider_Road')",
+        "world/src/lib/scene-builder.ts:56-59 naming contract (Track_Collider_* = invisible physics proxies, extras.collider = true)",
+        "world/src/lib/scene-builder.ts:252 trackColliders(root) call"
+      ],
+      "note": "track_data.json has no trimesh or heightfield key. track-data.ts builds samples and lateral height profiles at runtime (evaluateSampleLateralHeightM, track-data.ts:422).",
+      "status": "CITED"
+    },
+    "sectors_pit_speedtraps_definition": {
+      "sectors": "Defined as data in public/tracks/rwanda_official_short/track_data.json key 'sectors' (byte offset 9265). Consumed via the raw object in track-data.ts (no explicit sectors reference in track-data.ts; used in world/src/lib/sim/track-evolution.ts)",
+      "pit_lane": "Defined as data in track_data.json key 'pitLane' (byte offset 14895: entryS 5086, exitS 346, widthM 5.5). race-export.ts:613-616 reads pitLane.entryS as scPitEntryS.",
+      "speed_traps": "Not defined in the rwanda track_data.json. No speedTrap key found.",
+      "status": "CITED"
+    }
+  },
+  "rise_motordrome": {
+    "folders": {
+      "rwanda_official_short": "Short layout, 5340 m, 14 turns, anticlockwise (world/public/tracks/index.json:3-13)",
+      "rwanda_official": "Grand Prix layout, 5895 m, 17 turns, anticlockwise (index.json:14-25)"
+    },
+    "licence_line": "CC BY-NC-SA 4.0 (world/public/tracks/rwanda_official_short/LICENSE.md). Attribution: 'RISE Motordrome by Alp Yalay (LibreCorsa), https://librecorsa.org'. Non-commercial, share-alike. Also world/ASSETS.md:5 says the World is non-commercial while it carries it.",
+    "status": "CITED (world/ASSETS.md:5, :33-34)"
+  },
+  "tests_existing": {
+    "tests_world_names_matching_track_geometry_circuit": [],
+    "tests_world_files_mentioning_rwanda_or_track_data": ["tests/world/test_engine.py", "tests/world/test_rules_on_export.py", "tests/world/test_adapter.py", "tests/world/test_race_control_hook.py", "tests/world/test_export_engine.py (matched grep -li 'rwanda|track_data'; not verified as meaningful)"],
+    "verify_track_scripts": [
+      "world/scripts/tracks/verify-tracks.ts (TS script under scripts/tracks/)",
+      "world/scripts/verify-track-surfaces.ts",
+      "world/scripts/verify-ac-track-fixes.ts"
+    ],
+    "verify_track_scripts_note": "No file in world/scripts/parc/ matches verify-*track*. The closest are the verify-*.ts files there (verify-race-export.ts etc.) that do not mention track in the name.",
+    "status": "MEASURED (ls and find)"
+  }
+}

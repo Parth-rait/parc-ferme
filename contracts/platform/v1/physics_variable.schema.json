@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/physics_variable.schema.json",
+  "title": "Physics variable (platform v1)",
+  "description": "A canonical variable definition: name, symbol, SI unit, meaning and sign convention. Values live in variable_value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "variable_id", "name", "symbol", "si_unit", "definition", "sign_convention", "time_basis", "external_refs", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "variable_id": { "type": "string", "pattern": "^pv_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "symbol": { "type": "string", "minLength": 1 },
+    "si_unit": { "$ref": "common.schema.json#/$defs/unit_si" },
+    "definition": { "type": "string", "minLength": 1 },
+    "sign_convention": { "type": ["string", "null"], "minLength": 1 },
+    "time_basis": { "enum": ["instantaneous", "per_lap", "per_session", "per_run", "not_applicable"] },
+    "external_refs": { "$ref": "common.schema.json#/$defs/external_refs" },
+    "notes": { "type": "string" }
+  }
+}

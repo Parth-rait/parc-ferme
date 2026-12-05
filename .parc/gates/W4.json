@@ -1,0 +1,304 @@
+{
+  "gate": "W4",
+  "date": "2026-12-03",
+  "overall": "PASS",
+  "tree": "commit SHA not recorded (agents run no git; owner fills it). Generated packs under world/public/tracks/{monza,silverstone,spa,catalunya,spielberg}/ are generated, not committed.",
+  "circuits": {
+    "monza": {
+      "measured_length_m": 5793.2,
+      "official_length_m": 5793,
+      "length_diff_pct": 0.0,
+      "self_intersections": 0,
+      "pit_entry_s": 5553.0,
+      "pit_exit_s": 400.0,
+      "pit_bypass_m": 640.2,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 97.875
+    },
+    "silverstone": {
+      "measured_length_m": 5890.3,
+      "official_length_m": 5891,
+      "length_diff_pct": -0.01,
+      "self_intersections": 0,
+      "pit_entry_s": 5770.0,
+      "pit_exit_s": 345.0,
+      "pit_bypass_m": 465.3,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 116.042
+    },
+    "spa": {
+      "measured_length_m": 7004.9,
+      "official_length_m": 7004,
+      "length_diff_pct": 0.01,
+      "self_intersections": 0,
+      "pit_entry_s": 6880.0,
+      "pit_exit_s": 325.0,
+      "pit_bypass_m": 449.9,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 129.142
+    },
+    "catalunya": {
+      "measured_length_m": 4656.4,
+      "official_length_m": 4655,
+      "length_diff_pct": 0.03,
+      "self_intersections": 0,
+      "pit_entry_s": 4451.0,
+      "pit_exit_s": 400.0,
+      "pit_bypass_m": 605.4,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 98.825
+    },
+    "spielberg": {
+      "measured_length_m": 4318.3,
+      "official_length_m": 4318,
+      "length_diff_pct": 0.01,
+      "self_intersections": 0,
+      "pit_entry_s": 4148.0,
+      "pit_exit_s": 400.0,
+      "pit_bypass_m": 570.3,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 81.725
+    },
+    "rwanda_official_short": {
+      "measured_length_m": 5337.4,
+      "official_length_m": 5340,
+      "length_diff_pct": -0.05,
+      "self_intersections": 0,
+      "pit_entry_s": 5086,
+      "pit_exit_s": 346,
+      "pit_bypass_m": 600,
+      "world_checks_ok": true,
+      "clean_lap_lc26": true,
+      "clean_lap_f12026_car": true,
+      "best_lap_s_f12026_car": 94.175
+    }
+  },
+  "criteria": [
+    {
+      "item": "closed, non-self-intersecting lap line",
+      "result": "PASS",
+      "evidence": "tests/world/test_w4_tracks.py test_lap_is_closed_with_uniform_spacing, test_centreline_does_not_self_intersect, test_road_edges_do_not_overlap_other_parts_of_the_lap: 6 of 6 circuits, 0 self-intersections, closing step normal"
+    },
+    {
+      "item": "lap length within 1 % of the official length (CITED, secondary)",
+      "result": "PASS",
+      "evidence": "Monza 5793.2 m vs 5793 (0.00 %), Silverstone 5890.3 vs 5891 (-0.01 %), Spa 7004.9 vs 7004 (+0.01 %), Catalunya 4656.4 vs 4655 for the 2007-2020 layout it represents (+0.03 %; 4675 would be -0.40 %, 4657 +0.0 %), Spielberg 4318.3 vs 4318 for 2016-2024 (+0.01 %; vs 4326 -0.18 %), RISE 5337.4 vs 5340 (-0.05 %); the World's built spline length is also within 0.3 % (verify-track-pack.ts)"
+    },
+    {
+      "item": "pit-lane entry/exit topology and the speed-limit segment",
+      "result": "PASS (geometry ASSUMED)",
+      "evidence": "test_pit_lane_*: entry in (L/2, L), exit in (0, L/2), lane joins the road only at entry and exit ramps, lane core >3 m from any road edge, limit 80 km/h ASSUMED covers entry..exit; RISE reference entry 5086 / exit 346 unchanged"
+    },
+    {
+      "item": "valid sectors and coordinate frame",
+      "result": "PASS",
+      "evidence": "three contiguous sectors ending exactly at lengthMeters (the race-control hook requires it), gates across the road; frame X=x, Z=-y: World binormal points to the gate right edge at 20/20 checkpoints on each circuit (verify-track-pack.ts); net turning is +2 pi clockwise; Monza T1 right, T2 left"
+    },
+    {
+      "item": "AI completes a clean lap on every enabled circuit",
+      "result": "PASS",
+      "evidence": "1 car, 2 laps, seed 1, default flags, both lc26 (default) and f12026-car: 12 of 12 runs completed 2 laps with off_tracks, barrier_hits, contacts, spins, stuck and marshal recoveries all 0 and no retirement; independently the trace shows the car centre never beyond the road edge (tests/world/test_w4_world.py); outputs/w4/<id>_<car>/; run on the HPC (job 19486, outputs/w4_hpc/clean_laps/) after first being run on the Mac before the owner's HPC-only instruction (outputs/w4/). lc26 uses a null track root (sample-based ground), so only f12026-car exercises the GLB colliders"
+    },
+    {
+      "item": "colliders: the World loads the generated GLB",
+      "result": "PASS",
+      "evidence": "verify-track-pack.ts per circuit: Track_Collider_Road ground under 100 % of centreline, edge and run-off probes, height within 0.5 m of the sample height, >2000 wall segments, trackColliders() accepts a mesh with no roadMaterials"
+    },
+    {
+      "item": "licence and source manifest for every generated asset",
+      "result": "PASS",
+      "evidence": "each of 5 packs holds LICENSE (TUMFTM LGPL-3.0 text, byte-identical), manifest.json (source CSV and raceline sha256, commit e59595d1, asset sha256s, labelled parameters, generated=true committed=false); metadata.licence and metadata.credit; generator is deterministic (test_generator_is_deterministic_and_matches_the_pack)"
+    },
+    {
+      "item": "canonical race hash unchanged; no inherited source edited",
+      "result": "PASS",
+      "evidence": "verify-race-canonical.ts (Mac run, twice): sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f; on the HPC the same script fails only the citation check below (outputs/w4_hpc/canonical.txt). No file under world/src, world/public/tracks/index.json or PATCHES.json touched; only new files in world/scripts/parc and world/public/tracks/<new ids>"
+    },
+    {
+      "item": "abstract pit stop runs on the generated lanes (extra, not an exit criterion)",
+      "result": "PASS_WITH_ONE_FINDING",
+      "evidence": "HPC job 19486, 2 cars x 4 laps, stops on laps 2 and 3, all six circuits (outputs/w4_hpc/pit_*): pit_audit 0 findings on all 6; energy_reconcile 0 findings on 5, 1 reset_misplaced on Monza car MUS; RISE with the same plan passes"
+    }
+  ],
+  "findings": [
+    "TUMFTM road widths are narrow: Monza median 9.0 m (min 7.5), Spa 9.2, Catalunya 10.9, Spielberg 10.8, Silverstone 13.8; 88 to 100 % of the lap is under 12 m on four circuits. MEASURED as given; knob defaults.min_total_width_m in config/world/w4_circuits.json is 0 (no floor). Racing on 9 m roads will limit overtaking (W7).",
+    "Official lengths are secondary sources (Wikipedia, RaceFans, Motorsport Week); formula1.com was not retrievable. CITED (secondary).",
+    "Flat elevation (y = 0), banking 0, no gravel: Spa, Red Bull Ring and the others lose their real elevation. Labelled flat_elevation=true in metadata.elevation and the manifest. Kerbs (inside apex, 1.2 m) and 6 to 10 m asphalt run-off are by rule, APPROXIMATE.",
+    "Timing line s = 0 is TUMFTM sample 0 (ASSUMED). The straight before the line is only 60 m on Silverstone (145 m Spa), so its pit lane starts at the 120 m minimum alongside a bend. Pit lane, side (right), entry/exit and 80 km/h limit are all ASSUMED; no boxes.",
+    "Speed realism: best AI laps 82 to 135 s (Monza 97.9 s on f12026-car, 103 s on lc26; Spielberg 81.7 s; Spa 129 s), about 20-25 % slower than real F1 pole laps (Monza ~80 s). The AI follows the TUMFTM minimum-curvature line with the World's generic driver, no per-track tuning; no aiPlans or racingLine blocks (those need scripts/ai tools). The lap time is MODELLED and not calibrated.",
+    "World frame: the Rwanda pack's mesh path is shared between layouts; generated packs have their own GLB with road, kerbs, run-off, pit lane, terrain and Left/Right wall colliders (walls open on the pit entry and exit ramps). Hidden or scenery meshes, grandstands, start lights and cameras beyond one TV camera are not generated.",
+    "Catalunya geometry is the 2007-2020 layout: the final chicane (a left and a right of ~90 degrees 50 m apart, 16 corners) and the tight original Turn 10 (left, 145 degrees, R about 16 m) are present, MEASURED; the 2021 reprofile opened T10 (Motorsport Week). Compared with 4.655 km (Sky Sports, secondary), +0.03 %. The inventory's inference that it is post-2023 is contradicted by the geometry. Spielberg predates the 2025 change: 4.318 km. The pinned clone has no .git, so its date is not recorded.",
+    "HPC pytest tests/world (job 19486): 898 passed, 13 failed, 5 skipped; all W4 tests pass. The 13 are not W4 logic: 11 are REJECTED runs or manifest checks from world/src/app/globals.css and src/components/home/HomeHub.tsx differing from MANIFEST.sha256 (design edits); test_world_notices fails with 28 missing ASSETS.md rows, 8 of them old public/brand files and 20 are W4's new public/tracks/<id>/{LICENSE,manifest.json,<id>.glb,track_data.json} files (5 circuits x 4); verify-race-canonical's citation check cites src/lib/track-data.ts:239 but the line is 244 (track-data.ts changed 2 Dec 20:04 by the design patches; the hash itself is unchanged).",
+    "Disclosures: the first W4 runs (clean laps, verify scripts, pytest) were on the Mac before the owner's HPC-only instruction; they were repeated on the HPC. One blocked `git status` call was attempted by mistake (denied, no effect). The earlier test runner deleted and rewrote my own outputs/w4/<id>_<car> run folders and I removed my own empty pit run folders; the runner now moves old folders aside. build_state.json was re-serialised whole (indent 2, ASCII escapes).",
+    "Monza pit smoke energy_reconcile reset_misplaced (MUS): CLOSED 2026-12-03. Root cause: float floor in the pit entry's lap boundary (3 * 5793.169 / 5793.169 = 2.9999999999999996), fixed in world/scripts/parc/pit-stop.ts (lapBoundaryM). Details and evidence in followups_2026-12-03.closed.6_monza_energy_reconcile.",
+    "Four of five circuits are in world/public/tracks/index.json and world/PATCHES.json (monza, silverstone, spa, catalunya); Red Bull Ring is held back by an id clash with an upstream entry; the menu also needs REPO_TRACK_IDS (world/src, proposal only). See followups_2026-12-03.open.",
+    "Limitations (never present these as accurate modern circuits): flat elevation, approximate kerbs/run-off, ASSUMED pit lane and sectors, Catalunya 2007-2020 and Red Bull Ring 2016-2024 older layouts, others' layout currency unverified. See followups_2026-12-03.limitations_never_present_as_accurate."
+  ],
+  "owner_open": [
+    "Decide the Red Bull Ring index entry: replace the upstream 'spielberg' (overtake.gg) entry with the TUMFTM one (.parc/handoff/PROPOSED_W4_INDEX_SPIELBERG.json) or rename the pack.",
+    "Apply .parc/handoff/PROPOSED_W4_REPO_TRACK_IDS.diff (world/src, so the clone's menu lists the four circuits) and choose a quality tier for generated circuits (currently 'sketchfab').",
+    "Apply .parc/handoff/PROPOSED_ASSETS_ROWS.txt to world/ASSETS.md (20 rows).",
+    "Real pit-lane positions, sector split points and pit speed limits per circuit (none found); elevation from a published model.",
+    "Accept Catalunya compared with 4.655 km (2007-2020 layout) and Spielberg with 4.318 km (2016-2024); older layouts accepted temporarily (owner 2026-12-03).",
+    "The pit plan and events files for 58-lap per-track races are Rwanda-specific; W4 has only the 2-car 4-lap smoke plan."
+  ],
+  "followups_2026-12-03": {
+    "date": "2026-12-03",
+    "approved_by": "owner, 2026-12-03 (follow-up list 1 to 6)",
+    "jobs": {
+      "monza_reproduction": "HPC job 19486 (original smoke, outputs/w4_hpc/pit_monza.verdict.json: energy_reconcile FAIL reset_misplaced, MUS, sample 36053) and srun 19545 (trace analysis of outputs/w4_hpc/pit_monza/traces)",
+      "followups_run": "HPC job 19550 (regenerated packs, pytest, canonical, verify-pit, per-pack World checks, six-circuit pit smoke: all pass) and job 19568 (second full run; its pytest saw a PATCHES.json overwritten by another builder, see issues)",
+      "final_smoke": "HPC job 19579 (pending): scripts/hpc/w4_followups_smoke.sbatch, repeat of the six-circuit smoke against the final tree; submitted but still pending behind the per-user job limit (QOSMaxJobsPerUserLimit) when this report was written. The all-pass evidence is job 19550 (pit_<id>.verdict.json in outputs/w4_hpc/followups/); if 19579 runs, it moves the 19550 folders aside as pit_<id>.prev.<time>.",
+      "outputs": "outputs/w4_hpc/followups/ (backup/ holds the pre-follow-up packs, index.json, PATCHES.json, pit-stop.ts, verify scripts and test_world_patches.py)"
+    },
+    "closed": {
+      "1_index_and_patches": "PARTLY CLOSED. monza, silverstone, spa, catalunya appended to world/public/tracks/index.json (names stay circuit names; layout string carries 'Grand Prix layout, 2007-2020 layout (not the current layout)' for Catalunya; credit block TUMFTM LGPL-3.0; quality 'sketchfab', see open). Recorded in world/PATCHES.json (hook 'circuits', upstream_sha256 = the MANIFEST line, patched_sha256 = new file). test_world_patches.py now allows hook 'circuits' and no comment header for .json. Red Bull Ring (spielberg): NOT applied, see open.",
+      "2_assets_rows": "PROPOSED only: .parc/handoff/PROPOSED_ASSETS_ROWS.txt (20 rows, 5 circuits x 4 files). Dry run on a scratch copy of ASSETS.md (job 19568 follow-up srun): the 20 W4 rows clear every W4 'no ASSETS.md row' problem; the remaining problems are public/brand/* and public/cars/f12026/liveries/*/decals.svg from the design work, not W4. world/ASSETS.md not edited.",
+      "3_pit_wiring": "APPLIED: .parc/handoff/PROPOSED_W4_PIT_WIRING.diff to world/scripts/parc/pit-stop.ts (optional pitLane.laneLengthM; fallback L - entryS + exitS unchanged). Each pack carries pitLane.laneLengthM with laneLengthStatus ASSUMED and a note: DERIVED = summed length of the ASSUMED lane centreline polyline (Monza 639.7 m, Silverstone 461.5, Spa 450.9, Catalunya 606.4, Spielberg 571.3 m, against s-bypass 640.2, 465.3, 449.9, 605.4, 570.3). Rwanda packs have no laneLengthM, so their lane is unchanged: RISE smoke race.json, laps.json, pit_stops.json, pits.json and MUS trace byte-identical before and after (job 19550).",
+      "4_layout_years": "DONE: every pack's manifest.json carries layout_years, layout_years_status, layout_is_current and layout_note; track_data metadata carries layoutYears and the description names the layout years. Catalunya 2007-2020 and Red Bull Ring 2016-2024 are flagged 'NOT the current layout'; Monza, Silverstone, Spa say the currency of the geometry is not verified (no .git in the pinned clone).",
+      "5_min_width": "DONE as instructed: no minimum road width, defaults.min_total_width_m stays 0 (TUMFTM widths kept).",
+      "6_monza_energy_reconcile": "CLOSED: reproduced, root cause found, fixed in our code, verified. Cause (MEASURED): not the s offset or sector end. world/scripts/parc/pit-stop.ts maybeEnter set the race distance to the lap boundary L * (lapsDone + 1) and the World's LapClock counts laps as Math.floor(distM / L). For L = 5793.169, 3 * L / L = 2.9999999999999996, so floor gave 2: the lap did not end at the pit entry, while pendingEnergyReset reset the ERS lap counters a frame later. The audit saw a counter reset with no lap-number change (reset_misplaced). The lap then ended at the pit exit (MUS lap 3 130.5 s instead of 96.4 s, lap 4 98.3 s instead of 132.4 s), against convention C5.2.2. It hit MUS because its stop is on lap 3 (KIG stops on lap 2, where 2L/L is exact); RISE (L = 5340) is exact for every lap. Fix: lapBoundaryM(L, lapsDone) in pit-stop.ts raises the boundary by whole ulps only when the floor would fail; where L * n / L is exact it returns L * n unchanged. Evidence: verify-pit.ts section 8 (Monza lap-3 stop: lapsDone 3 at entry, reset one frame later; Rwanda 5340 and 5895 never moved, laps 1..200) and the six-circuit pit smoke: pit_audit and energy_reconcile pass on all six, Monza included (job 19550, all six circuits on the final code and packs)."
+    },
+    "lap_boundary_exposure_MEASURED": "outputs/w4_hpc/followups/lap_boundary_audit.json: laps n (1..70) where the naive boundary floors to n-1: monza 3, 6, 12, 24, 29, 47, 48, 58; silverstone 49, 53; spa 11, 19, 22, 38, 41, 44; catalunya 15, 29, 30, 58, 60; spielberg 31, 62; rwanda_official_short and rwanda_official none. So a 58-lap plan with a stop on one of those laps would have hit the same fault; earlier accepted runs on these five packs with such stops: none known (only the 4-lap smoke runs exist).",
+    "canonical_hash": "verify-race-canonical.ts on the HPC (job 19550 and 19568) prints sha256:a484ec01...bd44 for its own arguments (2 cars, 1 lap) both in the pre-follow-up run (job 19486) and after: unchanged. The race:headless baseline dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f was last recorded on the Mac; not re-run on the Mac (HPC-only rule). The race-canonical run does not use pit-stop.ts and the Rwanda packs were not touched. The only failing check is the inherited citation line (track-data.ts:239).",
+    "open": [
+      "Red Bull Ring id clash: world/public/tracks/index.json already has an upstream 'spielberg' entry (overtake.gg, Mitja Bonca, 'Used with permission', 4314.25 m, dataUrl /tracks/spielberg/track_data.json, not shipped in the snapshot). The generated TUMFTM pack sits at that same path, so that entry now resolves to TUMFTM geometry under the wrong credit (and the hosted R2 bucket serves the real one at that path). Not repurposed: proposal in .parc/handoff/PROPOSED_W4_INDEX_SPIELBERG.json (replace the entry; PATCHES.json patched_sha256 for index.json must then be recomputed) or rename the pack id.",
+      "The menu will not list the new circuits in a clone: world/src/lib/hosted-content.ts REPO_TRACK_IDS holds only the two Rwanda ids unless NEXT_PUBLIC_HOSTED_CONTENT=1. world/src is not edited: .parc/handoff/PROPOSED_W4_REPO_TRACK_IDS.diff (adds monza, silverstone, spa, catalunya).",
+      "index.json 'quality' for the new entries is 'sketchfab' (the only tier whose text says details can differ from the real venue); no tier fits a generated, flat circuit ('sim' and 'original' would overclaim); a new tier needs a world/src edit.",
+      "ASSETS.md rows: owner to apply .parc/handoff/PROPOSED_ASSETS_ROWS.txt (wording 'Yes, with notice (LGPL-3.0)' is not legal advice) and decide the existing tracks/index.json row (says LibreCorsa MIT, file now also carries Parc Ferme entries).",
+      "world/PATCHES.json is generated by scripts/rules/write_world_patches.py; my index.json entry was dropped twice when it was re-run (another builder) before I added HOOKS['public/tracks/index.json'] = ['circuits'] to that script and restored the entry (same format, no note key). If index.json changes (e.g. the Red Bull Ring entry), re-run that script. Lead: confirm the entry is still in PATCHES.json at merge.",
+      "test_world_patches.py::test_the_real_world_tree_is_accepted_and_its_patches_are_recorded fails at src/lib/sim/ai/drive-plan.ts (no '// Modified by Parc Ferme' header): W5's file, not W4; the index.json entry passes that test's checks.",
+      "Pit-lane geometry, per-venue pit limits, sector splits, kerbs, elevation and the real start/finish line are still ASSUMED/not in sources (unchanged)."
+    ],
+    "limitations_never_present_as_accurate": [
+      "Flat elevation (y = 0, no banking): no real elevation, e.g. Spa, Red Bull Ring, Catalunya.",
+      "Kerbs (inside apex, 1.2 m), asphalt run-off (6 to 10 m) and walls are by rule, APPROXIMATE; no gravel.",
+      "Pit lane (position, side, entry/exit, 80 km/h limit, lane length) and sectors (equal thirds) are ASSUMED, not the real ones; timing line = TUMFTM sample 0 (ASSUMED).",
+      "Catalunya is the 2007-2020 layout and Red Bull Ring the 2016-2024 layout (older layouts accepted temporarily by the owner); Monza, Silverstone and Spa currency is not verified (TUMFTM date not recorded). None of the five is presented as the accurate modern circuit.",
+      "TUMFTM widths are narrow (min_total_width_m = 0 by the owner's decision); AI laps 20-25 % slower than real F1, MODELLED, not calibrated."
+    ],
+    "disclosures": [
+      "One compound shell command of mine contained a git status call; the permission system denied it and nothing ran (I then re-ran the edit without it). No git command executed.",
+      "Packs were regenerated on the HPC and copied back; the previous packs are in outputs/w4_hpc/followups/backup/. A concurrent sync from the other builder restored the stale Mac packs onto the HPC once (job 19550 used the new packs; verified by lane length 639.7 in its pit_stops.json); the Mac now holds the new packs.",
+      "Tests edited: tests/world/test_w4_tracks.py (layout years, lane length status), tests/world/test_world_patches.py (hook 'circuits', .json exempt from the comment header).",
+      "I removed one scratch folder I had just created on the HPC (~/f1_scratch_gen, a test generation target); nothing else was deleted, old outputs were moved aside or backed up."
+    ]
+  },
+  "followups_status": "2026-12-03: items 1 (four circuits), 3, 4, 5, 6 done; 2 proposed; Red Bull Ring index entry and the world/src visibility diff awaiting the lead/owner.",
+  "limitations": [
+    "Flat elevation (y = 0, no banking): no real elevation, e.g. Spa, Red Bull Ring, Catalunya.",
+    "Kerbs (inside apex, 1.2 m), asphalt run-off (6 to 10 m) and walls are by rule, APPROXIMATE; no gravel.",
+    "Pit lane (position, side, entry/exit, 80 km/h limit, lane length) and sectors (equal thirds) are ASSUMED, not the real ones; timing line = TUMFTM sample 0 (ASSUMED).",
+    "Catalunya is the 2007-2020 layout and Red Bull Ring the 2016-2024 layout (older layouts accepted temporarily by the owner); Monza, Silverstone and Spa currency is not verified (TUMFTM date not recorded). None of the five is presented as the accurate modern circuit.",
+    "TUMFTM widths are narrow (min_total_width_m = 0 by the owner's decision); AI laps 20-25 % slower than real F1, MODELLED, not calibrated."
+  ],
+  "integration_2026-12-03": {
+    "date": "2026-12-03",
+    "builder": "W4 final integration (builder)",
+    "scope": "Red Bull Ring pack renamed to spielberg_tumftm (upstream 'spielberg' entry untouched); PATCHES hook for hosted-content.ts; final HPC checks",
+    "hpc": {
+      "job": 19792,
+      "state": "COMPLETED",
+      "elapsed": "00:09:13",
+      "outputs": "outputs/w4_hpc/final_2026-12-03/hpc/",
+      "note": "job 19819 (parc-rc-) was running on the same account and was not submitted by this builder"
+    },
+    "tests": {
+      "tests/world/test_world_patches.py": "12 passed",
+      "tests/world/test_w4_tracks.py": "104 passed",
+      "tests/world/test_w4_world.py": "30 passed (clean laps and trace checks, all enabled circuits, both cars)"
+    },
+    "canonical": {
+      "hash": "sha256:a484ec013ced848fdb8a4738044c2eba686d68126f60b0c87f56b0d256b4bd44",
+      "runs": "two identical runs; another seed gives 593e44cec73977b272e44403c36cdd4c9b116218d2264d7cd96460540ea2ad06",
+      "audit_hash": "4532865d8708afc8cbd1d735359d8682d15385beae80b0777ccc23b3d0bb1c92",
+      "fail": "only check failing: order.track_data_sets cites src/lib/track-data.ts:239, the text is at line 244 (inherited, not W4)",
+      "exit": 1
+    },
+    "verify_track_pack": {
+      "spielberg_tumftm": "ok (spline 4318.8 m vs 4318.303 m)",
+      "monza": "ok (spline 5793.7 m vs 5793.169 m)"
+    },
+    "pit_smoke_2cars_4laps": {
+      "spielberg_tumftm": {
+        "pit_audit": 0,
+        "energy_reconcile": 0,
+        "race_stability": "pass"
+      },
+      "monza": {
+        "pit_audit": 0,
+        "energy_reconcile": 0,
+        "race_stability": "pass"
+      }
+    },
+    "clean_laps_best_s": {
+      "spielberg_tumftm f12026-car": 81.725,
+      "spielberg_tumftm lc26": 84.6,
+      "monza f12026-car": 97.875,
+      "monza lc26": 103.067,
+      "note": "spielberg_tumftm f12026-car equals the W4 value under the old id (81.725 s): the upstream spielberg drawn-surface rules, which are keyed by track id, changed nothing on this lap"
+    },
+    "packs": {
+      "other_packs_changed_by_generation": 0,
+      "method": "sha256 of rwanda_official_short, rwanda_official, monza, silverstone, spa, catalunya and the old spielberg folder before and after the run (packs_diff.txt empty)"
+    },
+    "spielberg_tumftm_vs_old_spielberg": "track_data.json differs only in metadata.mesh.url and metadata.officialLengthLayoutNote (both now name spielberg_tumftm); spielberg_tumftm.glb is byte-identical to the old spielberg.glb; LICENSE identical",
+    "patches": {
+      "changed_entries": [
+        "public/tracks/index.json (patched_sha256 recomputed)"
+      ],
+      "added_entries": [
+        "src/lib/hosted-content.ts (hook circuits)"
+      ],
+      "unchanged_entries": "all other hooked files keep their recorded hashes; no unrecorded edits found"
+    },
+    "assets_rows": ".parc/handoff/PROPOSED_ASSETS_ROWS_v2.txt (20 rows, real sha256 for each file, spielberg rows switched to spielberg_tumftm; world/ASSETS.md not edited)",
+    "w5_drive_plan_header": "world/src/lib/sim/ai/drive-plan.ts has the Parc Fermé (W5) header; the W4 note that it lacked one is out of date",
+    "open_for_owner": [
+      "ODbL: the TUMFTM README says the centre lines came from OpenStreetMap GPS points; attribution question open",
+      "manifest.json licence label: LGPL-3.0 claimed; root LICENSE is MIT; owner to confirm",
+      "delete or move world/public/tracks/spielberg/ (old pack; gitignored, but shadows the upstream R2 file on any local build that includes it) once W5 is switched",
+      "W5 files still read the old id: scripts/w5_make_plans.py, scripts/w5_spline_study.py, scripts/hpc/w5_plans.sbatch, scripts/hpc/w5_world_drive.sbatch, config/lab/w5_study.json"
+    ]
+  },
+  "integration_2026-12-04": {
+    "date": "2026-12-04",
+    "asset_rows": {
+      "applied": "20 W4 rows in world/ASSETS.md after tracks/index.json: LICENSE rows (TUMFTM text, LGPL-3.0), GLB and track_data rows (Parc Fermé generator from TUMFTM data, centre line from OpenStreetMap; LGPL-3.0 and ODbL 1.0), manifest rows (Parc Fermé generated record, MIT repository licence). Spielberg rows on tracks/spielberg_tumftm/.",
+      "index_json": "OpenStreetMap credit added to the credit licence text of the five W4 entries only (monza, silverstone, spa, catalunya, spielberg_tumftm); upstream entries untouched. write_world_patches.py re-run: only public/tracks/index.json patched_sha256 changed.",
+      "still_missing": "12 files, drafted only in .parc/handoff/PROPOSED_ASSETS_ROWS_BRAND.txt: 6 team livery decals.svg (generated by world/scripts/build-team-liveries.ts from src/data/team-looks.ts, owner decision 2 Dec 2026), brand/README.md and brand/manifest.json (owner-supplied brand folder, empty file list), and 4 files of the old tracks/spielberg/ folder (still on disk, deletion pending W5). Not applied."
+    },
+    "canonical_platform_hash": {
+      "file": "config/world/canonical_hashes.json",
+      "darwin-arm64": "sha256:dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f",
+      "linux-x86_64": "sha256:a484ec013ced848fdb8a4738044c2eba686d68126f60b0c87f56b0d256b4bd44",
+      "tests": "tests/world/test_engine.py (canonical_seed1_hash, SEED1_HASH) and test_export_engine.py (imports SEED1_HASH). An unlisted platform fails at import."
+    },
+    "citation": "world/scripts/parc/determinism-audit.json: order.track_data_sets line 239 -> 244 (text 'let LEFT_HAND_TURNS = new Set(' verified at line 244).",
+    "full_checks_job_19970": {
+      "state": "COMPLETED, 11:10 elapsed, exit 0",
+      "outputs": "outputs/hpc_checks_2026-12-03/ (Mac copy of the HPC folder; previous Mac copy renamed aside)",
+      "pytest_tests": "1403 passed, 3 failed, 11 skipped, 2 xfailed",
+      "failures": [
+        "tests/lab/test_w7_metamorphic.py::test_heavier_otherwise_identical_car_never_improves_lap: first error line 'assert False' (all(b >= a - 1e-9 ...) over lap times for masses 700-950 kg)",
+        "tests/lab/test_w7_metamorphic.py::test_wear_and_time_are_monotone_in_grip_cap: first error line 'AssertionError: less grip, more time'",
+        "tests/world/test_world_notices.py::test_every_public_file_has_an_assets_row_and_rows_name_real_files: 12 missing ASSETS.md rows (the drafted set)"
+      ],
+      "w7_note": "The two tests/lab failures are not W4 code; they appeared in this run after other builders changed src/parc/lab. Not fixed here.",
+      "verify_race_canonical": "53 PASS, 0 FAIL, exit 0; sha256:a484ec013ced848fdb8a4738044c2eba686d68126f60b0c87f56b0d256b4bd44 (runs 1 and 2 identical)",
+      "verify_rules_hooks": "14 ok, 0 FAIL, exit 0",
+      "verify_lab_targets": "12 ok, 0 FAIL, exit 0"
+    },
+    "old_pack_note": "world/public/tracks/spielberg/ not deleted (W5 still reads it)."
+  }
+}

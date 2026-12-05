@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.local/contracts/live_race_state.schema.json",
+  "title": "LiveRaceState (EXPERIMENTAL plug point)",
+  "description": "State a LiveTelemetrySource yields per snapshot. EXPERIMENTAL. Replayed World data is MODELLED; estimated battery energy is MODELLED, not measured. No real-time source exists yet (W8/W9).",
+  "type": "object",
+  "required": ["lap", "tyre_age", "compound", "sc"],
+  "additionalProperties": false,
+  "properties": {
+    "lap": {"type": "integer", "minimum": 1},
+    "total_laps": {"type": ["integer", "null"], "minimum": 1},
+    "tyre_age": {"type": "integer", "minimum": 0, "description": "completed laps on the current set"},
+    "compound": {"type": "string", "enum": ["S", "M", "H", "I", "W", "?"]},
+    "sc": {"type": "boolean", "description": "SC or VSC deployed on this lap"},
+    "gap_ahead_s": {"type": ["number", "null"]},
+    "gap_behind_s": {"type": ["number", "null"]},
+    "energy_mj": {"type": ["number", "null"], "minimum": 0, "description": "ESTIMATED, MODELLED"},
+    "source": {"type": "string", "enum": ["replay", "live"], "default": "replay"}
+  }
+}

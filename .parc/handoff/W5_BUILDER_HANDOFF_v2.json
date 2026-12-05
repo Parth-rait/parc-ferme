@@ -1,0 +1,78 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W5 builder (convergence and drift pass, 2026-12-03)",
+  "supersedes": ".parc/handoff/W5_BUILDER_HANDOFF.json (kept)",
+  "date": "2026-12-03",
+  "status": "NOT_PASSED; convergence sweep BLOCKED; no ideal-lap result accepted",
+  "done": [
+    "Collected job 19605 (Monza K192 ds10): verifier 96.268 s, boundary -0.0123 m, fine-path util 1.074 (fail)",
+    "Wrote outputs/w5/convergence_2026-12-03/convergence_status.json and convergence_table.txt (status BLOCKED; existing rows only, labelled with their settings)",
+    "Drift analysis (MODELLED, offline) in outputs/w5/drift_analysis_2026-12-03.json",
+    "Styles capability in outputs/w5/styles_capability_2026-12-03.json",
+    "scripts/w5_convergence_chain.py written (new, UNTESTED on the HPC): per-K warm-start chain, NOT_RUN for rule-violating K, verifier and gate metrics per run; no resume (one tag per run, refuses to overwrite)",
+    "scripts/hpc/w5_convergence.sbatch, w5_convergence_jobA.txt, w5_convergence_jobB.txt written (job lists for the sweep and diagnostics); w5_convergence_test.txt is for a sparse-basis check and is not needed unless the sparse change is revived",
+    "config/lab/w5_study.json, verify_lap.py, styles.py, ref_curve.py untouched; no tolerance loosened; no .md, docs, .claude, world/src edited; no .parc/build_state.json written; no git used"
+  ],
+  "blocked": [
+    "HPC submission: an auto-mode classifier denied a combined sync-and-sbatch command. Not retried or worked around. Needs the owner (or a permission rule) before any job is submitted.",
+    "QOS general caps a job at 12 h; sweep chains must be split across jobs (or a faster solver used). Note 7-day requests were refused."
+  ],
+  "next_when_unblocked": [
+    "1. Sync (HOST=10.1.45.201 bash scripts/hpc/sync_to_hpc.sh parth.rait.pg26). Submit with JOBLIST=scripts/hpc/w5_convergence_jobA.txt sbatch -p rtx -A general -c 8 --mem=32G --time=12:00:00 scripts/hpc/w5_convergence.sbatch, and the same for jobB. Check with squeue first (max 2 jobs).",
+    "2. Before the sweep, one cheap reproduction check: the chain script on K24 ds20 cold (corridor 4, extra margin 0) should reproduce the r3 OCP 101.7055 and verifier 100.1111. If it does not, stop.",
+    "3. The ds5 chains are the long part: a single K at ds5 may exceed 12 h. Split by K (each warm-started from the ds10 K144 line) if that happens.",
+    "4. Diagnostics at Monza K144 ds10 (cold, extra margin 0.03, corridor 2 m): baseline; subsample 4 (sub-mesh); sigma 4 (reference); regulariser 1e-2 and 1. Each one hypothesis, one test."
+  ],
+  "hypotheses_for_K_convergence": [
+    "H_sub: the lap gain comes from features shorter than the sample spacing (subsample 2 at ds/2). Test: subsample 4 at K144 ds10; if the lap rises and util falls to <= 1.03, this holds.",
+    "H_reg: the penalty is too weak to stop control-point wiggle. Test: control_smoothing_weight 1e-2 and 1; if the lap-versus-K slope flattens, regularisation is the cause.",
+    "H_ref: the sigma-8 reference removes curvature the optimum uses. Test: sigma 4 at K144 ds10 (cold); a large lap change means the reference is the limit, not K.",
+    "H_margin: the 4 m corridor check with a linearised heading allowance lets the car clip edges between checks (-0.022 m). Test: corridor 2 m plus extra margin 0.03 m; if the lap change is under 0.1 s, the margin is not what drives the gains.",
+    "H_ocp_ellipse: the OCP friction-ellipse and constant-a_x segments are more conservative than the verifier (gap 0.5 to 1.5 percent, and 3.3 percent for tyre_saving). Test: none yet; needs an OCP-only comparison on the same line."
+  ],
+  "numbers_MODELLED_or_ASSUMED": "All lap times MODELLED; car size, clearance, sigma 8, extra margin 0.03 and the path-change tolerance 0.10 m are ASSUMED. 75 m/s is the validated domain limit (model-domain-limited), not a top speed; Monza and RISE laps are labelled model-domain-limited.",
+  "study_status": "config/lab/w5_study.json still REGISTERED_NOT_FROZEN; owner to freeze, and to decide the envelope tolerance (study -0.01 m vs owner rule >= 0).",
+  "drift": {
+    "rise_path_error_max_m": 3.98,
+    "cause_summary": "plan encoding 0.81 m max; smoothing displacement 2.0 m absorbed; residual is tracker error; hypotheses H1 lateral slew near s 720 m, H2 corner near s 1302 m; trace needed"
+  },
+  "styles": "outputs/w5/styles_capability_2026-12-03.json",
+  "do_not_do": [
+    "regenerate or re-drive final plans (Spielberg rename is another builder's job)",
+    "freeze the study",
+    "raise K to 256 at ds10 (barred by the knot rule)"
+  ],
+  "diagnostics_2026-12-03": {
+    "status": "PARTIAL: sanity and B, C, B0 done; A and D blocked by HPC disk quota (errno 122)",
+    "jobs": {
+      "sanity": "19824 COMPLETED",
+      "monza_lanes": "19829 FAILED (quota, 1h47)",
+      "rise_lanes_and_trace": "19830 FAILED (quota, 32 min); trace drive written"
+    },
+    "outputs": "outputs/w5/diagnostics_2026-12-03/ (JSON per run, diagnostics_summary.txt/json, trace/)",
+    "summary_table": "outputs/w5/diagnostics_2026-12-03/diagnostics_summary.txt",
+    "owner_action_needed": "Free HPC home quota (or raise it) so the lanes can resume; then re-run only: monza A adaptive (mon_K96_ds10_A_adaptive), monza D margin (mon_K96_ds10_D_margin), rise A adaptive; then mesh ds20, second start speed 0.9, and K144 for any config that becomes feasible.",
+    "hypotheses_status": {
+      "H_reg": "partly supported: weight 1 closes the envelope (+0.0024 m) at +1.1 s verified lap; grip still 1.032",
+      "H_ref_sigma4": "refuted: worse on every gate",
+      "H_sub": "not tested (subsample experiment not in the owner's list)",
+      "H_margin": "not evaluated (D blocked)",
+      "H_adaptive": "round 0 only; not evaluated",
+      "H_ocp_ellipse": "not tested"
+    },
+    "drift": {
+      "rise_error_location_m": 4675,
+      "cause": "tracker lag on a 200 m, +4.9 to -4.9 m lateral sweep at about 50 m/s; plan encoding and smoothing are not the cause (see drift_analysis)",
+      "refuted": [
+        "720 m lateral-slew hypothesis",
+        "1302 m corner hypothesis"
+      ]
+    },
+    "styles_file": "outputs/w5/styles_capability_2026-12-03.json (tyre_saving, attack, defend marked UNSUPPORTED)",
+    "sparse_basis": "reverted; spline_line.py contains only the optional extra_s_m (adaptive constraint points); default path verified by the sanity run",
+    "untested_or_unverified": [
+      "adaptive constraint insertion (rounds 1 to 5) not yet run",
+      "trace flag in world/scripts/parc/lab-plan-drive.ts used once (the drive itself ran)"
+    ]
+  }
+}

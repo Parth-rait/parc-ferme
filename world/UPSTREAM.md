@@ -30,8 +30,9 @@ Never take code from `59956f5` (2026-11-15T15:25:14+03:00) or later: upstream sw
 
 ## Patched upstream files
 
-Three inherited files carry Parc Fermé hooks: the W2 rules hooks in two, the W3 race-control hook in one (owner-approved; each
-diff was shown first). Every hook is a public field
+Three inherited simulation files carry Parc Fermé hooks: the W2 rules hooks in two and the W3 race-control hook in one (owner-approved; each
+diff was shown first). UI, licence-safe content selection and design updates are also recorded in `PATCHES.json`. `UPSTREAM.json`
+contains the complete file, hook and SHA record synchronized with that manifest. Every simulation hook is a public field
 that is unset or false by default, and with the hooks off the code path is the original text: the canonical race hashes are
 unchanged (seed 1 `dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f`, seed 2
 `bb75c5d69b4fe9166dfaba08fef19bb45f7cfca2f0cf99090a08e6947d852c9d`, `rwanda_official_short`, `f12026-car`, 1 lap, 2 cars,

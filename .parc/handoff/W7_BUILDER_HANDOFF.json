@@ -1,0 +1,152 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W7 builder (round 2)",
+  "date": "2026-12-04",
+  "status": "IN_PROGRESS: HPC W7 suite passes (job 20063: 33 passed, 4 skipped, 2 xfailed). Exit gate NOT_MET (needs W5 and W6).",
+  "scope_of_round": "What can be built and tested before W5 is accepted and W6 exists: tests first, the point-mass oracle, segment ERS optimal control with a rule-based comparator, the driver-error interface (ASSUMED), and the forward plan.",
+  "files_created": [
+    "src/parc/lab/w7_pointmass.py (closed-form point-mass oracle; ASSUMED parameters)",
+    "src/parc/lab/ers_segments.py (segment ERS LP via IPOPT, rule-based comparator, feasibility report, sampling from the oracle lap)",
+    "src/parc/lab/driver_error.py (stochastic driver-error interface; ASSUMED)",
+    "config/lab/w7_ers_placeholders.yaml (ASSUMED placeholder sensitivities; W6 replaces)",
+    "config/lab/w7_driver_error.yaml (ASSUMED)",
+    "tests/lab/test_w7_metamorphic.py",
+    "tests/lab/test_w7_ers_segments.py",
+    "tests/lab/test_w7_driver_error.py",
+    "scripts/w7_report.py",
+    "scripts/hpc/w7_tests.sbatch",
+    ".parc/handoff/W7_PLAN_NEXT.json",
+    ".parc/gates/W7.json"
+  ],
+  "files_not_touched": [
+    "src/parc/lab/spline_line.py",
+    "src/parc/lab/verify_lap.py",
+    "src/parc/lab/ref_curve.py",
+    "src/parc/lab/ggv_adapter.py",
+    "src/parc/lab/plan.py",
+    "src/parc/lab/energy_plan.py",
+    "src/parc/lab/styles.py (read only, imported)",
+    "src/parc/world/w3_gate.py",
+    "src/parc/runs/*",
+    "world/src/**",
+    "docs/**",
+    "CLAUDE.md",
+    ".md files",
+    ".claude/**",
+    ".parc/build_state.json",
+    "git (none run)"
+  ],
+  "read_only_imports": [
+    "parc.lab.styles (make_style, DrivingStyle)",
+    "parc.lab.rules (RuleSet, ers_k_cap_kw)",
+    "parc.lab.energy_ocp (cross-check test only)",
+    "parc.lab.qss (solve_qss, TrackLine)",
+    "parc.lab.envelope (GGVEnvelope)"
+  ],
+  "tests": {
+    "status": "PASSED on HPC job 20063 (outputs/w7/20063/); 20060 earlier pre-format run also passed",
+    "suites": [
+      "tests/lab/test_w7_metamorphic.py",
+      "tests/lab/test_w7_ers_segments.py",
+      "tests/lab/test_w7_driver_error.py",
+      "tests/lab/test_energy_ocp.py (existing)"
+    ],
+    "xfail_or_skip": "six items in .parc/gates/W7.json with dependency",
+    "local_checks": "py_compile only, on the Mac (no test run on the Mac, per the owner rule)"
+  },
+  "placeholders_and_labels": {
+    "ASSUMED": [
+      "point-mass car: mass 769 kg (owner value), mu 1.6, wheel power 800 kW, downforce 3.675 N/(m/s)^2, CdA 0.9",
+      "ERS deploy and harvest benefit bands (0.090 to 0.030 s/MJ by speed), harvest cost 0 braking, harvest 350 kW braking, start store 2.0 MJ, rule-based ramp 10 km/h",
+      "driver-error probabilities and multipliers, mean loss 0.4 s",
+      "the braking threshold (-1 m/s^2) and corner curvature threshold (1e-3 /m) used to label segments"
+    ],
+    "CITED": [
+      "ERS-K curve, 350 kW ceiling, 4 MJ swing (C5.2.9), 8.5 MJ recharge (C5.2.10), restricted sector 250 kW: config/rules/2026/fia-2026-rules-bundle.yaml and fia-section-c-issue-21.yaml (status SOURCED_UNVERIFIED)"
+    ],
+    "owner_assumed_in_repo": [
+      "store round-trip split (ASSUMED_ERS_SPLIT_DEPLOY, HARVEST), read from config/rules/2026/assumptions.yaml"
+    ],
+    "MODELLED": [
+      "all lap times, wear proxies and ERS gains computed from the above"
+    ],
+    "MEASURED": []
+  },
+  "findings": [
+    {
+      "id": "W7-F1",
+      "finding": "The World's mistake counter is structurally zero at the default AI skill 70",
+      "evidence": "world/src/lib/sim/ai-tuning.ts:250 sets mistakesPerLap 0 at skill 70 (and 251 at 100); the default is AI_SKILL_DEFAULT = 70 (ai-tuning.ts:210); the draw is world/src/lib/sim/ai-opponents.ts:831, gated by car.finishTimeS === null",
+      "consequence": "the World produces no mistakes by default, so the driver-error model cannot be validated on World runs until the World can set errors separately from skill (an owner decision and a World change; not made here)",
+      "path_note": "the brief cited world/src/lib/sim/ai/ai-tuning.ts; the file is world/src/lib/sim/ai-tuning.ts"
+    },
+    {
+      "id": "W7-F2",
+      "finding": "The rsync filter comment in scripts/hpc/rsync_filter.txt and the full_checks note say tests/ is skipped, but the sync dry run and the remote listing show tests/lab/ arriving. Confirmed on the HPC after the real sync.",
+      "consequence": "no manual push of tests was needed for W7; the filter comment is out of date (not edited: not this builder's file)"
+    },
+    {
+      "id": "W7-F3",
+      "finding": "The recharge limit side differs between the rules and the World. C5.2.10 measures recharge at the CU-K HV DC bus; the bundle's World note counts 8.5 MJ on the store side after harvest efficiency.",
+      "consequence": "W7 uses the bus side; owner decision needed before World sensitivities are fitted (see W7_PLAN_NEXT.json)"
+    },
+    {
+      "id": "W7-F4",
+      "finding": "The Lab's free-line OCP is not yet accepted (W5 gate NOT_PASSED), so the grip and mass metamorphic claims on the real solver are xfail(run=False); only the point-mass oracle and the real QSS on a synthetic envelope run now.",
+      "consequence": "the metamorphic results are about the oracle and the QSS, not the ideal driver"
+    },
+    {
+      "id": "W7-F5",
+      "finding": "The style tyre_weight objective is not in the point-mass QSS or in solve_qss, so race_pace and qualifying give identical laps here. The style test covers grip caps only.",
+      "consequence": "style trade-offs with an objective term need W5's OCP (W7_PLAN_NEXT order 6)"
+    }
+  ],
+  "hpc": {
+    "sync": "DONE: HOST=10.1.45.201 bash scripts/hpc/sync_to_hpc.sh parth.rait.pg26 (no delete)",
+    "quota": "/home 4.188 GB used of 15 GB ceiling (checked 2026-12-04 00:31)",
+    "queue": "4 user jobs at last check (2 running W5 jobs 19936, 19938 from the W5 builder; 2 pending 19970, 19971). Submission waiting for fewer than 4.",
+    "job_id": null,
+    "submit_command": "ssh parth.rait.pg26@10.1.45.201 'cd ~/f1 && sbatch -p rtx -A general scripts/hpc/w7_tests.sbatch'",
+    "outputs": "outputs/w7/<job id>/ on the HPC, pulled to outputs/w7/ on the Mac"
+  },
+  "next_steps": [
+    "when a slot frees: submit scripts/hpc/w7_tests.sbatch once (quota and squeue checked first), wait with a background loop, read outputs/w7/<job>/pytest_w7.txt and w7_report.json, pull to outputs/w7/ on the Mac, then update this file and W7.json with the actual results",
+    "then the order in .parc/handoff/W7_PLAN_NEXT.json"
+  ],
+  "not_done": [
+    "no ERS result is a World result",
+    "no tyre thermal or wear model (W6)",
+    "no 3D trajectory (W5)",
+    "no learned policy (after W7 contracts are stable)",
+    "no World change for driver errors"
+  ],
+  "round2_changes": [
+    "src/parc/lab/w7_pointmass.py: segment updates now end-point (implicit) bisection; fixes the two metamorphic failures (cause in .parc/gates/W7.json metamorphic_fix)",
+    "tests/lab/test_w7_ers_segments.py: import order only (ruff I001)",
+    "scripts/w7_report.py and src/parc/lab/w7_pointmass.py: ruff format only",
+    "scripts/hpc/w7_tests.sbatch: runs tests/lab/test_w7_*.py glob"
+  ],
+  "environment_gaps": [
+    "scripts/verify_architecture.py cannot run on HPC: docs/ is not synced (sync skips docs/). Not a W7 result; not edited."
+  ],
+  "unrelated_failure_outside_w7": "tests/world/test_world_notices.py::test_every_public_file_has_an_assets_row_and_rows_name_real_files failed in job 19970 (World assets rows); not touched",
+  "dependencies": {
+    "W5": [
+      "ideal-driver fixed-line OCP accepted (needed for test_fixed_line_ocp_more_grip_never_worsens_lap)",
+      "free-line spline converged in K and mesh (test_free_line_more_grip_never_worsens_lap)",
+      "World g-g-v export with a second car mass (test_heavier_car_real_solver_never_improves_lap; D26)",
+      "elevation-enabled circuits for 3D free trajectory"
+    ],
+    "W6": [
+      "World-fitted tyre thermal and wear transitions (test_tyre_saving_multilap_wear_on_world_model)",
+      "held-out World stint experiments and fitted corpus (test_multilap_prediction_matches_held_out_world_stints)",
+      "World-driven verification of optimal ERS schedules (ERS result is MODELLED until the World drives it)"
+    ]
+  },
+  "placeholders_still": [
+    "point-mass car: mass 769 kg (owner value), mu 1.6, wheel power 800 kW, downforce 3.675 N/(m/s)^2, CdA 0.9",
+    "ERS deploy and harvest benefit bands (0.090 to 0.030 s/MJ by speed), harvest cost 0 braking, harvest 350 kW braking, start store 2.0 MJ, rule-based ramp 10 km/h",
+    "driver-error probabilities and multipliers, mean loss 0.4 s",
+    "the braking threshold (-1 m/s^2) and corner curvature threshold (1e-3 /m) used to label segments"
+  ]
+}

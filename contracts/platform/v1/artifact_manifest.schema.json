@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/artifact_manifest.schema.json",
+  "title": "Artifact manifest (platform v1)",
+  "description": "The output files of one run: URI, checksum, schema version, size, media type and access policy. Payloads stay in their storage; the platform keeps the reference.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_manifest_id", "run_id", "artifacts", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "artifact_manifest_id": { "type": "string", "pattern": "^amf_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "run_id": { "type": "string", "pattern": "^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["artifact_id", "relpath", "uri", "sha256", "size_bytes", "media_type", "payload_schema", "payload_schema_version", "produced_by", "access"],
+        "properties": {
+          "artifact_id": { "type": "string", "pattern": "^art_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+          "relpath": { "type": "string", "minLength": 1 },
+          "uri": { "type": ["string", "null"], "minLength": 1 },
+          "sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+          "size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+          "media_type": { "type": ["string", "null"], "minLength": 1 },
+          "payload_schema": { "type": ["string", "null"], "minLength": 1 },
+          "payload_schema_version": { "type": ["string", "null"], "minLength": 1 },
+          "produced_by": { "type": "string", "minLength": 1 },
+          "access": { "enum": ["internal", "team", "public"] }
+        }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/variable_value.schema.json",
+  "title": "Variable value (platform v1)",
+  "description": "One observation or result of a physics variable, with its unit, time, mode, evidence, source, model version and uncertainty. A modelled value is never called measured.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "variable_value_id", "variable_id", "value", "unit", "observed_at_utc", "mode", "provenance", "source_kind", "source_ref", "model_version_id", "uncertainty", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "variable_value_id": { "type": "string", "pattern": "^vv_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "variable_id": { "type": "string", "pattern": "^pv_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "value": { "type": ["number", "string", "boolean", "null"] },
+    "unit": { "anyOf": [{ "$ref": "common.schema.json#/$defs/unit_si" }, { "type": "null" }] },
+    "observed_at_utc": { "$ref": "common.schema.json#/$defs/utc_timestamp_or_null" },
+    "mode": { "$ref": "common.schema.json#/$defs/mode" },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" },
+    "source_kind": { "enum": ["run", "dataset", "document", "code_revision", "screenshot"] },
+    "source_ref": { "type": "string", "minLength": 1 },
+    "model_version_id": { "$ref": "common.schema.json#/$defs/value_with_reason_ref" },
+    "uncertainty": { "$ref": "common.schema.json#/$defs/uncertainty" },
+    "native_value": { "type": ["number", "string", "boolean", "null"], "description": "Optional (added in the 1.0 document set, additive). The value as the source reported it, before conversion to the platform unit. Omit when no conversion was made." },
+    "native_unit": { "type": ["string", "null"], "minLength": 1, "description": "Optional (additive). The unit as the source wrote it, for example km/h. Pairs with native_value." },
+    "notes": { "type": "string" }
+  }
+}

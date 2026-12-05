@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parc-ferme.invalid/contracts/platform/v1/common.schema.json",
+  "title": "Parc Fermé platform contract v1: shared definitions",
+  "description": "Definitions used by the other platform v1 schemas: ID shapes, hashes, SI units, the three run statuses, the evidence-class union, the mode enum, availability with reasons, and nullable values that must carry a reason. Not a document on its own.",
+  "$defs": {
+    "any_id": {
+      "description": "A platform identifier: a lowercase type prefix, an underscore, then a 26-character ULID (Crockford base32, first character 0 to 7).",
+      "type": "string",
+      "pattern": "^[a-z]+_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "sha256": {
+      "description": "Content hash: 'sha256:' then 64 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "commit_sha": {
+      "description": "A full 40-character lowercase git commit SHA.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "utc_timestamp": {
+      "description": "RFC 3339 UTC timestamp ending in Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "utc_timestamp_or_null": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "unit_si": {
+      "description": "An SI unit symbol (base, derived or named). '1' is dimensionless. Non-SI units are not allowed in platform values; convert them or record them in a native field and explain in the mapping.",
+      "enum": ["1", "m", "kg", "s", "A", "K", "mol", "cd", "rad", "m/s", "m/s2", "1/m", "N", "J", "W", "Pa", "V", "Hz", "kg/m3", "m2", "m3", "rad/s"]
+    },
+    "evidence_class": {
+      "description": "One label from the union of every label system in use. Nothing is flattened: Track A, site, World, Lab and test-fixture labels all map here, and the native text is kept beside it in provenance.native_labels.",
+      "enum": ["MEASURED", "INFERRED", "MODELLED", "ASSUMED", "CITED", "DOCUMENTED", "ILLUSTRATIVE", "SCREENSHOT", "SYNTHETIC"]
+    },
+    "evidence_classes": {
+      "description": "One or more evidence classes. A compound native label (for example MODELLED plus ASSUMED) keeps every class it names.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/evidence_class" }
+    },
+    "mode": {
+      "description": "Whether a value or run is ex ante (decided before the event data was known) or ex post (after). Kept separate from evidence_class.",
+      "enum": ["EX_ANTE", "EX_POST", "NOT_APPLICABLE"]
+    },
+    "execution_status": {
+      "description": "Whether the program ran to completion. SUCCEEDED does not mean the result is feasible or accepted.",
+      "enum": ["CREATED", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "PARTIAL"]
+    },
+    "assessment": {
+      "description": "The technical or mathematical assessment of the result. UNKNOWN means not assessed, not feasible.",
+      "enum": ["UNKNOWN", "FEASIBLE", "INFEASIBLE", "NOT_APPLICABLE"]
+    },
+    "verdict": {
+      "description": "The engineering verdict. Set only by a reviewer. Never derived from execution or assessment.",
+      "enum": ["NOT_REVIEWED", "ACCEPTED", "REJECTED", "ACCEPTED_WITH_CAVEAT"]
+    },
+    "run_status": {
+      "description": "The three statuses of a run, kept as three separate fields. A single merged status value is not allowed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["execution", "assessment", "verdict"],
+      "properties": {
+        "execution": { "$ref": "#/$defs/execution_status" },
+        "assessment": { "$ref": "#/$defs/assessment" },
+        "verdict": { "$ref": "#/$defs/verdict" }
+      }
+    },
+    "provenance": {
+      "description": "Where a value or run result comes from. evidence_class is required. native_labels keeps every label string exactly as the source system wrote it. caveat keeps the source's limitation text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_class", "native_labels", "caveat"],
+      "properties": {
+        "evidence_class": { "$ref": "#/$defs/evidence_classes" },
+        "native_labels": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "caveat": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "availability_status": {
+      "description": "Whether a value can be found in the export. 'available': provided. 'unavailable_in_world': the pinned source cannot provide it. 'not_yet_exported': it exists but the exporter does not write it yet.",
+      "enum": ["available", "unavailable_in_world", "not_yet_exported"]
+    },
+    "availability": {
+      "description": "An availability status with its reason. The reason is required unless the status is 'available', and must be null when it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "$ref": "#/$defs/availability_status" },
+        "reason": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "if": { "properties": { "status": { "const": "available" } } },
+      "then": { "properties": { "reason": { "type": "null" } } },
+      "else": { "properties": { "reason": { "type": "string", "minLength": 1 } } }
+    },
+    "hash_ref": {
+      "description": "A hash of an input or configuration, or null with an availability status that explains why. A null hash is never shown as available.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash", "availability"],
+      "properties": {
+        "hash": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+        "availability": { "$ref": "#/$defs/availability" }
+      },
+      "if": { "properties": { "hash": { "type": "null" } } },
+      "then": { "properties": { "availability": { "properties": { "status": { "not": { "const": "available" } } } } } },
+      "else": { "properties": { "availability": { "properties": { "status": { "const": "available" } } } } }
+    },
+    "value_with_reason_sha256": {
+      "description": "A content hash that may be null. A null value requires a reason that says what prevents reproduction.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "reason"],
+      "properties": {
+        "value": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+        "reason": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "properties": { "reason": { "type": "string", "minLength": 1 } } },
+      "else": { "properties": { "reason": { "type": "null" } } }
+    },
+    "value_with_reason_commit": {
+      "description": "A git commit SHA that may be null, with a reason when it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "reason"],
+      "properties": {
+        "value": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "reason": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "properties": { "reason": { "type": "string", "minLength": 1 } } },
+      "else": { "properties": { "reason": { "type": "null" } } }
+    },
+    "value_with_reason_integer": {
+      "description": "A non-negative integer that may be null, with a reason when it is (for example a seed that the source does not record).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "reason"],
+      "properties": {
+        "value": { "type": ["integer", "null"], "minimum": 0 },
+        "reason": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "properties": { "reason": { "type": "string", "minLength": 1 } } },
+      "else": { "properties": { "reason": { "type": "null" } } }
+    },
+    "value_with_reason_ref": {
+      "description": "A platform identifier that may be null (not yet registered, or not known), with a reason when it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "reason"],
+      "properties": {
+        "value": { "type": ["string", "null"], "pattern": "^[a-z]+_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+        "reason": { "type": ["string", "null"], "minLength": 1 }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "properties": { "reason": { "type": "string", "minLength": 1 } } },
+      "else": { "properties": { "reason": { "type": "null" } } }
+    },
+    "external_refs": {
+      "description": "Native identifiers from other systems, keyed by a stable name (for example world_race_id, w6_run_id, w8_run_id, track_a_race_id, runs_api_id). Values are the exact native strings.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "artifact_ref": {
+      "description": "A file produced or consumed by a run: its path relative to the repository root, its SHA-256, its size and media type.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relpath", "sha256", "size_bytes", "media_type"],
+      "properties": {
+        "relpath": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "media_type": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "native_status": {
+      "description": "A status exactly as the source system wrote it, kept so that the mapping to platform axes can be audited.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "field", "value"],
+      "properties": {
+        "system": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "check_result": {
+      "description": "One named check from the source, with the source's own boolean when it has one. passed is null when the native field is a descriptor and not a pass or fail gate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "passed", "native_value"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "passed": { "type": ["boolean", "null"] },
+        "native_value": { "type": ["boolean", "number", "string", "null"] }
+      }
+    },
+    "uncertainty": {
+      "description": "A quantified uncertainty, or an explicit 'not_quantified' state. A null value must say not_quantified.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "kind"],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "kind": { "enum": ["standard_deviation", "half_width", "range", "not_quantified"] }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "properties": { "kind": { "const": "not_quantified" } } }
+    }
+  }
+}

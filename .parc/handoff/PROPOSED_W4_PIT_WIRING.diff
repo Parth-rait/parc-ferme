@@ -1,0 +1,19 @@
+--- world/scripts/parc/pit-stop.ts	2026-12-03 02:02:52
++++ world/scripts/parc/pit-stop.ts	2026-12-03 02:02:52
+@@ -75,13 +75,13 @@
+   boxFraction: number;
+ }
+ 
+-export function derivePitConfig(track: { totalLengthM: number; pitLane: { entryS: number; exitS: number } }, d: PitDefaults, laneSpeedKph: number, overrides: Partial<PitConfig> = {}): PitConfig {
++export function derivePitConfig(track: { totalLengthM: number; pitLane: { entryS: number; exitS: number; laneLengthM?: number } }, d: PitDefaults, laneSpeedKph: number, overrides: Partial<PitConfig> = {}): PitConfig {
+   const L = track.totalLengthM;
+-  const { entryS, exitS } = track.pitLane;
++  const { entryS, exitS, laneLengthM } = track.pitLane;
+   if (!(L > 0) || !(entryS >= 0 && entryS < L) || !(exitS >= 0 && exitS < L)) throw new PitConfigError('pit lane is not on the track');
+   if (!(laneSpeedKph > 0)) throw new PitConfigError('lane speed must be positive');
+   return {
+-    entryS, exitS, trackLengthM: L, laneLengthM: L - entryS + exitS, laneSpeedKph,
++    entryS, exitS, trackLengthM: L, laneLengthM: laneLengthM !== undefined && laneLengthM > 0 ? laneLengthM : L - entryS + exitS, laneSpeedKph,
+     stationaryS: d.stationary_s, stationarySpreadS: d.stationary_spread_s, mergeHeadwayS: d.merge_headway_s, mergeExitAccelMps2: d.merge_exit_accel_mps2,
+     maxMergeHoldS: d.max_merge_hold_s, boxFraction: d.service_box_lane_fraction, ...overrides,
+   };

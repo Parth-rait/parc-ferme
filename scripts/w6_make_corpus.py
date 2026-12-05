@@ -99,6 +99,7 @@ def run_one(run: dict, spec: dict, field: dict, outdir: Path, dry_run: bool) -> 
             "cars": run["cars"],
             "seed": run["seed"],
             "cell": run["cell"],
+            "damage": run["damage"],
             "origin": "world",
             "provenance": "MODELLED",
             "caveat": "World simulation of fictional drivers (ASSUMED driver and tyre settings). Not real data; never pooled with OpenF1.",

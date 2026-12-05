@@ -1,0 +1,31 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "W5 builder 2 (Sonnet)",
+  "date": "2026-12-03",
+  "files": [
+    "src/parc/lab/ref_curve.py (smooth self-consistent reference, corridor to raw edges)",
+    "src/parc/lab/spline_line.py (periodic cubic B-spline OCP, sub-points, robust IPOPT wrapper, line_file)",
+    "src/parc/lab/verify_lap.py (independent verifier, numpy only)",
+    "src/parc/lab/ggv_adapter.py (null knots truncated, never padded)",
+    "src/parc/lab/plan.py (plan_to_json planned_lap_time_s)",
+    "tests/lab/test_w5_verify_lap.py, tests/lab/test_w5_spline_line.py, tests/world/test_world_patches.py (drive-plan.ts listed)",
+    "scripts/w5_spline_study.py, w5_make_plans.py (spline; v0 kept as w5_make_plans_freeline_v0.py), w5_energy_styles.py, w5_ref_probe.py, w5_spline_diag.py, w5_policy_probe.py",
+    "scripts/hpc/w5_spline.sbatch, w5_plans.sbatch, w5_energy.sbatch, w5_world_checks.sbatch, w5_world_drive.sbatch, w5_ggv_export.sbatch",
+    "world/scripts/parc/lab-plan-drive.ts, verify-lab-targets.ts",
+    "world/src/lib/sim/ai/drive-plan.ts, world/src/lib/sim/ai-opponents.ts (hook, owner yes), world/PATCHES.json (generated), world/scripts/parc/determinism-audit.json (line numbers), scripts/rules/write_world_patches.py",
+    "config/lab/w5_study.json (v0.3 spline_line block)",
+    "outputs/w5/spline/** (studies r2, r3, r4; lines; plans_r3, r3b, r3c; drive_r3, r3b, r3c; energy_styles_*; policy_probe), outputs/w5/ggv_to100/, outputs/w5/world_checks/"
+  ],
+  "open": [
+    "K and mesh convergence not reached (Monza r4 K192 job 19605 may still be running; results land in outputs/w5/spline/study_monza_cap_at_last_valid_r4.json)",
+    "freeze tolerances",
+    "85 m/s policy (100 m/s grip stopped)",
+    "car half-length ASSUMED 2.75",
+    "sigma 8 m ASSUMED",
+    "boundary margin: add extra_margin_m for the last cm",
+    "style lines coincide with qualifying at the ASSUMED weights",
+    "ICE/ERS coupling for W6"
+  ],
+  "next": "run K 144/192/256 at ds 10 (and ds 5) for Monza and RISE with extra_margin_m 0.03 until the verifier lap changes by less than 0.05 s; then regenerate plans (w5_make_plans.py --K ... --DS ...), drive them, and let the owner freeze the study. Keep verify_lap.py untouched.",
+  "how_to_rerun": "sync: HOST=10.1.45.201 bash scripts/hpc/sync_to_hpc.sh parth.rait.pg26; tests: SKIP_STUDY=1 sbatch scripts/hpc/w5_spline.sbatch; study: TRACK=monza EXTRA='--tag r5 --continuation --ds 10 --ks 96,144,192' SKIP_TESTS=1 sbatch scripts/hpc/w5_spline.sbatch; plans: TRACKS=rise,monza K=144 DS=10 TAG=r5 sbatch scripts/hpc/w5_plans.sbatch; drive: PLANS=outputs/w5/spline/plans_r5 TAG=r5 sbatch scripts/hpc/w5_world_drive.sbatch"
+}

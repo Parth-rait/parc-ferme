@@ -1,0 +1,14 @@
+{
+  "schema": "parc.lab.track_line/1",
+  "id": "synthetic_straight_loop_24",
+  "track_line": {
+    "ds_m": [50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0],
+    "curvature_inv_m": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    "name": "Synthetic 1200 m straight loop (24 segments)"
+  },
+  "provenance": {
+    "evidence_class": ["SYNTHETIC"],
+    "source": "contracts/lab/v1/fixtures/synthetic_track_line_v1.json",
+    "caveat": "Synthetic geometry used to demonstrate the Lab execution path; it is not a surveyed circuit."
+  }
+}

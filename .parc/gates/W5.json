@@ -1,0 +1,158 @@
+{
+ "gate": "W5",
+ "date": "2026-12-03",
+ "overall": "NOT_PASSED",
+ "reason": "The exit gate needs a frozen study and an accepted solver candidate driven in the World. The study is not frozen (owner), and the spline line is not yet converged in control points (K) or mesh, so no ideal-lap result is accepted. The independent verifier, the spline OCP, the hook, the runner and the plans exist and run; plans are written with accepted=false because the proposed verification tolerances are not met.",
+ "study_sha256": "sha256:79cc4663a5d6cb4d9eaf8e7407651f62f2be9843f9c0a01a000f9d53b712444f",
+ "study_status": "REGISTERED_NOT_FROZEN (v0.3: spline_line block added before any spline result)",
+ "tree": "commit SHA not recorded (agents run no git; owner fills it). All runs on the HPC (rtx, account general).",
+ "criteria": [
+  {
+   "item": "free line re-evaluated independently (previous blocker)",
+   "result": "FIXED_IN_PRINCIPLE",
+   "evidence": "v0.1 per-node-offset OCP: Monza 82.15 s vs 91.5 to 99.5 s re-evaluated. Cause found: curvature smoothed on the track but path rebuilt on raw positions, plus sub-mesh curvature exploitation. New: ref_curve.py smooths POSITIONS (sigma 8 m ASSUMED), spline_line.py (periodic cubic B-spline offset, analytic curvature), verify_lap.py (separate module). Spline results: Monza K48 ds10 OCP 100.62 s vs independent 99.89 s (gap 0.72 percent); RISE K48 ds10 96.12 vs 95.58 (0.56 percent). MODELLED"
+  },
+  {
+   "item": "independent verifier exists, shares no optimiser code, validated on closed-form cases",
+   "result": "PASS",
+   "evidence": "src/parc/lab/verify_lap.py; tests/lab/test_w5_verify_lap.py (AST import check, B-spline partition of unity, circle curvature and length, constant-offset radius, skidpad lap closed form within 5e-4, ds halving, boundary margins of centred and wall-hugging car, over-fast profile flagged, null knots never padded, grip cap); HPC job 19603: 17 passed (verify_lap and spline_line tests)"
+  },
+  {
+   "item": "n = 0 oracle: verifier lap on the reference equals the fixed-line QSS",
+   "result": "PASS",
+   "evidence": "tests/lab/test_w5_spline_line.py test_oracle_zero_offset_line_matches_the_verifier within 0.4 percent (explicit Heun at 2 m vs implicit trapezoid at 15 m)"
+  },
+  {
+   "item": "control-point (K) convergence",
+   "result": "NOT_MET",
+   "evidence": "Verifier laps still fall with K: Monza ds20 K24..96: 100.11, 100.02, 99.92, 99.58, 99.04 s; Monza ds10 K96, K144: 99.04, 97.34 s (K192 job 19605 pending at the time of writing); RISE ds20 K24..72: 96.66, 96.34, 95.63, 93.58 s. The lines are legal and re-evaluated, but the optimum is not reached at knot spacing 40 to 74 m. Tolerance proposed: 0.05 s between the last two K. MODELLED",
+   "evidence_2026-12-03": "Job 19605 (Monza K192 ds10, completed 3h49m): OCP 96.742 s, verifier 96.268 s (ds1 96.302, change 0.034 s), change vs K144 -1.076 s; boundary margin -0.0123 m, fine-path lateral utilisation 1.074, longitudinal excess 10.2 m/s2: all FAIL. K208/240/256 at ds10 are barred by the registered knot rule (L/K >= 3 ds, RISE also K>=192). The ds5 and RISE sweep is BLOCKED (HPC submission denied by the classifier; QOS general 12 h per job). Verdict: NOT converged."
+  },
+  {
+   "item": "mesh convergence",
+   "result": "NOT_MET",
+   "evidence": "Monza K48: OCP 100.77 (ds40), 101.47 (ds20), 100.62 (ds10); verifier lap 99.90, 99.92, 99.89 (stable to 0.03 s). RISE K48 ds20 to ds10: OCP 96.62 to 96.12, verifier 95.63 to 95.58. The optimiser's discretisation (constant a_x per segment, sub-points at ds/2) is conservative by 1.5 percent at ds20 and 0.6 to 0.7 percent at ds10; the verified lap is mesh-stable. MODELLED"
+  },
+  {
+   "item": "several initialisations",
+   "result": "PASS",
+   "evidence": "K48 ds20, four starts (centre, centre with speed x0.9, linear ramp, random seed 20260603): OCP spread Monza 0.004 s, RISE 0.0014 s (tolerance 0.1 s ASSUMED); verifier spread 0.002 s, 0.001 s. Cold start equals continuation start to four decimals"
+  },
+  {
+   "item": "independent re-evaluation gap within proposed tolerance (1 percent)",
+   "result": "PARTIAL",
+   "evidence": "ds20 K48: Monza +1.53 percent, RISE +1.02 percent (OCP slower than the independent profile on its own path: conservative, not exploited). ds10: Monza 0.72, RISE 0.56 percent. K144 ds10 Monza 0.67 percent. Plans at K48 ds20 are therefore accepted=false; their failed checks are the gap and the fine-path lateral utilisation (isolated nodes up to about 1.07) and longitudinal excess (isolated, 1 to 9 m/s2). Boundary full-car margin: min -0.013 m (RISE K72), -0.022 m (Monza K144): the OCP corridor check is every 4 m on the spline, the verifier every 2 m",
+   "evidence_2026-12-03": "K192 ds10 reevaluation gap 0.49 percent (below 1 percent), but feasibility fails on envelope and fine-path utilisation, so no plan from K192 is accepted."
+  },
+  {
+   "item": "track limits with the full car envelope against RAW road edges",
+   "result": "FAIL_AT_OWNER_RULE",
+   "evidence": "car rectangle half-width 0.95 + clearance 0.10 + half-length 2.75 (ASSUMED); K48 runs: margins 0.0001 to 0.0457 m; catalunya and spa plans fail the boundary check by a few cm (see plans_summary_r3b.json, plans_summary_r3c.json); next step is extra_margin_m in solve_spline_line",
+   "evidence_2026-12-03": "Owner rule: boundary margin must be >= 0. The study's -0.01 m tolerance is looser than the owner rule and is NOT used to pass; every K>=96 ds10 run fails it (-0.003 to -0.022 m). Intended fix: extra_margin 0.03 m and OCP corridor check 2 m (ASSUMED), not yet run."
+  },
+  {
+   "item": "g-g-v to 100 m/s",
+   "result": "STOPPED (not possible without world/src changes)",
+   "evidence": "world/scripts/parc/ggv-export.ts measures the pinned F12026CarSim (steady-state speed hold on a flat pad); it is not an aero/power model. Run 19547 with knots 15..100 (outputs/w5/ggv_to100/): measured to 80 m/s (lateral 33.4 at 80, below 44.8 at 75: the car sags), 85 m/s straight values only (drive -0.11), all of 88, 90, 95, 100 dropped: no steady speed hold (the car cannot reach those speeds; its top speed is about 84 m/s in the independent profile). No padding done. ggv_adapter now truncates null knots instead of crashing. Policy effect on the independent lap of the same line: Monza 99.92 s (cap 75 m/s) vs 97.59 s (hold_last_clip_drive, up to 85 m/s, ASSUMED lateral hold); RISE 95.64 vs 94.59 s. Owner decision (85 m/s policy) still open"
+  },
+  {
+   "item": "implicit trapezoid integrator default, six styles as objectives/constraints, car hash from g-g-v export, D44",
+   "result": "PASS",
+   "evidence": "spline_line.py: implicit trapezoid in v^2; styles via grip cap (constraint), tyre weight (objective), lateral bands (constraints), terminal energy rule in plan_energy; plan car hash = g-g-v manifest car hash ca1ca55. Energy per style on Monza and RISE (scripts/w5_energy_styles.py, outputs/w5/spline/energy_styles_*.json): store stays in [0, usable window], balance residual 9e-16 MJ, deployment under the rule cap (largest excess 2.7e-6 kW, numerical), harvest under the recharge limit, D44 end rule met by all six styles (qualifying ends at 0, race pace, tyre saving, attack and defend end at 2.0 = start, energy saving ends at 2.3 = start + margin). Style order tyre_saving >= race_pace >= qualifying holds. Race pace, energy saving, attack and defend lines coincide with qualifying lines at the proposed weights (the tyre weight 0.02 does not move the line): differences are in the energy rule only. Limitation for W6: ICE/ERS not coupled, schedules on a fixed speed profile (MODELLED, start energy 2.0 MJ ASSUMED)"
+  },
+  {
+   "item": "World adapter hook applied (owner yes 2026-12-03) and inert without targets",
+   "result": "PASS",
+   "evidence": ".parc/handoff/PROPOSED_W5_ADAPTER.diff applied as written to world/src/lib/sim/ai/drive-plan.ts and ai-opponents.ts; the convention header line (a comment) added to drive-plan.ts and the ai-opponents.ts header extended (lead request); PATCHES.json regenerated by scripts/rules/write_world_patches.py; determinism-audit.json line numbers of 5 ai-opponents.ts entries moved by +8. HPC job 19583: verify-lab-targets all checks passed, verify-rules-hooks passed, tests/world test_world_patches 23 passed. Canonical race hash on the HPC a484ec01... is identical before (outputs/w4_hpc/canonical.txt) and after the hook; the Mac value dcad55fe... could not be re-run (owner rule: solver and test runs on the HPC only). Existing citation failure order.track_data_sets src/lib/track-data.ts:239 is unchanged and not caused by the hook"
+  },
+  {
+   "item": "plan with wrong hashes rejected, valid plan accepted",
+   "result": "PASS",
+   "evidence": "world/scripts/parc/verify-lab-targets.ts (wrong track, wrong car, null plan hash, null World hash, failed solver, wrong AI grid length all rejected; matching plan accepted); tests/lab/test_w5_plan.py (Python side)"
+  },
+  {
+   "item": "plans driven in the World; path, speed, lap-time gap reported separately",
+   "result": "DONE_NOT_ACCEPTED",
+   "evidence": "world/scripts/parc/lab-plan-drive.ts, K48 ds20 qualifying plans (outputs/w5/spline/drive_r3, drive_r3b, drive_r3c), no off-track frames, no wall hits: RISE world 98.04 s vs plan 96.62 (+1.47 percent, path max 3.98 m, rms 0.43 m, speed rms 1.51 m/s); Monza 102.09 vs 101.47 (+0.61, 0.67, 0.12, 1.39); Silverstone 116.19 vs 115.66 (+0.46, 0.53, 0.12, 1.39); Spa 127.69 vs 127.24 (+0.35, 0.78, 0.14, 1.30); Catalunya 97.18 vs 96.58 (+0.61, 2.35, 0.28, 1.40); Spielberg 81.23 vs 80.94 (+0.36, 0.58, 0.12, 1.43). Proposed World tolerances (path max 1.0 m, rms 0.4 m, speed rms 2.0 m/s, gap 2 percent): RISE path max 3.98 m and rms 0.43 m, Catalunya path max 2.35 m exceed them. Race-pace plans drive identically to qualifying plans. MODELLED. Note: the rules and g-g-v hash checks in the runner compare the files the plan was built from (no rules profile in a solo drive)",
+   "evidence_2026-12-03": "Drift analysis (outputs/w5/drift_analysis_2026-12-03.json, MODELLED, offline): plan encoding error max 0.81 m / rms 0.19 m (RISE); the 3.98 m path error is tracker error on the commanded offsets, location not known (no trace). Hypotheses H1 (lateral slew near s 720 m at 73 m/s) and H2 (tight corner near s 1302 m) need a per-station trace."
+  }
+ ],
+ "findings": [
+  "The old Monza 82.15 s and RISE 87.0 s were optimiser artefacts. With the consistent reference and spline line the optimiser says 100.6 to 101.5 s (Monza) and 96.1 to 96.6 s (RISE) at K48 and the independent profile says 99.9 and 95.6 s. The World drives the Lab's Monza plan in 102.09 s (its own AI plan: 97.875 s in the W4 gate). The 75 m/s cap costs about 2.3 s on Monza (97.59 s with hold_last_clip_drive on the same line).",
+  "The line keeps getting faster with K (Monza 99.04 s at K96 to 97.34 s at K144, ds10). Whether that is a real optimum or a smoother way of cutting the narrow chicanes of the smoothed reference is not yet settled; the verifier says the lines are legal to a few cm.",
+  "IPOPT is sensitive here (piecewise-linear g-g-v table): some K fail cold with the default options; solve_spline_line_robust tries adaptive mu, default and bound relaxation in turn and records the attempts. Continuation in K from the previous solution converges everywhere tried; every reported run ended Solve_Succeeded.",
+  "Tracking in the World is dominated by speed-targets the World car cannot hold at 100 percent of the exported grip, not by the path (path rms 0.12 to 0.43 m): gap 0.35 to 1.47 percent.",
+  "Reference smoothing sigma 8 m leaves kappa_max 0.091 (Monza), 0.102 (Spielberg) and 0.082 (Spa) above what the 15 m/s knot can carry (0.081); the optimiser straightens these but the centreline-QSS initialiser is clipped. sigma is ASSUMED.",
+  "HPC canonical race hash a484ec01 differs from the Mac hash dcad55fe (platform); both unchanged by the W5 hook where measured."
+ ],
+ "owner_open": [
+  "Freeze (or revise) the proposed verification tolerances in config/lab/w5_study.json spline_line block after K and mesh convergence is shown",
+  "85 m/s knot policy: cap_at_last_valid (75 m/s) vs hold_last_clip_drive (ASSUMED lateral hold, 85 m/s); 100 m/s grip data cannot come from the exporter (stopped)",
+  "Car half-length 2.75 m (new ASSUMED) and half-width 0.95 m, clearance 0.10 m",
+  "Reference smoothing sigma 8 m (ASSUMED); does the owner accept smoothing the centre line positions the Lab optimises on?",
+  "D44 integrator: the spline line uses the implicit trapezoid (as before); Heun is used only in the verifier",
+  "Whether IPOPT status Restoration_Failed_at_KKT_point may ever be accepted in a plan (plans require Solve_Succeeded; all reported runs used Solve_Succeeded)",
+  "world/src: drive-plan.ts now carries a Modified-by header line (lead request)"
+ ],
+ "findings_2026-12-03": [
+  "Job 19605 (Monza K192 ds10) completed. Verified lap keeps falling with K: 99.04 (K96), 97.34 (K144), 96.27 (K192) s. Not converged; K is not raised further until the parameterisation and regularisation diagnostics run.",
+  "Knot rule: at ds10 the registered rule L/K >= 3 ds bars K>=208 on Monza and K>=192 on RISE; at ds5 all sweep K are legal. The sweep script records these as NOT_RUN rather than skipping them silently.",
+  "Envelope: every K>=96 ds10 run fails the owner boundary rule (margin >= 0). The study's -0.01 m tolerance would allow up to 1 cm outside the envelope; it is reported, not used. Owner to decide whether to replace it.",
+  "Fine-path lateral utilisation of the OCP profile rises with K (1.045, 1.059, 1.074) and the longitudinal excess rises (5.4, 7.4, 10.2 m/s2): the extra lap time is bought with sub-mesh envelope excess. The verifier does not report this on its own profile.",
+  "Verifier ds2 to ds1 changes are 0.04 to 0.14 s, above the 0.05 s tolerance at K144: the verifier is itself resolution-limited at the level of the K-steps being tested.",
+  "Regularisation: control_smoothing_weight 1e-5 acts on second differences of control points, divided by K and the width scale squared. The weight is small against the objective; the size of its effect has not been measured. Diagnostics (weights 1e-2 and 1, subsample 4, sigma 4) are written in scripts/hpc/w5_convergence_jobA.txt and not yet run.",
+  "Solver speed: the dense basis matrices (4-banded B-spline) make the Jacobian dense; K192 ds10 took 3.2 h. A sparse-basis change was made to spline_line.py and reverted before any check (the solver is unchanged); a reproduction check (K24 ds20 cold OCP 101.7055, K96 ds10 cold OCP 99.7313) is needed before it is used.",
+  "HPC: general QOS caps each job at 12 h (not 7 days). The sweep needs chains split across jobs or a faster solver.",
+  "Styles: no real tyre objective (grip cap plus proxy term). race_pace, energy_saving, attack and defend coincide with qualifying at the ASSUMED weights. attack has no overtake zones and defend has no lateral band at defaults; opponent behaviour is unsupported. tyre_saving's OCP lap cost (Monza +1.86 s) is not confirmed by the verifier (+0.01 s) and its RISE solve ended Restoration_Failed_at_KKT_point; its reevaluation gap on Monza is 3.3 percent (fails 1 percent).",
+  "Drift: plan encoding is not the cause of the 3.98 m RISE path error (0.81 m max). The sigma-8 smoothing displacement (2.0 m max, raw to reference) is absorbed by the re-projection of offsets, so it should not appear as path error; it does change the planned-lap gap. Catalunya cannot be checked offline (no line file saved).",
+  "Blocker: a combined sync-and-submit command was denied by the auto-mode classifier. No job was submitted by this builder in this session after that point."
+ ],
+ "findings_2026-12-03_diagnostics": [
+  "Sanity (job 19824, COMPLETED): K24 ds20 cold, corridor 4 m, no extra margin: OCP 101.70552 and verifier 100.11106 reproduce the r3 reference (101.7055 / 100.1111). The chain script and the solver default path are verified against the study.",
+  "Experiment B0 (control, job 19829 lane 1, Monza K96 ds10 cold qss start, corridor 4 m, extra margin 0, smoothing 1e-5, sigma 8): OCP 99.7313, verifier 99.0410 (ds1 99.0798), boundary -0.00266 m, grip util 1.0446, longitudinal excess 5.36 m/s2, jerk 0.0061 1/m2. FAIL (envelope, grip, longitudinal). Reproduces r4.",
+  "Experiment B (smoothing weight): 1e-2 gives OCP 99.9485, verifier 99.2659, boundary -0.0275 m, util 1.0346: FAIL (worse envelope). Weight 1 gives OCP 100.8125, verifier 100.0884, boundary +0.00241 m (envelope PASS), util 1.0321 and longitudinal 4.18: FAIL on grip and longitudinal. Stronger smoothing trades about 1 s of verified lap for envelope feasibility; it does not reach grip <= 1 at this K.",
+  "Experiment C (sigma 4): OCP 103.1932, verifier 102.4801, boundary -0.0324 m, util 1.1027, longitudinal 7.39: FAIL and worse on every gate. A less smoothed centreline does not help this formulation.",
+  "Experiment A (adaptive constraint insertion): round 0 equals B0. Rounds 1 to 5 did not complete: the job wrote 'Disk quota exceeded' on the HPC home (OSError errno 122) and the lane crashed. Not evaluated.",
+  "Experiment D (corridor 2 m plus extra margin 0.03): not completed (same quota failure in lane 1 after B0). Not evaluated.",
+  "RISE baseline K96 ds10 (job 19830): OCP 92.6364, verifier 92.2236, boundary -0.0130 m, util 1.0131, longitudinal 2.46: FAIL. RISE adaptive run not completed (quota).",
+  "World trace (job 19830, RISE K48 ds20 plan, lab-plan-drive --trace): the largest tracking error is 3.98 m at s about 4675 m, not at 720 m or 1302 m. There the plan sweeps the commanded offset from +4.9 m to -4.9 m in about 200 m at about 50 m/s; the car lags about one second, peaks at error -3.98 m (commanded +4.26, car +0.34), and steer is small (0.05). Errors at s 720 m (0.29 m max) and 1302 m (0.33 m max) are small. Hypotheses H1 (lateral slew at 720 m) and H2 (corner at 1302 m) are refuted; the cause is World tracker lag on the large fast lateral sweep. Path error in the drive reproduces 3.98 m exactly.",
+  "Formulation: no experiment A to D gives a feasible configuration at K96 ds10. None is stable or in a position to be checked for mesh (ds20 vs ds10), starts, or K96 to K144 stability. The formulation is the problem (lateral and longitudinal excess persists in every run), so K is not raised.",
+  "BLOCKER: HPC home disk quota is exceeded (errno 122). The owner must free space or raise the quota before the remaining runs (A rounds, D, stability checks, RISE adaptive) can finish. No outputs were deleted, per the owner's rule."
+ ],
+ "findings_2026-12-05": {
+  "status": "NOT_PASSED (unchanged). Monza K-sweep at ds 5, D settings: K192, K256, K320 solved; NOT converged; RISE not run.",
+  "job_log": "outputs/w5/hpc_jobs_w5.json (20137 TIMEOUT at 12 h after K256; 20252 K320 warm from K256, COMPLETED)",
+  "outputs": "outputs/w5/ksweep_2026-12-05/",
+  "rows": [
+   {
+    "K": 192,
+    "verifier_lap_s": 96.281,
+    "margin_m": 0.0256,
+    "verifier_util": 1.0114,
+    "ocp_util": 1.0209,
+    "start": "cold"
+   },
+   {
+    "K": 256,
+    "verifier_lap_s": 94.284,
+    "margin_m": 0.0196,
+    "verifier_util": 1.0297,
+    "ocp_util": 1.0332,
+    "start": "warm from K192 (same chain, job 20137)"
+   },
+   {
+    "K": 320,
+    "verifier_lap_s": 94.11,
+    "margin_m": 0.0142,
+    "verifier_util": 1.0137,
+    "ocp_util": 1.0349,
+    "start": "warm from K256 line (job 20252)"
+   }
+  ],
+  "convergence": "verifier lap change K256->K320 = -0.174 s (tol 0.05 s): FAIL. Verifier util > 1 at all K: FAIL. Margin >= 0 at all K: PASS.",
+  "path_change": "NOT computed: the warm-line K320 run has no in-chain previous K, so the chain writes no path-change fields. Needs a separate offset comparison.",
+  "open": "K320 not converged; per rule, stopped (no K>320). Lap still falling ~0.17 s per K step. Util > 1 is a feasibility failure under the verifier.",
+  "solver_maths_or_tolerances_changed": false,
+  "mesh_ds_used": 5.0
+ }
+}

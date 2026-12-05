@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ses_01M92FPNH02VK4S8BRSY7PKGFG",
+  "team_id": {
+    "value": null,
+    "reason": "Track A reference configuration; no team owns it in the source."
+  },
+  "kind": "event",
+  "track_version_id": {
+    "value": null,
+    "reason": "No platform track_version is registered for Monza; the native circuit key is in external_refs.track_a_circuit_key."
+  },
+  "name": "Italian Grand Prix",
+  "year": 2024,
+  "round": 16,
+  "date": "2024-09-01",
+  "session_names": ["Practice 1", "Practice 2", "Practice 3", "Qualifying", "Race"],
+  "external_refs": {
+    "track_a_race_id": "2024_monza",
+    "track_a_circuit_key": "monza",
+    "track_a_event_format": "conventional"
+  },
+  "source": {
+    "system": "track_a_race_config",
+    "path": "config/races/2024.yaml"
+  },
+  "provenance": {
+    "evidence_class": ["DOCUMENTED"],
+    "native_labels": [],
+    "caveat": "Race configuration file (event identity and session list). Not a timing feed and not a result."
+  },
+  "limitations": [
+    "Identity only: this file holds no lap, driver, timing or car-data values."
+  ],
+  "notes": "Source: config/races/2024.yaml, the entry with race_id 2024_monza (round 16, event_name Italian Grand Prix, circuit_key monza, event_format conventional, race_date 2024-09-01, sessions listed in order). It is read through tests/synth.py race_cfg, which resolves 2024_monza from config/races because FIXTURE_RACES has no 2024_monza entry. Not copied: the PIA, LEC and NOR driver, lap and stop data in tests/synth.py (STRATEGY_RACES) and tests/conftest.py. That data is synthetic (SYNTHETIC) and is not real. Minted for this fixture, not in the source: session_id ses_01M92FPNH02VK4S8BRSY7PKGFG. The DOCUMENTED classification of a repository config is this fixture's choice; see open questions."
+}

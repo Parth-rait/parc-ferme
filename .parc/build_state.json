@@ -1,6 +1,6 @@
 {
-  "phase": "W0",
-  "updated": "2026-11-26",
+  "phase": "W3 (fresh builders); W2 closing (T10 running)",
+  "updated": "2026-12-01",
   "owner_rules": "BUILD_PROMPT.md <owner_rules>: no git writes, ask before any git/delete/markdown change, owner commits and accepts",
   "owner_decisions": {
     "libracorsa_pin": "70b4bf7fb42e410c91782687f49af1bb3ae0161b (owner confirmed 2026-11-25; owner handles legal)",
@@ -12,7 +12,110 @@
     "plan_md_12_car_edits": "owner approved 2026-11-26 the exact PLAN.md 22->12 table; applied (10 edits). PLAN now cites D45, which DECISIONS.md does not have yet: asked owner",
     "world_notices": "owner approved 2026-11-26: world/UPSTREAM.md and world/ASSETS.md written from drafts; LICENSE sha matches; 20/20 public files have rows",
     "sound_suites_H11": "owner 2026-11-26: leave for now",
-    "gate_report_location": ".parc/gates/W0.json (owner approved)"
+    "gate_report_location": ".parc/gates/W0.json (owner approved)",
+    "librecorsa_choice": "owner 2026-11-26: stay on MIT 70b4bf7; learn from newer AGPL code (VSC, 2026 ERS) and write our own; no code blocks copied",
+    "jsonschema_dev_dep": "approved by owner 2026-11-26; builder C adds it with pyarrow",
+    "decisions_D45_D46": "approved by owner 2026-11-26; written to docs/DECISIONS.md (table rows + sections)",
+    "w1_docs_placement": "owner: show exact text first when the drafts are final",
+    "fia_documents": "owner asked 2026-11-26 to add them: downloaded Section C Iss 21 (2026-10-19, 254 pp, sha256 698d14b6...) and Section B Iss 09 (2026-10-01, 101 pp, sha256 5e156f50...) from fia.com into references/fia/ (gitignored) with SOURCES.json",
+    "w2_tyre_model": "owner 2026-11-26: yes - W2 adjusts the tyre thermal settings as needed and gives each compound its own temperature and wear behaviour; these are inherited-file edits, so the exact change is shown to the owner before it is applied",
+    "2026-11-26_batch": {
+      "w2_hooks": "approved (PROPOSED_PATCHES.diff, 5 hooks)",
+      "w2_assumptions": "accepted all as ASSUMED: equal split, LHV 39.5, 769 kg, RISE 8.5 MJ/no restricted sectors/1 s, drop 9 MJ deploy cap, 0.5 MJ as recharge, derating out, legacy rule files kept as generated copies, C5.2.2 lap ends at pit entry",
+      "ts_checker": "(a) contracts/ts package with Ajv",
+      "w1_docs": "approved: docs/WORLD_MODEL.md (PARTIAL, INCOMPLETE badge kept for the architecture gate) and docs/LLD.md 5.5 replaced; W0 accepted; ggv protocol approved"
+    },
+    "hook_fixes": "owner approved 2026-11-27: second DC cap after turbo-lag fill; H5 via exact crank-power field",
+    "hook_fix_diff_2026-12-01": "owner: yes, apply the exact 41-line diff (scratchpad handoff/hook_fixes.diff) since builder B's copy check was clean (tsc no worse, hooks-off race hash dcad55fe unchanged, C5.2.12 violations 116 -> 0)",
+    "eta_thermal_2026-12-01": "owner: 0.50, status ASSUMED",
+    "2026-12-01_batch": {
+      "upstream_md_fix_line": "approved and added to world/UPSTREAM.md (Patched upstream files section)",
+      "contracts_py": "keep; docstring marks it superseded by export contract v1",
+      "t11_tolerances": "ACCEPTED with lap time 2% (was proposed 3%)",
+      "hook_fix": "applied",
+      "eta_thermal": "0.50 ASSUMED"
+    },
+    "t8_2026-12-01": "owner: 'accept what you want, do T8': lead accepted the T8 table as drafted (scratchpad sonnetB/T8_TABLE.json): medium x1.2 / hard x1.3 core heating, per-compound wear curves, 769 kg mass, all ASSUMED; the lap-time cost test (T8-c) runs before the wear curves are final and the owner may veto",
+    "pace_2026-12-01": "owner: do T8, run T10, write the W2 report, start W3 today; ask the owner when stuck on events",
+    "audit_power_tolerance_2026-12-01": "owner: option (a) a declared numerical tolerance in the audit for DC power caps (0.5%, labelled integration residual; raw and classified both reported); no World hook changes for now",
+    "team_parallel_2026-12-01": "owner: the two Sonnets never work on the same thing; parallel, separate work streams",
+    "w3_plan_2026-12-01": {
+      "answer": "owner: accept all (questions 1-10 of scratchpad w3/W3_PLAN.md section 7), start W3; get a ChatGPT second opinion on the plan",
+      "values": {
+        "vsc_factor": "0.714 ASSUMED (D05 prior)",
+        "sc_factor": "0.625 ASSUMED (D05 prior)",
+        "min_hold": "VSC 2 laps, SC 4 laps ASSUMED",
+        "vsc_end_delay_s": 12.5,
+        "triggering": "scripted default; optional seeded random stream race_control; none control",
+        "pit": "loss measured vs bypass; lane 600 m at 80 km/h; stationary 2.5 s ASSUMED; merge headway 1.0 s ASSUMED",
+        "pit_lane_kph": "80 (B1.6.3a)",
+        "race_laps": "58 derived by test (B2.5.2), SOURCED_UNVERIFIED",
+        "tyre_sets": "2H/3M/8S, max 13 dry used, two-spec rule, no extra mandatory spec",
+        "red_flag": "UNSUPPORTED refusal",
+        "hooks": "W3-H1..H6 approved in principle; exact diffs shown before applying",
+        "lld_5_5": "amendment text shown before writing",
+        "out_of_v1": "unlapping, blue flags, penalties, formation lap, 90% rule, Low Grip"
+      }
+    },
+    "w3_chatgpt_items_2026-12-01": "owner: accept all: VSC as per-sector minimum time (green sector time / 0.714); pit merge deadlock guard (yield only to cars arriving from behind, max hold); pit loss as local entry-to-rejoin counterfactual with frozen systems stated",
+    "pace_2026-12-01b": "owner: re-checks fast and lean; close W2 once targets are met; test more only where a problem shows; move on to W3 and later phases",
+    "builder_rotation_2026-12-01": "owner: finish W2 and its report on the current builders; store builder context cheaply (handoff JSON); then fresh builders (same architecture: Opus lead, Haiku readers, 2 Sonnet builders) start W3 from the handoffs",
+    "w3_s1_diff_2026-12-01": "owner: yes, apply PROPOSED_PATCHES_W3_S1.diff; start W3 with fresh builders, as efficiently as possible",
+    "upstream_md_2026-12-01b": "owner: 'do it' for the shown UPSTREAM.md diff; standing permission for W3: the lead may update world/UPSTREAM.md to record owner-approved W3 hooks without asking again (other Markdown still needs the owner)",
+    "testing_pace_2026-12-01": "owner: be efficient, complete W3, don't get stuck on testing",
+    "w3_s2_diff_2026-12-01": "owner: yes apply PROPOSED_PATCHES_W3_S2.diff (recoveryKeepsTyres, countPasses !removed); accept max_merge_hold_s = 30 s ASSUMED",
+    "w3_close_w4_2026-12-01": "owner: complete W3 autonomously (owner sees results later); use the HPC if required (not set up: setup.py not run, so local 8-core Mac is used); review with ChatGPT to make it work; at W3 close store only the W3 context W4 needs, then start W4 with a fresh architecture (Opus lead, Haiku readers, 2 fresh Sonnets)",
+    "w1_gate_2026-12-01": "owner: W1 gate accepted",
+    "wording_22_vs_12": "owner: BUILD_PROMPT/D30 22-car wording to be changed later",
+    "git_commands_2026-12-01": "owner: when giving git commands, account for the CLAUDECODE guard: prefix with `unset CLAUDECODE` (owner's terminal inherited it)",
+    "stuck_cars_2026-12-01": "owner: simplest fix: a recovered car must drive away again (keep tyres); rerun the gate on the HPC; keep a standing check so a race that stalls or cars that stop are detected and diagnosed; reward system for wins/pace/strategy: question raised, lead recommends later (see notes)",
+    "dnf_dns_2026-12-01": "owner: a retired car is DNF (or DNS if it never started); that finishes its race automatically; the gate classifies finished/DNF/DNS",
+    "merge_exit_accel_2026-12-01": "owner: 'do others as you want' -> lead accepts merge_exit_accel_mps2 = 8 m/s^2 ASSUMED",
+    "tumftm_clone_2026-12-01": "Owner allowed the lead to clone TUMFTM racetrack-database for this task only (rules unchanged). Cloned --depth 1 to data/sources/tumftm/e59595d1f357/ (commit e59595d1f3573b30d1ded6a08984935b957688e0, 2021-09-18); data only, never executed, data/ never committed; LGPL notices kept.",
+    "field_mapping_2026-12-01": "Owner: fictional team/driver names stay (invariants 11/12) until telemetry data exists. Wants the 12-car field = 6 fictional teams x 2 drivers, each modelled on a real-world inspiration (car brand/team -> fictional team), half the real grid; inspirations and settings recorded so they can be calibrated from telemetry later. Owner may supply Elo-like ratings. Pending owner input: which 6 teams, whether inspiration labels may live in a non-displayed config field.",
+    "field_2026_values": "ACCEPTED by owner 2026-12-01: config/world/field_2026.yaml (sources, formulas 1-6, team car levels, 12 drivers). Display names pending; wire into World after the crash fix; floor 0.936 to be re-tested.",
+    "field_2026_names": "Owner approved the proposed fictional names 2026-12-01 (written into config/world/field_2026.yaml) and asked that this field be used for the W3 gate re-run.",
+    "rebrand_2026-12-01": "Owner: rebrand the World app as Parc Fermé (name, titles, home, menus, links -> https://github.com/Parth-rait/parc-ferme); About page is Parc Fermé with one credits section \"Built alongside LibreCorsa\" (AGPL-3.0, pinned commit, asset credits); LibreCorsa named nowhere else in UI; experience shows only licensed content (RISE + f12026 prototype); local only, not deployed. Builder A proposes .parc/handoff/PROPOSED_REBRAND.diff; owner approves before apply (inherited-file rule). | APPLIED 2026-12-01 by lead after owner yes (\"apply changes\"); PATCHES.json regenerated; test_world_patches 12 passed; src tsc clean. Owner: will not commit yet; lead never commits. | Checks: race hash dcad55fe unchanged; determinism-audit citation order.track_data_sets re-pointed 230->239 (track-data.ts shifted); npm run verify stops at known bank-layers (sound excluded by licence, owner: leave).",
+    "design_language_2026-12-01": "Owner: refresh UI design language after a Behance F1 website concept (colours, buttons, systems), keep it as easy as before, do not break UI. Look only, no F1 marks. Builder A proposing .parc/handoff/PROPOSED_DESIGN.diff + before/after screenshots; apply after owner yes. | APPLIED 2026-12-01 after owner yes (\"works pls implement it\"): PROPOSED_DESIGN.diff (13 files) + big-shoulders-display-variable.woff2 (SIL OFL) into world/src/app/fonts; PATCHES.json regenerated; test_world_patches 12 passed; src tsc clean; race hash dcad55fe unchanged (all checks passed); no citation moved. Open: placeholder grey 3.8:1; home hero images absent (pre-existing).",
+    "builders_reset_2026-12-02": "Owner: clear Sonnet builders; save last two contexts (.parc/handoff/W3_WORLD_BUILDER_HANDOFF.json, W3_DESIGN_BUILDER_HANDOFF.json); fresh Sonnet for the repair revision only; design PARKED (owner unhappy; v2-v5 proposals unapplied, kept). Repair revision (owner GO with conditions): repair_only default, repair_plus_tyres option, selective repair (wings/bodywork; puncture forces tyres; suspension unrepairable), rejoin safety report, crash caps off, rules frozen, 20-lap validation on the Mac (lead: cheapest tokens, no queue), HPC 58-lap only after owner review.",
+    "w3_close_2026-12-02": "Owner: close W3 with race_stability as open FAIL (gate unchanged), stability to W7; start and complete W4 from 2026-12-03 with fresh builders. Gate report .parc/gates/W3.json; handoff .parc/handoff/W4_START_HANDOFF.json",
+    "w4w5_followups_2026-12-03": "Owner approved: W4 follow-ups (menu, ASSETS rows shown first, pit laneLengthM, older layouts labelled, no min width, fix Monza energy bug); W5 spline line + mandatory independent verification, control-point convergence, ggv to 100 m/s only from the car model, keep trapezoid/styles/simple ICE-ERS; tolerances not frozen yet",
+    "w5_adapter_diff_2026-12-03": "Owner YES to the exact .parc/handoff/PROPOSED_W5_ADAPTER.diff (drive-plan.ts + ai-opponents.ts), shown in chat",
+    "order_2026-12-03": "Owner approved order: W4 follow-ups + W5 now; then W6 corpus on HPC + freeze split (owner signs split); W6 models/strategy; then W7",
+    "w3w4w5_round_2026-12-03": {
+      "w4": "yes to menu diff, Red Bull Ring clash (keep upstream entries untouched, give our TUMFTM pack a distinct id), 20 ASSETS rows with per-row verified source",
+      "w5": "Option A: g-g-v validated domain capped at 75 m/s, no hold/extrapolation; laps labelled model-domain-limited; K 144-256 sweep at two meshes approved with path/feasibility metrics; boundary violation = fail; styles: distinct objectives not forced distinct lines; investigate RISE/Catalunya drift, do not loosen 1 m",
+      "w3": "reopened as root-cause investigation: VRS lap-1 trace (alone / no car collisions / full field), DNS->DNF classification, damage-vs-spin timelines HDJ ALN LCL, pair timelines STL/SNZ NRR/HMD; racecraft experiment stays off; no damage multiplier changes without evidence; gate thresholds unchanged",
+      "telemetry": "option C (physics model fitted to 2026 telemetry) for W6; source not yet given; keep 75 m/s cap meanwhile",
+      "builders": "three Haiku builders (effort high), one each for W3, W4, W5, managed by Opus"
+    },
+    "w5_diagnostics_2026-12-03": {
+      "hpc": "scoped YES: sync_to_hpc.sh, designated host, sbatch of repo job scripts, status/log/result retrieval; sync and submit as separate commands; no arbitrary remote shell, no deleting outputs, no cancelling jobs without approval, no HPC config changes, max 12 h jobs, keep job ids and logs",
+      "w5": "run 4 cause-finding experiments at K96 baseline (A denser checks WITH adaptive constraint insertion + re-solve, B stronger line smoothing, C less centreline smoothing, D tighter edge margin), one factor each; full 144-256 sweep deferred; if formulation is wrong, investigate formulation, not more K",
+      "acceptance": "zero boundary violation (full 1.05 m envelope), zero grip excess between points, independent lap within tolerance, mesh + initial-guess stability, smooth feasible path; faster but infeasible = FAIL",
+      "open": "tyre_saving unsupported (no tyre-wear objective); attack/defend unsupported (no opponent); RISE World tracking error at ~720 m and ~1300 m investigated separately from Lab path accuracy; W5 stays NOT_PASSED"
+    },
+    "yes_all_2026-12-04": {
+      "w4": "ODbL rows (TUMFTM LGPL-3.0 + (c) OpenStreetMap contributors ODbL 1.0 on derived GLB/track_data; manifest.json MIT; LICENSE files unchanged) applied to world/ASSETS.md; platform-keyed canonical hash (Mac dcad55fe, HPC linux a484ec01); audit citation line 239->244",
+      "w3": "cancel dead jobs 19823 19836 19837",
+      "w5": "go ahead with formulation fix (same grip model in OCP and verifier) and on through convergence, plans (spielberg_tumftm), re-drive; owner still freezes tolerances",
+      "w6w7": "fresh Haiku builders started 2026-12-04"
+    },
+    "reset_2026-12-04": "all builders stopped; W3 and W4 left as done (W3 partial: task1+2 answered, tasks 3-4 open; W4 complete except 12 brand/livery ASSETS rows drafted); fresh Haikus: W5 grip-model consistency fix only, W6 tests+pilot+cost, W7 fix failing metamorphic tests; minimise tokens",
+    "w2_accept_2026-12-04": "owner accepted W2",
+    "w5w6_parallel_2026-12-04": {
+      "w6": "full corpus 378 races, normal AI, packed jobs, up to 3 HPC slots; raw traces gzipped on /scratch, summaries in home; quality report + manifest; NO training, split stays proposed until owner approves",
+      "w5": "1 HPC slot; Monza K192/256/320 ds5 under D settings, then RISE if converged; no plans/World drive until Opus reviews the maths; no tolerance freeze",
+      "w7": "paused by owner",
+      "usage": "owner asked to minimise token usage"
+    },
+    "learning_experiments_2026-12-04": {
+      "L1": "EXPERIMENTAL RL pit-strategy learner (Q-learning + REINFORCE, numpy) on the Lab synthetic race model, vs w6 oracle; plug points for live telemetry/dashboard (LiveTelemetrySource, ReplayTelemetrySource, SimulationMapper, schema) - no networking",
+      "L2": "EXPERIMENTAL crash-reduction policy search (CEM over racecraft knobs) on short World races, held-out seeds+circuit; --racecraft-file flag in race-export.ts (our file, default byte-identical); in-game AI mode only as PROPOSED diff",
+      "priority": "W6 corpus jobs first; each learner max 1 HPC job",
+      "inspiration": "CARLA DRL repo as concept only, no code copied"
+    },
+    "w6_damage_off_2026-12-04": "Option A: 12-car corpus runs with --damage off so contact retirements do not swamp strategy data; 6-car keep reduced; finished damage-reduced races kept and flagged; crash problem handled separately by crash learner"
   },
   "preflight": {
     "hook_live_proof": "UNPROVEN: the probe was blocked by the auto-mode classifier; owner should open /hooks or restart and ask for a re-test",
@@ -187,6 +290,318 @@
         "engine.py check logic is not part of the validator hash",
         "verify_completed engine check is optional (extra_check)"
       ]
+    },
+    {
+      "id": "W0-gate",
+      "title": "W0 exit gate on the committed tree; report .parc/gates/W0.json",
+      "tier": 2,
+      "status": "ACCEPTED by owner 2026-11-26",
+      "evidence": {
+        "lab_verify": "312 passed; ruff clean; architecture 21/22 (Track A file, owner: ignore)",
+        "world_verify": "89 run: 85 pass; bank-layers, car-sounds fail (sound excluded by licence, owner: leave); setup-sheet, tyre-thermal killed at 300 s, rerun pending",
+        "repro": "2 fresh runs COMPLETED, both race.json sha256:dcad55fe..., verify_completed [] both",
+        "network": "7 passed",
+        "notices_test": "tests/world/test_world_notices.py 2 passed; red shown on altered copies"
+      }
+    },
+    {
+      "id": "W1-a",
+      "title": "Export contract v1: JSON Schemas in contracts/jsonschema/v1, Pydantic models, drift test, Python invariant validators",
+      "tier": 1,
+      "status": "done, verified by lead; ChatGPT review pending (batched with W1-b/c)",
+      "changed": [
+        "contracts/jsonschema/v1/*.schema.json (11) + INDEX.json",
+        "src/parc/world/contracts.py",
+        "src/parc/world/export_checks.py",
+        "tests/world/conftest.py",
+        "tests/world/test_contracts.py (150)",
+        "tests/world/test_export_checks.py (95)"
+      ],
+      "evidence": "lead re-run 245 passed; lead mutations: drop duplicate_key -> 8 fail; allow equal trace times -> 1 fail; control 245 pass",
+      "open_for_owner": [
+        "jsonschema as a dev dependency (14 instance tests importorskip; installed only transitively via experiments extra)",
+        "old src/parc/lab/contracts.py (schema 1.0, kph, hard-coded 4 MJ/350 kW) superseded; reconcile later",
+        "Parquet shape for nested trace channels (struct vs flattened)"
+      ]
+    },
+    {
+      "id": "W1-b",
+      "title": "World export runner (new world/scripts/parc/race-export.ts): per-lap, intervals, grid, race control, weather, traces; read-only sampling, race unchanged",
+      "tier": 1,
+      "status": "done, verified by lead (re-ran seed 1: race.json dcad55fe identical, laps/grid/intervals hashes match builder's; world manifest 682 OK); ChatGPT review pending",
+      "changed": [
+        "world/scripts/parc/race-export.ts (new)",
+        "world/scripts/parc/verify-race-export.ts (new)"
+      ],
+      "findings": [
+        "field update is 120 Hz; 500 Hz physics sub-steps not readable without an inherited edit",
+        "sim.rollRad/pitchRad are constant 0 in this car; attitude from quaternion",
+        "cars creep back ~0.5 mm on the grid",
+        "traces at 120 Hz: 469 MB JSON for 2 laps x 12 cars",
+        "reads private field members (cars, yellowS) read-only"
+      ]
+    },
+    {
+      "id": "W1-c",
+      "title": "World source audit draft (WORLD_MODEL.md) + World-Lab conventions from source + g-g-v extraction protocol proposal (scratchpad drafts, owner approves)",
+      "tier": 2,
+      "status": "done (drafts in scratchpad builderB-w1/: WORLD_MODEL_draft.md, CONVENTIONS_draft.md, conventions_fixture.json, GGV_PROTOCOL_draft.md, W2_NOTES.md); lead spot-checked energy store code; ChatGPT round 6 agreed Q1-Q9; Markdown placement needs owner yes"
+    },
+    {
+      "id": "W1-d",
+      "title": "Python engine integration: export run kind, Parquet artifacts, validation in the run store",
+      "tier": 1,
+      "status": "done, verified by lead (709 passed; ruff clean; manifest intact; lead mutations in export_engine: skip replay checks -> 3 fail, skip request linkage -> 2 fail; control 70 pass)",
+      "changed": [
+        "src/parc/world/{contracts,export_checks,export_parquet,export_engine,engine,adapter}.py",
+        "contracts/jsonschema/v1/*",
+        "config/world/export_checks.yaml (new)",
+        "world/scripts/parc/race-export.ts, verify-race-export.ts",
+        "pyproject.toml (+pyarrow lab, +jsonschema dev), uv.lock",
+        "tests/world/* incl. one line in test_adapter.py"
+      ],
+      "evidence": "e2e stored export run COMPLETED, verify_completed []; race hash unchanged (seeds 1,2; double-read); 2 laps x 12 cars at 120 Hz: JSON 265 MB -> Parquet 64.3 MB",
+      "rule_slip": "builder attempted one read-only `git status`; auto-denied; not retried; reported to owner"
+    },
+    {
+      "id": "W1-e",
+      "title": "g-g-v capability export with honest dimensionality",
+      "tier": 1,
+      "status": "done, verified by lead (fast 6 passed; slow rerun 7 passed in 34 s; manifest intact); contract extension queued for builder C after W1-d",
+      "changed": [
+        "world/scripts/parc/ggv-export.ts (new)",
+        "world/scripts/parc/verify-ggv-export.ts (new)",
+        "config/world/ggv_protocol.yaml (new, DRAFT values)",
+        "tests/world/test_ggv_export.py (new)",
+        "tests/world/fixtures/ggv/* (new)"
+      ],
+      "findings": "measured lateral 18.2-44.8 m/s2 over 15-75 m/s; no steady lateral point at 85 m/s; built-in row stale: drive -9..-16 % at 35-75 m/s, lateral -5.4 % at 75 m/s, brake +0.5..+6 %; ~75-92 s per context",
+      "open_for_owner": [
+        "config/world/ggv_protocol.yaml values are DRAFT, need owner approval"
+      ]
+    },
+    {
+      "id": "W1-f",
+      "title": "Conventions fixture read identically in TypeScript and Python",
+      "tier": 1,
+      "status": "done, verified by lead (9 py + 31 TS pass; lead mutations: stored-only harvest, inverted efficiency, no reset -> caught; control pass); follow-ups: version '0.1', car-profile check, final conventions text draft",
+      "changed": [
+        "contracts/fixtures/conventions_v0_1.json (new)",
+        "world/scripts/parc/verify-conventions.ts (new)",
+        "src/parc/lab/ledger.py (new)",
+        "tests/lab/test_conventions_fixture.py (new)"
+      ],
+      "note": "builder wrote tests and module together (not test-first); covered by lead mutations",
+      "findings": "World harvest counter adds the full offered amount even when the store clamps (spill); conservation needs the spill term; per-lap harvest cap is decided before the step (VehiclePhysics.ts:3135)"
+    },
+    {
+      "id": "W2-prep",
+      "title": "Rule-value inventory vs config; World ERS implementation map; learn-only read of newer LibreCorsa 2026 ERS; needs FIA PDFs from owner",
+      "tier": 2,
+      "status": "done; lead verified C5.2.10 (DC bus, p64), C5.2.11 (500 Nm, p65), C5.2.21 (0.97, p66), no 9 MJ in Section C; inventory at scratchpad builderB-w2/RULE_INVENTORY.json (44 entries: 3 match, 9 disagree, 26 open, 6 not found)"
+    },
+    {
+      "id": "W1-g",
+      "title": "Tyre temperature investigation (tyres stay ~80 C vs suite comment ~100 C)",
+      "tier": 2,
+      "status": "done; lead verified blend (F12026CarSim.ts:2580), grip temperature (VehiclePhysics.ts:2466-2473) and the [est] config comment (F12026CarConfig.ts:1622-1625)",
+      "finding": "no bug: exported tyre temp is round(0.6 surface + 0.4 core); carcass settles 94-100 C after ~8 laps, surface ~70-73 C (road heat sink); grip uses core+0.25(surface-core); compounds share thermal params (same lap times within 0.1 s); wear generic ~1.2%/lap front, 1.6% rear; AI cars ignore template compound (set per car after startRace)",
+      "actions": [
+        "W1-d adds unrounded surface/core/wear channels",
+        "owner questions: surface never in window ([est] params); config comment wording; pressures ~1 psi under optimum; AI compound setting matters at W3"
+      ]
+    },
+    {
+      "id": "W2-plan",
+      "title": "W2 task plan + proposed inherited-file diffs (not applied) for owner review",
+      "tier": 2,
+      "status": "revised after review; lead dry-ran PROPOSED_PATCHES.diff (applies cleanly, 73 added / 4 removed lines, not applied; manifest intact); awaiting owner answers (plan section 7)"
+    },
+    {
+      "id": "W1-h",
+      "title": "g-g-v contract extension (per-speed pure drive/brake, context fields, dropped knots) and exporter update",
+      "tier": 1,
+      "status": "done, verified by lead (359 passed; manifest intact)"
+    },
+    {
+      "id": "W1-i",
+      "title": "Energy counter reconciliation on real World exports",
+      "tier": 1,
+      "status": "done, verified by lead (12 passed; planted energy_created suppression caught; control pass)",
+      "evidence": "real 2 laps x 12 cars at 120 Hz and 10 Hz: 0 findings; max step residual 1.6e-14 MJ; per-race 7.9e-4 MJ within the one-step-per-crossing bound; spill and cap paths covered only synthetically",
+      "changed": [
+        "src/parc/world/energy_reconcile.py (new)",
+        "config/world/energy_reconcile.yaml (new, ASSUMED tolerances)",
+        "tests/world/test_energy_reconcile.py (new)"
+      ]
+    },
+    {
+      "id": "W2-T1",
+      "title": "Rules bundle YAML generated from the rule inventory + file tests",
+      "tier": 2,
+      "status": "done, verified by lead (11 passed; inventory copy byte-identical; RECHARGE_LAP_LIMIT entry checked against p64)",
+      "changed": [
+        "config/rules/2026/sources/rule_inventory_v1.json (new)",
+        "scripts/rules/build_bundle.py (new)",
+        "config/rules/2026/fia-2026-rules-bundle.yaml (new, 45 entries: 12 SOURCED_UNVERIFIED, 33 OPEN)",
+        "tests/lab/test_rules_bundle_file.py (new)"
+      ],
+      "open_for_owner": [
+        "effective_from 2026-01-01 is a guess (documents state none)"
+      ]
+    },
+    {
+      "id": "W2-T2T3",
+      "title": "RuleSet.from_bundle + legacy equality; rules_compiled.json compiler",
+      "tier": 1,
+      "status": "done, verified by lead (815 passed; ruff clean)",
+      "changed": [
+        "src/parc/lab/rules.py (additions only)",
+        "src/parc/lab/rules_bundle.py (new)",
+        "src/parc/lab/rules_compile.py (new)",
+        "scripts/rules/compile_rules.py (new)",
+        "config/world/rules_compiled.json + .sha256 (new)",
+        "tests/lab/test_rules_from_bundle.py, test_rules_compiled.py (new)"
+      ],
+      "note": "strict read refuses: ERSK_DC_POWER_MAX, ERSK_CAP_RESTRICTED_SECTORS, ES_SOC_SWING, FUEL_FLOW_PARTIAL_LOAD, TYRE_TWO_SPECIFICATIONS_RULE are OPEN (value clear, application open); T12 reviewing statuses"
+    },
+    {
+      "id": "W2-T12",
+      "title": "Independent review of the rules transcription against the PDFs",
+      "tier": 2,
+      "status": "done: 32 OK, 11 IMPRECISE, 1 WRONG (9 MJ appears in the p63 diagram on the recharge path), 1 STATUS_CHANGE (qualifying floor 4 MJ, 5 struck through, ~97%)"
+    },
+    {
+      "id": "W1-j",
+      "title": "Final WORLD_MODEL text draft for the owner",
+      "tier": 2,
+      "status": "done: scratchpad builderA-wm/WORLD_MODEL_FINAL_draft.md (386 lines) + DIFF_SUMMARY.md; awaiting owner review for docs/"
+    },
+    {
+      "id": "W2-T4",
+      "title": "rules-curves.ts + config-only rules adapter + verify + Python parity",
+      "tier": 1,
+      "status": "done, verified by lead 2026-12-01: Python vs TS caps 0.0 W difference on 834-speed grid incl. all 10 plan breakpoints, all modes; tolerance tightened to 1e-9 W; slow parity 7 passed (Sonnet A)"
+    },
+    {
+      "id": "W2-T0b",
+      "title": "RISE event file and owner assumptions file",
+      "status": "done (Haiku): 39 tests pass; loader changes needed -> W2-T2b"
+    },
+    {
+      "id": "W2-T1b",
+      "title": "Bundle corrections overlay from T12 + regenerate compiled/fixtures",
+      "status": "done (Sonnet A): bundle 17 SOURCED_UNVERIFIED / 28 OPEN; compiled + candidates + grid regenerated; 902 passed"
+    },
+    {
+      "id": "W2-T2b",
+      "title": "Loader reads assumptions, empty restricted sectors, detection gap",
+      "status": "done (Sonnet A): bundle 17 SOURCED_UNVERIFIED / 28 OPEN; compiled + candidates + grid regenerated; 902 passed"
+    },
+    {
+      "id": "W2-T5",
+      "title": "Apply the 5 approved hooks + parity",
+      "status": "done: 5 hooks + 2 owner-approved fixes applied 2026-12-01 by lead (VehiclePhysics.ts 53c80f08..., F12026CarSim.ts 9062b97a..., PATCHES.json updated, iceCrankW added); re-verification by builder B in progress",
+      "upstream_md_line_proposed": "VehiclePhysics.ts: added the read-out iceCrankW (ICE crank power in W of the last sub-step, read by the fuelBurnKgS hook) and a second DC cap after the MGU-K turbo-lag torque fill (same ersCapDcW and controllerFactor as the first cap, off when ersCapDcW is unset). F12026CarSim.ts: fuelBurnKgS reads v.iceCrankW instead of telemetry.icePowerKw * 1000. (awaiting owner yes for world/UPSTREAM.md)",
+      "note_100_37kW": "cap residual 0.375% is within-sub-step engine-speed change (cap uses start-of-substep omega); pre-step power peaks at exactly 100.000 kW; same residual at the first cap; not a violation"
+    },
+    {
+      "id": "W1-k",
+      "title": "contracts/ts Ajv validator (owner option a)",
+      "status": "done (Haiku): contracts/ts Ajv 8.17.1; tests/world/test_contracts_ts.py; real export + ggv fixture VALID"
+    },
+    {
+      "id": "W1-docs",
+      "title": "docs/WORLD_MODEL.md and docs/LLD.md 5.5 placed (owner approved)",
+      "status": "done; architecture 21/22 (Track A only)"
+    },
+    {
+      "id": "W2-T6",
+      "title": "rules-on export, DC-bus counters, reconciler branch, independent rules audit, 2-lap shake-out",
+      "status": "done; 12-car 2-lap shake-out 2026-12-01: 34 violations, all DC-bus overshoot <=0.27 kW over 350 kW on A08/A10 with Overtake (sub-step residual, same mechanism as the 0.375% H1 residual); recharge/swing/50 km/h clean; reconcile finding reset_missing KIG sample 174 (lap 1->2); fuel 2.60-2.73 kg per car over 2 laps; audit residual (owner option a) added: 34 raw overshoots, 34 within 0.5% integration residual, 0 violations (max 350.349 kW); reconcile false positive (pole car start-line crossing at zero counters) fixed with tests, 0 findings",
+      "note": "audit: power and recharge judged on DC-bus channels only; C5.2.12 uses shaft deploy power; store energy only for the 4 MJ swing"
+    },
+    {
+      "id": "W2-T7T8",
+      "title": "fuel energy, mass, race start fuel ASSUMED, per-compound tyre values (owner sees table first)",
+      "status": "queued (Sonnet B after fixes)"
+    },
+    {
+      "id": "W2-T9",
+      "title": "Lab battery ledger on the DC-bus convention",
+      "status": "done, verified by lead 2026-12-01 (232 lab+audit tests pass; lint clean; demo unchanged: C2 then C3, 5511.4 s)",
+      "built_by": "Sonnet A",
+      "changed": [
+        "src/parc/lab/powertrain.py (ErsSplit, dc_bus_store_step, step_powertrain split=None default)",
+        "tests/lab/test_powertrain_dc_bus.py (new)",
+        "tests/world/test_rules_audit.py (bundle-mutation test)",
+        "tests/world/test_rules_curves_parity.py (1e-9 W, breakpoint test)"
+      ],
+      "open_for_owner": [
+        "dc_bus_store_step does not enforce C5.2.10; step_powertrain does",
+        "Lab harvest limit with full store differs from World spill behaviour (only when store full)"
+      ]
+    },
+    {
+      "id": "W2-T11",
+      "title": "One-lap Lab-World agreement (D43)",
+      "status": "PASS 6/6 on the accepted tolerances (lead re-ran tests 2026-12-01): lap time Lab 92.68 vs World 94.33 s (-1.75% vs 2%), speed RMS 4.54 vs 5 m/s, lap length 5339.987 m, ledger 0.0037 MJ, reset offset 0, Lab 2.5 s. The first run FAILED (11.78%) because of a harness bug (driven line built from x,y where World y is up); fixed tests-first (x,z), tolerances unchanged. Margin thin (1.75 vs 2%).",
+      "built_by": "Sonnet A",
+      "doubts": [
+        "bus power row alignment (one-sample shift possible)",
+        "driven-line curvature noise at 120 Hz, resampled 10 m",
+        "Lab QSS uses World g-g-v drive envelope; no Lab-chosen deployment"
+      ],
+      "diagnostics": "World lateral utilisation vs g-g-v: median 0.30, corners median 0.63, apexes median 0.74; Lab 1.0"
+    },
+    {
+      "id": "W2-T7",
+      "title": "Fuel energy flow (C5.2.3-5.2.5) with configured LHV and eta_thermal",
+      "status": "built by Sonnet B (fuel-energy.ts, verify-fuel-energy.ts, rules-profile.ts fuel hooks, tests/lab/test_fuel_mass.py 8 pass); eta_thermal 0.50 ASSUMED set by lead per owner; end-to-end run pending",
+      "guess": "6 cylinders for 550 MJ/h per cylinder (never binds below 3000 MJ/h)"
+    },
+    {
+      "id": "W3-S1",
+      "title": "Race control state machine, VSC and SC arbiter (stream 1)",
+      "status": "done (fresh Sonnet A): S1-1..S1-5, race-export --race-events, proof run 4 cars 6 laps VSC+SC: race-control audit 0, W2 audit 0 (13 within residual); lap-label fix + finish_lap; overtake mode cleared under SC via private member overtake.earned (fragile, noted); fixture race_control_v0.json; 30 passed (lead re-ran 29+1). Next: exit-gate harness"
+    },
+    {
+      "id": "W3-S2",
+      "title": "Abstract pit, tyre sets, lap end at pit entry (stream 2)",
+      "status": "S2-1..S2-5 done (fresh Sonnet B): tyre_legality.py + tyre-sets.ts, pit-stop.ts (80 km/h lane 27.0 s, 2.5 s stationary, merge guard with 30 s cap), lap end at pit entry, pit-plan.ts with entry-to-rejoin counterfactual loss (real World: pit time 29.508 s, loss 20.9 s), pit_audit.py; diff applied by lead; now integrating --pit-plan into race-export.ts + combined proof run; integration done; proof10 (4 cars, 8 laps, VSC+SC, 4 stops) passes every gate check except race_distance (expected): race_control 0, pit 0, rules 0, reconcile 0, legality ok, neutralised loss 14.33 s vs green 20.69 s"
+    },
+    {
+      "id": "W2-T8",
+      "title": "Per-compound tyres and mass (ASSUMED) + race start fuel",
+      "status": "done (Sonnet B), re-checks clean: race-canonical dcad55fe unchanged, verify-compound-profiles/stint/fuel-energy/fuel-run pass, 1019 passed",
+      "values": "medium x1.2 / hard x1.3 core heating, per-compound wear curves, 769 kg, start fuel 84 kg = ceil(1.40 kg/lap x 58 + 2.5) ASSUMED_RACE_START_FUEL (rules profile only)",
+      "lap_time_cost_30_lap_stint": "soft +0.05 s/lap at L10, +0.14 at L20, ~+1.0 at L24 then off at the cliff; medium +0.05 at L20; hard ~0",
+      "finding": "no AI pit logic exists in the World; the stuck-car recovery (ai-opponents.ts:2011-2030 teleportToDistance) resets tyre wear/temperature, so a car that goes off at the soft cliff returns on fresh tyres: W3 must stop a recovery being a free tyre set"
+    },
+    {
+      "id": "W2-T10",
+      "title": "Full-race 12-car rules audit (58 laps)",
+      "status": "done 2026-12-01: 58 laps, 12 cars, 5 Hz: rules audit 0 violations (271 overshoots within residual), reconcile 0, fuel left 5.1-16.5 kg; 12 marshal recoveries reset soft tyres (pre-W3 behaviour)"
+    },
+    {
+      "id": "W3-GATE",
+      "title": "W3 exit-gate race: 58 laps, 12 cars, seed 1, rules_2026_v1, scripted events (VSC L14, SC L30), w3_gate_pit_plan.json, 10 Hz",
+      "status": "run1 (local) STOPPED by lead 11:57: 9 of 12 cars finished 58/57/56 laps (leader A07 at ~6335 s), but HUY, A12, RUB were permanently stationary (A12+RUB from t=5045 s ~420 m after pit exit, HUY from t=5344.6 s mid-lap); race could not end. Partial traces kept in outputs/w3_gate/run1. Hypothesis: recoveryKeepsTyres recovery pins cars at 0 speed; Sonnet B diagnosing. ROOT CAUSE (Sonnet B, with evidence): not the recovery hook (verify-pit-recovery.ts: recovered cars drive off on worn tyres); HUY retired by a 37 m/s wall impact, and the World ends a race only when every car has finished (ai-opponents.ts:2077), so a retired car blocked the end; A12 spun leaving the pit lane with RUB 2.9 s behind at 74 m/s (1.0 s headway too short; swerve cause unproven), RUB stopped behind it. FIX (our files only): merge guard covers headway plus catch-up (merge_exit_accel_mps2 = 8 ASSUMED, owner to confirm); stuck-car safety net (>120 s stationary outside the lane -> retired, stuck_cars.json), race ends when all finished or retired; --progress-laps 5 in HPC logs. Proof10 passes (distance excepted)."
+    },
+    {
+      "id": "W2-GATE",
+      "title": "W2 gate report",
+      "status": ".parc/gates/W2.json written 2026-12-01: READY_FOR_OWNER_ACCEPTANCE; 1 PARTIAL (per-car profile integrity check)"
+    },
+    {
+      "id": "HPC-KIT",
+      "title": "Offline HPC run kit (scripts/hpc)",
+      "status": "done by Sonnet B 2026-12-01: rsync filter + sync_to_hpc.sh, setup_env.sh (Node 22.23.3 user-space fallback, npm ci, uv sync), race_job.sbatch (cpu, 1 core, 16G, 4 h), race_array.sbatch (seeds), notes.txt; tests/world/test_hpc_kit.py 9 passed; waits for owner's setup.py login"
+    },
+    {
+      "id": "W3-GATE-HPC",
+      "title": "W3 gate race on the HPC, seeds 1 and 2",
+      "status": "rerun: jobs 18791 (seed 1, cn02) and 18792 (seed 2) started 12:10 IST; watched by scripts/hpc/watch_progress.py (stall = no progress in 2 checks at 600 s; compact report outputs/w3_gate/hpc2_report.json)"
     }
   ],
   "choices_logged": [
@@ -196,11 +611,7 @@
     "npm ci run with --ignore-scripts (3 dependency packages declare install scripts); tsx, tsc and next work without them",
     "npm run verify stops at the first failing suite, so the baseline was taken by running each suite by name; 3 missing-file failures were fixed by vendoring public/audio, public/basis, public/sw.js, public/sky (all project-owned or three.js copies)"
   ],
-  "next": [
-    "owner: review and commit W0 (a, b, b2, c1, c2, e, f, g, h); approve UPSTREAM.md, ASSETS.md and the interface map drafts into world/ and docs/; decide H11 (2 sound suites)",
-    "owner decisions listed in each task's open_for_owner",
-    "then the W0 gate on a clean tree (commit SHA + hashes), then W1"
-  ],
+  "next": "W3 root-cause / W5 formulation / W6 corpus+split / W7 tests-first, 2026-12-04",
   "baselines": [
     {
       "id": "mech-v0",
@@ -226,5 +637,633 @@
     "rule_values": "only from dated FIA text with article, person-verified at W2; ChatGPT specifics are pointers only",
     "status": "proposal, awaiting owner"
   },
-  "observed_2026-11-26": "architecture check 'BUILD_PROMPT_TRACK_A.md is byte-identical' now FAILS: that file, PLAN_TRACK_A.md (new) and .claude/settings.json changed at 15:48 by someone other than the agents; untouched by us; reported to owner"
+  "observed_2026-11-26": "architecture check 'BUILD_PROMPT_TRACK_A.md is byte-identical' now FAILS: that file, PLAN_TRACK_A.md (new) and .claude/settings.json changed at 15:48 by someone other than the agents; untouched by us; reported to owner",
+  "review_round6_chatgpt": {
+    "agreed": "Q1-Q9 (f12026-car kept; Lab adopts World efficiencies; export World counters; pit-entry lap; harness may set tyre state; flat-pad 1-D g-g-v; tyre investigation before W2; 120 Hz Parquet primary; lap 1 labelled standing_start)",
+    "added": [
+      "stale built-in g-g-v row must not enter an accepted export",
+      "declare sampling semantics (2 kHz/500 Hz/120 Hz)",
+      "cumulative distance drift check",
+      "isolate private-member reads",
+      "cross-language energy conservation test",
+      "severity per finding code"
+    ],
+    "lead_note": "stale row is AI planning data inside an inherited file; we measure our own export and report the stale row as a World finding instead of editing it"
+  },
+  "owner_questions_pending": [],
+  "review_round7_chatgpt": "agreed: keep World physical efficiencies (0.95/0.92), 0.97 only as regulatory metering layer, split ASSUMED; flags for behaviour changes; test car re-creation; OPEN values block; added C5.2.7 350 kW absolute, C5.2.12 50 km/h standing start, C5.2.14 DC policing, C5.2.2 lap ends at pit-lane start when pitting",
+  "w1_gate_remaining": [
+    "TS-side schema validation (owner choice a/b/c)",
+    "owner approves WORLD_MODEL and conventions text for docs/",
+    "owner approves config/world/ggv_protocol.yaml values",
+    "decide fate of superseded src/parc/lab/contracts.py (keep marked superseded or delete with owner OK)",
+    "run the W1 gate"
+  ],
+  "session_2026-12-01": {
+    "team": "Opus controls; Haiku reads/collects; Sonnet A and Sonnet B build and summarise",
+    "hpc": "plaksha-hpc MCP installed (~/Desktop/plaksha-hpc-mcp 2), registered user scope; owner runs setup.py for credentials",
+    "w1_gate": ".parc/gates/W1.json written; open: owner decision on src/parc/lab/contracts.py",
+    "owner_questions_pending": [],
+    "lead_rule_slip": "lead ran `git diff --no-index /dev/null /dev/null` (a no-op, compared nothing in the repo) by mistake; reported to owner",
+    "streams": {
+      "Sonnet A": "World runs and audit side: T11 diagnosis, reset_missing, audit tolerance, T10 full-race audit",
+      "Sonnet B": "config and fuel side: T5 re-verify, T7 fuel, T8 tyres/mass",
+      "then": "W3 plan by whichever Sonnet frees first; W3 build split by event type"
+    },
+    "agent_slips": [
+      "Sonnet A included `git status` in one command; denied by the classifier, never ran"
+    ]
+  },
+  "review_w3_chatgpt_2026-12-01": {
+    "url": "https://chatgpt.com/c/6b0dd1c0-6df0-83e8-ba78-2b32621bf5f6",
+    "verdict": "implementable; make sector-delta VSC, SC catch-up/restart correctness and the pit counterfactual definition blocking",
+    "adopted_by_lead": [
+      "canonical event queue (frame, priority, event_id), per-subsystem RNG, stable car iteration, frame-interval state hashes",
+      "transition matrix, overlapping/boundary events, failure injection, SC catch-up/no-deadlock tests, W2 counters across pit entry/neutralisation"
+    ],
+    "to_owner": [
+      "VSC as per-sector minimum time (delta) instead of uniform speed fraction",
+      "pit merge rule deadlock guard; pit loss as local entry-to-rejoin counterfactual; frozen systems in transit stated"
+    ]
+  },
+  "handoff": {
+    "dir": ".parc/handoff/",
+    "files": [
+      "W3_PLAN.txt (plan text; owner-accepted answers + ChatGPT items in owner_decisions)",
+      "W3_S1_HANDOFF.json",
+      "W2_B_HANDOFF.json",
+      "W3_FIA_RULES.json (73 verbatim Section B quotes)",
+      "W2_T8_TABLE_ACCEPTED.json",
+      "W2_hook_fixes_applied.diff",
+      "PROPOSED_PATCHES_W3_S1.diff (awaiting owner)"
+    ],
+    "builders": "2026-12-01 W2 builders retired; W3 starts with fresh Sonnet A (stream 1) and Sonnet B (stream 2)"
+  },
+  "hpc_status_2026-12-01": "WORKING: owner ran setup.py --host 10.1.45.201 (DNS name flaky) and ssh-add; passwordless ssh as parth.rait.pg26@10.1.45.201 via agent; partitions: rtx (CPU-only jobs without --gres, 128 cores/node) and h200 (not allowed); accounts general (default) and msai-ai-dl (course, 4 h, 2 jobs); login node has internet; Sonnet B deploying scripts/hpc kit and running the W3 gate seeds 1-2 on HPC (seed 1 doubles as a cross-machine determinism check)",
+  "standing_checks": [
+    "Every long World run: a stuck_car watchdog (stationary >120 s race time outside the pit lane -> finding + retire) and progress lines every 5 laps; the lead checks progress (laps advancing, cars running) at least every 30 min and stops/diagnoses a stall instead of waiting"
+  ],
+  "hpc_gate_runs_2026-12-01": {
+    "jobs": {
+      "18791": "seed1 COMPLETED 01:17:00 cn02",
+      "18792": "seed2 COMPLETED 01:10:37 cn04"
+    },
+    "watcher": "no stall; no stuck cars (no stuck_cars.json written)",
+    "verdict_v2": {
+      "seed1": "PASS 8/8; 7 finished, 5 DNF (KIG,A09,RUB,A08,A12), 0 DNS",
+      "seed2": "FAIL 2/8; 6 finished, 6 DNF (NYA lap10, KIG+MUS collision under SC 3474 s, A07, A08, RUB); race_control_audit 22 violations all from passing retired MUS/KIG; tyre_legality NYA one_spec_only (DNF)"
+    },
+    "findings": [
+      "SC arbiter queues by race distance; lapped KIG hit MUS physically ahead -> Builder B fixing sc-arbiter.ts physical-ahead cap",
+      "audit counts retired cars after retirement -> Builder A fixing race_control_audit.py + tyre DNF exemption (ASSUMED reading of B6.3.6)",
+      "other retirements spread through green running, not at events or pit merges; baseline World retirement rate unknown (T10 status lists none)"
+    ],
+    "next": "when hpc3 completes: read verdicts, ChatGPT review of W3 results, write .parc/gates/W3.json, close W3, store W3 handoff, start W4 fresh",
+    "verdict_v3": {
+      "seed1": "PASS 8/8",
+      "seed2": "PASS 8/8 (retired cars excluded from SC/overtake checks after retirement; B6.3.6 not applied to non-finishers, ASSUMED: NYA)",
+      "files": "~/f1/outputs/w3gate_hpc2_s{1,2}.verdict.v3.json"
+    },
+    "sc_fix": "Builder B: sc-arbiter.ts cap = min(race-order predecessor, nearest live car physically ahead by lap position, lookahead 6 x max gap = 300 m ASSUMED); physicalGapsM() added; regression case in verify-race-control.ts; canonical hash dcad55fe unchanged; verify-race-export all passed",
+    "rerun": {
+      "jobs": {
+        "18816": "w3gate_hpc3_s1",
+        "18817": "w3gate_hpc3_s2"
+      },
+      "submitted": "2026-12-01 ~14:10 IST",
+      "watcher": "outputs/w3_gate/hpc3_report.json",
+      "result": {
+        "seed1": "PASS 8/8, 01:24:48 cn02; 7 finished, 5 DNF (A09 3559 s = 34 s after SC restart 3525, KIG, RUB, A06, A08 green-flag); pit loss 18.40 s VSC/SC vs 21.65 s green",
+        "seed2": "PASS 8/8, 01:20:06 cn03; 6 finished, 6 DNF (NYA lap 10 pre-event, A08, MUS, KIG, RUB+A07 green-flag); no retirement inside any SC/VSC window; pit loss 16.85 vs 20.99 s",
+        "stuck_cars": "none",
+        "report": "outputs/w3_gate/hpc3_report.json",
+        "verdicts": "~/f1/outputs/w3gate_hpc3_s{1,2}.verdict.json"
+      }
+    },
+    "caveats": [
+      "World baseline retirement rate high (5-6 of 12 per race, mostly green-flag damage); baseline not measured; carry to W4/W5",
+      "A09 seed1 retired 34 s after SC restart: possible restart bunching, unproven",
+      "SC physical-ahead regression case min gap 1.69 m < 4 m minGapM when closing at 25 m/s",
+      "B6.3.6 non-finisher exemption ASSUMED",
+      "overtake-mode clear via private overtake.earned (fragile)"
+    ],
+    "chatgpt_review": {
+      "url": "https://chatgpt.com/c/6b0e9f1f-53f8-83e8-ae33-d1196e024ea3",
+      "verdict": "REJECT for now",
+      "blockers": [
+        "SC min gap 1.7 m < 4 m target: fix cap law (braking-distance + step-predicted gap)",
+        "full 58-lap event-enabled same-seed replay not shown"
+      ],
+      "non_blocking": [
+        "paired hooks-off baseline for DNF rate (2 seeds = diagnostic only)",
+        "assumptions recorded as model policies",
+        "more targeted transition/adversarial tests"
+      ],
+      "note": "old review chat 6b0dd1c0 not accessible from this browser account"
+    },
+    "plan_after_review": {
+      "baseline_jobs": {
+        "18823": "w3base_off_s1 (W3=off)",
+        "18824": "w3base_off_s2 (W3=off)"
+      },
+      "builder_b": "cap-law fix + >=4 m regression (2 cases)",
+      "then": "HPC: seed1 x2 (replay) + seed2 with final code; compare_runs.py on the seed1 pair; gate verdicts; compare DNFs vs baseline",
+      "tools": [
+        "scripts/hpc/compare_runs.py (new)",
+        "scripts/hpc/race_job.sbatch W3=on|off (new env)"
+      ]
+    },
+    "sc_cap_law_final": {
+      "sc-arbiter.ts sha256": "ad6afed69d564e2e...",
+      "law": "v_cap=sqrt(vAhead^2+2*b*(gap_pred-minGap)), gap_pred=gap-max(0,vSelf-vAhead)*dt, b=sc_comfort_brake_mps2 8 (ASSUMED), vs race-order predecessor and nearest physical car ahead (300 m search bound)",
+      "regressions": "far approach 66 vs 47 m/s from 250 m: min 12.00 m; lead braking 8 m/s2 to stop: 11.87 m (120 Hz), 10.48 m (10 Hz); infeasible-start cases (KIG 12 m @25 m/s closing; SC deploy 30 m ahead of 80 m/s field) assert no contact only (1.69 m, 1.54 m)"
+    },
+    "final_jobs": {
+      "18823": "w3base_off_s1",
+      "18824": "w3base_off_s2",
+      "18825": "w3gate_final_s1",
+      "18826": "w3gate_final_s1r (replay)",
+      "18827": "w3gate_final_s2",
+      "watcher": "outputs/w3_gate/final_report.json"
+    },
+    "final_result": {
+      "replay": "w3gate_final_s1 vs s1r: REPLAY IDENTICAL (all files incl. 12 traces; manifest run-specific keys ignored) -> outputs/w3gate_final_replay.json on HPC",
+      "verdicts": {
+        "final_s1": "PASS 8/8, 8 finished 4 DNF",
+        "final_s1r": "PASS 8/8, 8 finished 4 DNF",
+        "final_s2": "PASS 8/8, 4 finished 8 DNF"
+      },
+      "status": "W3 gate checks pass; W3 acceptance HELD by lead until the spin/crash root cause is fixed (owner 2026-12-01: \"fix it fast\")"
+    },
+    "field_runs": {
+      "18987": "w3gate_field_s1",
+      "18988": "w3gate_field_s2",
+      "config": "58 laps, 12 cars, field_2026.json, w3_gate_pit_plan_field2026.json, TRAFFIC=on, rules_2026_v1, scripted events",
+      "watcher": "outputs/w3_gate/field_report.json"
+    },
+    "local_field_run": {
+      "name": "w3gate_field_local_s1",
+      "started": "2026-12-01 21:20 IST",
+      "how": "bash scripts/hpc/race_job.sbatch under caffeinate, F1_DIR=~/Desktop/f1, FIELD field_2026.json, pit plan field2026, TRAFFIC=on, 58 laps, seed 1",
+      "log": "logs/w3gate_field_local_s1.log",
+      "reason": "HPC queue busy (121 pending on rtx); owner asked to run seed 1 locally",
+      "result": "finished 22:06; gate PASS (hole: no stability check) but 9/12 retired (VRS lap1, ALZ 6, SNZ 12, LCL 17, STL 21, NRR 26, ALN 26, ANO 34, RSL 50); 14 contact penalties; root cause: retired cars stay stationary on line (VRS at 802 m all race) and traffic-safety makes each a permanent 250 m yellow zone -> green laps 98 -> 120-127 s, bunching, more crashes; secondary: some cars at 0 MJ for many laps"
+    }
+  },
+  "finding_spins_2026-12-01": {
+    "baseline": "W3 off, rules_2026_v1, damage reduced: seed1 10/12 retired, seed2 11/12 retired; W3-on runs 5-6/12",
+    "mechanism": "World log: many car-car contacts with automatic penalties; retirement = impact >=34 m/s (reduced) or suspension>=1 (car-damage.ts:74-77,167). Trace probe (seed2 baseline, first 14 contacts): after lap 1, victims are cars that spun on their own (vx -5 to -45 m/s, brake 1) and were hit by a car arriving, often a lap ahead; spins cluster at lap distance ~455-545 m, ~2405-2430 m, ~3490-3525 m; lap-1 start contacts at 14-19 s",
+    "open_question": "do cars spin because of our 2026 rules profile (power/mass/tyres) or the upstream AI on this track",
+    "ab_job": "18848 diag_rulesoff_s2_15: seed 2, 15 laps, RULES=off, W3=off",
+    "process_miss": "W2 T10 gate counted rules/energy violations but not spins, contacts or retirements; 12 marshal recoveries were noted and not investigated",
+    "diag_jobs": {
+      "18848": "12 cars rules off",
+      "18858": "solo rules off",
+      "18859": "solo rules on"
+    },
+    "owner_ideas": "owner asks: driver or our control? make AI better; game-like rules for where cars may race; crash rates by (fictional) driver style; consult GPT if plan unsatisfying",
+    "root_cause": "Builder B: 12 cars too dense for the upstream AI (upstream default 5, max 11). Rules off, 8 laps, seeds 2/3: 5 cars 2/2 contacts 0 retired; 8 cars 8/30; 12 cars 50/116 contacts, 4/3 retired. 58 laps rules off 12 cars: 8/12 retired; rules on 11/12 (wall hits 6->26). Cascade: contact -> spin -> spinning car brakes to stop on line -> pack hits at 30-45 m/s. Rules-on extra: no-stop tyre wear to 70% grip by lap ~24 while AI plans for new tyres. Solo car never spins. Pace spread not material (1 seed). Plan-aware grip fix failed (PROPOSED_SPIN_FIX.diff not recommended).",
+    "decision": "Lead: keep 12 cars (owner field); fix in our hook behind --traffic-safety (local yellow cap near spun/stopped cars + green anti-rear-end braking-law cap); accept with diag-stability: >=70% fewer contacts/spins/retirements, <=2/12 retired over 58 laps with stops, solo pace identical, passes not collapsed. Then wire --field.",
+    "tools": "world/scripts/parc/diag-stability.ts, diag-ggv.ts, plan-grip.ts, scripts/hpc/diag_job.sbatch",
+    "traffic_safety_result": {
+      "setup": "seeds 1-4, 8 laps, 12 cars, rules on, flag on vs off; diag-stability.ts",
+      "table": {
+        "spins": [
+          43,
+          34,
+          "-21% FAIL (target -70%)"
+        ],
+        "retirements": [
+          10,
+          1,
+          "-90% PASS"
+        ],
+        "wall_hits": [
+          21,
+          12,
+          "-43%"
+        ],
+        "contacts_lap1": [
+          124,
+          82,
+          "-34%"
+        ],
+        "contacts_laps2plus": [
+          174,
+          208,
+          "+20% FAIL (target -50%); seed 3 one low-speed pile-up at ~1285 m, 44 contacts, no retirement"
+        ],
+        "passes": [
+          174,
+          173,
+          "-1% PASS"
+        ]
+      },
+      "solo_pace": "identical (99.45, 95.075, 95.583 s on = off)",
+      "verifies": "race-control, race-events-hook, race-export pass; canonical hash dcad55fe unchanged; tsc 0 errors",
+      "lead_assessment": "retirement cascade fixed; residual low-speed contacts/spins are upstream AI racecraft at 12-car density (side-by-side knocks), not fixable by speed caps; carry to W7 racecraft/driver-error work; final judgement from 58-lap HPC runs 18987/18988 (target <=2/12 retired)"
+    }
+  },
+  "field_2026_build": {
+    "builder_a": "field_config.py + field_2026.json (no inspirations in World json) + w3_gate_pit_plan_field2026.json",
+    "builder_b": "after crash diagnosis: race-export.ts --field config/world/field_2026.json (n<=5 default path unchanged)",
+    "builder_a_done": "2026-12-01: field_config.py (load_field, canonical_json), config/world/field_2026.json (pinned, no inspirations), w3_gate_pit_plan_field2026.json (VRS..STL, same stop pattern, legality-checked), tests/world/test_field_config.py (5); tests/world 773 passed 3 skipped; lint clean. Formula 5 validated on stored 4-dp driver_pace and car_level (VRS exact-vs-stored 9e-5 rounding)."
+  },
+  "lead_slips": [
+    "2026-12-01: a stray read-only git command was included in a shell call; blocked by the permission classifier before running."
+  ],
+  "design_build": {
+    "owner": "2026-12-01: run design D1 (identity) + D2 (hub + Teams screen) within the 5-hour usage window",
+    "builder": "fresh Sonnet design builder (W3 builders retired from design to save usage)",
+    "output": ".parc/handoff/PROPOSED_DESIGN_D1D2.diff + design_preview_d1d2/",
+    "apply": "after owner yes",
+    "revision_v2": "Owner 2026-12-01: palette more like Mercedes livery colours, done properly with good UI references. Brief: black/carbon base, silver #C8CCCE neutral, dark grey #565F64, teal accent #00A19B/#00D2BE (third-party values, no official hex), red only as function colour, ERS -> electric blue, Grove -> sky blue #38BDF8; broadcast-grid principles. No marks/logos. Output design_preview_d1d2_v2/.",
+    "revision_v3": "Owner 2026-12-01: completely different from LibreCorsa, Asphalt-8-like arcade showroom (look only), Mercedes-style palette. Design builder proposing PROPOSED_DESIGN_V3.diff + design_preview_v3/. v2 not applied (apply blocked pending explicit owner yes).",
+    "revision_v4": "Owner 2026-12-01: UI system after the official F1 game menu system (gameuidatabase.com gameData.php?id=593, F1 2019) for our features; font changes; RED + BLACK. Lead: follow structure/components (faceted dark bg, uppercase top tabs with white active pill, tile grid with white-border selection, white-bar list rows, bottom-right prompts) as an original rendition; no copied art/marks/proprietary F1 font (Titillium Web OFL instead). v2/v3 not applied.",
+    "revision_v5": "Owner 2026-12-01: 11 reference screenshots (F1 2019 UI) per screen type, saved in .parc/handoff/ui_reference_owner/; v5 maps each to our screens (loading, settings, modal, team select, circuit select, session setup, results, showroom, hub, HUD); fonts Saira Semi Expanded (headings) + Titillium Web (UI), OFL; red+black; no logos/portraits/flags/proprietary font."
+  },
+  "fix_round_2": {
+    "world_builder": "fresh Sonnet: marshal recovery of retired cars (hazard ends + removal), ERS drain investigation, diag-stability 20 laps x2 seeds",
+    "python_builder": "fresh Sonnet: race_stability gate check (retirements <=2/12 ASSUMED, pace drift <=3% ASSUMED, contacts reported)",
+    "retired_builders": "W3 builders A and B retired (context ~400k each) to save usage",
+    "hpc": "18987/18988 still queued with pre-fix config; leave as before-fix reference; resubmit after fix",
+    "python_builder_done": "race_stability check in w3_gate.py + config/world/race_stability.yaml (max 2 retired, 3% pace drift, ASSUMED); local field run now FAIL: 9/12 retired, drift PST +23% HMD +18% HDJ +11%; tests/world 778 passed; lint clean after formatting test_world_patches.py",
+    "world_builder_result": "Lead hypothesis WRONG: World already removes retired cars (removed=true ~20 s after retirement if damaged and <1 m/s); traffic-safety skips removed cars. Slow laps are field-wide convoys (~10 cars at ~37 m/s, 117-124 s laps for many laps), present with traffic OFF too (+18/+19% median green). 20 laps: traffic off s1 2 ret/12 spins/74 contacts/+18.0%; off s2 3/26/94/+19.3%; on s1 4/14/154/+21.9%; on s2 3/10/100/+2.8%. Battery: 19% of laps end at 0 MJ with rules on or off (AI fixed RAC mode), costs 1-4 s, not the cause. --wreck-recovery on built (marshal_clear_s 75 ASSUMED), never triggered. Verifies pass, hash dcad55fe. Next: find convoy head car and cause.",
+    "convoy_cause": "Convoy head SNZ (rec/base_off_s1): lap-1 contact -> damage 0.38 (non-terminal), runs ~20% slow (117 s vs 98 s) from lap 2, corner speeds -10..25%; AI behind does not pass. Fix in progress: --pit-repair (repair at abstract stop + unscheduled damage stop), default off; world/src diff proposed if no repair API.",
+    "pit_repair_result": {
+      "mechanism": "--pit-repair on (default off): damage>=0.15 non-terminal and >10% slower than field lap2-4 median on 2 clean green laps -> one extra abstract stop next lap, 10 s stationary (ASSUMED), fresh unused set, reason \"damage\"; uses public CarDamage.reset() + sim.setDamageEffects(null); no world/src diff. Files: world/scripts/parc/pit-repair.ts, config/world/pit_repair_defaults.json, pit-stop.ts, race-export.ts. Known: lap 1 counts as a slow lap.",
+      "table_20_laps_traffic_off": {
+        "new_s1": [
+          "2/12/74/+18.0%",
+          "1/3/30/+0.3%"
+        ],
+        "new_s2": [
+          "3/26/94/+19.3%",
+          "0/6/34/+0.1%"
+        ],
+        "old_s1": [
+          "0/16/66/+1.0%",
+          "0/15/42/+0.8%"
+        ],
+        "old_s2": [
+          "0/2/32/+0.4%",
+          "0/2/32/+0.4%"
+        ]
+      },
+      "traffic_on_repair_on": [
+        "2/10/82/+0.6% s1",
+        "1/6/34/+0.5% s2"
+      ],
+      "verifies": "canonical dcad55fe unchanged; race-export, race-control, race-events-hook, pit, pit-world, pit-recovery pass",
+      "next_pending_owner": "58-lap HPC x2 seeds with field + pit-repair on (traffic off); needs PIT_REPAIR env in race_job.sbatch; owner said hold (\"just dont do anything\") while reviewing the external proposal"
+    }
+  },
+  "overnight_AB_2026-12-02": {
+    "owner": "going to sleep: queue current job + an improved variant on HPC, compare in the morning",
+    "A_current": {
+      "jobs": {
+        "19198": "w3A_repair_only_s1",
+        "19200": "w3A_repair_only_s2"
+      },
+      "config": "58 laps, 12 cars, field_2026, field pit plan, scripted VSC/SC, rules_2026_v1, TRAFFIC off, PIT_REPAIR on, REPAIR_TYRES repair_only (selective repair)"
+    },
+    "B_improved": {
+      "jobs": {
+        "19199": "w3B_repair_tyres_s1",
+        "19201": "w3B_repair_tyres_s2"
+      },
+      "config": "same as A but REPAIR_TYRES repair_plus_tyres",
+      "why": "earlier clean 20-lap runs had fresh tyres with repair; local repair_only 20-lap: s1 2 retired, s2 1 retired with ANO +23% drift (did not clear)"
+    },
+    "not_changed": "2026 regulations frozen (both external reviews); no full-damage reset option exists after the selective-repair revision",
+    "gate": "HPC run_gate includes race_stability (max 2 retired, 3% drift)",
+    "watcher": "logs/watch_AB.log -> outputs/w3_gate/AB_report.json (interval 900 s, caffeinate)",
+    "caveat": "repair builder verifies (canonical hash etc.) were still pending at submit time; repair_plus_tyres 20-lap validation still running locally",
+    "local_20lap_result": {
+      "table": "base_off s1 2/12/74/+18.0%/0rep/56pass; s2 3/26/94/+19.3%/0/51; repair_only s1 2/4/40/+0.4%/2/34; s2 1/9/132/+3.5%/7/39; plus_tyres s1 2/4/40/+0.4%/2/34; s2 1/8/132/+3.5%/7/39 (retired/spins/contacts/drift/repairs/passes)",
+      "rejoin": "0/9 unsafe rejoins; 0 penalised contacts near entry/rejoin; 3 merge holds (max 8.7 s); time lost per repair ~25 s; suspension never repaired (7/9 cars keep it); STL and ANO still slow after stop (s2)",
+      "finding": "policies nearly identical (most repairs already needed tyres); new issue: lapped repaired cars hold up the leader (SNZ: leader 20 m behind for ~100 s, no pass) -> candidate fix: blue-flag rule (lapped car yields) in our hook",
+      "verdict": "does not clear (s1 2 retired > 1; s2 drift +3.5% > 3%); A/B HPC runs will likely look similar",
+      "verifies": "canonical dcad55fe unchanged; race-export, pit, pit-world, pit-recovery, race-control pass (before last repair-report.ts edit)"
+    }
+  },
+  "w3C_race_dynamics_2026-12-02": {
+    "builder": "W3 race-dynamics builder (Sonnet), lead controls",
+    "diagnosis": {
+      "s2_race_control_audit": "1 violation in w3B_repair_tyres_s2 (same in w3A s2): vsc_sector_too_fast, HMD reached sector end 3 at 1307.237 s, 0.222 s before its minimum-time schedule. VSC deployed at 1306.75 s; HMD was 25.3 m short of the lap end (13 x 5340 = 69420 m) at 64.1 m/s; the schedule allows 0.668 s for it (deadline 1307.458 s), which needs about 78 m/s^2 of braking; the car decelerated at about 27-30 m/s^2 (65 to 41 m/s in 0.9 s). Spec edge case: the TS arbiter (vsc-arbiter.ts begin()) and the Python audit (race_control_audit.py _vsc_sector_check) use the same proportional first-sector deadline with no braking allowance; vsc_target_margin_s cannot fix it. NOT changed: any fix edits the audit (the gate). Proposed for the lead/owner: (a) first partial sector deadline = max(proportional, braking-feasible time at an ASSUMED decel) on both sides, or (b) the schedule starts at the first sector end after deployment. Any seed can hit or miss this by chance depending on where cars are at deploy.",
+      "s1_laps9_10_incident": "No SC/VSC (green, TRAFFIC off, WRECK_RECOVERY off). NRR (one lap ahead of SNZ by race distance, i.e. lapping it) and SNZ ran side by side (centre separation 0.8-3.9 m) from t=1012.5 s into the braking zone for the corner near 926-972 m; NRR hit SNZ (SNZ yaw flipped 2.26 to -3.0 rad at 1016.0 s, SNZ stopped at 972 m, speed 0, brake held). The pack behind (9 cars within about 500 m, 20 m gaps, 83 m/s on the straight) braked to a stack of cars at 0-10 m/s around 965-1035 m for about 20-35 s. Contacts: HMD>PST, STL>ALN (1022-1023 s), HDJ arrived at 1039.2 s and was hit by ALZ, ALN, RSL, HMD hit SNZ at 1052.9 s. SNZ was not marked retired until 1052.9 s so nothing cleared it. Single specific cause: a lapped car was passed side by side in a braking zone (blue-flag case), then a stopped car sat on the line in a green race with no yellow zone. No collision-avoidance code change proposed; ready remedies are --blue-flags on, TRAFFIC=on (existing hazard zone) and WRECK_RECOVERY=on."
+    },
+    "files_new": [
+      "config/world/field_2026_racecraft.yaml/.json",
+      "config/world/field_2026_spread.yaml/.json",
+      "config/world/field_2026_spread_wide.yaml/.json",
+      "config/world/field_2026_spread45.yaml/.json",
+      "scripts/w3/make_field_variants.py",
+      "config/world/blue_flag_defaults.json",
+      "config/world/racecraft_defaults.json",
+      "world/scripts/parc/blue-flag.ts",
+      "world/scripts/parc/racecraft-tuning.ts",
+      "world/scripts/parc/verify-blue-flag.ts"
+    ],
+    "files_edited": [
+      "src/parc/world/field_config.py (variant block: car_gap, car_scale, pace_clamp, styles; defaults = baseline so field_2026.json is byte-identical, sha 1182747e...)",
+      "tests/world/test_field_config.py (+7 tests)",
+      "world/scripts/parc/race-export.ts (--blue-flags, --racecraft; both off by default, in race_id and manifest inputs only when on)",
+      "scripts/hpc/race_job.sbatch (BLUE_FLAGS, RACECRAFT env)"
+    ],
+    "world_src_edits": "none; AiFieldOptions.racecraft already exists so --racecraft needs no PROPOSED_RACECRAFT.diff",
+    "field_options": {
+      "clean_air_spread": "(fastest - slowest) / fastest of final_pace",
+      "baseline": "3.42%",
+      "i_driver_order_kept": "gap 0.031, scale 1.0017, clamp 0.936/0.975, 3.47% (ALN would pass HDJ above gap about 0.032): field_2026_spread",
+      "i_clamp_max_team_order_only": "gap 0.073, scale 1.0082, 4.00%, loses driver order (VRS<ANO,RSL; ALZ,ALN,HDJ,SNZ,STL ties at floor: 4 floored, 1 at ceiling): field_2026_spread_wide",
+      "ii_4p5_floor_lowered": "order kept, gap 0.031, floor 0.9277 (0.9271 at the baseline gap 0.025), 4.50%: field_2026_spread45 (floor change needs the owner's evidence rule)",
+      "note": "the clamp is not what limits the spread; driver order is. 4.5% is unreachable at any floor with order kept and the floor 0.936.",
+      "mean_final_pace": "0.95058 kept within 1e-4"
+    },
+    "styles": "ASSUMED, sha256('parc-style-v1|' + fictional code) rank mapped to -0.40..+0.40 in 12 even steps (no link to real drivers; same values in every variant); manifest inputs.ai_aggression records the live AI cars' aggression (verified on HPC smoke)",
+    "pre_existing_failures_before_my_edits": [
+      "verify-race-canonical: 'every cited file:line contains the text' (order.track_data_sets: src/lib/track-data.ts:239) fails; the canonical hash dcad55fe... itself passes",
+      "pytest tests/world test_world_notices: no ASSETS.md row for public/brand/README.md"
+    ],
+    "foreign_failures_during_session": "from 20:33 someone edited world/src/app/globals.css and world/src/components/home/HomeHub.tsx: World tree differs from MANIFEST.sha256, so 12 more tests/world tests fail (test_energy_reconcile real export, test_engine x4, test_export_engine x5, test_safety, test_world_patches). Not from this work.",
+    "verifies_after": "race-canonical hash dcad55fe00f2b64216a5a1773ec77a11659a43218f5773c57b5319bb435c3d1f unchanged; race-export, race-control, pit, pit-world, pit-recovery, race-events-hook, rules-hooks, blue-flag pass; tests/world/test_field_config.py 16 passed",
+    "hpc_smoke": "3 lap runs w3C_smoke3_A (racecraft field) and _B (spread field) on rtx: manifest shows blue_flags on, racecraft on (+4 params), field_sha256 = sha of the field file, pit_repair on + repair_tyres repair_plus_tyres, ai_aggression per car; gate converts the export (smoke2/3 found and fixed a nested manifest input the Python manifest contract rejects). Smoke used a 3-lap plan and event file in ~/f1/outputs/_w3c_smoke_*.json.",
+    "jobs_submitted": {
+      "19393": "w3C_A_s1",
+      "19394": "w3C_A_s2",
+      "env": "58 laps, 12 cars, W3=on, FIELD=config/world/field_2026_racecraft.json, PIT_PLAN=config/world/w3_gate_pit_plan_field2026.json, EVENTS_FILE=config/world/w3_gate_events.json, TRAFFIC off, WRECK_RECOVERY off, PIT_REPAIR on, REPAIR_TYRES repair_plus_tyres, BLUE_FLAGS on, RACECRAFT on"
+    },
+    "jobs_held": "w3C_B_s1/s2 held for the lead's choice of spread file (field_2026_spread is only 3.47%)",
+    "results": {
+      "jobs": {
+        "19393 w3C_A_s1": "FAIL race_stability only: 9 fin/2 DNF/1 DNS; drift SNZ -15%, ALN +3%; 0 RC violations; blue flags 43 signals/6 passes/31 timeouts",
+        "19394 w3C_A_s2": "FAIL race_stability: 3 fin/9 DNF; drift ALZ +8%; 18 collision penalties; blue 211/60/106",
+        "19395 w3C_B_s1": "FAIL race_stability: 8 fin/3 DNF/1 DNS; drift STL -16%, SNZ -15%, NRR +6%, HMD +4%, HDJ +3%; blue 112/18/76",
+        "19396 w3C_B_s2": "FAIL race_stability + race_control_audit 1 (known VSC first-sector edge case): 7 fin/5 DNF; drift PST +25% ...; blue 147/27/79"
+      },
+      "vs_baseline_w3B": "baseline out s1 5, s2 5; A out 3 / 9; B out 4 / 5. Seed variance dominates; no variant consistently better.",
+      "blue_flag_finding": "most episodes end in timeout (25 s) not a pass: 14-32% pass rate; the AI behind does not commit to the pass even with the backmarker lifting 15%",
+      "other_checks": "pit, tyre, rules, energy pass in all 4"
+    }
+  },
+  "w4_build": {
+    "date": "2026-12-03",
+    "status": "gate report written .parc/gates/W4.json; awaiting lead",
+    "files_created": [
+      "config/world/w4_circuits.json",
+      "config/world/w4_smoke_pit_plan.json",
+      "config/world/w4_smoke_events.json",
+      "src/parc/world/track_gen.py",
+      "src/parc/world/track_glb.py",
+      "tests/world/test_w4_tracks.py",
+      "tests/world/test_w4_world.py",
+      "world/scripts/parc/verify-track-pack.ts",
+      "scripts/w4/summarise.py",
+      ".parc/handoff/PROPOSED_W4_PIT_WIRING.diff",
+      ".parc/gates/W4.json",
+      "outputs/w4/ (race runs, w4_results.json)",
+      "world/public/tracks/{monza,silverstone,spa,catalunya,spielberg}/ (generated, not committed: track_data.json, <id>.glb, LICENSE, manifest.json)"
+    ],
+    "regenerate": ".venv/bin/python -m parc.world.track_gen ; .venv/bin/python -m pytest tests/world/test_w4_tracks.py tests/world/test_w4_world.py ; .venv/bin/python scripts/w4/summarise.py",
+    "results": {
+      "monza": {
+        "measured_length_m": 5793.2,
+        "official_length_m": 5793,
+        "length_diff_pct": 0.0,
+        "self_intersections": 0,
+        "pit_entry_s": 5553.0,
+        "pit_exit_s": 400.0,
+        "pit_bypass_m": 640.2,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 97.875
+      },
+      "silverstone": {
+        "measured_length_m": 5890.3,
+        "official_length_m": 5891,
+        "length_diff_pct": -0.01,
+        "self_intersections": 0,
+        "pit_entry_s": 5770.0,
+        "pit_exit_s": 345.0,
+        "pit_bypass_m": 465.3,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 116.042
+      },
+      "spa": {
+        "measured_length_m": 7004.9,
+        "official_length_m": 7004,
+        "length_diff_pct": 0.01,
+        "self_intersections": 0,
+        "pit_entry_s": 6880.0,
+        "pit_exit_s": 325.0,
+        "pit_bypass_m": 449.9,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 129.142
+      },
+      "catalunya": {
+        "measured_length_m": 4656.4,
+        "official_length_m": 4655,
+        "length_diff_pct": 0.03,
+        "self_intersections": 0,
+        "pit_entry_s": 4451.0,
+        "pit_exit_s": 400.0,
+        "pit_bypass_m": 605.4,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 98.825
+      },
+      "spielberg": {
+        "measured_length_m": 4318.3,
+        "official_length_m": 4318,
+        "length_diff_pct": 0.01,
+        "self_intersections": 0,
+        "pit_entry_s": 4148.0,
+        "pit_exit_s": 400.0,
+        "pit_bypass_m": 570.3,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 81.725
+      },
+      "rwanda_official_short": {
+        "measured_length_m": 5337.4,
+        "official_length_m": 5340,
+        "length_diff_pct": -0.05,
+        "self_intersections": 0,
+        "pit_entry_s": 5086,
+        "pit_exit_s": 346,
+        "pit_bypass_m": 600,
+        "world_checks_ok": true,
+        "clean_lap_lc26": true,
+        "clean_lap_f12026_car": true,
+        "best_lap_s_f12026_car": 94.175
+      }
+    },
+    "inherited_files_edited": "none (no world/src, index.json, PATCHES.json); canonical hash dcad55fe unchanged",
+    "hpc": "job 19486 outputs/w4_hpc/; gate .parc/gates/W4.json",
+    "followups_2026-12-03": {
+      "status": "done except: Red Bull Ring index entry (id clash) and REPO_TRACK_IDS visibility (world/src diff) awaiting lead/owner; gate report updated",
+      "files_edited": [
+        "config/world/w4_circuits.json",
+        "src/parc/world/track_gen.py",
+        "world/scripts/parc/pit-stop.ts",
+        "world/scripts/parc/verify-pit.ts",
+        "world/scripts/parc/verify-track-pack.ts",
+        "world/scripts/parc/audit-lap-boundary.ts",
+        "tests/world/test_w4_tracks.py",
+        "tests/world/test_world_patches.py",
+        "world/public/tracks/index.json",
+        "world/PATCHES.json",
+        "world/public/tracks/{monza,silverstone,spa,catalunya,spielberg}/ (regenerated)",
+        "scripts/hpc/w4_followups_job.sbatch",
+        "scripts/hpc/w4_followups_smoke.sbatch"
+      ],
+      "proposals": [
+        ".parc/handoff/PROPOSED_ASSETS_ROWS.txt",
+        ".parc/handoff/PROPOSED_W4_INDEX_SPIELBERG.json",
+        ".parc/handoff/PROPOSED_W4_REPO_TRACK_IDS.diff"
+      ],
+      "monza_energy_reconcile": "closed: float floor in pit entry lap boundary (3*5793.169/5793.169 < 3); fixed with lapBoundaryM in pit-stop.ts; six-circuit smoke passes",
+      "jobs": {
+        "monza_reproduction": "HPC job 19486 (original smoke, outputs/w4_hpc/pit_monza.verdict.json: energy_reconcile FAIL reset_misplaced, MUS, sample 36053) and srun 19545 (trace analysis of outputs/w4_hpc/pit_monza/traces)",
+        "followups_run": "HPC job 19550 (regenerated packs, pytest, canonical, verify-pit, per-pack World checks, six-circuit pit smoke: all pass) and job 19568 (second full run; its pytest saw a PATCHES.json overwritten by another builder, see issues)",
+        "final_smoke": "HPC job 19579 (pending): scripts/hpc/w4_followups_smoke.sbatch, repeat of the six-circuit smoke against the final tree; submitted but still pending behind the per-user job limit (QOSMaxJobsPerUserLimit) when this report was written. The all-pass evidence is job 19550 (pit_<id>.verdict.json in outputs/w4_hpc/followups/); if 19579 runs, it moves the 19550 folders aside as pit_<id>.prev.<time>.",
+        "outputs": "outputs/w4_hpc/followups/ (backup/ holds the pre-follow-up packs, index.json, PATCHES.json, pit-stop.ts, verify scripts and test_world_patches.py)"
+      },
+      "outputs": "outputs/w4_hpc/followups/",
+      "gate": ".parc/gates/W4.json key followups_2026-12-03"
+    },
+    "final_2026-12-03": {
+      "status": "integration done, HPC job 19792",
+      "hash": "a484ec01 unchanged",
+      "tests": "patches 12, tracks 104, world 30 passed",
+      "menu": "hosted-content.ts applied (owner yes)",
+      "spielberg": "our pack now spielberg_tumftm; upstream entries untouched",
+      "open": [
+        "ASSETS rows v2 need ODbL/manifest licence decision before apply",
+        "old world/public/tracks/spielberg/ delete after W5 switches id (owner yes needed)",
+        "W5 scripts still reference old spielberg path"
+      ],
+      "handoff": ".parc/handoff/W4_FINAL_HANDOFF.json"
+    }
+  },
+  "w5_build": {
+    "status": "IN PROGRESS (2026-12-03, builder 2): spline line + independent verifier + World hook applied and verified inert; K and mesh convergence not reached, study not frozen, no ideal-lap result accepted",
+    "files": [
+      "src/parc/lab/compliance.py",
+      "src/parc/lab/ggv_adapter.py",
+      "src/parc/lab/track_io.py",
+      "src/parc/lab/styles.py",
+      "src/parc/lab/energy_plan.py",
+      "src/parc/lab/plan.py",
+      "src/parc/lab/casadi_ggv.py",
+      "src/parc/lab/qss.py (integrator, drive_bonus)",
+      "src/parc/lab/envelope.py (combined_law)",
+      "src/parc/lab/ideal_driver.py (smooth ellipse form)",
+      "src/parc/lab/free_trajectory.py (car half-width, style, initialisations, ellipse form, curvature_rate_weight)",
+      "config/lab/w5_study.json",
+      "scripts/w5_run_study.py",
+      "scripts/w5_reeval.py",
+      "scripts/w5_regularise.py",
+      "scripts/w5_make_plans.py",
+      "scripts/hpc/w5_job.sbatch",
+      "tests/lab/test_w5_*.py (6 files)",
+      ".parc/handoff/W5_GAP.json",
+      ".parc/handoff/PROPOSED_W5_ADAPTER.diff (not applied)"
+    ],
+    "study_sha256": "sha256:6d94e5ee78c3d3d0f8215bd255e93effdd07b8885ba327a4aa88acf50baaf8cd",
+    "tests": "HPC job 19490: 85 passed (13 pre-existing + W5); test_w5_plan.py later 21 passed (srun 19494)",
+    "study_results": "outputs/w5/study_results.json, reeval.json",
+    "free_line_mesh_laps_s_MODELLED": {
+      "monza|cap75": {
+        "ds40/20/10": [
+          82.64,
+          82.15,
+          82.16
+        ],
+        "nodes": [
+          145,
+          290,
+          579
+        ],
+        "ipopt": "Solve_Succeeded"
+      },
+      "rise|cap75": {
+        "ds40/20/10": [
+          86.03,
+          87.02,
+          86.99
+        ],
+        "nodes": [
+          133,
+          267,
+          534
+        ]
+      }
+    },
+    "open_owner_decisions": [
+      "D44 integrator",
+      "85 m/s knot policy",
+      "ICE/ERS split",
+      "car hash source (race manifest has none)",
+      "world/src hook yes/no",
+      "freeze tolerances",
+      "half-width ASSUMED 0.95"
+    ],
+    "builder2": {
+      "files": [
+        "src/parc/lab/ref_curve.py (smooth self-consistent reference, corridor to raw edges)",
+        "src/parc/lab/spline_line.py (periodic cubic B-spline OCP, sub-points, robust IPOPT wrapper, line_file)",
+        "src/parc/lab/verify_lap.py (independent verifier, numpy only)",
+        "src/parc/lab/ggv_adapter.py (null knots truncated, never padded)",
+        "src/parc/lab/plan.py (plan_to_json planned_lap_time_s)",
+        "tests/lab/test_w5_verify_lap.py, tests/lab/test_w5_spline_line.py, tests/world/test_world_patches.py (drive-plan.ts listed)",
+        "scripts/w5_spline_study.py, w5_make_plans.py (spline; v0 kept as w5_make_plans_freeline_v0.py), w5_energy_styles.py, w5_ref_probe.py, w5_spline_diag.py, w5_policy_probe.py",
+        "scripts/hpc/w5_spline.sbatch, w5_plans.sbatch, w5_energy.sbatch, w5_world_checks.sbatch, w5_world_drive.sbatch, w5_ggv_export.sbatch",
+        "world/scripts/parc/lab-plan-drive.ts, verify-lab-targets.ts",
+        "world/src/lib/sim/ai/drive-plan.ts, world/src/lib/sim/ai-opponents.ts (hook, owner yes), world/PATCHES.json (generated), world/scripts/parc/determinism-audit.json (line numbers), scripts/rules/write_world_patches.py",
+        "config/lab/w5_study.json (v0.3 spline_line block)",
+        "outputs/w5/spline/** (studies r2, r3, r4; lines; plans_r3, r3b, r3c; drive_r3, r3b, r3c; energy_styles_*; policy_probe), outputs/w5/ggv_to100/, outputs/w5/world_checks/"
+      ],
+      "hook": "applied 2026-12-03 (owner yes); verify-lab-targets all ok; test_world_patches 23 passed; HPC canonical a484ec01 unchanged",
+      "verifier_gap_fraction": {
+        "monza_K48_ds20": 0.0153,
+        "monza_K48_ds10": 0.0072,
+        "rise_K48_ds20": 0.0102,
+        "rise_K48_ds10": 0.0056
+      },
+      "world_drive_gap_fraction_K48_ds20": {
+        "rise": 0.0147,
+        "monza": 0.0061,
+        "silverstone": 0.0046,
+        "spa": 0.0035,
+        "catalunya": 0.0061,
+        "spielberg": 0.0036
+      },
+      "ggv_to_100": "STOPPED: exporter measures the car sim; knots 88 to 100 have no steady speed hold; 85 m/s lateral null",
+      "gate": ".parc/gates/W5.json (NOT_PASSED)",
+      "handoff": ".parc/handoff/W5_BUILDER_HANDOFF.json"
+    }
+  },
+  "hpc_cleanup_2026-12-03": {
+    "cause": "HPC home quota 21G hard limit hit; jobs died at 0 s and W5 lanes 19829/19830 failed with errno 122",
+    "owner_yes": "save results to Desktop, delete the rest from the HPC disk",
+    "backup": "~/Desktop/f1_hpc_results_2026-12-03/results (1304 files, sha256-verified) + raw_traces.tar.gz (534 files, 18819737753 bytes, size-verified, gzip ok)",
+    "deleted": "HPC ~/f1/outputs (1838 files); code, tools and envs kept",
+    "after": "3.4G of 20G",
+    "rule": "check lfs quota before submit; no submit above 15 GB; pull results to the Mac after each job"
+  },
+  "learn_pit_2026-12-04": {
+    "status": "EXPERIMENTAL, Lab toy model (ASSUMED coefficients), not the World",
+    "best": "Q-learning 300k episodes, HPC job 20196: held-out mean 2759.9 s vs hindsight oracle 2756.4 (regret 3.5 s) vs half-distance heuristic 2764.5; beats heuristic in 87.5% of 200 unseen races; 100% legal",
+    "outputs": "outputs/learn/pit_2026-12-04_long/",
+    "tests": "18 passed on HPC"
+  }
 }

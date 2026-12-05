@@ -1,0 +1,20 @@
+{
+  "schema": "parc.builder-handoff/1",
+  "builder": "Design builder (Sonnet), retired 2026-12-02; owner: design parked, not good enough",
+  "applied_to_world": [
+    "Rebrand to Parc Fermé (PROPOSED_REBRAND.diff, owner-approved, applied 2026-12-01)",
+    "Design pass 1 (PROPOSED_DESIGN.diff: racing red, Big Shoulders Display, 3 px buttons; owner-approved, applied 2026-12-01)"
+  ],
+  "proposals_not_applied": {
+    "D1D2 (v2 teal Mercedes palette)": ".parc/handoff/PROPOSED_DESIGN_D1D2.diff + _assets + design_preview_d1d2_v2/"
+  },
+  "constraints": [
+    "Look only: no copied art, logos, flags, portraits, real liveries; no proprietary F1 font",
+    "Fictional names only (field_2026)",
+    "Never touch world/src/lib/sim/**, scripts/parc/**, physics; race hash dcad55fe must not move",
+    "Inherited-file diffs need the owner's explicit yes before apply"
+  ],
+  "side_changes_in_proposals": "v3-v5 add carLevel to field_2026.json via field_config.py (+test) and change Grove to #38BDF8; field-JSON bytes change race_ids for --field runs",
+  "dev_notes": "run next dev with env -i HOME PATH TERM to avoid the Next.js agent nudge; scratch copy needs an APFS clone of node_modules, not a symlink",
+  "deleted_2026-12-02": "Owner instruction: v3, v4, v5 diffs, assets and previews and ui_reference_owner screenshots permanently deleted"
+}

@@ -1,0 +1,51 @@
+{
+  "gate": "W3",
+  "date": "2026-12-02",
+  "overall": "CLOSED_BY_OWNER_WITH_OPEN_FAIL",
+  "tree": "commit SHA not recorded (agents run no git; owner fills it)",
+  "owner_decision": "2026-12-02: owner accepted closing W3 with race_stability recorded as an open FAIL (gate not redefined); crash stability carried to W7 (AI overtaking); W4 starts 2026-12-03",
+  "criteria": [
+    {
+      "item": "12-car 58-lap dry race runs headless with complete exports",
+      "result": "PASS",
+      "evidence": "HPC jobs 19393-19396 (w3C_*), 19198-19201 (w3A/B_*): race_distance and twelve_drivers pass in all"
+    },
+    {
+      "item": "2026 rules and energy audits",
+      "result": "PASS",
+      "evidence": "rules_audit_w2 0 violations, energy_reconcile 0 findings in all 8 runs"
+    },
+    {
+      "item": "legal pit stops, tyre sets, pit loss under neutralisation",
+      "result": "PASS",
+      "evidence": "pit_audit, tyre_legality, pit_loss_under_neutralisation pass in w3C_* (repair_only refit accounting bug in w3A_s1 only; repair_plus_tyres used)"
+    },
+    {
+      "item": "race-control state machine (SC/VSC) covered by tests and audit",
+      "result": "PASS_WITH_KNOWN_EDGE",
+      "evidence": "verify-race-control.ts; race_control_audit 0 violations in 3 of 4 w3C runs; 1 vsc_sector_too_fast in seed 2 = first-sector deadline without braking allowance (car 25 m from line at 64 m/s at deploy); fix needs an audit/arbiter rule change, owner to decide"
+    },
+    {
+      "item": "same-seed replay determinism; canonical hash dcad55fe unchanged",
+      "result": "PASS",
+      "evidence": "w3gate_final_s1 vs s1r identical; verify-race-canonical hash pass"
+    },
+    {
+      "item": "race_stability (max 2 retired, pace drift 3%, both ASSUMED)",
+      "result": "FAIL (open)",
+      "evidence": "w3C: A s1 3 out, A s2 9, B s1 4, B s2 5; baseline w3B 5/5. Seed variance dominates; cause is AI overtaking/battling (convoys, side-by-side contact in braking zones); blue flags pass rate 14-32%"
+    }
+  ],
+  "findings": [
+    "blue flags (--blue-flags) built and ASSUMED; most episodes time out because the AI behind does not commit to the pass",
+    "drift metric uses abs: cars faster after repair (SNZ/STL -15%) count as drift",
+    "recurring DNS on seed 1 classification worth checking",
+    "pre-existing failing checks: verify-race-canonical cited-text (track-data.ts:239), test_world_notices (public/brand/README.md no ASSETS.md row); 12 MANIFEST-checksum tests fail after 2026-12-02 20:33 UI edits (globals.css, HomeHub.tsx) not made by agents"
+  ],
+  "owner_open": [
+    "VSC first-sector braking allowance rule",
+    "race_stability to W7",
+    "field variants (racecraft, spread45) are proposed, not owner-accepted",
+    "HPC stray smoke files ~/f1/diag_*_tmp.py, outputs/w3C_smoke*"
+  ]
+}

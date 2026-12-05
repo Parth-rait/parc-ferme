@@ -1,0 +1,135 @@
+PROPOSED_REBRAND file list (nothing applied; see PROPOSED_REBRAND.diff)
+
+== Survey: grep -rniI 'librecorsa|libre corsa' over src, public, next.config.ts, package.json (hits per file, original tree)
+next.config.ts  1
+package.json  1
+public/sw.js  5
+public/tracks/rwanda_official/LICENSE.md  2
+src/app/admin/Dashboard.tsx  1
+src/app/admin/page.tsx  1
+src/app/globals.css  2
+src/app/kit/page.tsx  2
+src/app/kit/sections/CoreSection.tsx  2
+src/app/kit/sections/LogoSection.tsx  10
+src/app/kit/sections/SymbolsSection.tsx  1
+src/app/layout.tsx  2
+src/app/manifest.ts  2
+src/app/opengraph-image.alt.txt  1
+src/app/play/error.tsx  2
+src/app/play/loading.tsx  2
+src/app/play/page.tsx  1
+src/app/press/page.tsx  17
+src/app/privacy/page.tsx  3
+src/app/twitter-image.alt.txt  1
+src/components/F1TelemetryHud.tsx  4
+src/components/home/home-data.ts  2
+src/components/home/HomeHub.tsx  7
+src/components/home/SiteNotice.tsx  2
+src/components/home/SitePage.tsx  3
+src/components/hud/DualSensePairPrompt.tsx  1
+src/components/hud/MultiplayerPanel.tsx  1
+src/components/hud/PauseMenu.tsx  2
+src/components/hud/SpeedCluster.tsx  1
+src/components/hud/styles/BroadcastHud.tsx  2
+src/components/hud/TimingPanels.tsx  3
+src/components/hud/TyrePanel.tsx  1
+src/components/hud/WeatherBadge.tsx  1
+src/components/LibreCorsaSimulator.tsx  2
+src/components/menu/ChallengePanel.tsx  1
+src/components/menu/CircuitBrowser.tsx  3
+src/components/menu/FirstRunWizard.tsx  3
+src/components/menu/InstallAppButton.tsx  3
+src/components/menu/LoadingScreen.tsx  3
+src/components/menu/RequestPanel.tsx  4
+src/components/menu/steps/WheelStep.tsx  1
+src/components/menu/TitleMenu.tsx  4
+src/components/settings/storage.ts  9
+src/components/TrackGate.tsx  2
+src/components/ui/ConfirmDialog.tsx  1
+src/components/ui/icons/custom/define.ts  1
+src/components/ui/index.ts  1
+src/components/ui/LibreCorsaLogo.tsx  10
+src/components/ui/logo/geometry.ts  2
+src/lib/build-update.ts  1
+src/lib/cars/car-registry.ts  1
+src/lib/cars/car-skins.ts  1
+src/lib/cars/f1-mod-physics.ts  1
+src/lib/cars/lc26-engine.ts  2
+src/lib/home/whats-new.json  6
+src/lib/hosted-content.ts  2
+src/lib/input/bindings.ts  1
+src/lib/input/ffb-toolbox.ts  1
+src/lib/input/webhid-ffb.ts  1
+src/lib/model-source.ts  2
+src/lib/net/driver-key.ts  3
+src/lib/net/name-filter.ts  1
+src/lib/net/online-config.ts  1
+src/lib/press.ts  36
+src/lib/render/golden-hour-environment.ts  1
+src/lib/render/pirelli-sidewall.ts  1
+src/lib/render/tyre-wrap.ts  1
+src/lib/scene-builder.ts  2
+src/lib/sim/ai-learning.ts  1
+src/lib/sim/multiplayer-sync.ts  2
+src/lib/sim/proto/LcLmdhConfig.ts  1
+src/lib/sim/race-history.ts  1
+src/lib/sim/runtime/sim-mode.ts  1
+src/lib/sim/runtime/worker-sim-host.ts  1
+src/lib/site.ts  4
+src/lib/track-data.ts  4
+src/lib/track-registry.ts  8
+src/types/f1.ts  1
+
+total hit lines:
+     228
+
+== Modified inherited files (30), hook 'rebrand'
+src/app/layout.tsx
+src/app/manifest.ts
+src/app/opengraph-image.alt.txt
+src/app/page.tsx
+src/app/play/page.tsx
+src/app/press/page.tsx
+src/app/privacy/page.tsx
+src/app/sitemap.ts
+src/app/twitter-image.alt.txt
+src/components/LibreCorsaSimulator.tsx
+src/components/home/HomeHub.tsx
+src/components/home/SitePage.tsx
+src/components/hud/MultiplayerPanel.tsx
+src/components/menu/CarBrowser.tsx
+src/components/menu/ChallengePanel.tsx
+src/components/menu/EngineersGarage.tsx
+src/components/menu/InstallAppButton.tsx
+src/components/menu/RequestPanel.tsx
+src/components/menu/TitleMenu.tsx
+src/components/menu/steps/CarStep.tsx
+src/components/menu/steps/WheelStep.tsx
+src/components/ui/ConfirmDialog.tsx
+src/components/ui/LibreCorsaLogo.tsx
+src/lib/cars/car-registry.ts
+src/lib/input/webhid-ffb.ts
+src/lib/model-source.ts
+src/lib/net/driver-key.ts
+src/lib/site.ts
+src/lib/track-data.ts
+src/lib/track-registry.ts
+
+== New files
+world/src/app/about/page.tsx
+
+== Other files in the diff
+world/UPSTREAM.md (Rebrand section), world/PATCHES.json (regenerated preview), scripts/rules/write_world_patches.py, tests/world/test_world_patches.py
+
+== Hidden, not deleted
+Oracle Red Bull livery (SELECTABLE_LIVERIES in track-data.ts; LIVERIES order kept for sim/visual-fx.ts); /press page (answers not found); Feedback and requests panel, Buy me a coffee, Press items in the title menu; the Pirelli tyre credit of the 2026 prototype; What's new notes (data passed empty); every non-RISE circuit and non-lc26 car stay hidden by hosted-content.ts (NEXT_PUBLIC_HOSTED_CONTENT unset)
+
+== Left unused (stay in the tree)
+src/app/press/CoverageList.tsx, src/app/press/press-ui.ts, src/lib/press.ts, src/lib/home/whats-new.json (verify-whats-new reads it), src/components/ui/logo/geometry.ts (scripts/build-brand.ts reads it), src/components/menu/RequestPanel.tsx (unreachable), HomeHub GAME_FACTS in home-data.ts
+
+== Left as found (identifiers, not UI text, or out of bounds)
+src/lib/sim/** (multiplayer-sync.ts shows 2 room messages that say LibreCorsa; keys in race-history.ts, ai-learning.ts, sim-mode.ts; worker name in worker-sim-host.ts): not touched, Builder B / hash
+storage keys librecorsa.* (src/components/settings/storage.ts and others), public/sw.js cache names, FILE_TYPE in driver-key.ts: saved data and caches would be lost if renamed
+src/app/admin/** (unlinked owner dashboard; scripts/verify-admin.ts pins its title 'LibreCorsa'), src/app/kit/** (dev only, 404 in production)
+package.json / package-lock.json name 'librecorsa', next.config.ts comment, public/tracks/rwanda_official/LICENSE.md (licence text), CREDITS.md, ASSETS.md, LICENSE: kept as required
+src/app/opengraph-image.jpg and twitter-image.jpg: upstream pictures with the LibreCorsa logo burned in; Next serves them as og:image and they cannot be overridden by config. Owner must move or replace them (a delete or rename, so not proposed)

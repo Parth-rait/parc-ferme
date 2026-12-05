@@ -1,0 +1,31 @@
+Contrast, before (applied design) vs after (v2), WCAG ratio; every changed text/background pair
+slate on carbon                              5.61 ->   7.58
+slate on titanium                            5.05 ->   6.67
+slate on chosen pill                         4.40 ->   5.58
+dim on carbon                                3.81 ->   6.29
+dim on titanium (disabled button)            3.43 ->   5.54
+silver body on carbon                       11.67 ->  12.16
+chalk on carbon                             17.69 ->  18.05
+ink on accent fill (DRIVE)                   4.86 ->  10.96
+ink on pressed accent                        4.60 ->   6.57
+accent as text on carbon                     4.63 ->  10.27
+accent as text on titanium                   4.17 ->   9.03
+loss red text on carbon                      5.19 ->   5.43
+loss red text on titanium                    4.67 ->   4.78
+loss ink, soft badge, titanium               5.72 ->   5.85
+ERS/info blue on carbon                     12.54 ->   6.15
+ERS/info blue on titanium                   11.29 ->   5.41
+timing green on carbon                      11.55 ->   9.95
+timing green on titanium                    10.40 ->   8.75
+purple ink on titanium                       6.01 ->   5.81
+amber on carbon                             10.74 ->  10.74
+SC orange on carbon                          7.38 ->   7.53
+light panel: light ink on accent fill        5.41 ->   5.32
+brushed silver end #a9aeb1 on black          9.04 ->   9.38
+
+Colour-difference (CIE76 dE, simulated vision) against bright teal #00d2be: normal / protan / deutan / tritan
+ERS blue #4c8dff               89 / 64 / 63 / 25
+timing green #39d353 (new)     56 / 58 / 52 / 7
+timing green #22c55e (spec)    45 / 46 / 42 / 9
+timing green #00e676 (old)     50 / 48 / 43 / 8
+Tritan: teal and green stay close in every variant; the accent is also marked by shape (outline, fill, halo), never colour alone.
