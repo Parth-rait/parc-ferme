@@ -227,7 +227,6 @@ function AskReply({ result }: { result: AskResult }) {
   const v = askView(result);
   return (
     <div className="ask-reply" data-testid="whatif-ask-reply">
-      {v.unavailableNote && <div className="unavailable" data-testid="whatif-ask-unavailable">{v.unavailableNote}</div>}
       <p className="ask-verdict" data-testid="whatif-ask-answer">{v.text ?? "No answer text."}</p>
       {v.hint && <div className="hint">{v.hint}</div>}
       <AskEvidence v={v} prefix="whatif-ask" />

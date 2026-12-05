@@ -45,6 +45,10 @@ def make_raising_llm() -> RaisingLLM:
 
 
 def make_index():
+    return make_index_with_starts({(2023, "2023_mid"): MID})
+
+
+def make_index_with_starts(event_starts):
     import importlib.util
 
     # By file path: the repository root is not on sys.path (it would shadow tests/data and others).
@@ -61,6 +65,4 @@ def make_index():
 
     root = three_issues(Path(tempfile.mkdtemp(prefix="mcp_rules_")))
     versions = version_articles(parse_pdfs(root))
-    return build_index(
-        versions, root / "m", embedder=HashEmbedder(), event_starts={(2023, "2023_mid"): MID}
-    )
+    return build_index(versions, root / "m", embedder=HashEmbedder(), event_starts=event_starts)

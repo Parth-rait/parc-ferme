@@ -336,6 +336,10 @@ td.code { font: 400 11.5px var(--mono); letter-spacing: 0.08em; color: var(--ink
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .auditor .row button { border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: none; padding: 0 0 2px; font: 400 10.5px/1.6 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
 .auditor .row button:hover:not(:disabled) { color: var(--ink); border-bottom-color: var(--periwinkle); background: none; }
+.auditor .link-button { border: 0; background: none; padding: 0; margin: 6px 0; font: 400 10.5px/1.6 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.auditor .link-button:hover { color: var(--ink); background: none; }
+.auditor .row { justify-content: space-between; }
+.auditor .row button.secondary { margin-left: auto; border-bottom-color: transparent; font-size: 9.5px; color: var(--ink-3); }
 .verdict { padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border-left: 3px solid var(--satin); margin-bottom: 8px; }
 .verdict strong { font-family: var(--display); font-size: 16px; font-weight: 400; }
 table.plain { width: 100%; border-collapse: collapse; font-family: var(--mono); font-variant-numeric: tabular-nums; }

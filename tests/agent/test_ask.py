@@ -43,6 +43,14 @@ _pb_spec.loader.exec_module(_pb)
 SAMPLE_QUESTIONS = _pb.SAMPLE_QUESTIONS
 
 CUT = 38
+WHAT_IF_CALL = {
+    "race_id": MONZA,
+    "driver": "LEC",
+    "cut_lap": CUT,
+    "alt_pit_lap": 42,
+    "alt_compound": "HARD",
+    "n_runs": 40,
+}
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_TOOLS = {
     Playbook.RACE_STATE: {"get_race_state"},
@@ -56,6 +64,17 @@ EXPECTED_TOOLS = {
 
 def scripted(*replies: str) -> ScriptedLLM:
     return ScriptedLLM(list(replies) or [CLEAN_REPLY])
+
+
+def what_if_reply(tools, lead: str = "In the simulation, this plan was run.") -> str:
+    """A what-if reply that makes every point a what-if reply must make (the direction, the noise
+    and the payload's own probability), for tests that are about something else."""
+    p = tools.call("run_what_if", WHAT_IF_CALL)
+    prob = playbooks.fmt_number(playbooks._fig_value(p["p_alt_better"]))
+    return (
+        f"{lead} It scores more, fewer or about the same expected points, beyond or within "
+        f"simulation noise, and the probability it scores more is {prob}."
+    )
 
 
 def full(r: AskResult) -> str:
@@ -217,7 +236,7 @@ def test_numbers_the_payload_supplies_pass_the_first_time(tools, run_ask):
 
 
 def test_the_answer_carries_the_evidence_mode_and_the_payloads_own_caveat(tools, run_ask):
-    llm = scripted(CLEAN_REPLY)
+    llm = scripted(what_if_reply(tools))
     r = run_ask("What if Leclerc pits on lap 42 for hards?", CUT, tools=tools, llm=llm)
     assert r.status == "ok" and r.backend_name == "baseline_v1"
     payload = r.tool_trace[0]["payload"]
@@ -281,7 +300,8 @@ def test_a_compare_at_the_cut_lap_is_blocked_and_says_why(tools, run_ask):
 
 
 def test_a_compare_one_lap_before_the_cut_is_read(tools, run_ask):
-    r = run_ask("Compare Leclerc lap 20 vs Piastri lap 20", 21, tools=tools, llm=scripted())
+    reply = "LEC lap 20 was the quicker lap. The speed traps show who was faster on the straights."
+    r = run_ask("Compare Leclerc lap 20 vs Piastri lap 20", 21, tools=tools, llm=scripted(reply))
     assert r.refusal is None and r.status == "ok"
     sel = [{"driver": "LEC", "lap": 20}, {"driver": "PIA", "lap": 20}]
     assert tools.calls == [("compare_laps", {"race_id": MONZA, "selections": sel})]
@@ -741,9 +761,9 @@ def test_drivers_the_facts_or_the_call_name_pass(tools, run_ask):
     llm = scripted(f"{leader} was leading; the VSC, DRS and DNF columns say nothing more.")
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=llm)
     assert len(llm.prompts) == 1 and r.answer.startswith(leader)
-    llm = scripted("Leclerc's alternative plan is shown with its modelled points.")
+    llm = scripted(what_if_reply(tools, "Leclerc's plan is shown with its modelled points."))
     r = run_ask("What if Leclerc pits on lap 42 for hards?", CUT, tools=tools, llm=llm)
-    assert len(llm.prompts) == 1 and r.answer.startswith("Leclerc's alternative")
+    assert len(llm.prompts) == 1 and r.answer.startswith("Leclerc's plan")
 
 
 def test_the_final_self_check_also_checks_driver_names(tools, run_ask, monkeypatch):
@@ -1058,10 +1078,7 @@ WHAT_IF_Q = "What if Leclerc pits on lap 42 for hards?"
 
 
 def test_what_if_answer_shape_a_plain_verdict_then_the_evidence_apart(tools, run_ask):
-    reply = (
-        "In the model, the alternative scores about the same expected points as the baseline. "
-        "The baseline is the model's best plan, not the driver's actual plan."
-    )
+    reply = what_if_reply(tools, "In the simulation, the plans are compared.")
     llm = scripted(reply)
     r = run_ask(WHAT_IF_Q, CUT, tools=tools, llm=llm)
     assert r.status == "ok" and r.answer == reply
@@ -1073,7 +1090,7 @@ def test_what_if_answer_shape_a_plain_verdict_then_the_evidence_apart(tools, run
     prompt = llm.prompts[0]
     assert "begin with the plain takeaway" in prompt.lower()
     facts = prompt.split("<facts>\n")[1].split("\n")
-    assert facts[0].startswith("In the model, ")
+    assert facts[0].startswith("In the simulation, ")
     assert "not the driver's actual plan, which is not known at the cut" in facts[0]
     assert_clean(r)
 
@@ -1086,8 +1103,9 @@ def test_the_template_opens_with_the_plain_verdict_and_keeps_the_facts_as_eviden
     assert TEMPLATE_INTRO in r.answer
     assert r.answer.endswith(TEMPLATE_INTRO)  # the verdict first, then the intro
     verdict = r.answer.removesuffix(TEMPLATE_INTRO).strip()
-    assert verdict.startswith("In the model, ") and "simulation noise" in verdict
-    assert any(line.startswith("Baseline plan:") for line in r.evidence_notes)
+    assert verdict.startswith("In the simulation, ") and "simulation noise" in verdict
+    assert "baseline" not in verdict.lower() and "alternative" not in verdict.lower()
+    assert any(line.startswith("The plan asked about:") for line in r.evidence_notes)
     assert verdict not in r.evidence_notes  # said once, as the answer
     assert payload["status"] == "ok"
     assert_clean(r)
@@ -1096,10 +1114,8 @@ def test_the_template_opens_with_the_plain_verdict_and_keeps_the_facts_as_eviden
 def test_a_decision_answer_opens_with_the_models_judgement_in_the_template(tools, run_ask):
     r = run_ask("Was pitting Leclerc on lap 15 right?", 53, tools=tools, llm=FailingLLM())
     assert r.status == "unavailable"
-    assert "The language model is unavailable" in r.answer and not r.answer.startswith(
-        "The language"
-    )
-    assert "the model judges this" in r.answer and "not a recommendation" in r.answer
+    assert "language model is not responding" in r.answer and not r.answer.startswith("The written")
+    assert "the simulation judges this" in r.answer and "not a recommendation" in r.answer
     assert any(line.startswith("Decision reviewed:") for line in r.evidence_notes)
     assert_clean(r)
 
@@ -1108,7 +1124,7 @@ def test_before_the_flag_a_decision_question_gets_the_ex_ante_judgement(tools, r
     llm = scripted("x", "x")  # too short: both replies fail, so the template carries the verdict
     r = run_ask("Was pitting Leclerc on lap 15 right?", 20, tools=tools, llm=llm)
     assert r.status == "ok" and TEMPLATE_INTRO in r.answer
-    assert "with what was known at the time, the model judges the call" in r.answer
+    assert "with what was known at the time, the simulation judges the call" in r.answer
     assert "needs hindsight, which is only shown when you view the race at the flag" in r.answer
     assert "pending hindsight" not in r.answer
     assert_clean(r)

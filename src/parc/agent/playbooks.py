@@ -42,6 +42,11 @@ a race state). The writer sees it as the first fact and is told to begin with th
 the template and the unavailable-model answer open with it. No headline holds a number the payload
 does not give: counts of stops and the config's probability lines are worded, never written.
 
+**Required points.** A summary may list `Required` points (`Summary.required`): words a reply must
+contain, checked by `missing_points` (a what-if's direction, whether it is beyond simulation noise
+and the payload's probability figure; a compare's speed traps; a tyre-set question's "not in the
+public data"). They are found by words, never judged by a model.
+
 **Names.** `driver_mentions` reads the drivers a written answer names (a capitalised surname of
 `config/driver_names.yaml`, or a known capital code); `ask` requires each to be named by the facts
 or the call arguments.
@@ -67,7 +72,6 @@ from typing import Any
 import yaml
 
 from parc.agent.llm import LLM, REPO_ROOT
-from parc.agent.policy import SUPPORTED_SEASONS
 from parc.core import Cut
 
 log = logging.getLogger("parc.agent.route")
@@ -89,6 +93,15 @@ class Playbook(StrEnum):
 SPECIFIC = (Playbook.WHAT_IF, Playbook.DECISION, Playbook.COMPARE, Playbook.RULES)
 
 _I = re.IGNORECASE
+
+# "how many tyres has X left?", "tyre allocation": the sets a driver has left are not in public data.
+INVENTORY_PATTERNS = (
+    r"\bhow\s+many\s+(?:\w+\s+){0,2}?(?:tyres?|tires?|sets?)\b",
+    r"\b(?:tyres?|tires?|sets?)\s+(?:are\s+|is\s+)?(?:left|remaining|in\s+hand)\b",
+    r"\bsets?\s+(?:\w+\s+){0,3}?(?:left|remaining)\b",
+    r"\b(?:tyre|tire)?\s*(?:allocation|inventory)\b",
+    r"\b(?:spare|unused|remaining)\s+(?:sets?|tyres?|tires?)\b",
+)
 
 # One table, in priority order. A pattern is searched in the question; a playbook is a candidate
 # when any of its patterns matches.
@@ -145,6 +158,16 @@ ROUTE_RULES: tuple[tuple[Playbook, tuple[re.Pattern[str], ...]], ...] = tuple(
                 r"\bcan\s+(?:they|a\s+driver|drivers|he|she)\s+pit\b",
                 r"\bmust\s+.{0,20}use\b",
                 r"\bhow\s+many\s+compounds\b",
+                r"\bspeed[- ]limit\w*",
+                r"\bparc\s+ferm[eé]\b",
+                r"\bhave\s+to\s+(?:use|run|start|stop|pit|change)\b",
+                r"\bwhat\s+happens\s+(?:if|when)\s+(?:a|an|the)\s+(?:driver|car|team)s?\b",
+                r"\bwhat\s+happens\s+(?:at|during|under|in|after|when)\s+(?:a|an|the)\s+"
+                r"(?:red\s+flag|yellow\s+flag|safety\s+car|vsc|virtual\s+safety\s+car|restart)\b",
+                r"\b(?:minimum|maximum|min|max)\s+(?:weight|fuel|distance)\b",
+                r"\b(?:minimum|maximum|min|max)\s+speed\s+(?:limit|in\s+the\s+pit)",
+                r"\bpit\s*lane\s+speed\b",
+                r"\bfuel\s+(?:flow|limit|allowance)\b",
             ),
         ),
         (
@@ -156,6 +179,12 @@ ROUTE_RULES: tuple[tuple[Playbook, tuple[re.Pattern[str], ...]], ...] = tuple(
                 r"\bstints?\b|\btyres?\b|\btires?\b|\bcompounds?\b|\btyre\s+age\b",
                 r"\bsafety\s+car\b|\bvsc\b|\btrack\s+status\b|\bflags?\b|\bweather\b",
                 r"\bstate\s+of\s+the\s+race\b|\bwhere\s+(?:are|is|do)\b|\bstatus\b",
+                r"\bpit\s*stops?\b|\bpitted\b|\bhow\s+many\s+stops?\b",
+                r"\b(?:which|what)\s+lap\b[^.?!\n]{0,30}\b(?:pit|pitted|stop|stopped|box|boxed)\b",
+                r"\bfastest\s+laps?\b|\bquickest\s+laps?\b|\bbest\s+lap\b",
+                r"\b(?:on|using|running)\s+(?:the\s+)?(?:soft|medium|hard)s?\b",
+                r"\b(?:this|current)\s+(?:set|stint)\b",
+                *INVENTORY_PATTERNS,
             ),
         ),
     )
@@ -522,9 +551,8 @@ def plan(
         )
     if playbook is Playbook.RULES:
         season = int(race_id[:4])
-        args: dict[str, Any] = {"query": question.strip(), "season": season}
-        if season != max(SUPPORTED_SEASONS):  # event start times are known before the holdout
-            args["event"] = race_id
+        # a holdout race reaches the agent only when the holdout is open, so its start is known
+        args: dict[str, Any] = {"query": question.strip(), "season": season, "event": race_id}
         return Plan(playbook, (Call("get_rules", args),))
     if playbook is Playbook.COMPARE:
         return _plan_compare(question, race_id, cut, drivers, laps)
@@ -692,6 +720,28 @@ def _unwrap(pair: Any) -> tuple[str | None, Mapping[str, Any] | None]:
     return None, None
 
 
+@dataclass(frozen=True)
+class Required:
+    """One point a reply must make, checked by words (never by a model): `point` names it for the
+    regeneration note; the reply meets it when any of `patterns` is found in it."""
+
+    point: str
+    patterns: tuple[re.Pattern[str], ...]
+    ignore: tuple[re.Pattern[str], ...] = ()  # text removed before looking (e.g. a clause)
+    forbid: tuple[re.Pattern[str], ...] = ()  # the reply fails the point when one is found
+
+    def met(self, reply: str) -> bool:
+        for p in self.ignore:
+            reply = p.sub(" ", reply)
+        if any(p.search(reply) for p in self.forbid):
+            return False
+        return any(p.search(reply) for p in self.patterns)
+
+
+def _words(*alternatives: str) -> tuple[re.Pattern[str], ...]:
+    return (re.compile(r"\b(?:" + "|".join(alternatives) + r")", _I),)
+
+
 @dataclass
 class Summary:
     """What the writer and the template work from. `facts` are the lines shown to the model and
@@ -706,6 +756,7 @@ class Summary:
     fixed_answer: str | None = None
     task: str = ""  # what the writer is asked to do for this playbook (no numbers)
     headline: str = ""  # one plain sentence made from the figures, for the template
+    required: list[Required] = field(default_factory=list)  # points the reply must make
 
     def evidence(self) -> list[str]:
         order = ("MEASURED", "INFERRED", "MODELLED", "CITED", "ASSUMED")
@@ -716,6 +767,11 @@ class Summary:
         """What the model saw and the answer may draw numbers from: the facts (with the headline),
         the figures behind them, the caveats and notes, the citations. Never the whole payload."""
         return [self.facts, self.headline, self.figures, self.caveats, self.notes, self.citations]
+
+
+def missing_points(reply: str, summary: Summary) -> list[str]:
+    """The points of `summary.required` that `reply` does not make (words only: no judging)."""
+    return [r.point for r in summary.required if not r.met(reply)]
 
 
 class _Builder:
@@ -764,7 +820,7 @@ class _Builder:
             self.s.facts.insert(at, text)
 
 
-VERDICT_NOTE = "The verdict is the model's judgement of the decision, not a fact."
+VERDICT_NOTE = "The verdict is the simulation's judgement of the decision, not a fact."
 
 
 def _cav(payload: Mapping[str, Any], b: _Builder) -> None:
@@ -775,15 +831,6 @@ def _cav(payload: Mapping[str, Any], b: _Builder) -> None:
 
 def _text(v: Any) -> str:
     return str(v).replace("_", " ")
-
-
-def _action(a: Any) -> str:
-    if not isinstance(a, Mapping):
-        return "not available"
-    laps, comps = a.get("pit_laps") or [], a.get("compounds") or []
-    if not laps:
-        return "no further stop"
-    return "; ".join(f"pit at lap {n} onto {c}" for n, c in zip(laps, comps, strict=False))
 
 
 def summarise(
@@ -812,6 +859,12 @@ def summarise(
     return b.s
 
 
+_INVENTORY = re.compile("|".join(INVENTORY_PATTERNS), _I)
+NO_INVENTORY_NOTE = (
+    "Tyre-set counts (how many sets a driver has left, new or used) are not in the public timing "
+    "data, so no count is given or guessed. What the data shows is the tyres each driver has run so "
+    "far."
+)
 _SC_QUESTION = re.compile(
     r"\b(?:was|were|has|have|had|any|did)\b.{0,40}\b(?:safety\s*car|vsc|virtual|red\s+flag)",
     _I,
@@ -827,6 +880,7 @@ def _sum_state(
         f"Race {p.get('race_id')}, viewed at the end of lap {p.get('cut_lap')}. "
         f"Race distance {b.val(race_laps, 'Race distance')}{b.tag(race_laps)}."
     )
+    seen_stints: list[str] = []
     final = _is_final_cut(p)
     if final:  # the race is over: the tower is the order at the end of the final lap (D60)
         b.fact(FINAL_LAP_NOTE)
@@ -858,7 +912,22 @@ def _sum_state(
             f"{b.val(r.get('last_lap_time'), d + ' last lap')}, tyre {b.val(r.get('compound'))} "
             f"aged {b.val(age, d + ' tyre age')}{b.tag(age)}."
         )
-    if _SC_QUESTION.search(question) and (p.get("track_status") or {}).get("history") is not None:
+    inventory = _INVENTORY.search(question) is not None
+    if inventory:
+        b.s.notes.append(NO_INVENTORY_NOTE)
+        b.s.required.append(
+            Required(
+                "that tyre-set counts are not in the public data",
+                _words(
+                    r"not\s+(?:in|part\s+of|available|public|given|known|recorded)",
+                    r"(?:isn|aren|don|doesn|cannot|can)['’]?t",
+                    r"cannot",
+                    r"no\s+(?:data|record|count|way)",
+                    r"public",
+                ),
+            )
+        )
+    elif _SC_QUESTION.search(question) and (p.get("track_status") or {}).get("history") is not None:
         _status_headline(p, b)
     else:
         _headline(p, rows, b, final=final, focus=focus, grid=grid)
@@ -873,6 +942,10 @@ def _sum_state(
             parts.append(f"{comp} from lap {first} to lap {last}")
         if parts:
             b.fact(f"Stints of {entry.get('driver')} so far: " + "; ".join(parts) + ".")
+            if inventory and entry.get("driver") == focus:
+                seen_stints = parts
+    if inventory:
+        _inventory_headline(b, focus, seen_stints)
     ts = p.get("track_status") or {}
     if ts.get("note"):
         b.fact(f"Track status: {ts['note']}.")
@@ -893,6 +966,24 @@ def _sum_state(
     elig = (p.get("eligibility") or {}).get("race")
     if elig:
         b.fact(f"Race eligibility: {elig}.")
+
+
+def _inventory_headline(b: _Builder, focus: str | None, stints: Sequence[str]) -> None:
+    """The plain answer to "how many tyre sets are left?": the public data does not have it, then
+    what it does show (the driver's stints so far). Words and the payload's own figures only."""
+    lead = (
+        f"How many tyre sets {focus} has left is not in the public timing data, so it cannot be "
+        "answered."
+        if focus
+        else "How many tyre sets a driver has left is not in the public timing data, so it cannot "
+        "be answered."
+    )
+    shown = (
+        f" What the data shows is the tyres {focus} has run so far: " + "; ".join(stints) + "."
+        if stints
+        else ""
+    )
+    b.headline(f"{lead}{shown}", at=1)
 
 
 FINAL_LAP_NOTE = (
@@ -1025,13 +1116,14 @@ def _compare_headline(p: Mapping[str, Any], b: _Builder) -> None:
     name = f"{best.get('driver')} lap {best.get('lap')}"
     lap_time = b.val(best["sectors"]["lap"], name + " lap time")
     b.headline(
-        f"Of the laps compared, {name} was the quickest, with a lap time of {lap_time}. A quicker "
-        "lap can also come from a different tyre, tyre age or fuel load."
+        f"Of the laps compared, {name} was the quickest, at {lap_time}. A quicker lap can also "
+        "come from a different tyre, tyre age or fuel load."
     )
 
 
 def _sum_compare(p: Mapping[str, Any], b: _Builder) -> None:
     _compare_headline(p, b)
+    has_traps = False
     b.fact(f"Laps compared in race {p.get('race_id')} at the cut after lap {p.get('cut_lap')}.")
     for s in p.get("selections") or []:
         name = f"{s.get('driver')} lap {s.get('lap')}"
@@ -1054,6 +1146,15 @@ def _sum_compare(p: Mapping[str, Any], b: _Builder) -> None:
         if s.get("fallback_reason"):
             line.append(f"note: {s['fallback_reason']}")
         b.fact("; ".join(line) + ".")
+        if any(_unwrap(f)[0] for f in (s.get("speed_traps") or {}).values()):
+            has_traps = True
+    if has_traps:
+        b.s.required.append(
+            Required(
+                "the speed traps, in one short sentence (which car was faster at each)",
+                _words(r"speed[- ]?traps?", r"top speeds?", r"trap"),
+            )
+        )
 
 
 # What a full verdict says in plain words (mirrors VERDICT_HELP in ui/src/glossary.ts): (label, why).
@@ -1076,7 +1177,7 @@ VERDICT_PLAIN: dict[str, tuple[str, str]] = {
     ),
     "too_close_to_call": (
         "too close to call",
-        "the model is not confident either way on one or both views",
+        "the simulation is not confident either way on one or both views",
     ),
 }
 # What the model's reading of the chance of a poor outcome at the cut says in plain words (no
@@ -1133,19 +1234,19 @@ def _decision_headline(p: Mapping[str, Any], b: _Builder) -> None:
     if verdict in VERDICT_PLAIN:
         label, why = VERDICT_PLAIN[verdict]
         actions = (
-            f"The actual decision was: {_action(p.get('actual_action'))}. The simulator's "
-            "best-scoring alternative, a modelled output and not a recommendation, was: "
-            f"{_action(p.get('recommended_action'))}."
+            f"The actual plan was to {_plan_words(p.get('actual_action'), infinitive=True)}. The "
+            "simulation's best-scoring plan, shown for comparison and not a recommendation, was to "
+            f"{_plan_words(p.get('recommended_action'), infinitive=True)}."
         )
-        b.headline(f"{subject}the model judges this {label}: {why}. {actions}")
+        b.headline(f"{subject}the simulation judges this {label}: {why}. {actions}")
     elif verdict == "pending_hindsight":
         state = ex_ante_state(p.get("p_poor_ex_ante"))
         if state is None:
-            b.headline(f"{subject}the model has no full verdict yet. {HINDSIGHT_NEEDED}")
+            b.headline(f"{subject}the simulation has no full verdict yet. {HINDSIGHT_NEEDED}")
             return
         label, why = ANTE_PLAIN[state]
         b.headline(
-            f"{subject}with what was known at the time, the model judges the call {label}: "
+            f"{subject}with what was known at the time, the simulation judges the call {label}: "
             f"{why}. {HINDSIGHT_NEEDED}"
         )
 
@@ -1157,7 +1258,7 @@ def _sum_decision(p: Mapping[str, Any], b: _Builder) -> None:
         f"{p.get('race_id')}."
     )
     b.fact(
-        f"The model's verdict, which is the model's judgement and not a fact: "
+        f"The simulation's verdict, which is its judgement and not a fact: "
         f"{_text(p.get('verdict'))}."
     )
     for k, v in (p.get("threshold_verdicts") or {}).items():
@@ -1176,23 +1277,25 @@ def _sum_decision(p: Mapping[str, Any], b: _Builder) -> None:
             f"Confidence interval of the expected loss: {b.val(ci[0], 'Interval low', unit=False)} "
             f"to {b.val(ci[1], 'Interval high')}{b.tag(ci[0])}."
         )
-    b.fact(f"Actual decision: {_action(p.get('actual_action'))}.")
+    b.fact(f"The actual plan: {_plan_words(p.get('actual_action'), infinitive=True)}.")
     b.fact(
-        "The simulator's best-scoring alternative, a modelled output and not a recommendation: "
-        f"{_action(p.get('recommended_action'))}."
+        "The simulation's best-scoring plan, shown for comparison and not a recommendation: "
+        f"{_plan_words(p.get('recommended_action'), infinitive=True)}."
     )
     b.s.notes.append(VERDICT_NOTE)
     _cav(p, b)
 
 
-BASELINE_NOT_ACTUAL = (
-    "The baseline is the model's best plan with a different number of stops, not the driver's "
-    "actual plan, which is not known at the cut."
+COMPARISON_NOT_ACTUAL = (
+    "That best plan is the simulation's own, not the driver's actual plan, which is not known at "
+    "the cut."
 )
 SAME_PLAN = (
-    "In the model, the baseline is the same plan as the alternative, so the difference is zero by "
-    "construction."
+    "In the simulation, the plan asked about is also the simulation's best plan, so the "
+    "difference is zero by construction."
 )
+KIND_OTHER_STOPS = "the simulation's best plan with a different number of stops"
+KIND_OTHER_PLAN = "the simulation's best other plan"
 
 
 def _fig_value(pair: Any) -> float | None:
@@ -1201,62 +1304,131 @@ def _fig_value(pair: Any) -> float | None:
     return None if isinstance(v, bool) or not isinstance(v, int | float) else float(v)
 
 
+def _plan_words(a: Any, *, infinitive: bool = False) -> str:
+    """A plan in plain words, by its stops: "pitting on lap 23 onto MEDIUM and running to the end
+    (a single stop)", "pitting on lap 23 onto MEDIUM, then on lap 41 onto MEDIUM", "staying out to
+    the end with no further stop". The count of stops is never written as a number: a single stop
+    is "a single stop", more is shown by the laps. `infinitive` gives "pit ..." for "was to pit"."""
+    if not isinstance(a, Mapping):
+        return "not available"
+    laps, comps = a.get("pit_laps") or [], a.get("compounds") or []
+    pit, run, stay = ("pit", "run", "stay") if infinitive else ("pitting", "running", "staying")
+    if not laps:
+        return f"{stay} out to the end with no further stop"
+    stops = [
+        f"on lap {n} onto {c}" if c else f"on lap {n}" for n, c in zip(laps, comps, strict=False)
+    ] or [f"on lap {n}" for n in laps]
+    text = f"{pit} " + ", then ".join(stops)
+    return f"{text} and {run} to the end (a single stop)" if len(laps) == 1 else text
+
+
+_MORE_WORDS = ("more", "higher", "better", "gain", "ahead")
+_FEWER_WORDS = ("fewer", "less", "lower", "worse", "behind", "lose", "loses", "drop")
+_SAME_WORDS = (
+    "about the same", "same", "similar", "no clear", "no real", "no meaningful", "too close",
+    "indistinguishable", "not different", "equal", "identical", "negligible", "significant",
+)  # fmt: skip
+# the probability clause says "scores more" whatever the direction, so it is not the direction claim
+_PROB_CLAUSE = re.compile(r"\b(?:probabilit\w*|chance|likelihood)\b[^.!?;,\n]*", _I)
+_WRONG_FOR_MORE = re.compile(r"\b(?:fewer|lower|worse|less)\s+(?:expected\s+)?points\b", _I)
+_WRONG_FOR_FEWER = re.compile(r"\b(?:more|higher|better)\s+(?:expected\s+)?points\b", _I)
+_NOISE_WORDS = ("noise", "random", "distinguish", "statistic", "clearly", "reliabl", "chance")
+
+
+def _what_if_requirements(p: Mapping[str, Any], b: _Builder, delta: float, flag: bool) -> None:
+    """What a what-if reply must say, as words to look for: the direction, whether the gap is beyond
+    simulation noise or within it, and the probability figure when the payload has one."""
+    forbid: tuple[re.Pattern[str], ...] = ()
+    if not flag or delta == 0:
+        words, way = _SAME_WORDS, "about the same"
+    elif delta > 0:
+        words, way, forbid = _MORE_WORDS, "more", (_WRONG_FOR_MORE,)
+    else:
+        words, way, forbid = _FEWER_WORDS, "fewer", (_WRONG_FOR_FEWER,)
+    b.s.required.append(
+        Required(
+            f"which way the expected points go in the simulation ({way} expected points)",
+            _words(*words),
+            ignore=(_PROB_CLAUSE,),
+            forbid=forbid,
+        )
+    )
+    b.s.required.append(
+        Required(
+            "whether the gap is beyond simulation noise or within it (use the word noise)",
+            _words(*_NOISE_WORDS),
+        )
+    )
+    p_alt = _fig_value(p.get("p_alt_better"))
+    if p_alt is not None:
+        value = re.escape(fmt_number(p_alt))
+        b.s.required.append(
+            Required(
+                "the probability that the plan scores more in a simulated run, written as "
+                f"{fmt_number(p_alt)}",
+                (re.compile(r"(?<![\d.])" + value + r"(?![\d]|\.\d)"),),
+            )
+        )
+
+
 def _what_if_headline(p: Mapping[str, Any], b: _Builder) -> None:
-    """The plain verdict of a what-if: the two plans by name, which way the expected points go and
-    whether that is beyond simulation noise (the payload's own `distinguishable`), then what the
-    baseline is: the model's best plan with a different number of stops, not the actual plan."""
+    """The plain verdict of a what-if: the plan asked about and the one it is set against, which way
+    the expected points go, whether that is beyond simulation noise (the payload's own
+    `distinguishable`), the probability it scores more, then what the comparison plan is: the
+    simulation's best plan with a different number of stops, not the actual plan."""
     delta, flag = _fig_value(p.get("delta_pts")), p.get("distinguishable")
     if delta is None or not isinstance(flag, bool):
         return
+    _what_if_requirements(p, b, delta, flag)
     if p.get("baseline_action") == p.get("alt_action"):
         b.headline(SAME_PLAN)
         return
     base, alt = p.get("baseline_action"), p.get("alt_action")
     who = f"for {p['driver']}, " if isinstance(p.get("driver"), str) and p["driver"] else ""
-    alt_text, base_text = _action(alt), _action(base)
-    kind = "the model's best plan with a different number of stops"
+    alt_text, base_text = _plan_words(alt), _plan_words(base)
+    kind = KIND_OTHER_STOPS
     if isinstance(base, Mapping) and isinstance(alt, Mapping):
-        n_base, n_alt = len(base.get("pit_laps") or []), len(alt.get("pit_laps") or [])
-        if n_base == n_alt:
-            kind = "the model's best other plan"
-        more_stops = (
-            f" The alternative makes {'more' if n_alt > n_base else 'fewer'} further stops."
-            if n_alt != n_base
-            else ""
-        )
-    else:
-        more_stops = ""
+        if len(base.get("pit_laps") or []) == len(alt.get("pit_laps") or []):
+            kind = KIND_OTHER_PLAN
+    p_alt = _fig_value(p.get("p_alt_better"))
+    prob = (
+        " The probability that it scores more in a simulated run is "
+        f"{b.val(p['p_alt_better'], 'Probability the plan scores more', unit=False)}."
+        if p_alt is not None
+        else ""
+    )
     if not flag or delta == 0:
         first = (
-            f"In the model, {who}{alt_text} and {base_text}, {kind}, score about the same "
-            "expected points: the difference is within simulation noise."
+            f"In the simulation, {who}{alt_text} and {kind} ({base_text}) score about the same "
+            "expected points (the average over simulated runs): the difference is within "
+            f"simulation noise.{prob}"
         )
     else:
         more = "more" if delta > 0 else "fewer"
         first = (
-            f"In the model, {who}{alt_text} scores {more} expected points than {base_text}, "
-            f"{kind}, by more than simulation noise."
+            f"In the simulation, {who}{alt_text} scores {more} expected points (the average over "
+            f"simulated runs) than {kind} ({base_text}), by more than simulation noise.{prob}"
         )
-    b.headline(f"{first}{more_stops} {BASELINE_NOT_ACTUAL}")
+    b.headline(f"{first} {COMPARISON_NOT_ACTUAL}")
 
 
 def _sum_what_if(p: Mapping[str, Any], b: _Builder) -> None:
     _what_if_headline(p, b)
     base, alt = p.get("baseline_action"), p.get("alt_action")
-    b.fact(f"Baseline plan: {_action(base)}.")
-    b.fact(f"Alternative plan: {_action(alt)}.")
+    b.fact(f"The plan asked about: {_plan_words(alt)}.")
+    b.fact(f"The comparison plan, which is not the driver's actual plan: {_plan_words(base)}.")
     if isinstance(base, Mapping) and isinstance(alt, Mapping):
         n_base, n_alt = len(base.get("pit_laps") or []), len(alt.get("pit_laps") or [])
         if n_base != n_alt:  # a comparison of the two plans, worded without a count
             b.fact(
-                "The alternative makes "
-                f"{'more' if n_alt > n_base else 'fewer'} further stops than the baseline."
+                "The plan asked about makes "
+                f"{'more' if n_alt > n_base else 'fewer'} further stops than the comparison plan."
             )
     for key, name in (
-        ("baseline_exp_pts", "Expected points of the baseline"),
-        ("alt_exp_pts", "Expected points of the alternative"),
-        ("delta_pts", "Alternative minus baseline"),
-        ("p_alt_better", "Probability the alternative scores more"),
+        ("alt_exp_pts", "Expected points of the plan asked about"),
+        ("baseline_exp_pts", "Expected points of the comparison plan"),
+        ("delta_pts", "Difference in expected points (the plan asked about minus the comparison)"),
+        ("p_alt_better", "Probability the plan asked about scores more"),
     ):
         if p.get(key):
             note = (
@@ -1266,13 +1438,14 @@ def _sum_what_if(p: Mapping[str, Any], b: _Builder) -> None:
     ci = p.get("ci_90")
     if isinstance(ci, list) and len(ci) == 2 and all(_is_figure(c) for c in ci):
         b.fact(
-            f"Confidence interval of the difference: {b.val(ci[0], 'Interval low', unit=False)} "
+            "Interval for the difference in expected points (the range that very likely holds the "
+            f"true difference): {b.val(ci[0], 'Interval low', unit=False)} "
             f"to {b.val(ci[1], 'Interval high')}{b.tag(ci[0])}."
         )
     if "distinguishable" in p:
         b.fact(
-            "The alternative is distinguishable from the baseline beyond simulation noise: "
-            f"{'yes' if p['distinguishable'] else 'no'}."
+            "The difference is beyond simulation noise: "
+            f"{'yes' if p['distinguishable'] else 'no, it is within simulation noise'}."
         )
     _cav(p, b)
 
@@ -1311,26 +1484,36 @@ WRITER_TASKS: dict[Playbook, str] = {
         "The facts are the timing state of the race. Start with the answer to the question about "
         "who is ahead, the gaps, the tyres or the track status, naming the drivers; the facts "
         "include a plain reading of the order that you can use. If the facts say the race is "
-        "over, the first car in the timing tower finished first on the road.\n"
+        "over, the first car in the timing tower finished first on the road. If the facts say "
+        "tyre-set counts are not in the public timing data, say that plainly in the first "
+        "sentence, then give the driver's stints so far (the tyres and the laps) as the facts "
+        "show them; never give or guess a number of sets.\n"
     ),
     Playbook.COMPARE: (
         "The facts are laps of drivers side by side. Start by saying in plain words which lap is "
         "quicker overall, naming the driver and lap of each, and that a quicker lap can come from "
-        "a different tyre. Then say in which parts of the lap it is quicker.\n"
+        "a different tyre. Then say in which parts of the lap it is quicker. If the facts have "
+        "speed traps, end with one short sentence on the speed traps: which car was faster at "
+        "each. Keep it short.\n"
     ),
     Playbook.DECISION: (
-        "The facts are a review of one pit-stop decision. Start with the model's plain verdict "
-        "on the decision, worded as the model's judgement and not as a fact (the first fact says "
-        "it in plain words). Then say what the driver did and what the simulator's best-scoring "
-        "alternative was, which is a modelled output and not a recommendation. If the facts say "
+        "The facts are a review of one pit-stop decision. Start with the simulation's plain "
+        "verdict on the decision, worded as its judgement and not as a fact (the first fact says "
+        "it in plain words). Then say what the driver did and what the simulation's best-scoring "
+        "plan was, which is shown for comparison and is not a recommendation. If the facts say "
         "the hindsight half is not in yet, say so.\n"
     ),
     Playbook.WHAT_IF: (
-        "The facts are a simulated what-if of a different stop. Start with the plain takeaway "
-        "the first fact gives: in the model, whether the alternative scores more or fewer "
-        "expected points than the baseline, or about the same. Expected points are the average "
-        "points over the simulated runs. Then say what the baseline and the alternative plan "
-        "were, and that the baseline is the model's best plan, not the driver's actual plan.\n"
+        "The facts are a simulated what-if of a different pit stop. Start with the plain takeaway "
+        "the first fact gives, in the simulation: whether the plan asked about scores more or "
+        "fewer expected points than the comparison plan, or about the same, and whether that gap "
+        "is beyond simulation noise or within it. Expected points are the average points over the "
+        "simulated runs; say that once, in a few words. Then give the probability that the plan "
+        "scores more in a simulated run, and the interval for the difference if the facts have "
+        "one, copying the numbers exactly. Describe each plan by its pit laps and tyres as the "
+        "facts do, and say once, in a short clause, that the comparison plan is the simulation's "
+        "best plan with a different number of stops, not what the team actually did. Do not call "
+        "the plans baseline or alternative. Do not repeat yourself.\n"
     ),
 }
 REGEN_NOTE = (
@@ -1340,6 +1523,10 @@ REGEN_NOTE = (
 REGEN_NOTE_NAMES = (
     "Your previous reply was rejected because it named drivers that are not in the facts: "
     "{names}. Name only drivers the facts name.\n"
+)
+REGEN_NOTE_MISSING = (
+    "Your previous reply was rejected because it left out: {points}. Include each of these, "
+    "using only the facts.\n"
 )
 REGEN_NOTE_FORM = (
     "Your previous reply was rejected because it was empty, was only an evidence label, was too "
@@ -1369,13 +1556,21 @@ def _esc(text: str) -> str:
 
 
 def writer_prompt(
-    question: str, summary: Summary, forbidden: Sequence[str] = (), names: Sequence[str] = ()
+    question: str,
+    summary: Summary,
+    forbidden: Sequence[str] = (),
+    names: Sequence[str] = (),
+    missing: Sequence[str] = (),
+    malformed: bool = False,
 ) -> str:
     """The prompt that writes the answer. On a regeneration `forbidden` names the numbers the first
-    reply held that the facts do not supply, and `names` the drivers it named that the facts do
-    not name (both empty when the reply was malformed instead)."""
+    reply held that the facts do not supply, `names` the drivers it named that the facts do not
+    name, `missing` the required points it left out, and `malformed` says it was empty or too
+    short."""
     note = REGEN_NOTE.format(numbers=", ".join(forbidden)) if forbidden else ""
     note += REGEN_NOTE_NAMES.format(names=", ".join(names)) if names else ""
+    note += REGEN_NOTE_MISSING.format(points="; ".join(missing)) if missing else ""
+    note += REGEN_NOTE_FORM if malformed else ""
     return WRITER_PROMPT.format(
         task=summary.task or GENERIC_TASK,
         note=note,
@@ -1385,13 +1580,15 @@ def writer_prompt(
 
 
 def regeneration_prompt(
-    question: str, summary: Summary, forbidden: Sequence[str], names: Sequence[str] = ()
+    question: str,
+    summary: Summary,
+    forbidden: Sequence[str],
+    names: Sequence[str] = (),
+    missing: Sequence[str] = (),
+    malformed: bool = False,
 ) -> str:
-    if forbidden or names:
-        return writer_prompt(question, summary, forbidden, names)
-    return WRITER_PROMPT.format(
-        task=summary.task or GENERIC_TASK,
-        note=REGEN_NOTE_FORM,
-        facts=_esc(NL.join(summary.facts)),
-        question=_esc(question),
-    )
+    """The prompt of the one regeneration: it names what the first reply got wrong (numbers, drivers,
+    required points left out, or a malformed reply)."""
+    if forbidden or names or missing or malformed:
+        return writer_prompt(question, summary, forbidden, names, missing, malformed)
+    return writer_prompt(question, summary, malformed=True)

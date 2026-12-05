@@ -29,8 +29,6 @@ export interface AskView {
   /** The main text: the answer, or reason for invalid/refused/clarification. */
   text: string | null;
   hint: string | null;
-  /** Plain line when the model was unavailable. */
-  unavailableNote: string | null;
   figures: AskFigureView[];
   citations: string[];
   /** What stands behind the answer, written by the API's code: notes, evidence labels, modes, the caveat. */
@@ -46,7 +44,8 @@ export interface AskView {
   };
 }
 
-export const UNAVAILABLE_NOTE = "The model was unavailable; no recommendation is given.";
+/** Shown once when the model did not answer and the API sent no text of its own. */
+export const UNAVAILABLE_TEXT = "The answer could not be written right now. Try again in a moment.";
 
 type Rec = Record<string, unknown>;
 const isRec = (x: unknown): x is Rec => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -116,8 +115,11 @@ export function askView(r: Record<string, unknown>): AskView {
   const reason = str(r.reason);
   const refusal = str(r.refusal);
   const code = str(r.code) ?? (isRec(r.refusal) ? str(r.refusal.code) : refusal);
+  // An outage (unavailable, no refusal code) is one plain sentence: the API's answer, else a fixed line. The raw
+  // code stays in "Under the hood", and the reason is not repeated beside it.
+  const outage = status === "unavailable" && refusal === null;
   // ok and unavailable show the answer; the others show the reason (answer as a fallback).
-  const text = status === "ok" || status === "unavailable" ? answer ?? reason : reason ?? answer;
+  const text = outage ? answer ?? UNAVAILABLE_TEXT : status === "ok" || status === "unavailable" ? answer ?? reason : reason ?? answer;
   const lat = asText(r.latency_ms);
   const cost = asText(r.cost_usd);
   const figures = list(r.figures, figure);
@@ -125,11 +127,9 @@ export function askView(r: Record<string, unknown>): AskView {
   const citations = list(r.citations, citation);
   return {
     status,
-    badge: status === "ok" ? null : code,
+    badge: status === "ok" || outage ? null : code,
     text,
     hint: str(r.hint),
-    // A refusal (a refusal code is set) is a "no" at the cut, never an outage: no outage note.
-    unavailableNote: status === "unavailable" && refusal === null ? UNAVAILABLE_NOTE : null,
     figures,
     citations,
     evidenceNotes,

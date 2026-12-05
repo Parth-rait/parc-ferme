@@ -53,16 +53,17 @@ def assert_clean(r):
 def test_what_if_headline_names_both_plans_and_the_different_stop_count():
     s = summarise(Playbook.WHAT_IF, [_what_if_payload(delta=2.5, distinguishable=True)])
     h = s.headline
-    assert "the model's best plan with a different number of stops" in h
-    assert "no further stop scores more expected points than pit at lap 30 onto HARD" in h
+    assert "the simulation's best plan with a different number of stops" in h
+    assert "staying out to the end with no further stop scores more expected points" in h
+    assert "pitting on lap 30 onto HARD and running to the end (a single stop)" in h
     assert "HUL" in h and "by more than simulation noise" in h
-    assert "the model's best plan from the cut" not in h
-    assert "fewer further stops" in h  # the alternative makes fewer further stops
+    assert "the simulation's best plan from the cut" not in h
+    assert "baseline" not in h.lower() and "alternative" not in h.lower()
 
 
 def test_what_if_headline_within_noise_and_fewer_points():
     s = summarise(Playbook.WHAT_IF, [_what_if_payload(delta=-1.0, distinguishable=True)])
-    assert "scores fewer expected points than" in s.headline
+    assert "scores fewer expected points" in s.headline
     s = summarise(Playbook.WHAT_IF, [_what_if_payload(delta=0.1, distinguishable=False)])
     assert "within simulation noise" in s.headline and "different number of stops" in s.headline
 
@@ -70,7 +71,9 @@ def test_what_if_headline_within_noise_and_fewer_points():
 def test_what_if_headline_more_stops():
     p = _what_if_payload(base_laps=(), alt_laps=(41,))
     s = summarise(Playbook.WHAT_IF, [p])
-    assert "more further stops" in s.headline
+    assert "pitting on lap 41 onto HARD and running to the end (a single stop)" in s.headline
+    assert "staying out to the end with no further stop" in s.headline
+    assert "makes more further stops than the comparison plan" in " ".join(s.facts)
 
 
 # ---- A2: the headline first, then the intro or the unavailable note ------------------------------
@@ -79,10 +82,10 @@ def test_what_if_headline_more_stops():
 def test_template_and_unavailable_answers_put_the_headline_first(tools, run_ask):
     q = "What if Leclerc pits on lap 42 for hards?"
     r = run_ask(q, 38, tools=tools, llm=ScriptedLLM(["x", "x"]))
-    assert r.answer.startswith("In the model,") and TEMPLATE_INTRO in r.answer
-    assert r.answer.index(TEMPLATE_INTRO) > r.answer.index("In the model,")
+    assert r.answer.startswith("In the simulation,") and TEMPLATE_INTRO in r.answer
+    assert r.answer.index(TEMPLATE_INTRO) > r.answer.index("In the simulation,")
     r = run_ask(q, 38, tools=tools, llm=FailingLLM())
-    assert r.answer.startswith("In the model,") and UNAVAILABLE_MODEL in r.answer
+    assert r.answer.startswith("In the simulation,") and UNAVAILABLE_MODEL in r.answer
     assert_clean(r)
 
 

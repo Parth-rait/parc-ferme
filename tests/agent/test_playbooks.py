@@ -285,12 +285,16 @@ def test_what_if_stop_counts_follow_whether_a_stop_lap_is_named(question, expect
     assert {k: v for k, v in args.items() if k.startswith("alt_")} == expected
 
 
-def test_a_holdout_season_rules_question_names_no_event():
+def test_a_holdout_season_rules_question_carries_its_event():
     s = plan(
         Playbook.RULES, "What do the rules say?", "2025_x", Cut(race_id="2025_x", lap=3),
         what_if_runs=500,
     )  # fmt: skip
-    assert s.calls[0].args == {"query": "What do the rules say?", "season": 2025}
+    assert s.calls[0].args == {
+        "query": "What do the rules say?",
+        "season": 2025,
+        "event": "2025_x",
+    }
 
 
 def test_the_race_is_the_race_of_the_call_not_one_in_the_question():
@@ -478,7 +482,9 @@ def test_what_if_summary(tools):
     )
     s = summarise(Playbook.WHAT_IF, [p])
     text = "\n".join(s.facts)
-    assert "Baseline plan" in text and "Alternative plan" in text and "distinguishable" in text
+    assert "The plan asked about:" in text and "The comparison plan" in text
+    assert "beyond simulation noise" in text
+    assert "baseline" not in text.lower() and "alternative" not in text.lower()
     assert find_unsourced_numbers(text, [p]) == []
     assert s.caveats == [p["caveats"][0]]
 
@@ -550,7 +556,7 @@ def test_the_what_if_opens_with_a_plain_verdict_from_the_payload_only(tools):
     if p["distinguishable"]:
         word = "more" if delta > 0 else "fewer"
         assert (
-            f"scores {word} expected points than" in s.headline
+            f"scores {word} expected points" in s.headline
             and "by more than simulation noise" in s.headline
         )
     else:
@@ -579,19 +585,22 @@ def _what_if(**over):
         (
             -0.5,
             True,
-            "scores fewer expected points than pit at lap 30 onto HARD, the model's best plan "
-            "with a different number of stops, by more than simulation noise",
+            "scores fewer expected points (the average over simulated runs) than the "
+            "simulation's best plan with a different number of stops (pitting on lap 30 onto HARD "
+            "and running to the end (a single stop)), by more than simulation noise",
         ),
         (
             0.5,
             True,
-            "scores more expected points than pit at lap 30 onto HARD, the model's best plan "
-            "with a different number of stops, by more than simulation noise",
+            "scores more expected points (the average over simulated runs) than the "
+            "simulation's best plan with a different number of stops (pitting on lap 30 onto HARD "
+            "and running to the end (a single stop)), by more than simulation noise",
         ),
         (
             0.5,
             False,
-            "score about the same expected points: the difference is within simulation noise",
+            "score about the same expected points (the average over simulated runs): the "
+            "difference is within simulation noise",
         ),
     ],
 )
@@ -603,9 +612,9 @@ def test_what_if_verdict_follows_the_sign_and_the_noise_flag(delta, flag, expect
 
 def test_what_if_says_when_the_plans_have_a_different_number_of_stops_without_a_count():
     s = summarise(Playbook.WHAT_IF, [_what_if()])
-    assert "The alternative makes more further stops than the baseline." in s.facts
+    assert "The plan asked about makes more further stops than the comparison plan." in s.facts
     fewer = _what_if(alt_action={"pit_laps": [], "compounds": []})
-    assert "makes fewer further stops than the baseline" in " ".join(
+    assert "makes fewer further stops than the comparison plan" in " ".join(
         summarise(Playbook.WHAT_IF, [fewer]).facts
     )
     same = _what_if(alt_action={"pit_laps": [31], "compounds": ["HARD"]})
@@ -623,9 +632,10 @@ def test_a_full_decision_verdict_leads_in_plain_words_as_the_models_judgement(to
     s = summarise(Playbook.DECISION, [p])
     assert s.facts[0] == s.headline
     label, why = playbooks.VERDICT_PLAIN[p["verdict"]]
-    assert s.headline.startswith("For LEC's decision at lap 15, the model judges this")
+    assert s.headline.startswith("For LEC's decision at lap 15, the simulation judges this")
     assert f"{label}: {why}." in s.headline
-    assert "not a recommendation" in s.headline and "actual decision was" in s.headline
+    assert "not a recommendation" in s.headline and "The actual plan was to " in s.headline
+    assert "alternative" not in s.headline.lower()
     assert find_unsourced_numbers(s.headline, [p]) == []
 
 
@@ -640,7 +650,7 @@ def test_before_the_flag_the_decision_leads_with_the_ex_ante_judgement(tools, p_
     figure = figure if "value" in figure else figure["figure"]
     figure["value"] = p_poor
     s = summarise(Playbook.DECISION, [p])
-    assert f"with what was known at the time, the model judges the call {word}:" in s.headline
+    assert f"with what was known at the time, the simulation judges the call {word}:" in s.headline
     assert playbooks.HINDSIGHT_NEEDED in s.headline
     assert "pending hindsight" in "\n".join(s.facts)  # the verdict fact stays
     assert find_unsourced_numbers(s.headline, [p]) == []  # no threshold number in the words
