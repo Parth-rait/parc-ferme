@@ -32,10 +32,15 @@ The order, which is the policy and is tested by mutation:
     full payloads stay in `tool_trace` as the evidence. The rules playbook passes the rules tool's
     own answer through: its number guard runs inside the tool, against the retrieved passages
     (parc.mcp.tools.get_rules); an empty rules answer is `unavailable`, never an empty `ok`.
- 8. the evidence labels, modes and the payload's own caveat are appended by code, never by the model.
+ 8. the evidence labels, modes and the payload's own caveat are written by code, never by the model, and
+    travel in `evidence_notes`, apart from the `answer` (a plain verdict first, then a short explanation).
  9. a last check of numbers and driver names on the whole answer, as a self-check; a failure there
     falls back to the template, and past that to a fixed "withheld" message. Nothing unchecked
-    leaves.
+    leaves. The exceptions are the fixed texts that code builds without a model: the fixed refusal texts
+    and the fixed replies (a definition, "the system does not recommend"). They hold no figure of
+    their own; the only numbers in them are the cut lap and a lap the person named, so they are not
+    put through the number check (the question's own lap would otherwise block "lap N is after the
+    lap you are viewing").
 
 If the model is unavailable the answer says so plainly and returns the figures the tools gave. It
 never picks or recommends an option. A backend that answers `status: "unavailable"` is passed
@@ -122,11 +127,15 @@ RESULT_BLOCKED_TEXT = (
     "only knows what happened up to the cut lap, so it is not answered. Ask who is leading, the "
     "gaps or the stints at this lap instead."
 )
+LAP_AFTER_CUT_TEXT = (
+    "Lap {lap} is after the lap you are viewing ({cut}). Move the dashboard to lap {lap} or "
+    "later to ask about it."
+)
 RULES_EMPTY = "The rules tool returned no answer text, so nothing is answered."
 
 UNAVAILABLE_MODEL = (
     "The language model is unavailable, so no written answer is given and nothing is recommended. "
-    "The figures the tools returned follow, with their labels."
+    "The figures the tools returned are in the evidence, with their labels."
 )
 TEMPLATE_INTRO = (
     "The written answer did not pass the checks, so this is made from the figures the tools "
@@ -141,6 +150,10 @@ WITHHELD = "The answer was withheld because it failed the number check. Nothing 
 class AskResult(BaseModel):
     """What `ask` returns. `status` is `ok`, `refused`, `clarification`, `invalid` or `unavailable`.
 
+    `answer` is the plain verdict and a short explanation; `evidence_notes` is what stands behind it
+    (the facts when the answer is a template, the notes, evidence labels, knowledge modes and the
+    payload's caveat), kept apart so an interface can fold it away. Both pass the number check.
+
     `tool_trace` is a list of `{tool, args, payload}` or `{tool, args, error}` (full payloads, so the
     number guard can be re-run on it); `policy_log` is the guards and the route in the order they
     ran; `refusal` is set when a refusal code answers; `code` is that code, INVALID_ARGUMENT,
@@ -148,6 +161,7 @@ class AskResult(BaseModel):
 
     status: str
     answer: str
+    evidence_notes: list[str] = []
     figures: list[dict[str, Any]] = []
     citations: list[dict[str, Any]] = []
     tool_trace: list[dict[str, Any]] = []
@@ -182,10 +196,12 @@ def ask(
     race: RaceScope,
     config: ModelsConfig | None = None,
     driver: str | None = None,
+    decision_lap: int | None = None,
 ) -> AskResult:
     """Answer `question` about `race_id` at the end of lap `cut_lap` (see the module doc).
     `race` carries the race's season and its eligibility refusal, computed by the caller;
-    `driver` is a driver chosen in the interface, used when the question names none."""
+    `driver` is a driver chosen in the interface, used when the question names none;
+    `decision_lap` is the stop lap the interface proposes for a decision question with no lap."""
     config = config or load_models_config()
     started = time.perf_counter()
     usage_before = len(getattr(llm, "usage_log", ()))
@@ -235,6 +251,7 @@ def ask(
         race_id,
         cut,
         driver=driver,
+        decision_lap=decision_lap,
         what_if_runs=config.what_if_runs,
     )
 
@@ -252,9 +269,22 @@ def ask(
         compare_laps = [{"lap": n} for n in named] + [
             s for c in the_plan.calls for s in (c.args.get("selections") or [])
         ]
-        text = COMPARE_BLOCKED_TEXT if compare_blocked(compare_laps, cut) else None
+        text = None
+        if is_compare and compare_blocked(compare_laps, cut):
+            text = COMPARE_BLOCKED_TEXT
+        elif not is_compare:
+            later = [n for n in named if n > cut.lap]
+            if later:
+                text = LAP_AFTER_CUT_TEXT.format(lap=min(later), cut="{cut}")
         return done(_refused(state, blocked, cut, text))
     state.log.append("cut_guard: ok")
+
+    # 4b. a fixed reply (a definition, or "the system does not recommend"): no tool, no model
+    if the_plan.answer is not None:
+        state.log.append("answer: fixed reply, no tool, no model")
+        return done(
+            AskResult(status="ok", answer=the_plan.answer, race_id=race_id, cut_lap=cut_lap)
+        )
 
     # 5. a missing argument is asked for, not guessed
     if the_plan.clarification is not None:
@@ -282,11 +312,18 @@ def ask(
 
     down = next((p for p in payloads if p.get("status") == "unavailable"), None)
     if down is not None:
-        state.log.append("backend: unavailable, passed through")
+        refused = down.get("refusal")
+        state.log.append(
+            f"backend: refused ({refused}), passed through"
+            if refused
+            else "backend: unavailable, passed through"
+        )
         return done(_backend_unavailable(state, down))
 
     # 7. write, guard, regenerate once, template
-    summary = playbooks.summarise(decided.playbook, payloads)
+    focus = (playbooks.drivers_in(question) or [driver])[0]
+    summary = playbooks.summarise(decided.playbook, payloads, focus=focus, question=question)
+    summary.notes.extend(n for n in the_plan.notes if n not in summary.notes)
     backend = next((p.get("backend_name") for p in payloads if p.get("backend_name")), None)
     check = _Check(summary, payloads, arguments)
     text, mode = _written(question, summary, check, llm, state)
@@ -305,23 +342,21 @@ def ask(
             )
         )
     if mode == "model_unavailable":
-        answer = _compose(UNAVAILABLE_MODEL, summary, with_facts=True)
+        answer, evidence = _unavailable_text(summary), _evidence(summary, with_facts=True)
         status, code_, reason = "unavailable", "UNAVAILABLE", "The language model is unavailable."
     else:
         status, code_, reason = "ok", None, None
-        if mode == "tool":
-            answer = text
-        elif mode == "template":
-            answer = _compose(_template_text(summary), summary, with_facts=True)
-        else:
-            answer = _compose(text, summary)
+        if mode == "template":
+            answer, evidence = _template_text(summary), _evidence(summary, with_facts=True)
+        else:  # the model's text, or the rules tool's own checked answer
+            answer, evidence = text.strip(), _evidence(summary)
 
-    # 9. the self-check on what leaves: numbers, then driver names
-    failed = _final_failure(answer, check)
+    # 9. the self-check on what leaves, the answer and its evidence: numbers, then driver names
+    failed = _final_failure(_whole(answer, evidence), check)
     if failed:
         state.log.append(f"final {failed}: failed, template used")
-        answer = _compose(_template_text(summary), summary, with_facts=True)
-        failed = _final_failure(answer, check)
+        answer, evidence = _template_text(summary), _evidence(summary, with_facts=True)
+        failed = _final_failure(_whole(answer, evidence), check)
         if failed:
             state.log.append(f"final {failed}: failed on the template, answer withheld")
             return done(
@@ -341,6 +376,7 @@ def ask(
         AskResult(
             status=status,
             answer=answer,
+            evidence_notes=evidence,
             figures=summary.figures,
             citations=summary.citations,
             code=code_,
@@ -480,13 +516,63 @@ def _tool_failure(state: _Turn, exc: ToolCallError, cut: Cut) -> AskResult:
     )
 
 
+def _backend_refused(
+    state: _Turn, payload: Mapping[str, Any], refusal: RefusalCode, reason: str
+) -> AskResult:
+    """A backend that answers "no" with a refusal code (the race is refused, the driver's tyre is
+    hidden by the cut, the driver is not running): a refusal in plain words, not an outage. No model
+    writes it; its only numbers are the cut lap and the lap after it, or the backend's own reason,
+    which names only the laps the call was given."""
+    cut = state.cut_lap
+    driver = next(
+        (t["args"].get("driver") for t in state.trace if t.get("payload") is payload),
+        None,
+    ) or payload.get("driver")
+    is_audit = "decision_lap" in payload
+    who = driver if isinstance(driver, str) and driver else "The driver"
+    if refusal is RefusalCode.FUTURE_LAP_BLOCKED and not is_audit:
+        text = (
+            f"{who} has just pitted: the tyre fitted shows on the out-lap, after the lap you are "
+            f"viewing ({cut}). Nothing is recommended."
+        )
+        hint = f"View lap {cut + 1} or later and ask again."
+    elif refusal is RefusalCode.FUTURE_LAP_BLOCKED:
+        text = f"{reason[:1].upper()}{reason[1:]}. Nothing is judged."
+        hint = "Ask about the lap the stop was made on (its in-lap), as the reason says."
+    elif refusal is RefusalCode.INSUFFICIENT_DATA and driver and not is_audit:
+        # the backend's reason says which case it is (retired, or into the pits and not out again)
+        text = f"{reason[:1].upper()}{reason[1:]}."
+        hint = "Ask about a driver who is still running, or view an earlier lap."
+    elif refusal is RefusalCode.INSUFFICIENT_DATA and driver:
+        text = f"{reason[:1].upper()}{reason[1:]}."
+        hint = "Ask about a driver who was still running at that lap."
+    else:
+        text = f"{reason[:1].upper()}{reason[1:]}. Nothing is recommended."
+        hint = "Ask about timing, gaps, stints or the modelled strategy at the lap you are viewing."
+    return AskResult(
+        status="refused",
+        answer=text,
+        refusal=refusal,
+        code=refusal.value,
+        reason=text,
+        hint=hint,
+        race_id=state.race_id,
+        cut_lap=state.cut_lap,
+        backend_name=payload.get("backend_name"),
+    )
+
+
 def _backend_unavailable(state: _Turn, payload: Mapping[str, Any]) -> AskResult:
+    """A backend payload with status `unavailable`. With a refusal code it is a refusal
+    (`_backend_refused`); without one it is an outage or a failure, passed on as unavailable."""
     reason = str(payload.get("reason") or "the strategy backend gave no reason")
     refusal: RefusalCode | None = None
     try:
         refusal = RefusalCode(payload["refusal"]) if payload.get("refusal") else None
     except ValueError:
         refusal = None
+    if refusal is not None:
+        return _backend_refused(state, payload, refusal, reason)
     return AskResult(
         status="unavailable",
         answer=f"The strategy backend is unavailable for this question: {reason}. "
@@ -586,27 +672,36 @@ def _written(
 
 
 def _template_text(summary: Summary) -> str:
-    """The template's opening: the intro, then the one plain sentence of the figures when there is one."""
-    return f"{TEMPLATE_INTRO}\n\n{summary.headline}" if summary.headline else TEMPLATE_INTRO
+    """The template: the plain verdict (the headline) first when there is one, then the intro."""
+    return f"{summary.headline}\n\n{TEMPLATE_INTRO}" if summary.headline else TEMPLATE_INTRO
 
 
-def _compose(text: str, summary: Summary, *, with_facts: bool = False) -> str:
-    """`text`, the facts when asked, then the evidence labels, modes and the payload's caveat."""
-    lines = [text.strip()]
-    if with_facts:
-        lines.append("\n".join(summary.facts))
-    footer = list(summary.notes)
+def _unavailable_text(summary: Summary) -> str:
+    """What the answer says when the model is down: the plain verdict from the figures first, then
+    that the model is unavailable."""
+    return f"{summary.headline}\n\n{UNAVAILABLE_MODEL}" if summary.headline else UNAVAILABLE_MODEL
+
+
+def _evidence(summary: Summary, *, with_facts: bool = False) -> list[str]:
+    """What stands behind the answer, one line each: the facts when asked (the headline is already
+    the answer), the notes, then the evidence labels, modes and the payload's caveat. Written by
+    code, never by the model."""
+    lines = [f for f in summary.facts if f != summary.headline] if with_facts else []
+    lines += summary.notes
     evidence = summary.evidence()
     if evidence:
-        footer.append("Evidence labels: " + ", ".join(evidence) + ".")
+        lines.append("Evidence labels: " + ", ".join(evidence) + ".")
     modes = sorted({f["mode"] for f in summary.figures if f.get("mode")})
     if modes:
-        footer.append("Knowledge mode: " + ", ".join(modes) + ".")
+        lines.append("Knowledge mode: " + ", ".join(modes) + ".")
     caveats = summary.caveats or [f["caveat"] for f in summary.figures if f.get("caveat")][:1]
-    footer += [f"Caveat: {c}" for c in dict.fromkeys(caveats)]
-    if footer:
-        lines.append("\n".join(footer))
-    return "\n\n".join(x for x in lines if x)
+    lines += [f"Caveat: {c}" for c in dict.fromkeys(caveats)]
+    return lines
+
+
+def _whole(answer: str, evidence: Sequence[str]) -> str:
+    """The answer and its evidence as one text, for the final check and for a plain-text reader."""
+    return "\n\n".join(x for x in [answer, "\n".join(evidence)] if x)
 
 
 # ---- the API's handler --------------------------------------------------------------------------
@@ -690,6 +785,7 @@ def build_ask_handler(
             race=scope,
             config=cfg,
             driver=getattr(request, "driver", None),
+            decision_lap=getattr(request, "decision_lap", None),
         )
         body = result.model_dump(mode="json")
         body["tool_trace"] = trace_for_wire(result.tool_trace)

@@ -3,6 +3,7 @@ import { COMPOUND_COLOUR, COMPOUND_OUTLINE, evidenceSummary, type Cell, type Cha
 import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, explainCut, explainQuestion, rowGroup, splitComparePanel, type Selection } from "../compare";
 import { ApiError } from "../api";
 import { askView } from "../ask";
+import { AskEvidence } from "../components/AskEvidence";
 import { driverColours, stateDriverCodes } from "../palette";
 import { Collapsible, ColourChip, Glossary } from "../components/Help";
 import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
@@ -295,31 +296,14 @@ function ExplainReply({ result }: { result: AskResult }) {
   const v = askView(result);
   const bad = v.status !== "ok";
   return (
-    <Panel title="Agent reply" summary={evidenceSummary(result)} testId="compare-explain-result">
+    <Panel title="Agent reply" testId="compare-explain-result">
       {v.unavailableNote && <div className="unavailable" data-testid="compare-explain-unavailable">{v.unavailableNote}</div>}
       <div className={bad ? "unavailable" : undefined}>
         {v.badge && <span className="tag tag-missing" data-testid="compare-explain-badge">{v.badge}</span>}{" "}
-        {v.text ? <span data-testid="compare-explain-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.text ? <span className="ask-verdict" data-testid="compare-explain-text">{v.text}</span> : <span className="muted">No answer text.</span>}
         {v.hint && <div className="hint">{v.hint}</div>}
       </div>
-      {v.figures.length > 0 && (
-        <table className="plain" data-testid="compare-explain-figures">
-          <tbody>
-            {v.figures.map((f, i) => (
-              <tr key={i} title={f.caveat ?? undefined}>
-                <td>{f.label}</td>
-                <td>
-                  {f.value} {f.unit}
-                </td>
-                <td>
-                  <EvidenceTag evidence={f.evidence} />
-                  <ModeTag mode={f.mode} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <AskEvidence v={v} prefix="compare-explain" />
     </Panel>
   );
 }

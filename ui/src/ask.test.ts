@@ -51,6 +51,18 @@ describe("askView", () => {
     expect(v.unavailableNote).toBeNull();
   });
 
+  it("a refusal at the cut never shows the unavailable note", () => {
+    const text = "HAM has just pitted: the tyre fitted shows on the out-lap, after the lap you are viewing (13). Nothing is recommended.";
+    const refused = askView({ ...base, figures: [], status: "refused", code: "FUTURE_LAP_BLOCKED", refusal: "FUTURE_LAP_BLOCKED", answer: text, reason: text, hint: "View lap 14 or later and ask again." });
+    expect(refused.unavailableNote).toBeNull();
+    expect(refused.text).toBe(text);
+    expect(refused.hint).toBe("View lap 14 or later and ask again.");
+    expect(refused.badge).toBe("FUTURE_LAP_BLOCKED");
+    // an older server that still sends it as unavailable, but with the refusal code
+    const old = askView({ ...base, status: "unavailable", code: "UNAVAILABLE", refusal: "FUTURE_LAP_BLOCKED", answer: text });
+    expect(old.unavailableNote).toBeNull();
+  });
+
   it("falls back to answer when no reason, and reads refusal as the code", () => {
     const v = askView({ status: "refused", answer: "No.", refusal: "RED_FLAG" });
     expect(v.text).toBe("No.");

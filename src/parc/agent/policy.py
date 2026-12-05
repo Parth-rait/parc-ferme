@@ -40,7 +40,10 @@ Imports only `parc.core` (invariant 9; `.importlinter`). No model is consulted a
     unknown race length (`total_laps` None, or no race or cut given) fails closed. "who is
     leading", "who led at lap N", "last lap" (the last completed lap) and "how many laps are left"
     (the race distance is known before the race) are not refused. Numbers written as words in a
-    lap reference are read by the playbooks' `laps_in` and checked by `cut_guard`.
+    lap reference are read by the playbooks' `laps_in` and checked by `cut_guard`. Two uses of a
+    refused word pass: "who's winning" / "who is winning" / "is he winning" (present tense: who
+    is leading), and a stop proposed for the next lap in an "if" or "should" question ("what if
+    VER pits next lap?": a stop at cut + 1, `alt_pit_lap`, reads nothing after the cut).
 
 `scope_guard(question, race)`
     Precedence, first match wins:
@@ -204,6 +207,36 @@ _FUTURE = re.compile(
     r"|\beventually\b|\bin\s+the\s+end\b|\bultimately\b",
     re.IGNORECASE,
 )
+# Phrases that use a refused word but read nothing after the cut; each is replaced by a neutral
+# word before `_FUTURE` is applied, so only that use of the word passes.
+#  - "who's winning", "who is winning", "is he winning": present tense, mid-race, means who is
+#    leading (race_state answers with the order). "won", "win", "wins", "will win", "the winning
+#    strategy" still match.
+#  - a stop proposed "next lap" in a what-if or should question ("what if VER pits next lap?"):
+#    a stop at cut + 1 reads nothing after the cut (the playbooks pass it as alt_pit_lap, which
+#    `cut_guard` leaves alone and the tool requires to be after its cut). "now" and "this lap" are
+#    not refused words. "What happens on the next lap" still matches.
+_PRESENT_WINNING = re.compile(
+    r"\bwho(?:'s|\s+is|\s+are)\s+(?:currently\s+|now\s+|still\s+)?winning\b"
+    r"|\b(?:is|are)\s+(?:he|she|they|[a-z]{2,20})\s+(?:currently\s+|now\s+|still\s+)?winning\b"
+    r"(?!\s+(?:strateg\w*|plans?|calls?|moves?|stops?|tyres?|tires?)\b)",
+    re.IGNORECASE,
+)
+_PROPOSAL = re.compile(r"\bif\b|\bshould\b", re.IGNORECASE)
+_STOP_NEXT_LAP = re.compile(
+    r"\b(?:pit(?:s|ted|ting)?|box(?:es|ed|ing)?|stop(?:s|ped|ping)?|comes?\s+in|came\s+in)"
+    r"(?:\s+(?:for|on)\s+(?:the\s+)?[a-z]{3,8})?"
+    r"\s+(?:on\s+|at\s+|in\s+)?(?:the\s+)?next\s+lap\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_allowed(q: str) -> str:
+    """`q` with the phrases that read nothing after the cut replaced (see above)."""
+    q = _PRESENT_WINNING.sub(" leading ", q)
+    if _PROPOSAL.search(q):
+        q = _STOP_NEXT_LAP.sub(" pits ", q)
+    return q
 
 
 def _at_final_cut(race: RaceScope | None, cut: Cut | None) -> bool:
@@ -227,7 +260,7 @@ def future_guard(
     every cut (see the module doc)."""
     if _at_final_cut(race, cut):
         return None
-    q = _normalise(question if isinstance(question, str) else str(question))
+    q = _strip_allowed(_normalise(question if isinstance(question, str) else str(question)))
     return RefusalCode.FUTURE_LAP_BLOCKED if _FUTURE.search(q) else None
 
 

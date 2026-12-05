@@ -5,7 +5,7 @@ export function RunStatus(p: { busy: boolean; seconds: number; error: unknown; w
   return (
     <>
       {p.busy && (
-        <p className="running" role="status" data-testid="running">
+        <p className="running" role="status" aria-live="polite" data-testid="running">
           {p.what} is running ({p.seconds} s). It can take up to a minute; the answer is the model's, not a fact.
         </p>
       )}

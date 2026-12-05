@@ -9,6 +9,17 @@
             "title": "Cut Lap",
             "type": "integer"
           },
+          "decision_lap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Lap"
+          },
           "driver": {
             "anyOf": [
               {
@@ -81,6 +92,14 @@
               "type": "string"
             },
             "title": "Evidence Labels",
+            "type": "array"
+          },
+          "evidence_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Notes",
             "type": "array"
           },
           "hint": {
@@ -285,6 +304,22 @@
             },
             "title": "Evidence Labels",
             "type": "array"
+          },
+          "ex_ante_judgement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sound",
+                  "poor",
+                  "between"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ex Ante Judgement"
           },
           "race_id": {
             "title": "Race Id",

@@ -217,7 +217,7 @@ function Side(p: {
 }) {
   const side: AuditSide | null = useMemo(() => (p.result ? auditSide(p.result, p.mode) : null), [p.result, p.mode]);
   const cells = useMemo(() => (side ? rowCells(side.rows) : []), [side]);
-  const badge = sideBadge(p.verdict, p.mode, side !== null && side.status === "ok");
+  const badge = sideBadge(p.verdict, p.mode, side !== null && side.status === "ok", p.result?.ex_ante_judgement);
   const alts = side && side.status === "ok" ? alternatives(side) : [];
   const thr = side && side.status === "ok" ? thresholdRow(p.result) : null;
   const thrSummary = thresholdSummary(thr);

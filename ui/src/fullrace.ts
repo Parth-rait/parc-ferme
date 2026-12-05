@@ -3,6 +3,7 @@
 // model's judgement. Hindsight reads laps after the dashboard cut, so it is a separate, labelled call.
 
 import {
+  HINDSIGHT_NEEDED,
   VERDICT_WORDING,
   actionText,
   auditPanel,
@@ -10,7 +11,7 @@ import {
   type PanelAction,
   type PanelRow,
 } from "./charts";
-import type { DecisionAuditRequest, DecisionAuditResult, Evidence, Mode, VerdictCode } from "./types";
+import type { AnteJudgement, DecisionAuditRequest, DecisionAuditResult, Evidence, Mode, VerdictCode } from "./types";
 
 export interface AuditRequestResult {
   body: DecisionAuditRequest | null;
@@ -73,7 +74,9 @@ export function auditSide(r: DecisionAuditResult, mode: Mode): AuditSide {
         note =
           mode === "ex_post"
             ? "Hindsight is computed only at the flag: this view lap is before it, so there is no hindsight half yet."
-            : "The verdict needs the hindsight half, which comes only at the flag. The ex_ante half is below.";
+            : r.ex_ante_judgement
+              ? `With what was known at the time, ${ANTE_SENTENCE[r.ex_ante_judgement]}. ${HINDSIGHT_NEEDED}`
+              : "The verdict needs the hindsight half, which comes only at the flag. The ex_ante half is below.";
       }
     } else {
       note = "This read includes hindsight, so the verdict is shown on the hindsight side.";
@@ -201,9 +204,18 @@ export function nextStep(pinned: string | null, anteDone: boolean, postDone: boo
 
 export type Soundness = "sound" | "poor" | "not_called" | "pending";
 
+const ANTE_SOUNDNESS: Record<AnteJudgement, Soundness> = { sound: "sound", poor: "poor", between: "not_called" };
+const ANTE_SENTENCE: Record<AnteJudgement, string> = {
+  sound: "the model judges the call sound",
+  poor: "the model judges it a poor call",
+  between: "the model judges it too close to call",
+};
+
 /** How one view judged the call, read off the API's combined verdict by the table in
  * src/parc/strategy/protocol.py (D07). No number is computed. */
-export function soundnessOf(verdict: DecisionAuditResult["verdict"] | undefined, mode: Mode): Soundness {
+export function soundnessOf(verdict: DecisionAuditResult["verdict"] | undefined, mode: Mode, ante?: AnteJudgement | null): Soundness {
+  // Before the flag there is no full verdict, but the ex_ante half alone is judged (the API says how).
+  if ((!verdict || verdict === "pending_hindsight") && mode === "ex_ante" && ante) return ANTE_SOUNDNESS[ante];
   if (!verdict) return "not_called";
   if (verdict === "too_close_to_call") return "not_called";
   if (verdict === "pending_hindsight") return mode === "ex_post" ? "pending" : "not_called";
@@ -252,11 +264,14 @@ export function auditStory(
       : `${who}: pit call at lap ${decisionLap}`;
   const full = post?.status === "ok" && post.verdict && post.verdict !== "pending_hindsight" ? post : null;
   const code = full ? full.verdict : post?.status === "ok" ? post.verdict : ante?.status === "ok" ? ante.verdict : null;
-  const a = soundnessOf(full?.verdict, "ex_ante");
+  const anteJudged = !full && ante?.status === "ok" ? ante.ex_ante_judgement ?? null : null;
+  const a = soundnessOf(full?.verdict, "ex_ante", anteJudged);
   const p = full ? soundnessOf(full.verdict, "ex_post") : post ? "pending" : "pending";
   let sentence: string;
   if (full) {
     sentence = `Judged at lap ${decisionLap}: ${ANTE_WORDS[a]}. With hindsight: ${POST_WORDS[p]}. So the model judges this ${VERDICT_WORDING[full.verdict!].toLowerCase()}.`;
+  } else if (anteJudged) {
+    sentence = `With what was known at the time, ${ANTE_SENTENCE[anteJudged]}. Hindsight: view the race at the flag to see whether it was good, unlucky, lucky or a mistake.`;
   } else if (ante?.status === "ok") {
     sentence = `Judged at lap ${decisionLap}: figures below. Hindsight is not in yet, so there is no verdict.`;
   } else {
@@ -278,9 +293,9 @@ export interface SideBadge {
 }
 
 /** The badge heading one column: the model's judgement of the call as seen from that view. */
-export function sideBadge(verdict: DecisionAuditResult["verdict"] | undefined, mode: Mode, available: boolean): SideBadge {
+export function sideBadge(verdict: DecisionAuditResult["verdict"] | undefined, mode: Mode, available: boolean, ante?: AnteJudgement | null): SideBadge {
   if (!available) return { text: "No judgement yet", tone: "pending" };
-  const s = soundnessOf(verdict, mode);
+  const s = soundnessOf(verdict, mode, ante);
   const text =
     s === "sound"
       ? mode === "ex_ante"

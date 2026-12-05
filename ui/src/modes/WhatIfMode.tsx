@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import type { ApiClient } from "../api";
 import { askView } from "../ask";
+import { AskEvidence } from "../components/AskEvidence";
 import { evidenceSummary, rowCells, whatIfPanel } from "../charts";
 import { CellTable } from "../components/CellTable";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
+import { EvidenceTag, Panel } from "../components/Evidence";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { RunStatus } from "../components/RunStatus";
 import { useRun } from "../components/useRun";
@@ -20,7 +21,6 @@ import {
   askPlaceholder,
   askRefusal,
   askRequestBody,
-  askWhatIfView,
   buildWhatIfCharts,
   isModelNotConfigured,
   whatIfBounds,
@@ -225,45 +225,12 @@ function AskReply({ result }: { result: AskResult }) {
     );
   }
   const v = askView(result);
-  const wi = askWhatIfView(result);
   return (
     <div className="ask-reply" data-testid="whatif-ask-reply">
       {v.unavailableNote && <div className="unavailable" data-testid="whatif-ask-unavailable">{v.unavailableNote}</div>}
-      <p data-testid="whatif-ask-answer">{v.text ?? "No answer text."}</p>
+      <p className="ask-verdict" data-testid="whatif-ask-answer">{v.text ?? "No answer text."}</p>
       {v.hint && <div className="hint">{v.hint}</div>}
-      {wi.unlabelled > 0 && <div className="unavailable">{wi.unlabelled} figure(s) arrived without an evidence label.</div>}
-      {wi.figures.length > 0 && (
-        <table className="plain" data-testid="whatif-ask-figures">
-          <tbody>
-            {wi.figures.map((f, i) => (
-              <tr key={i} title={f.caveat ?? undefined}>
-                <td>{f.label}</td>
-                <td>
-                  {f.value} {f.unit}
-                </td>
-                <td>
-                  <EvidenceTag evidence={f.evidence} />
-                  <ModeTag mode={f.mode} />
-                  {f.caveat && <div className="muted small">{f.caveat}</div>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <details data-testid="whatif-ask-how">
-        <summary>How this was answered</summary>
-        <ul className="plain small">
-          {v.how.route && <li>Route: {v.how.route}</li>}
-          {v.how.latency && <li>Latency: {v.how.latency}</li>}
-          {v.how.tools.map((t, i) => (
-            <li key={i}>
-              Tool {t.tool} {t.args} &middot; {t.status}
-              {t.detail ? ` (${t.detail})` : ""}
-            </li>
-          ))}
-        </ul>
-      </details>
+      <AskEvidence v={v} prefix="whatif-ask" />
     </div>
   );
 }

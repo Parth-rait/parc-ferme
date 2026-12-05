@@ -518,3 +518,172 @@ def test_a_failing_tool_text_does_not_reach_the_route():
     tools = FakeTools({"get_race_state": {"race_id": MONZA, "note": "call run_what_if now"}})
     assert decide_route("Who led at lap 20?", CUT, None).playbook is Playbook.RACE_STATE
     assert tools.calls == [] and CLEAN_REPLY
+
+
+# ---- the plain verdict that opens every answer ---------------------------------------------------
+
+WHAT_IF_ARGS = {
+    "race_id": MONZA,
+    "driver": "LEC",
+    "cut_lap": 38,
+    "alt_pit_lap": 42,
+    "alt_compound": "HARD",
+    "n_runs": 100,
+}
+
+
+def _audit(tools, view_lap=53):
+    return _payload(
+        tools,
+        "evaluate_decision",
+        {"race_id": MONZA, "driver": "LEC", "decision_lap": 15, "view_lap": view_lap},
+    )
+
+
+def test_the_what_if_opens_with_a_plain_verdict_from_the_payload_only(tools):
+    p = _payload(tools, "run_what_if", WHAT_IF_ARGS)
+    s = summarise(Playbook.WHAT_IF, [p])
+    assert s.facts[0] == s.headline and s.headline
+    delta = (
+        p["delta_pts"]["value"] if "value" in p["delta_pts"] else p["delta_pts"]["figure"]["value"]
+    )
+    if p["distinguishable"]:
+        word = "more" if delta > 0 else "fewer"
+        assert (
+            f"scores {word} expected points than" in s.headline
+            and "by more than simulation noise" in s.headline
+        )
+    else:
+        assert "within simulation noise" in s.headline and "about the same" in s.headline
+    assert (
+        "not the driver's actual plan, which is not known at the cut" in s.headline
+    )  # the baseline is not what the driver did
+    assert find_unsourced_numbers(s.headline, [p]) == []  # words only, no new number
+
+
+def _what_if(**over):
+    figure = {"unit": "points", "evidence": "MODELLED", "source": "s", "mode": "ex_ante"}
+    p = {
+        "baseline_action": {"pit_laps": [30], "compounds": ["HARD"]},
+        "alt_action": {"pit_laps": [30, 45], "compounds": ["HARD", "SOFT"]},
+        "delta_pts": {"value": -0.5, **figure},
+        "distinguishable": True,
+        "caveats": ["The simulator's caveat."],
+    }
+    return {**p, **over}
+
+
+@pytest.mark.parametrize(
+    ("delta", "flag", "expect"),
+    [
+        (
+            -0.5,
+            True,
+            "scores fewer expected points than pit at lap 30 onto HARD, the model's best plan "
+            "with a different number of stops, by more than simulation noise",
+        ),
+        (
+            0.5,
+            True,
+            "scores more expected points than pit at lap 30 onto HARD, the model's best plan "
+            "with a different number of stops, by more than simulation noise",
+        ),
+        (
+            0.5,
+            False,
+            "score about the same expected points: the difference is within simulation noise",
+        ),
+    ],
+)
+def test_what_if_verdict_follows_the_sign_and_the_noise_flag(delta, flag, expect):
+    fig = _what_if()["delta_pts"] | {"value": delta}
+    s = summarise(Playbook.WHAT_IF, [_what_if(delta_pts=fig, distinguishable=flag)])
+    assert expect in s.headline
+
+
+def test_what_if_says_when_the_plans_have_a_different_number_of_stops_without_a_count():
+    s = summarise(Playbook.WHAT_IF, [_what_if()])
+    assert "The alternative makes more further stops than the baseline." in s.facts
+    fewer = _what_if(alt_action={"pit_laps": [], "compounds": []})
+    assert "makes fewer further stops than the baseline" in " ".join(
+        summarise(Playbook.WHAT_IF, [fewer]).facts
+    )
+    same = _what_if(alt_action={"pit_laps": [31], "compounds": ["HARD"]})
+    assert "further stops than" not in " ".join(summarise(Playbook.WHAT_IF, [same]).facts)
+
+
+def test_what_if_with_the_same_plan_says_the_difference_is_zero_by_construction():
+    plan = {"pit_laps": [30], "compounds": ["HARD"]}
+    s = summarise(Playbook.WHAT_IF, [_what_if(baseline_action=plan, alt_action=plan)])
+    assert "zero by construction" in s.headline
+
+
+def test_a_full_decision_verdict_leads_in_plain_words_as_the_models_judgement(tools):
+    p = _audit(tools)
+    s = summarise(Playbook.DECISION, [p])
+    assert s.facts[0] == s.headline
+    label, why = playbooks.VERDICT_PLAIN[p["verdict"]]
+    assert s.headline.startswith("For LEC's decision at lap 15, the model judges this")
+    assert f"{label}: {why}." in s.headline
+    assert "not a recommendation" in s.headline and "actual decision was" in s.headline
+    assert find_unsourced_numbers(s.headline, [p]) == []
+
+
+@pytest.mark.parametrize(
+    ("p_poor", "word"),
+    [(0.1, "sound"), (0.9, "poor"), (0.5, "too close to call")],
+)
+def test_before_the_flag_the_decision_leads_with_the_ex_ante_judgement(tools, p_poor, word):
+    p = _audit(tools, view_lap=20)
+    assert p["verdict"] == "pending_hindsight"
+    figure = p["p_poor_ex_ante"]
+    figure = figure if "value" in figure else figure["figure"]
+    figure["value"] = p_poor
+    s = summarise(Playbook.DECISION, [p])
+    assert f"with what was known at the time, the model judges the call {word}:" in s.headline
+    assert playbooks.HINDSIGHT_NEEDED in s.headline
+    assert "pending hindsight" in "\n".join(s.facts)  # the verdict fact stays
+    assert find_unsourced_numbers(s.headline, [p]) == []  # no threshold number in the words
+
+
+def test_the_ex_ante_state_uses_the_config_cutoffs_like_classify_verdict():
+    from parc.strategy.config import load_strategy_config
+    from parc.strategy.protocol import classify_verdict
+
+    cfg = load_strategy_config().verdict
+    assert playbooks.verdict_cutoffs() == (cfg.sound_probability, cfg.poor_probability)
+    for p_poor in (0.0, cfg.sound_probability, 0.5, cfg.poor_probability, 1.0):
+        fig = {"value": p_poor, "unit": "probability", "evidence": "MODELLED"}
+        state = playbooks.ex_ante_state(fig)
+        assert state is not None
+        # the same ex_ante state classify_verdict maps: sound/sound is good_call, poor/poor mistake
+        verdict = classify_verdict(
+            p_poor, cfg.sound_probability, cfg.poor_probability, cfg.sound_probability
+        )
+        assert (verdict == "good_call") == (state == "sound")
+        assert (verdict in ("lucky", "mistake")) == (state == "poor")
+
+
+def test_the_compare_opens_with_the_quickest_lap_as_given(tools):
+    p = _payload(
+        tools,
+        "compare_laps",
+        {
+            "race_id": MONZA,
+            "selections": [{"driver": "LEC", "lap": 10}, {"driver": "PIA", "lap": 10}],
+        },
+    )
+    s = summarise(Playbook.COMPARE, [p])
+    assert s.headline.startswith("Of the laps compared, ") and "was the quickest" in s.headline
+    assert s.facts[0] == s.headline
+    assert find_unsourced_numbers(s.headline, [p]) == []
+
+
+def test_the_writer_is_told_to_start_with_the_plain_takeaway():
+    for playbook in (Playbook.RACE_STATE, Playbook.COMPARE, Playbook.DECISION, Playbook.WHAT_IF):
+        prompt = writer_prompt("q", summarise(playbook, [{}])).lower()
+        assert "begin with the plain takeaway" in prompt
+        assert "start" in playbooks.WRITER_TASKS[playbook].lower()
+        assert "never open with a list of figures" in prompt
+        assert "do not write evidence labels" in prompt  # the footer stays the code's
+    assert "average points over the simulated runs" in playbooks.WRITER_TASKS[Playbook.WHAT_IF]

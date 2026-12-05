@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 import { COMPOUND_COLOUR, COMPOUND_OUTLINE, PALETTE, buildCharts, maxLapPlotted } from "./charts";
 import { comparePanel, buildSectorChart } from "./compare";
-import { auditorSuggestions, decisionNoun, defaultDecisionLap, pitCalls } from "./auditor";
+import { auditorSuggestions, decisionNoun, defaultDecisionLap, latestDecisionStop, pitCalls } from "./auditor";
 import { RACE_LAPS, compareTwo, lab, stateAtLap, stateAtLap0, stateAtLap1, stateAtLap20, stateAtLap38 } from "./fixtures";
 import { driverColours } from "./palette";
 import type { RaceState } from "./types";
@@ -237,10 +237,48 @@ describe("5. auditor suggestions exist at the cut for the selected driver", () =
     expect(texts(auditorSuggestions(s, "AAA")).join("|")).toContain("lap 20 a good");
   });
 
+  test("a lap-1 stop cannot be judged: no audit question, and the note says why", () => {
+    const s = structuredClone(stateAtLap38);
+    const ccc = s.stints.find((d) => d.driver === "CCC")!;
+    ccc.stints[1].first_lap = lab("First lap of stint", 2, "lap");
+    expect(pitCalls(s, "CCC")).toEqual([{ lap: 1, compound: expect.anything() }]);
+    const r = auditorSuggestions(s, "CCC");
+    expect(r.questions.some((q) => q.kind === "audit")).toBe(false);
+    expect(r.note).toBe("CCC's lap-1 stop can't be judged: nothing about the race was known before it.");
+  });
+
+  test("stops on laps 1 and 20: only the lap-20 stop is offered", () => {
+    const s = structuredClone(stateAtLap38);
+    const ccc = s.stints.find((d) => d.driver === "CCC")!;
+    ccc.stints[1].first_lap = lab("First lap of stint", 2, "lap");
+    const third = structuredClone(ccc.stints[1]);
+    third.first_lap = lab("First lap of stint", 21, "lap");
+    ccc.stints.push(third);
+    const r = auditorSuggestions(s, "CCC");
+    expect(r.questions.filter((q) => q.kind === "audit").map((q) => q.decisionLap)).toEqual([20]);
+    expect(r.note).toBeNull();
+  });
+
   test("with no driver selected it asks for one and offers no driver-specific question", () => {
     const s = auditorSuggestions(stateAtLap38, null);
     expect(s.note).toMatch(/Pin a car/);
     expect(s.questions.every((q) => q.kind === "general")).toBe(true);
+    expect(texts(s)).toEqual(["Who is leading?"]);
+  });
+
+  test("the general question names the pinned car's gap to the leader, and never asks why the gap changed", () => {
+    expect(texts(auditorSuggestions(stateAtLap38, "AAA"))).toContain("How far is AAA behind the leader?");
+    expect(texts(auditorSuggestions(stateAtLap0, "AAA"))).toContain("How far is AAA behind the leader?");
+    for (const s of [auditorSuggestions(stateAtLap38, "AAA"), auditorSuggestions(stateAtLap38, null)]) {
+      for (const t of texts(s)) expect(t).not.toMatch(/Why did the gap/);
+    }
+  });
+
+  test("the decision-lap hint for Ask is the pinned car's latest judgeable stop, else null", () => {
+    expect(latestDecisionStop(stateAtLap38, "AAA")).toBe(20);
+    expect(latestDecisionStop(stateAtLap20, "AAA")).toBeNull(); // not stopped yet at the cut
+    expect(latestDecisionStop(stateAtLap38, null)).toBeNull(); // no driver pinned
+    expect(latestDecisionStop(stateAtLap38, "ZZZ")).toBeNull(); // not a driver of this race
   });
 
   test("no what-if question is offered at the last laps where no lap is left to change", () => {
