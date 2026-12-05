@@ -16,7 +16,7 @@ export type ViewMode = "3d" | "plan";
 /** The longest side of the outline's bounding box is drawn this wide, in scene units. */
 export const SCENE_SPAN = 100;
 /** Height is stretched by this factor for display, on top of the horizontal scale. It is never shown. */
-export const Z_EXAGGERATION = 8;
+export const Z_EXAGGERATION = 2;
 /** A trail covers this much of the lap clock behind the car, in seconds of the API's own time axis. */
 export const TRAIL_WINDOW_S = 8;
 

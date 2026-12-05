@@ -122,6 +122,36 @@
         "title": "AskResponse",
         "type": "object"
       },
+      "AuditRule": {
+        "description": "The rule the backend applied to the verdict: `parc.strategy.config.default_rule_config`,\n`ASSUMED` until a person approves the season's rule file. `matches_rule_file` compares it with\nthe race's rule file (null when the file has no such item).",
+        "properties": {
+          "figure": {
+            "$ref": "#/components/schemas/RuleFigure"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "matches_rule_file": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matches Rule File"
+          }
+        },
+        "required": [
+          "key",
+          "figure",
+          "matches_rule_file"
+        ],
+        "title": "AuditRule",
+        "type": "object"
+      },
       "CompareRequest": {
         "additionalProperties": false,
         "description": "Mirrors `parc.mcp.tools.compare_laps`: 2 to 4 selections.",
@@ -219,6 +249,72 @@
           "decision_lap"
         ],
         "title": "DecisionAuditRequest",
+        "type": "object"
+      },
+      "DecisionAuditResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "audit_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "cut_lap": {
+            "title": "Cut Lap",
+            "type": "integer"
+          },
+          "evidence_labels": {
+            "items": {
+              "enum": [
+                "MEASURED",
+                "INFERRED",
+                "MODELLED",
+                "CITED",
+                "ASSUMED"
+              ],
+              "type": "string"
+            },
+            "title": "Evidence Labels",
+            "type": "array"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "race_rules": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RaceRule"
+            },
+            "title": "Race Rules",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "cut_lap",
+          "backend_name",
+          "evidence_labels",
+          "status"
+        ],
+        "title": "DecisionAuditResponse",
         "type": "object"
       },
       "EndpointMetrics": {
@@ -488,6 +584,60 @@
         "title": "RaceEntry",
         "type": "object"
       },
+      "RaceRule": {
+        "description": "One item of the race's rule file (fixed before the race, so no cut). `used_by_audit` is\ntrue only for the rule the backend applies to the verdict (`AuditRule`).",
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleCitationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "figure": {
+            "$ref": "#/components/schemas/RuleFigure"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Hint"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "used_by_audit": {
+            "title": "Used By Audit",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "figure",
+          "status",
+          "used_by_audit"
+        ],
+        "title": "RaceRule",
+        "type": "object"
+      },
       "RaceStateResponse": {
         "additionalProperties": true,
         "description": "`parc.mcp.views.race_state` flattened at the top level (see its docstring for each key).",
@@ -578,6 +728,87 @@
           "not_yet_timed"
         ],
         "title": "RaceStateResponse",
+        "type": "object"
+      },
+      "RuleCitationOut": {
+        "properties": {
+          "article": {
+            "title": "Article",
+            "type": "string"
+          },
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "effective_date": {
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "issue": {
+            "title": "Issue",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "required": [
+          "doc",
+          "article",
+          "issue",
+          "effective_date"
+        ],
+        "title": "RuleCitationOut",
+        "type": "object"
+      },
+      "RuleFigure": {
+        "properties": {
+          "evidence": {
+            "enum": [
+              "CITED",
+              "ASSUMED"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "evidence",
+          "source"
+        ],
+        "title": "RuleFigure",
         "type": "object"
       },
       "SelectionIn": {
@@ -797,7 +1028,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StrategyResponse"
+                  "$ref": "#/components/schemas/DecisionAuditResponse"
                 }
               }
             },

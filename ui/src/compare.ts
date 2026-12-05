@@ -144,6 +144,24 @@ export function compareRequest(raceId: string, opts: CompareOptions, sels: Selec
   };
 }
 
+/** The question sent to the agent to explain a shown comparison. It names every driver with a lap, in order,
+ * in the form the backend `compare` playbook parses (one lap per driver). Null when there are fewer than two. */
+export function explainQuestion(selections: { driver: string; lap: number }[]): string | null {
+  if (selections.length < MIN_SELECTIONS) return null;
+  const parts = selections.map((s) => `${s.driver} lap ${s.lap}`);
+  if (parts.length === 2) return `Compare ${parts[0]} with ${parts[1]}`;
+  return `Compare ${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** The cut the agent is asked at: the same cut the compare request read at (D68), so it can see the laps. */
+export function explainCut(selections: { driver: string; lap: number }[], total: number): number | null {
+  if (selections.length === 0) return null;
+  return compareCutLap(
+    selections.map((s) => s.lap),
+    total,
+  );
+}
+
 // ---- the table ----
 
 export interface ComparePanel extends MatrixPanel {

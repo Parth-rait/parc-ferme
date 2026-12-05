@@ -45,3 +45,6 @@ site/dist/
 /logs/shard_*.log
 /logs/parc-wp-*.out
 /logs/parc-wp-*.err
+
+# Conference poster (local deliverable)
+/poster/

@@ -56,6 +56,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+# The key loader lives in parc.agent.llm (shared with the API's Ask handler); bench behaves as before.
+from parc.agent.llm import API_KEY_NAME, load_api_key  # noqa: E402
+
 CASES = ROOT / "eval" / "qa_cases.jsonl"
 PROVISIONAL = ROOT / "eval" / "qa_cases.provisional.jsonl"
 LEDGER = ROOT / "reports" / "ledger.json"
@@ -231,34 +234,7 @@ def percentile(values: Sequence[float], q: float) -> float | None:
 
 # ---- the API key and the provider's model list ----------------------------------------------------
 
-ENV_FILE = ROOT / ".env"
-API_KEY_NAME = "OPENAI_API_KEY"
 OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
-
-
-def load_api_key(path: Path = ENV_FILE, name: str = API_KEY_NAME) -> bool:
-    """Set `os.environ[name]` from a `.env` file (`NAME=value`, optional `export `, optional quotes)
-    and say whether it is set. The value is never printed, logged or returned; only `--include-api`
-    and `--list-api-models` call this, so the sealed stack and every other run never read it."""
-    if os.environ.get(name):
-        return True
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return False
-    for line in lines:
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        key, sep, value = line.removeprefix("export ").partition("=")
-        if sep and key.strip() == name:
-            value = value.strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-                value = value[1:-1]
-            if value:
-                os.environ[name] = value
-                return True
-    return False
 
 
 def list_api_model_ids(timeout_s: float = 30.0) -> list[str]:

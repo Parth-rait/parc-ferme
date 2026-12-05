@@ -218,8 +218,11 @@ _CODE = re.compile(r"(?<![A-Za-z0-9])[A-Z]{3}(?![A-Za-z0-9])")
 _LAP_ORDINAL = re.compile(r"\b(\d{1,3})(?:st|nd|rd|th)\s+lap\b", _I)
 _COMPOUND = re.compile(r"\b(soft|medium|hard)s?\b", _I)
 _NO_MORE_STOPS = re.compile(
-    r"\b(?:no|zero)\s+(?:more|further|extra|other|additional)\s+(?:pit\s*)?stops?\b"
-    r"|\bstay(?:s|ed|ing)?\s+out\b"
+    r"\b(?:no|zero)\s+(?:more|further|extra|other|additional)\s+(?:pit\s*)?stops?\b", _I
+)
+# the baseline being replaced ("staying out" is what the alternative is instead of)
+_BASELINE_STAY_OUT = re.compile(
+    r"\bstay(?:s|ed|ing)?\s+out\b"
     r"|\b(?:not|never|don'?t|doesn'?t|wouldn'?t|won'?t)\s+(?:pit|stop)\b"
     r"|\bwithout\s+(?:a\s+|any\s+)?(?:pit\s*)?stops?\b",
     _I,
@@ -520,7 +523,10 @@ def _plan_what_if(
     if compounds:
         args["alt_compound"] = compounds[0]
     if _NO_MORE_STOPS.search(question):
-        args["alt_stops"] = 0
+        # after a named stop, "no more stops" means none after that one: a single stop is kept
+        args["alt_stops"] = 1 if uniq else 0
+    elif not uniq and _BASELINE_STAY_OUT.search(question):
+        args["alt_stops"] = 0  # with no lap named, staying out is the alternative itself
     elif (m := _N_MORE_STOPS.search(question)) is not None:
         word = m.group(1).lower()
         args["alt_stops"] = _COUNT_WORDS.get(word) or int(word)

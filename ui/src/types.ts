@@ -187,7 +187,14 @@ export interface RaceState {
   eligibility: { race: string };
   timing_tower: TimingTower;
   stints: DriverStints[];
-  track_status: { code?: MaybeLabelled; meaning?: string[]; note?: string };
+  track_status: {
+    code?: MaybeLabelled;
+    meaning?: string[];
+    note?: string;
+    history?: { lap: number; code: string | null; meaning: string[] }[];
+    history_evidence?: Evidence;
+    history_source?: string;
+  };
   weather: Record<string, unknown> & { note?: string };
   positions: {
     cars: CarPosition[];

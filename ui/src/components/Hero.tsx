@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { towerRows, type Cell } from "../charts";
+import { statusChip, towerRows, weatherLine, type Cell } from "../charts";
 import { driverColours, stateDriverCodes } from "../palette";
 import type { RaceState } from "../types";
 import { EvidenceTag, ModeTag } from "./Evidence";
@@ -25,6 +25,31 @@ function Tags({ cell }: { cell: Cell | undefined }) {
     <div className="rd-tags">
       <EvidenceTag evidence={cell?.evidence} />
       <ModeTag mode={cell?.mode} />
+    </div>
+  );
+}
+
+/** The track status at the cut and the weather at the cut, as the API sent them. Each value carries its evidence word. */
+function StatusStrip({ state }: { state: RaceState }) {
+  const chip = statusChip(state);
+  const parts = weatherLine(state);
+  return (
+    <div className="ts-strip" data-testid="ts-strip">
+      {chip && (
+        <span className="ts-chip" title={chip.title} data-testid="ts-chip">
+          {chip.text}
+          {chip.evidence && <EvidenceTag evidence={chip.evidence} />}
+        </span>
+      )}
+      <span className="ts-weather" data-testid="ts-weather">
+        {parts.map((p) => (
+          <span key={p.label} className="ts-wx">
+            {p.label} <b className="num">{p.text}</b>
+            {p.evidence && <EvidenceTag evidence={p.evidence} />}
+            {p.mode && <ModeTag mode={p.mode} />}
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -63,6 +88,7 @@ export function Hero(p: {
             {state ? `Lap ${p.loading ? p.requestedLap : state.cut_lap} of ${p.maxLap}` : "NO RACE OPEN"}
           </span>
         </div>
+        {state && <StatusStrip state={state} />}
         {state && state.cut_lap < 1 && !p.loading && (
           <p className="not-started" data-testid="hero-not-started">
             <span className="dot" aria-hidden="true" />
