@@ -1,0 +1,315 @@
+# Grand Prix of 2025, written by parc.data.sessions.write_race_config from the cached
+# FastF1 schedule. Do not edit by hand: change config/circuit_aliases.yaml and write it again.
+races:
+- race_id: 2025_albert_park
+  year: 2025
+  round: 1
+  event_name: Australian Grand Prix
+  circuit_key: albert_park
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-03-16
+- race_id: 2025_shanghai
+  year: 2025
+  round: 2
+  event_name: Chinese Grand Prix
+  circuit_key: shanghai
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-03-23
+- race_id: 2025_suzuka
+  year: 2025
+  round: 3
+  event_name: Japanese Grand Prix
+  circuit_key: suzuka
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-04-06
+- race_id: 2025_bahrain
+  year: 2025
+  round: 4
+  event_name: Bahrain Grand Prix
+  circuit_key: bahrain
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-04-13
+- race_id: 2025_jeddah
+  year: 2025
+  round: 5
+  event_name: Saudi Arabian Grand Prix
+  circuit_key: jeddah
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-04-20
+- race_id: 2025_miami
+  year: 2025
+  round: 6
+  event_name: Miami Grand Prix
+  circuit_key: miami
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-05-04
+- race_id: 2025_imola
+  year: 2025
+  round: 7
+  event_name: Emilia Romagna Grand Prix
+  circuit_key: imola
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-05-18
+- race_id: 2025_monaco
+  year: 2025
+  round: 8
+  event_name: Monaco Grand Prix
+  circuit_key: monaco
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-05-25
+- race_id: 2025_barcelona
+  year: 2025
+  round: 9
+  event_name: Spanish Grand Prix
+  circuit_key: barcelona
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-06-01
+- race_id: 2025_montreal
+  year: 2025
+  round: 10
+  event_name: Canadian Grand Prix
+  circuit_key: montreal
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-06-15
+- race_id: 2025_red_bull_ring
+  year: 2025
+  round: 11
+  event_name: Austrian Grand Prix
+  circuit_key: red_bull_ring
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-06-29
+- race_id: 2025_silverstone
+  year: 2025
+  round: 12
+  event_name: British Grand Prix
+  circuit_key: silverstone
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-07-06
+- race_id: 2025_spa
+  year: 2025
+  round: 13
+  event_name: Belgian Grand Prix
+  circuit_key: spa
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-07-27
+- race_id: 2025_hungaroring
+  year: 2025
+  round: 14
+  event_name: Hungarian Grand Prix
+  circuit_key: hungaroring
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-08-03
+- race_id: 2025_zandvoort
+  year: 2025
+  round: 15
+  event_name: Dutch Grand Prix
+  circuit_key: zandvoort
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-08-31
+- race_id: 2025_monza
+  year: 2025
+  round: 16
+  event_name: Italian Grand Prix
+  circuit_key: monza
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-09-07
+- race_id: 2025_baku
+  year: 2025
+  round: 17
+  event_name: Azerbaijan Grand Prix
+  circuit_key: baku
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-09-21
+- race_id: 2025_marina_bay
+  year: 2025
+  round: 18
+  event_name: Singapore Grand Prix
+  circuit_key: marina_bay
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-10-05
+- race_id: 2025_cota
+  year: 2025
+  round: 19
+  event_name: United States Grand Prix
+  circuit_key: cota
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-10-19
+- race_id: 2025_mexico_city
+  year: 2025
+  round: 20
+  event_name: Mexico City Grand Prix
+  circuit_key: mexico_city
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-10-26
+- race_id: 2025_interlagos
+  year: 2025
+  round: 21
+  event_name: São Paulo Grand Prix
+  circuit_key: interlagos
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-11-09
+- race_id: 2025_las_vegas
+  year: 2025
+  round: 22
+  event_name: Las Vegas Grand Prix
+  circuit_key: las_vegas
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-11-22
+- race_id: 2025_lusail
+  year: 2025
+  round: 23
+  event_name: Qatar Grand Prix
+  circuit_key: lusail
+  event_format: sprint_qualifying
+  sessions:
+  - Practice 1
+  - Sprint Qualifying
+  - Sprint
+  - Qualifying
+  - Race
+  race_date: 2025-11-30
+- race_id: 2025_yas_marina
+  year: 2025
+  round: 24
+  event_name: Abu Dhabi Grand Prix
+  circuit_key: yas_marina
+  event_format: conventional
+  sessions:
+  - Practice 1
+  - Practice 2
+  - Practice 3
+  - Qualifying
+  - Race
+  race_date: 2025-12-07

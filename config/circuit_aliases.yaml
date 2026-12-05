@@ -11,6 +11,7 @@ locations:
   Melbourne: albert_park
   Imola: imola
   Miami: miami
+  Miami Gardens: miami   # FastF1's 2025 Location for the Miami Grand Prix (2025 schedule, first fetched Dec 2026)
   Barcelona: barcelona
   Monaco: monaco
   Baku: baku
