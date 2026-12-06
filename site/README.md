@@ -30,12 +30,13 @@ npm run build      # dist/, with the linked pages copied to dist/apps/
   `SCREENSHOT` (the World's home hub, `public/media/world-home-hub.jpg`, also shown on the W0 row of the Flight
   Recorder), `DOCUMENTED` (the Claude build team, from `BUILD_PROMPT.md`) or `ILLUSTRATIVE` (motion design and diagrams).
 - Pit Wall Replay (Neeti, Track A) comes first. It links to `ui/` on GitHub and to the dashboard's own dev server; its
-  frame is a layout drawing until a real screenshot is added.
+  frame is a real screenshot (`public/media/pit-wall-dashboard.jpg`, labelled `SCREENSHOT`). The launch link reads
+  `VITE_LINK_PIT_WALL` (default `http://localhost:5173/`) and keeps the `?race=2024_monza&lap=38` deep link.
 - The existing applications stay independent. `web/baseline/mech-v0` is served unchanged at `/apps/machine/`, and
   `web/explainers/` at `/apps/explainers/` (ers.html, aero.html). A page that is not in the repository returns 404 and
   the detail view says so, with a labelled placeholder. Both folders are copied beside the build.
 - Still waiting on real material: Meridian and Swarm (architecture), the HPC result files for the Simulation charts,
-  `web/explainers/ers.html` and `aero.html`, a Pit Wall screenshot, and the Aider task logs.
+  `web/explainers/ers.html` and `aero.html`, and the Aider task logs.
 
 ## Files
 

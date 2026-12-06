@@ -44,6 +44,10 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 const REPO = "https://github.com/Parth-rait/parc-ferme";
 
+// Pit Wall dashboard (ui/, Vite on :5173, needs the API on :8000). Override per machine with VITE_LINK_PIT_WALL,
+// the same variable portal/src/links.ts reads. The race and lap deep link is kept.
+const PIT_WALL_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_LINK_PIT_WALL ?? "http://localhost:5173/").replace(/\/?$/, "/");
+
 // Measured gate results, copied from .parc/gates/W0.json, W1.json and W2.json (the gate reports' own output).
 export const GATES = {
   source: ".parc/gates/W0.json · W1.json · W2.json",
@@ -68,7 +72,8 @@ export const ENTRIES: Entry[] = [
     track: "A",
     status: "live",
     tint: "rose",
-    visual: "pitwall",
+    visual: "image",
+    image: { src: "/media/pit-wall-dashboard.jpg", caption: "Pit Wall Replay, 2024 Italian GP, lap 38, 7 Dec 2026" },
     summary: "Neeti's telemetry dashboard: real F1 races replayed lap by lap, with a knowledge cut that never leaks the future.",
     body: [
       "Track A asks how a real race happened. The Pit Wall Replay walks through a real Grand Prix lap by lap and shows only what was known at that lap: timing tower, track map with measured position trails, tyre pace and the decision auditor.",
@@ -83,11 +88,11 @@ export const ENTRIES: Entry[] = [
     ],
     links: [
       { label: "Code on GitHub", href: `${REPO}/tree/main/ui`, note: "ui/ — the dashboard; src/parc/api — its API" },
-      { label: "Launch the dashboard", href: "http://localhost:5173/?race=2024_monza&lap=38", note: "start the API and ui/ first (ui/README.md); needs data/clean" },
+      { label: "Launch the dashboard", href: `${PIT_WALL_URL}?race=2024_monza&lap=38`, note: "start the API first (uv run --extra track-a uvicorn parc.api.app:app --port 8000), then npm run dev in ui/; needs data/clean" },
     ],
     source: "ui/README.md · CLAUDE.md (Track A) · ui/src/modes",
-    provenance: "ILLUSTRATIVE",
-    provNote: "layout of the real dashboard · screenshot pending",
+    provenance: "SCREENSHOT",
+    provNote: "the real dashboard, localhost:5173",
   },
   {
     slug: "the-world",
