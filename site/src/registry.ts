@@ -72,8 +72,8 @@ export const ENTRIES: Entry[] = [
     track: "A",
     status: "live",
     tint: "rose",
-    visual: "image",
-    image: { src: "/media/pit-wall-dashboard.jpg", caption: "Pit Wall Replay, 2024 Italian GP, lap 38, 7 Dec 2026" },
+    visual: "pitwall",
+    embed: { src: "/media/pit-wall-monza-2024.html", title: "Pit Wall Replay, 2024 Italian GP, measured positions, laps 1 to 10 (placeholder clip)", missing: "site/public/media/pit-wall-monza-2024.html" },
     summary: "Neeti's telemetry dashboard: real F1 races replayed lap by lap, with a knowledge cut that never leaks the future.",
     body: [
       "Track A asks how a real race happened. The Pit Wall Replay walks through a real Grand Prix lap by lap and shows only what was known at that lap: timing tower, track map with measured position trails, tyre pace and the decision auditor.",
@@ -91,8 +91,8 @@ export const ENTRIES: Entry[] = [
       { label: "Launch the dashboard", href: `${PIT_WALL_URL}?race=2024_monza&lap=38`, note: "start the API first (uv run --extra track-a uvicorn parc.api.app:app --port 8000), then npm run dev in ui/; needs data/clean" },
     ],
     source: "ui/README.md · CLAUDE.md (Track A) · ui/src/modes",
-    provenance: "SCREENSHOT",
-    provNote: "the real dashboard, localhost:5173",
+    provenance: "MEASURED",
+    provNote: "baked-in clip of real Monza 2024 positions, laps 1 to 10; the live dashboard needs the API",
   },
   {
     slug: "the-world",

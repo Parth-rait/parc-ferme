@@ -30,7 +30,9 @@ npm run build      # dist/, with the linked pages copied to dist/apps/
   `SCREENSHOT` (the World's home hub, `public/media/world-home-hub.jpg`, also shown on the W0 row of the Flight
   Recorder), `DOCUMENTED` (the Claude build team, from `BUILD_PROMPT.md`) or `ILLUSTRATIVE` (motion design and diagrams).
 - Pit Wall Replay (Neeti, Track A) comes first. It links to `ui/` on GitHub and to the dashboard's own dev server; its
-  frame is a real screenshot (`public/media/pit-wall-dashboard.jpg`, labelled `SCREENSHOT`). The launch link reads
+  frame is a self-contained clip (`public/media/pit-wall-monza-2024.html`, embedded, labelled `MEASURED`): real 2024
+  Monza position samples and timing-tower values for laps 1 to 10, pulled from the API and baked in, so it needs no
+  API. The old screenshot (`public/media/pit-wall-dashboard.jpg`) is kept but no longer shown. The launch link reads
   `VITE_LINK_PIT_WALL` (default `http://localhost:5173/`) and keeps the `?race=2024_monza&lap=38` deep link.
 - The existing applications stay independent. `web/baseline/mech-v0` is served unchanged at `/apps/machine/`, and
   `web/explainers/` at `/apps/explainers/` (ers.html, aero.html). A page that is not in the repository returns 404 and
