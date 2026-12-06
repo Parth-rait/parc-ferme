@@ -26,7 +26,7 @@ Date: 2026-12-05
 - Source is labelled `MODELLED`, with World commit `70b4bf7fb42e410c91782687f49af1bb3ae0161b` and source-file checksums retained in the replay metadata.
 - Replay contains **1,132** time-ordered frames at 10 Hz; lap duration **113.275 s**. Pose is recorded in World coordinates and metres; speed is stored in m/s and converted to km/h for the HUD.
 - Replay bundle SHA-256: `sha256:1a77fb15b473cde9eef619f4ec567c3e5672c5d6fbccde6ec9b886f4f2587fa1`.
-- Static-export-compatible staging verifies catalog identity, provenance, and bundle checksum before copying to ignored `world/public/sim-runs/`. No dynamic API route is used because World is configured for static export.
+- Static-export-compatible staging verifies catalog identity, provenance, and bundle checksum before copying to `world/public/sim-runs/`. No dynamic API route is used because World is configured for static export.
 - The SIM Replay menu appears only when an actual replay catalog entry is staged. Playback requires matching circuit and car, uses the existing World replay buffer, replay controls, camera cycling, and recorded pose; it does not submit another HPC job or run live physics for the recorded car.
 - The overlay labels the result MODELLED and only displays telemetry channels declared by the source. Position/orientation are required for playback; absent optional telemetry channels are accepted and omitted from the overlay.
 - Replay-specific HPC checks passed before the production build: actual bundle checksum, 1,132-frame parsing, provenance, SI mapping, interpolation, missing-channel handling, and tamper rejection.
@@ -42,4 +42,4 @@ Date: 2026-12-05
 - `make lab-verify` is also currently blocked at its repository-wide Ruff lint step by pre-existing findings outside these changes (including `src/parc/lab/spline_line.py` and existing tests). The focused Phase 1.1 Python tests pass.
 - The package build scripts select Next's webpack compiler because this repository's Tailwind v4 `@theme` CSS is not handled cleanly by the default Turbopack build in the checked environment. The verified project build command passes with webpack.
 
-Runtime World export bundles and generated World inputs remain ignored runtime artifacts; this document records their identities and does not add data outputs to Git.
+The original World export source directory (`outputs/world_replays/`) remains ignored as generated runtime output. Follow-up on 2026-12-06: the verified static replay catalogue and bundles in `world/public/sim-runs/` are now intentionally unignored so a teammate can receive them with the World branch. The World sync script falls back to verifying the checked-in static catalogue when the local generated source directory is absent. The three staged files are currently untracked and still need to be added, committed, and pushed with the relevant World code before teammates receive them.

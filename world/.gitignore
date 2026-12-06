@@ -7,7 +7,6 @@ node_modules/
 /.next/
 /out/
 /build/
-/public/sim-runs/
 
 # TypeScript & caches
 *.tsbuildinfo

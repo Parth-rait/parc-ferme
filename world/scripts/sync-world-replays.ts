@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -56,8 +57,12 @@ export async function syncWorldReplays(sourceDir: string, targetDir: string): Pr
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   void (async () => {
-    const source = resolve(process.env.PARC_WORLD_REPLAY_DIR ?? join(process.cwd(), "../outputs/world_replays"));
     const target = resolve(process.cwd(), "public/sim-runs");
+    const configuredSource = process.env.PARC_WORLD_REPLAY_DIR;
+    const generatedSource = resolve(configuredSource ?? join(process.cwd(), "../outputs/world_replays"));
+    // On a clean checkout the private/generated outputs directory is absent. In that case, verify and retain
+    // replay bundles committed with the World app instead of replacing their catalogue with an empty one.
+    const source = !configuredSource && !existsSync(generatedSource) ? target : generatedSource;
     const count = await syncWorldReplays(source, target);
     console.log(`Staged ${count} checksum-verified World replay bundle(s) in ${target}`);
   })().catch((error: unknown) => {
