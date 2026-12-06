@@ -10,6 +10,10 @@ use sha2::{Digest, Sha256};
 pub const MAX_CATALOG_BYTES: u64 = 64 * 1024 * 1024;
 pub const MAX_GRAPH_CATALOG_BYTES: u64 = 1024 * 1024;
 pub const MAX_LIMIT: usize = 100;
+pub const WORLD_GGV_GRAPH_ID: &str = "world_ggv_to_qss";
+pub const QSS_WORLD_GRAPH_ID: &str = "world_ggv_qss_vs_world_replay";
+pub const QSS_WORLD_ENV: &str = "PLATFORM_WORLD_QSS_INPUTS_REL_PATH";
+const QSS_INPUTS_SCHEMA: &str = "parc.world.qss_inputs/1";
 
 #[derive(Debug, Clone)]
 pub struct LabWorkspaceConfig {
@@ -142,7 +146,8 @@ pub fn catalog_page(path: &std::path::Path, query: &CatalogQuery) -> Result<Valu
 /// immutable input reference without sending file paths or data to the executor.
 pub fn graph_catalog(repo_dir: &std::path::Path) -> Result<Value, CatalogError> {
     let world_ggv = std::env::var_os("PLATFORM_WORLD_GGV_REL_PATH").map(PathBuf::from);
-    graph_catalog_with_world_input(repo_dir, world_ggv.as_deref())
+    let qss_inputs = std::env::var_os(QSS_WORLD_ENV).map(PathBuf::from);
+    graph_catalog_with_inputs(repo_dir, world_ggv.as_deref(), qss_inputs.as_deref())
 }
 
 /// Build the public graph catalog with an operator-registered World GGV export. The configured
@@ -151,6 +156,17 @@ pub fn graph_catalog(repo_dir: &std::path::Path) -> Result<Value, CatalogError> 
 pub fn graph_catalog_with_world_input(
     repo_dir: &std::path::Path,
     world_ggv_relpath: Option<&std::path::Path>,
+) -> Result<Value, CatalogError> {
+    graph_catalog_with_inputs(repo_dir, world_ggv_relpath, None)
+}
+
+/// The catalog with both optional operator registrations. A missing or invalid QSS registration
+/// marks only the comparison graph unavailable; it never fails the endpoint, and the World GGV
+/// graph's top-level configuration and inputs are unaffected by it.
+pub fn graph_catalog_with_inputs(
+    repo_dir: &std::path::Path,
+    world_ggv_relpath: Option<&std::path::Path>,
+    qss_inputs_relpath: Option<&std::path::Path>,
 ) -> Result<Value, CatalogError> {
     let catalog_rel = std::path::Path::new("contracts/lab/v1/graph_catalog.json");
     let catalog_path = contained_file(repo_dir, catalog_rel)?;
@@ -224,6 +240,7 @@ pub fn graph_catalog_with_world_input(
     }
     let inputs: Vec<Value> = graph_list
         .iter()
+        .filter(|graph| graph["graph_id"] == WORLD_GGV_GRAPH_ID)
         .flat_map(|graph| {
             graph
                 .get("inputs")
@@ -264,13 +281,9 @@ pub fn graph_catalog_with_world_input(
         let relpath = relpath.as_str().ok_or_else(|| {
             CatalogError::Corrupt(format!("configuration file {name} is invalid"))
         })?;
-        let path = contained_file(repo_dir, std::path::Path::new(relpath))?;
-        let data = std::fs::read(path).map_err(|err| CatalogError::Unavailable(err.to_string()))?;
-        configuration.insert(
-            name.clone(),
-            json!(format!("sha256:{:x}", Sha256::digest(&data))),
-        );
+        configuration.insert(name.clone(), json!(hash_contained(repo_dir, relpath)?.0));
     }
+    let base_configuration = configuration.clone();
     for input in &inputs {
         let name = input
             .get("name")
@@ -288,7 +301,168 @@ pub fn graph_catalog_with_world_input(
     root.as_object_mut()
         .expect("validated graph catalog object")
         .insert("input_artifacts".into(), json!(inputs));
+    let qss_index = root["graphs"]
+        .as_array()
+        .and_then(|graphs| graphs.iter().position(|graph| graph["graph_id"] == QSS_WORLD_GRAPH_ID))
+        .ok_or_else(|| CatalogError::Corrupt("registered QSS comparison graph is missing".into()))?;
+    let qss_config_files: serde_json::Map<String, Value> = root["graphs"][qss_index]
+        ["configuration_files"]
+        .as_object()
+        .cloned()
+        .ok_or_else(|| CatalogError::Corrupt("QSS comparison graph has no configuration_files".into()))?;
+    let qss_fields = match qss_inputs_relpath {
+        None => Err(format!(
+            "no operator registration: set {QSS_WORLD_ENV} to a registered qss_inputs.json"
+        )),
+        Some(relative) => qss_registration(repo_dir, relative, &base_configuration, &qss_config_files),
+    };
+    let graph = &mut root["graphs"][qss_index];
+    match qss_fields {
+        Ok(fields) => {
+            graph["available"] = json!(true);
+            graph["configuration"] = json!(fields.configuration);
+            graph["input_artifacts"] = json!(fields.inputs);
+            graph["registration"] = fields.registration;
+        }
+        Err(reason) => {
+            graph["available"] = json!(false);
+            graph["unavailable_reason"] = json!(reason);
+        }
+    }
     Ok(root)
+}
+
+struct QssFields {
+    configuration: serde_json::Map<String, Value>,
+    inputs: Vec<Value>,
+    registration: Value,
+}
+
+fn hash_contained(repo_dir: &std::path::Path, relpath: &str) -> Result<(String, usize), CatalogError> {
+    let path = contained_file(repo_dir, std::path::Path::new(relpath))?;
+    let data = std::fs::read(path).map_err(|err| CatalogError::Unavailable(err.to_string()))?;
+    Ok((format!("sha256:{:x}", Sha256::digest(&data)), data.len()))
+}
+
+/// Validate one operator-registered parc.world.qss_inputs/1 set without trusting it: the path shape,
+/// containment, the registration schema, and the recorded hash of every file it references. Any
+/// failure is returned as a reason, and the comparison graph is then unavailable.
+fn qss_registration(
+    repo_dir: &std::path::Path,
+    relative: &std::path::Path,
+    base_configuration: &serde_json::Map<String, Value>,
+    config_files: &serde_json::Map<String, Value>,
+) -> Result<QssFields, String> {
+    let components: Vec<_> = relative.components().collect();
+    if relative.is_absolute()
+        || components.len() != 4
+        || components[0] != std::path::Component::Normal("outputs".as_ref())
+        || components[1] != std::path::Component::Normal("world_inputs".as_ref())
+        || components[3] != std::path::Component::Normal("qss_inputs.json".as_ref())
+        || components
+            .iter()
+            .any(|part| !matches!(part, std::path::Component::Normal(_)))
+    {
+        return Err(
+            "the registration must be outputs/world_inputs/<set_id>/qss_inputs.json".into(),
+        );
+    }
+    let set_id = components[2].as_os_str().to_string_lossy().into_owned();
+    let set_prefix = format!("outputs/world_inputs/{set_id}/");
+    let reg_relpath = relative.to_string_lossy().replace('\\', "/");
+    let reg_path = contained_file(repo_dir, relative).map_err(|err| format!("{err:?}"))?;
+    let outputs_root = repo_dir
+        .canonicalize()
+        .map_err(|err| err.to_string())?
+        .join("outputs/world_inputs");
+    if !reg_path.starts_with(&outputs_root) {
+        return Err("the registration is outside outputs/world_inputs".into());
+    }
+    let reg_bytes = std::fs::read(&reg_path).map_err(|err| err.to_string())?;
+    let reg: Value = serde_json::from_slice(&reg_bytes)
+        .map_err(|err| format!("registration is invalid JSON: {err}"))?;
+    if reg["schema"] != QSS_INPUTS_SCHEMA || reg["set_id"] != set_id.as_str() {
+        return Err("registration schema or set_id does not match".into());
+    }
+    let text = |pointer: &str| -> Result<String, String> {
+        reg.pointer(pointer)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| format!("registration is missing {pointer}"))
+    };
+    let ggv_relpath = text("/ggv/relpath")?;
+    let ggv_sha = text("/ggv/sha256")?;
+    let geometry_relpath = text("/geometry/relpath")?;
+    let geometry_sha = text("/geometry/sha256")?;
+    let track_id = text("/geometry/track_id")?;
+    let mut referenced = vec![
+        (ggv_relpath.clone(), ggv_sha.clone()),
+        (geometry_relpath.clone(), geometry_sha.clone()),
+        (text("/geometry/pack_manifest_relpath")?, text("/geometry/pack_manifest_sha256")?),
+        (text("/world_run/run_record/relpath")?, text("/world_run/run_record/sha256")?),
+    ];
+    let files = reg
+        .pointer("/world_run/files")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "registration is missing /world_run/files".to_owned())?;
+    for (relpath, sha) in files {
+        referenced.push((
+            relpath.clone(),
+            sha.as_str()
+                .ok_or_else(|| "a registered run file has no sha256".to_owned())?
+                .to_owned(),
+        ));
+    }
+    let export_dir = text("/world_run/export_dir_relpath")?;
+    if !export_dir.starts_with(&set_prefix) {
+        return Err("the World export directory lies outside the set".into());
+    }
+    let mut inputs = Vec::new();
+    for (relpath, recorded) in &referenced {
+        if !relpath.starts_with(&set_prefix) {
+            return Err(format!("{relpath} lies outside the set directory"));
+        }
+        let (actual, size) = hash_contained(repo_dir, relpath).map_err(|err| format!("{err:?}"))?;
+        if &actual != recorded {
+            return Err(format!("sha256 mismatch for {relpath}"));
+        }
+        if relpath == &ggv_relpath || relpath == &geometry_relpath {
+            inputs.push((relpath.clone(), actual, size));
+        }
+    }
+    let (reg_sha, reg_size) = hash_contained(repo_dir, &reg_relpath).map_err(|err| format!("{err:?}"))?;
+    let mut configuration = base_configuration.clone();
+    for (name, relpath) in config_files {
+        let relpath = relpath
+            .as_str()
+            .ok_or_else(|| format!("configuration file {name} is invalid"))?;
+        configuration.insert(
+            name.clone(),
+            json!(hash_contained(repo_dir, relpath).map_err(|err| format!("{err:?}"))?.0),
+        );
+    }
+    configuration.insert("qss_registration".into(), json!(reg_sha));
+    configuration.insert("qss_ggv".into(), json!(ggv_sha));
+    configuration.insert("qss_geometry".into(), json!(geometry_sha));
+    let artifact = |relpath: &str, sha: &str, size: usize| {
+        json!({"relpath": relpath, "sha256": sha, "size_bytes": size, "media_type": "application/json"})
+    };
+    let mut input_artifacts = vec![artifact(&reg_relpath, &reg_sha, reg_size)];
+    for (relpath, sha, size) in &inputs {
+        input_artifacts.push(artifact(relpath, sha, *size));
+    }
+    Ok(QssFields {
+        configuration,
+        inputs: input_artifacts,
+        registration: json!({
+            "relpath": reg_relpath,
+            "set_id": set_id,
+            "track_id": track_id,
+            "sha256": reg_sha,
+            "ggv_relpath": ggv_relpath,
+            "geometry_sha256": geometry_sha,
+        }),
+    })
 }
 
 fn contained_file(

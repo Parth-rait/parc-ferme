@@ -86,10 +86,29 @@ def select_lap(
     return rows
 
 
-def lap_length_m(lap: Sequence[Mapping[str, Any]]) -> float:
+def lap_length_from_distances(distance_m: Sequence[float] | np.ndarray) -> float:
     """The last lap distance plus one sample step (the last sample is a step short of the line)."""
-    d = np.array([float(r["distance_m"]) for r in lap])
+    d = np.asarray(distance_m, dtype=float)
     return float(d[-1] + (d[-1] - d[-2]))
+
+
+def lap_length_m(lap: Sequence[Mapping[str, Any]]) -> float:
+    return lap_length_from_distances([float(r["distance_m"]) for r in lap])
+
+
+def periodic_interp(
+    fraction: np.ndarray, node_fraction: np.ndarray, node_values: np.ndarray
+) -> np.ndarray:
+    """Interpolate a periodic profile given at node fractions in [0, 1) onto fractions, wrapping at the lap end."""
+    return np.interp(
+        fraction, np.append(node_fraction, 1.0), np.append(node_values, node_values[0])
+    )
+
+
+def distance_weighted_rms(distance_m: np.ndarray, lab_v: np.ndarray, world_v: np.ndarray) -> float:
+    """RMS of lab minus world, each sample weighted by the distance it covers (the step to the next sample)."""
+    weights = np.append(np.diff(distance_m), distance_m[-1] - distance_m[-2])
+    return float(math.sqrt(np.sum(weights * (lab_v - world_v) ** 2) / np.sum(weights)))
 
 
 def lap_time_s(lap: Sequence[Mapping[str, Any]]) -> float:
@@ -213,11 +232,8 @@ def compare_lap(
     dist = np.array([float(r["distance_m"]) for r in this])
     world_v = np.array([float(r["speed_mps"]) for r in this])
     nodes = np.concatenate([[0.0], np.cumsum(track.ds_m)[:-1]]) / track.length_m
-    lab_v = np.interp(
-        dist / length, np.append(nodes, 1.0), np.append(qss.speed_mps, qss.speed_mps[0])
-    )
-    weights = np.append(np.diff(dist), dist[-1] - dist[-2])
-    rms = float(math.sqrt(np.sum(weights * (lab_v - world_v) ** 2) / np.sum(weights)))
+    lab_v = periodic_interp(dist / length, nodes, qss.speed_mps)
+    rms = distance_weighted_rms(dist, lab_v, world_v)
     world_t = lap_time_s(this)
     return AgreementResult(
         driver=driver,
