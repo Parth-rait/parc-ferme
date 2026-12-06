@@ -110,7 +110,10 @@ def test_state_endpoint_masks_future_laps(client):
     assert "timing_tower" in body and "track_outline" in body and "not_yet_timed" in body
 
 
-def test_race_list_marks_refused_races(client):
+def test_race_list_marks_refused_races(strategy_clean_root, races_dir, tmp_path):
+    # no freeze record at this path (the repo's own docs/FREEZE.md is now valid): holdout closed
+    server = ServerConfig(data_root=strategy_clean_root, freeze_path=tmp_path / "absent.md")
+    client = TestClient(create_app(ApiConfig(server=server, races_dir=races_dir)))
     r = client.get("/api/races")
     assert r.status_code == 200
     races = r.json()
@@ -118,7 +121,7 @@ def test_race_list_marks_refused_races(client):
         x["eligibility"] in {"ok", "UNSUPPORTED_RACE_CONDITION", "INSUFFICIENT_DATA"} for x in races
     )
     by_id = {x["race_id"]: x for x in races}
-    assert "2025_holdout_fixture" not in by_id  # a season outside 2022 to 2024 is not listed
+    assert "2025_holdout_fixture" not in by_id  # no freeze record: the holdout is not listed
     assert set(by_id) == {rid for rid, y in RACE_ENTRIES if y != 2025}  # none dropped
     assert by_id[MONZA]["eligibility"] == "ok" and by_id[MONZA]["openable"] is True
     assert by_id[MONZA]["refusal_code"] is None
@@ -580,6 +583,24 @@ def test_the_holdout_opens_only_with_a_valid_freeze_record(holdout_root, races_d
     )
 
 
+def test_the_race_list_shows_the_holdout_only_with_a_valid_freeze(
+    holdout_root, races_dir, tmp_path
+):
+    ids = lambda c: {x["race_id"] for x in c.get("/api/races").json()}  # noqa: E731
+    freeze = tmp_path / "FREEZE.md"
+    freeze.write_text("Frozen.\n", encoding="utf-8")  # the record the state endpoint accepts
+    assert "2025_holdout_fixture" in ids(holdout_client(holdout_root, races_dir, freeze))
+    missing = holdout_client(holdout_root, races_dir, tmp_path / "absent.md")
+    assert "2025_holdout_fixture" not in ids(missing)
+    root = tmp_path / "repo"
+    (root / "docs").mkdir(parents=True)
+    (root / "config").mkdir()
+    (root / "config" / "gate.yaml").write_text("gate: 1\n", encoding="utf-8")
+    (root / "docs" / "FREEZE.md").write_text("gate.yaml " + "0" * 64 + "\n", encoding="utf-8")
+    bad = holdout_client(holdout_root, races_dir, root / "docs" / "FREEZE.md")
+    assert "2025_holdout_fixture" not in ids(bad)
+
+
 WIN_PATH = r"C:\Users\neeti\Desktop\parc-ferme\data\clean\2024_monza\laps.parquet"
 UNIX_PATH = "/home/neeti/parc-ferme/data/clean/2024_monza/laps.parquet"
 
@@ -776,3 +797,84 @@ def test_openapi_lists_the_positions_endpoint(client):
     assert "/api/race/positions" in spec["paths"]
     props = spec["components"]["schemas"]["PositionSamplesResponse"]["properties"]
     assert {"race_id", "cut_lap", "lap", "from_lap", "drivers", "window_start_s"} <= set(props)
+
+
+# ---- race_rules and audit_rule on the decision audit ----------------------------------------
+
+
+def test_decision_audit_lists_race_rules_and_the_rule_applied(client):
+    body = {"race_id": MONZA, "driver": "LEC", "decision_lap": 20, "view_lap": 30}
+    r = client.post("/api/decision-audit", json=body)
+    assert r.status_code == 200, r.text
+    b = r.json()
+    rules = b["race_rules"]
+    by_key = {x["key"]: x for x in rules}
+    assert by_key["min_distinct_dry_compounds"]["figure"]["value"] == 2
+    # only the rule the backend applies is marked as used by the verdict
+    assert {x["key"]: x["used_by_audit"] for x in rules}["min_distinct_dry_compounds"] is True
+    assert [x["key"] for x in rules if x["used_by_audit"]] == ["min_distinct_dry_compounds"]
+    assert by_key["pit_lane_speed_kph"]["used_by_audit"] is False
+    for x in rules:
+        assert x["figure"]["evidence"] in {"CITED", "ASSUMED"}
+        if x["figure"]["evidence"] == "CITED":
+            assert x["citation"]["article"]
+        else:
+            assert x["citation"] is None and x["source_hint"]
+    # the rule the backend applied: from the strategy default, ASSUMED, matching the rule file
+    assert b["audit_rule"]["key"] == "min_distinct_dry_compounds"
+    assert b["audit_rule"]["figure"]["value"] == 2
+    assert b["audit_rule"]["figure"]["evidence"] == "ASSUMED"
+    assert b["audit_rule"]["matches_rule_file"] is True
+
+
+def test_race_rules_and_audit_rule_empty_when_rules_do_not_load(tmp_path):
+    assert api_app.race_rules(MONZA, tmp_path) == []
+    assert api_app.race_rules("nonsense") == []
+    assert api_app.audit_rule(MONZA, tmp_path) is None
+    assert api_app.audit_rule("nonsense") is None
+
+
+def test_decision_audit_says_what_the_ex_ante_half_alone_says(client):
+    """Before the flag the verdict is pending_hindsight; the response still carries the ex_ante
+    judgement, so the interface can lead with it. It follows the same lines as classify_verdict."""
+    from parc.api.app import ex_ante_judgement
+    from parc.strategy.config import load_strategy_config
+
+    r = client.post(
+        "/api/decision-audit",
+        json={"race_id": MONZA, "driver": "LEC", "decision_lap": 15, "view_lap": 20},
+    )
+    b = r.json()
+    assert b["status"] == "ok" and b["verdict"] == "pending_hindsight"
+    assert b["ex_ante_judgement"] in ("sound", "poor", "between")
+    assert b["ex_ante_judgement"] == ex_ante_judgement(b)
+    rule = load_strategy_config().verdict
+    fig = lambda v: {"status": "ok", "p_poor_ex_ante": {"value": v}}  # noqa: E731
+    assert ex_ante_judgement(fig(rule.sound_probability)) == "sound"
+    assert ex_ante_judgement(fig(rule.poor_probability)) == "poor"
+    assert ex_ante_judgement(fig((rule.sound_probability + rule.poor_probability) / 2)) == "between"
+    assert ex_ante_judgement({"status": "unavailable", "p_poor_ex_ante": None}) is None
+    assert ex_ante_judgement({"status": "ok"}) is None
+
+
+def test_ask_request_takes_an_optional_decision_lap_and_ex_ante_follows_the_server_config(
+    tmp_path,
+):
+    import shutil
+
+    import yaml
+
+    from parc.api.app import AskRequest, ex_ante_judgement
+    from parc.strategy.config import DEFAULT_PATH
+
+    base = {"race_id": MONZA, "cut_lap": 20, "question": "Was the stop good?"}
+    assert AskRequest(**base).decision_lap is None
+    assert AskRequest(**base, decision_lap=15).decision_lap == 15
+    other = tmp_path / "strategy.yaml"
+    shutil.copy(DEFAULT_PATH, other)
+    data = yaml.safe_load(other.read_text(encoding="utf-8"))
+    data["verdict"]["sound_probability"] = 0.01
+    data["verdict"]["poor_probability"] = 0.02
+    other.write_text(yaml.safe_dump(data), encoding="utf-8")
+    payload = {"status": "ok", "p_poor_ex_ante": {"value": 0.5}}
+    assert ex_ante_judgement(payload, strategy_config=other) == "poor"

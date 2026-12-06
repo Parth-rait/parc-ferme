@@ -40,3 +40,12 @@ describe("one shared chart theme", () => {
     expect(base.plot_bgcolor).toBe(PALETTE.paper);
   });
 });
+
+describe("theme accents", () => {
+  test("black plot background and a raspberry cut line on lap-axis charts", () => {
+    expect(PALETTE.paper).toBe("#05070c");
+    const gap = buildCharts(stateAtLap38).find((c) => c.id === "gap")!;
+    const line = (gap.layout.shapes ?? []).find((s) => s.type === "line");
+    expect((line?.line as { color: string }).color).toBe(PALETTE.cut);
+  });
+});

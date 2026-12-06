@@ -1,21 +1,31 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { COMPOUND_COLOUR, COMPOUND_OUTLINE, evidenceSummary, type Cell, type ChartSpec, type MatrixPanel } from "../charts";
-import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, splitComparePanel, type Selection } from "../compare";
+import { buildCompareCharts, buildSectorChart, compareLapOptions, compareRequest, comparePanel, explainCut, explainQuestion, rowGroup, splitComparePanel, type Selection } from "../compare";
+import { ApiError } from "../api";
+import { askView } from "../ask";
+import { AskEvidence } from "../components/AskEvidence";
 import { driverColours, stateDriverCodes } from "../palette";
 import { Collapsible, ColourChip, Glossary } from "../components/Help";
 import { EvidenceTag, ModeTag, Panel } from "../components/Evidence";
+import { ErrorBanner } from "../components/ErrorBanner";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { RunStatus } from "../components/RunStatus";
 import { useRun } from "../components/useRun";
-import type { CompareRequest, CompareResponse } from "../types";
+import type { AskResult, CompareRequest, CompareResponse } from "../types";
 import type { ModeProps } from "./types";
+import "./modes.css";
 
 type Pick = { driver: string; lap: number };
+
+/** The agent's reply to "Explain this comparison": busy, an answer (or refusal), or an error. */
+type Explain = { kind: "busy" } | { kind: "ask"; result: AskResult } | { kind: "error"; error: unknown };
 
 export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps) {
   const opts = useMemo(() => compareLapOptions(state), [state]);
   const colours = useMemo(() => driverColours(stateDriverCodes(state)), [state]);
   const [picks, setPicks] = useState<Pick[]>([]);
+  const [explain, setExplain] = useState<Explain | null>(null);
+  const explainSeq = useRef(0);
   const { run, error, busy, seconds, start, clearError } = useRun<CompareRequest, CompareResponse>(
     "compare",
     (body, signal) => client.compare(body, signal),
@@ -58,8 +68,31 @@ export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps
     if (req.body) void start(req.body);
   };
 
+  // an explanation belongs to the picks and the run it was asked about: a change clears it, and a late reply is dropped
+  const selKey = JSON.stringify(effective);
+  useEffect(() => {
+    explainSeq.current += 1;
+    setExplain(null);
+  }, [selKey, run]);
+
+  const explainRun = async () => {
+    if (!run) return;
+    const sels = run.body.selections;
+    const question = explainQuestion(sels);
+    const cut = explainCut(sels, opts.total);
+    if (!question || cut === null) return;
+    const seq = ++explainSeq.current;
+    setExplain({ kind: "busy" });
+    try {
+      const r = await client.ask({ race_id: raceId, cut_lap: cut, question });
+      if (seq === explainSeq.current) setExplain({ kind: "ask", result: r.data });
+    } catch (e) {
+      if (seq === explainSeq.current) setExplain({ kind: "error", error: e });
+    }
+  };
+
   return (
-    <div className="mode" data-testid="compare">
+    <div className="mode mode-compare" data-testid="compare">
       <Panel title="Compare laps" testId="compare-form">
         {opts.reason ? (
           <div className="unavailable" data-testid="compare-reason">
@@ -130,15 +163,23 @@ export function CompareMode({ client, raceId, cutLap, state, pinned }: ModeProps
           Next: choose the laps above and press Compare. The result appears here.
         </p>
       )}
-      {run && <CompareResult data={run.result.data} ms={run.result.ms} colours={colours} />}
+      {run && (
+        <CompareResult
+          data={run.result.data}
+          ms={run.result.ms}
+          colours={colours}
+          footer={<ExplainBlock explain={explain} onExplain={explainRun} />}
+        />
+      )}
       <Glossary />
     </div>
   );
 }
 
-function MatrixTable({ panel, colours, drivers }: { panel: MatrixPanel; colours: Record<string, string>; drivers: string[] }) {
+function MatrixTable({ panel, colours, drivers, grouped = false }: { panel: MatrixPanel; colours: Record<string, string>; drivers: string[]; grouped?: boolean }) {
+  let lastGroup = "";
   return (
-    <table className="plain matrix">
+    <table className={`plain matrix${grouped ? " matrix-grouped" : ""}`}>
       <thead>
         <tr>
           <th />
@@ -162,9 +203,18 @@ function MatrixTable({ panel, colours, drivers }: { panel: MatrixPanel; colours:
         </tr>
       </thead>
       <tbody>
-        {panel.rows.map((r) => (
+        {panel.rows.map((r) => {
+          const g = grouped ? rowGroup(r.label) : "";
+          const head = grouped && g !== lastGroup;
+          lastGroup = g;
+          return [
+            head ? (
+              <tr key={`g-${g}`} className="grp">
+                <th colSpan={panel.columns.length + 1}>{g}</th>
+              </tr>
+            ) : null,
           <tr key={r.label}>
-            <td>{r.label}</td>
+            <td className="rowlabel">{r.label}</td>
             {r.cells.map((c: Cell | null, i) => (
               <td key={i} className="num" title={c?.caveat ?? undefined}>
                 {c ? (
@@ -176,8 +226,9 @@ function MatrixTable({ panel, colours, drivers }: { panel: MatrixPanel; colours:
                 )}
               </td>
             ))}
-          </tr>
-        ))}
+          </tr>,
+          ];
+        })}
       </tbody>
     </table>
   );
@@ -191,7 +242,84 @@ function ChartBlock({ c, height = 280 }: { c: ChartSpec; height?: number }) {
   );
 }
 
-function CompareResult({ data, ms, colours }: { data: CompareResponse; ms: number; colours: Record<string, string> }) {
+const DETAIL_VIEWS = [
+  { key: "table", label: "Tyres & speed traps" },
+  { key: "speed", label: "Speed trace" },
+  { key: "elapsed", label: "Elapsed time" },
+  { key: "zones", label: "Time in zones" },
+] as const;
+
+/** One view of the detail at a time; switching only changes what is shown, nothing is re-requested. */
+function CompareDetail(p: { detail: MatrixPanel; notes: string[]; charts: ChartSpec[]; colours: Record<string, string>; drivers: string[] }) {
+  const [view, setView] = useState<(typeof DETAIL_VIEWS)[number]["key"]>("table");
+  const chart = p.charts.find((c) => c.id === view);
+  return (
+    <div className="cmp-detail" data-testid="compare-detail">
+      <div className="seg" role="tablist" aria-label="More detail view" data-testid="compare-detail-seg">
+        {DETAIL_VIEWS.map((v) => (
+          <button key={v.key} role="tab" aria-selected={view === v.key} className={view === v.key ? "on" : undefined} onClick={() => setView(v.key)} data-testid={`detail-${v.key}`}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {view === "table" ? (
+        <Panel title="Tyres, speed traps and zones" summary={evidenceSummary(p.detail.rows)} note="Tyre age, distance and zone times are inferred, not measured." testId="compare-detail-table">
+          <MatrixTable panel={p.detail} colours={p.colours} drivers={p.drivers} grouped />
+          {p.notes.map((n) => (
+            <p key={n} className="small muted">
+              {n}
+            </p>
+          ))}
+        </Panel>
+      ) : (
+        chart && <ChartBlock c={chart} />
+      )}
+    </div>
+  );
+}
+
+/** The button under the table and the agent's reply. The agent explains; the numbers stay the API's. */
+function ExplainBlock({ explain, onExplain }: { explain: Explain | null; onExplain: () => void }) {
+  return (
+    <div className="explain" data-testid="compare-explain-block">
+      <button onClick={onExplain} disabled={explain?.kind === "busy"} data-testid="compare-explain">
+        Explain this comparison
+      </button>
+      {explain?.kind === "busy" && <p className="small muted" data-testid="compare-explain-busy">Asking the agent&hellip;</p>}
+      {explain?.kind === "ask" && <ExplainReply result={explain.result} />}
+      {explain?.kind === "error" && <ExplainError error={explain.error} />}
+    </div>
+  );
+}
+
+function ExplainReply({ result }: { result: AskResult }) {
+  const v = askView(result);
+  const bad = v.status !== "ok";
+  return (
+    <Panel title="Agent reply" testId="compare-explain-result">
+      <div className={bad ? "unavailable" : undefined}>
+        {v.badge && <span className="tag tag-missing" data-testid="compare-explain-badge">{v.badge}</span>}{" "}
+        {v.text ? <span className="ask-verdict" data-testid="compare-explain-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.hint && <div className="hint">{v.hint}</div>}
+      </div>
+      <AskEvidence v={v} prefix="compare-explain" />
+    </Panel>
+  );
+}
+
+/** HTTP 503 UNAVAILABLE means the language model is not set up on the API: said plainly, not as a failure. */
+function ExplainError({ error }: { error: unknown }) {
+  if (error instanceof ApiError && error.status === 503 && error.code === "UNAVAILABLE") {
+    return (
+      <div className="unavailable" data-testid="compare-explain-notconfigured">
+        The language model is not configured. The comparison above is unaffected.
+      </div>
+    );
+  }
+  return <ErrorBanner error={error} />;
+}
+
+function CompareResult({ data, ms, colours, footer }: { data: CompareResponse; ms: number; colours: Record<string, string>; footer?: ReactNode }) {
   const panel = useMemo(() => comparePanel(data), [data]);
   const { simple, detail } = useMemo(() => splitComparePanel(panel), [panel]);
   const sector = useMemo(() => buildSectorChart(data, colours), [data, colours]);
@@ -216,19 +344,10 @@ function CompareResult({ data, ms, colours }: { data: CompareResponse; ms: numbe
           </div>
         )}
       </Panel>
+      {footer}
       <ChartBlock c={sector} height={260} />
       <Collapsible title="More detail" hint="tyres, speed traps, zones, speed and elapsed-time traces" testId="compare-more">
-        <Panel title="Tyres, speed traps and zones" summary={evidenceSummary(detail.rows)} note="Tyre age, distance and zone times are inferred, not measured." testId="compare-detail-table">
-          <MatrixTable panel={detail} colours={colours} drivers={drivers} />
-          {panel.notes.map((n) => (
-            <p key={n} className="small muted">
-              {n}
-            </p>
-          ))}
-        </Panel>
-        {charts.map((c) => (
-          <ChartBlock key={c.id} c={c} />
-        ))}
+        <CompareDetail detail={detail} notes={panel.notes} charts={charts} colours={colours} drivers={drivers} />
       </Collapsible>
     </>
   );

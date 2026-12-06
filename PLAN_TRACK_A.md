@@ -812,7 +812,7 @@ Timeboxed to 48 hours, alongside A6. React with Vite and TypeScript in `ui/` (D4
 - Create: `src/parc/api/app.py`; `ui/` (`package.json` with a lockfile, `vite.config.ts`, `src/api.ts` for typed API calls, `src/charts.ts` for the chart-building functions, `src/App.tsx` and one component per panel); a `ui` service in `compose.yaml` serving the built app
 - Test: `tests/api/test_app.py`; `ui/src/charts.test.ts` and `ui/src/api.test.ts` (Vitest)
 
-The UI holds no strategy logic and computes no numbers: every value it shows comes from an API response, with its evidence label. The track replay is a three.js scene of the measured outline (with its height) and position samples, with a plan-view toggle; the World stays Track B's 3D view of a simulated race (D19, D78). API types in `ui/src/api.ts` are generated from the API's OpenAPI schema, so a change on one side breaks the build on the other.
+The UI holds no strategy logic and computes no numbers: every value it shows comes from an API response, with its evidence label. The track replay is a three.js scene of the measured outline (with its height) and position samples, with a plan-view toggle, kept full-screen behind the dashboard and as a mini player in the other modes; the World stays Track B's 3D view of a simulated race (D19, D78 and its 5 December amendment). API types in `ui/src/api.ts` are generated from the API's OpenAPI schema, so a change on one side breaks the build on the other.
 
 **API** (FastAPI):
 

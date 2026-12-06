@@ -43,6 +43,14 @@ _pb_spec.loader.exec_module(_pb)
 SAMPLE_QUESTIONS = _pb.SAMPLE_QUESTIONS
 
 CUT = 38
+WHAT_IF_CALL = {
+    "race_id": MONZA,
+    "driver": "LEC",
+    "cut_lap": CUT,
+    "alt_pit_lap": 42,
+    "alt_compound": "HARD",
+    "n_runs": 40,
+}
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_TOOLS = {
     Playbook.RACE_STATE: {"get_race_state"},
@@ -58,10 +66,26 @@ def scripted(*replies: str) -> ScriptedLLM:
     return ScriptedLLM(list(replies) or [CLEAN_REPLY])
 
 
+def what_if_reply(tools, lead: str = "In the simulation, this plan was run.") -> str:
+    """A what-if reply that makes every point a what-if reply must make (the direction, the noise
+    and the payload's own probability), for tests that are about something else."""
+    p = tools.call("run_what_if", WHAT_IF_CALL)
+    prob = playbooks.fmt_number(playbooks._fig_value(p["p_alt_better"]))
+    return (
+        f"{lead} It scores more, fewer or about the same expected points, beyond or within "
+        f"simulation noise, and the probability it scores more is {prob}."
+    )
+
+
+def full(r: AskResult) -> str:
+    """The answer and its evidence together, as a plain-text reader gets them."""
+    return "\n".join([r.answer, *r.evidence_notes])
+
+
 def assert_clean(r: AskResult) -> None:
     """The answer holds no number that no payload, call argument or supported season supplies."""
     args = [{"race_id": r.race_id, "cut_lap": r.cut_lap}, list(SUPPORTED_SEASONS)]
-    assert number_guard(r.answer, r.tool_trace, args) == [], r.answer
+    assert number_guard(full(r), r.tool_trace, args) == [], full(r)
 
 
 # ---- the plan's tests ------------------------------------------------------------------------------
@@ -73,7 +97,8 @@ def test_ask_answers_from_tools_only(tools, run_ask):
     assert r.refusal is None and r.status == "ok" and r.tool_trace
     assert number_guard(r.answer, r.tool_trace) == []  # the plan's own check
     assert [t["tool"] for t in r.tool_trace] == ["get_race_state"]
-    assert CLEAN_REPLY in r.answer and "Evidence labels:" in r.answer
+    assert CLEAN_REPLY in r.answer and "Evidence labels:" not in r.answer
+    assert any(line.startswith("Evidence labels:") for line in r.evidence_notes)
     assert r.figures and {f["evidence"] for f in r.figures} <= {"MEASURED", "INFERRED"}
     assert "gap to leader" in llm.prompts[0] and "<facts>" in llm.prompts[0]
     assert r.policy_log[:2] == ["input limits: ok", "scope_guard: ok"]
@@ -89,7 +114,7 @@ def test_model_failure_gives_unavailable_not_a_pick(tools, run_ask):
     assert "unavailable" in r.answer.lower() and r.figures
     assert r.status == "unavailable" and r.code == "UNAVAILABLE" and r.refusal is None
     assert r.reason and r.hint
-    low = r.answer.lower()
+    low = full(r).lower()
     assert "option 1" not in low and "you should" not in low and "i recommend" not in low
     assert "not a recommendation" in low  # the simulator's alternative is labelled as such
     assert "judgement" in low
@@ -127,8 +152,9 @@ def test_two_bad_replies_give_the_template_made_from_the_figures_only(tools, run
     llm = scripted("Leclerc gained 3.7 s.", "He gained forty two seconds.")
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=llm)
     assert len(llm.prompts) == 2  # one regeneration and no more
-    assert r.answer.startswith(TEMPLATE_INTRO) and "3.7" not in r.answer and "forty" not in r.answer
-    assert "gap to leader" in r.answer and r.figures and r.status == "ok"
+    assert TEMPLATE_INTRO in r.answer and "3.7" not in r.answer and "forty" not in r.answer
+    assert "gap to leader" in full(r) and r.figures and r.status == "ok"
+    assert "gap to leader" not in r.answer  # the facts are evidence, not the answer
     assert "answer: template, no model" in r.policy_log
     assert "final number_guard: failed, template used" not in r.policy_log  # made once, not twice
     assert_clean(r)
@@ -177,10 +203,10 @@ def test_a_label_only_or_too_short_reply_is_a_failed_reply_then_the_template_nam
     assert len(llm.prompts) == 2 and "rejected" in llm.prompts[1]
     assert "answer: template, no model" in r.policy_log and r.status == "ok"
     rows = r.tool_trace[0]["payload"]["timing_tower"]["rows"]
-    assert r.answer.startswith(TEMPLATE_INTRO)
+    assert TEMPLATE_INTRO in r.answer
     assert f"{rows[0]['driver']} was leading" in r.answer
     assert f"{rows[1]['driver']} was" in r.answer and "behind" in r.answer
-    assert "Evidence labels:" in r.answer
+    assert "Evidence labels:" not in r.answer and "Evidence labels:" in full(r)
     assert_clean(r)
 
 
@@ -210,12 +236,13 @@ def test_numbers_the_payload_supplies_pass_the_first_time(tools, run_ask):
 
 
 def test_the_answer_carries_the_evidence_mode_and_the_payloads_own_caveat(tools, run_ask):
-    llm = scripted(CLEAN_REPLY)
+    llm = scripted(what_if_reply(tools))
     r = run_ask("What if Leclerc pits on lap 42 for hards?", CUT, tools=tools, llm=llm)
     assert r.status == "ok" and r.backend_name == "baseline_v1"
     payload = r.tool_trace[0]["payload"]
-    assert payload["caveats"][0] in r.answer  # copied, not written
-    assert "Evidence labels: MODELLED." in r.answer and "ex_ante" in r.answer
+    assert payload["caveats"][0] in full(r)  # copied, not written
+    assert payload["caveats"][0] not in r.answer
+    assert "Evidence labels: MODELLED." in r.evidence_notes and "ex_ante" in full(r)
     assert {f["evidence"] for f in r.figures} == {"MODELLED"} and r.figures[0]["caveat"]
     assert r.tool_trace[0]["args"]["alt_pit_lap"] == 42 and r.tool_trace[0]["args"]["n_runs"] == 40
     assert_clean(r)
@@ -224,7 +251,7 @@ def test_the_answer_carries_the_evidence_mode_and_the_payloads_own_caveat(tools,
 def test_a_verdict_is_worded_as_the_models_judgement(tools, run_ask):
     llm = scripted(CLEAN_REPLY)
     r = run_ask("Was pitting Leclerc on lap 15 right?", 53, tools=tools, llm=llm)
-    assert "judgement" in r.answer and "ex_post" in r.answer and "ex_ante" in r.answer
+    assert "judgement" in full(r) and "ex_post" in full(r) and "ex_ante" in full(r)
     assert "judgement" in llm.prompts[0]
     assert_clean(r)
 
@@ -255,9 +282,11 @@ def test_a_lap_after_the_cut_is_blocked_with_no_tool_and_no_model(tools, run_ask
     r = run_ask(question, CUT, tools=tools, llm=llm)
     assert r.refusal is RefusalCode.FUTURE_LAP_BLOCKED and r.code == "FUTURE_LAP_BLOCKED"
     assert r.status == "refused" and tools.calls == [] and llm.prompts == [] and r.tool_trace == []
-    assert "lap 38" in r.answer
+    assert "38" in r.answer
     assert "cut_guard: FUTURE_LAP_BLOCKED" in r.policy_log
-    assert_clean(r)
+    # a fixed refusal text holds only the cut and the lap the person named (the module doc)
+    args = [{"race_id": r.race_id, "cut_lap": r.cut_lap}, playbooks.laps_in(question)]
+    assert number_guard(full(r), r.tool_trace, args) == [], full(r)
 
 
 def test_a_compare_at_the_cut_lap_is_blocked_and_says_why(tools, run_ask):
@@ -271,7 +300,8 @@ def test_a_compare_at_the_cut_lap_is_blocked_and_says_why(tools, run_ask):
 
 
 def test_a_compare_one_lap_before_the_cut_is_read(tools, run_ask):
-    r = run_ask("Compare Leclerc lap 20 vs Piastri lap 20", 21, tools=tools, llm=scripted())
+    reply = "LEC lap 20 was the quicker lap. The speed traps show who was faster on the straights."
+    r = run_ask("Compare Leclerc lap 20 vs Piastri lap 20", 21, tools=tools, llm=scripted(reply))
     assert r.refusal is None and r.status == "ok"
     sel = [{"driver": "LEC", "lap": 20}, {"driver": "PIA", "lap": 20}]
     assert tools.calls == [("compare_laps", {"race_id": MONZA, "selections": sel})]
@@ -352,7 +382,7 @@ def test_who_won_at_the_last_lap_falls_back_to_a_template_naming_the_first_car(t
     winner = _winner(tools)
     bad = "Zhou won the race from the front."
     r = run_ask("Who won?", MONZA_LAPS, tools=tools, llm=scripted(bad, bad), race=SCOPE_53)
-    assert r.answer.startswith(TEMPLATE_INTRO) and "Zhou" not in r.answer
+    assert TEMPLATE_INTRO in r.answer and "Zhou" not in r.answer
     assert winner in r.answer and "final lap" in r.answer
     assert_clean(r)
 
@@ -711,7 +741,7 @@ def test_a_payload_number_the_model_never_saw_is_blocked(tools, run_ask):
     assert len(llm.prompts) == 2 and x not in r.answer and CLEAN_REPLY in r.answer
     llm = scripted(f"The gap was {x} s at this lap.", f"Still {x} s.")
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=llm)
-    assert r.answer.startswith(TEMPLATE_INTRO) and f" {x} s" not in r.answer
+    assert TEMPLATE_INTRO in r.answer and f" {x} s" not in r.answer
 
 
 def test_a_driver_the_facts_do_not_name_is_regenerated(tools, run_ask):
@@ -722,7 +752,7 @@ def test_a_driver_the_facts_do_not_name_is_regenerated(tools, run_ask):
     assert "name_check: blocked 1 driver name (attempt 1)" in r.policy_log
     llm = scripted("Zhou was leading the race at this lap.", "ZHO led the race at this lap.")
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=llm)
-    assert r.answer.startswith(TEMPLATE_INTRO) and "ZHO" not in r.answer and "Zhou" not in r.answer
+    assert TEMPLATE_INTRO in r.answer and "ZHO" not in r.answer and "Zhou" not in r.answer
 
 
 def test_drivers_the_facts_or_the_call_name_pass(tools, run_ask):
@@ -731,23 +761,23 @@ def test_drivers_the_facts_or_the_call_name_pass(tools, run_ask):
     llm = scripted(f"{leader} was leading; the VSC, DRS and DNF columns say nothing more.")
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=llm)
     assert len(llm.prompts) == 1 and r.answer.startswith(leader)
-    llm = scripted("Leclerc's alternative plan is shown with its modelled points.")
+    llm = scripted(what_if_reply(tools, "Leclerc's plan is shown with its modelled points."))
     r = run_ask("What if Leclerc pits on lap 42 for hards?", CUT, tools=tools, llm=llm)
-    assert len(llm.prompts) == 1 and r.answer.startswith("Leclerc's alternative")
+    assert len(llm.prompts) == 1 and r.answer.startswith("Leclerc's plan")
 
 
 def test_the_final_self_check_also_checks_driver_names(tools, run_ask, monkeypatch):
     """A tool's own answer naming a driver no fact names never leaves unchecked."""
     real = playbooks.summarise
 
-    def leaky(playbook, payloads):
-        s = real(playbook, payloads)
+    def leaky(playbook, payloads, **kw):
+        s = real(playbook, payloads, **kw)
         s.fixed_answer = "Zhou was leading the race at this lap."
         return s
 
     monkeypatch.setattr(playbooks, "summarise", leaky)
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=scripted())
-    assert "Zhou" not in r.answer and r.answer.startswith(TEMPLATE_INTRO)
+    assert "Zhou" not in r.answer and TEMPLATE_INTRO in r.answer
     assert "final name_check: failed, template used" in r.policy_log
 
 
@@ -775,7 +805,7 @@ def test_a_payload_with_a_number_lookalike_does_not_launder_a_model_number(tools
 def test_the_final_self_check_withholds_what_no_payload_supplies(tools, run_ask, monkeypatch):
     """If a summary ever carried a number no payload supplies, it never leaves (the self-check)."""
 
-    def broken(playbook, payloads):
+    def broken(playbook, payloads, **kw):
         return Summary(facts=["a fact"], caveats=["Caveat of 99 invented laps."])
 
     monkeypatch.setattr(playbooks, "summarise", broken)
@@ -812,7 +842,7 @@ def test_the_result_has_the_documented_shape(tools, run_ask):
     r = run_ask("Who led at lap 20?", 20, tools=tools, llm=scripted())
     body = r.model_dump(mode="json")
     assert set(body) == {
-        "status", "answer", "figures", "citations", "tool_trace", "policy_log", "refusal", "code",
+        "status", "answer", "evidence_notes", "figures", "citations", "tool_trace", "policy_log", "refusal", "code",
         "reason", "hint", "route", "race_id", "cut_lap", "backend_name", "latency_ms",
         "cost_usd", "llm_usage",
     }  # fmt: skip
@@ -997,3 +1027,122 @@ def test_get_rules_lets_numbers_of_the_passages_and_the_season_through(strategy_
     service, llm = _rules_service(strategy_clean_root, [reply])
     out = mcp_tools.get_rules(service, "How many compounds?", 2023)
     assert out["status"] == "ok" and out["first_attempt_valid"] is True and len(llm.prompts) == 1
+
+
+# ---- a backend that refuses at the cut is a refusal, not an outage ------------------------------
+
+
+def test_a_what_if_for_a_driver_who_has_just_pitted_is_a_plain_refusal(tools, run_ask):
+    """PIA stops on lap 19 and at cut 20 the tyre fitted is hidden (D56): the refusal is correct,
+    and it reads as one, with no exception name and the lap to view next (the cut plus one)."""
+    llm = scripted()
+    r = run_ask("What if Piastri pits on lap 25 for hards?", 20, tools=tools, llm=llm)
+    assert r.tool_trace[0]["payload"]["status"] == "unavailable"
+    assert r.status == "refused" and r.code == "FUTURE_LAP_BLOCKED"
+    assert r.refusal is RefusalCode.FUTURE_LAP_BLOCKED and llm.prompts == [] and r.figures == []
+    assert r.answer == (
+        "PIA has just pitted: the tyre fitted shows on the out-lap, after the lap you are "
+        "viewing (20). Nothing is recommended."
+    )
+    assert r.reason == r.answer and r.hint == "View lap 21 or later and ask again."
+    assert "unavailable" not in r.answer.lower() and "TyreUnknownAtCut" not in r.answer
+    assert "backend: refused (FUTURE_LAP_BLOCKED), passed through" in r.policy_log
+
+
+def test_a_what_if_for_a_driver_not_running_is_a_plain_refusal(run_ask):
+    payload = {
+        "status": "unavailable",
+        "refusal": "INSUFFICIENT_DATA",
+        "reason": "LEC is not running at lap 38, so there is nothing to decide",
+        "backend_name": "baseline",
+    }
+    fake = FakeTools({"run_what_if": payload})
+    r = run_ask("What if LEC pits on lap 42 for hards?", CUT, tools=fake, llm=scripted())
+    assert r.status == "refused" and r.code == "INSUFFICIENT_DATA"
+    assert r.answer == "LEC is not running at lap 38, so there is nothing to decide."
+    assert r.hint == "Ask about a driver who is still running, or view an earlier lap."
+    assert "unavailable" not in r.answer.lower()
+
+
+def test_a_backend_failure_with_no_refusal_is_still_unavailable(run_ask):
+    payload = {"status": "unavailable", "refusal": None, "reason": "the sim crashed"}
+    fake = FakeTools({"run_what_if": payload})
+    r = run_ask("What if LEC pits on lap 42 for hards?", CUT, tools=fake, llm=scripted())
+    assert r.status == "unavailable" and r.code == "UNAVAILABLE" and r.refusal is None
+    assert r.answer.startswith("The strategy backend is unavailable for this question")
+
+
+# ---- the verdict first, the evidence apart --------------------------------------------------------
+
+WHAT_IF_Q = "What if Leclerc pits on lap 42 for hards?"
+
+
+def test_what_if_answer_shape_a_plain_verdict_then_the_evidence_apart(tools, run_ask):
+    reply = what_if_reply(tools, "In the simulation, the plans are compared.")
+    llm = scripted(reply)
+    r = run_ask(WHAT_IF_Q, CUT, tools=tools, llm=llm)
+    assert r.status == "ok" and r.answer == reply
+    assert "Evidence labels" not in r.answer and "Knowledge mode" not in r.answer
+    assert "Caveat:" not in r.answer
+    assert r.evidence_notes[-3:-1] == ["Evidence labels: MODELLED.", "Knowledge mode: ex_ante."]
+    assert r.evidence_notes[-1].startswith("Caveat: ")
+    # the writer is told to begin with the plain verdict, and is handed it as the first fact
+    prompt = llm.prompts[0]
+    assert "begin with the plain takeaway" in prompt.lower()
+    facts = prompt.split("<facts>\n")[1].split("\n")
+    assert facts[0].startswith("In the simulation, ")
+    assert "not the driver's actual plan, which is not known at the cut" in facts[0]
+    assert_clean(r)
+
+
+def test_the_template_opens_with_the_plain_verdict_and_keeps_the_facts_as_evidence(tools, run_ask):
+    llm = scripted("The alternative gains 7.77 points.", "Still 7.77 points.")  # an invented number
+    r = run_ask(WHAT_IF_Q, CUT, tools=tools, llm=llm)
+    payload = r.tool_trace[0]["payload"]
+    assert len(llm.prompts) == 2 and "7.77" not in full(r)  # the guard still blocks it
+    assert TEMPLATE_INTRO in r.answer
+    assert r.answer.endswith(TEMPLATE_INTRO)  # the verdict first, then the intro
+    verdict = r.answer.removesuffix(TEMPLATE_INTRO).strip()
+    assert verdict.startswith("In the simulation, ") and "simulation noise" in verdict
+    assert "baseline" not in verdict.lower() and "alternative" not in verdict.lower()
+    assert any(line.startswith("The plan asked about:") for line in r.evidence_notes)
+    assert verdict not in r.evidence_notes  # said once, as the answer
+    assert payload["status"] == "ok"
+    assert_clean(r)
+
+
+def test_a_decision_answer_opens_with_the_models_judgement_in_the_template(tools, run_ask):
+    r = run_ask("Was pitting Leclerc on lap 15 right?", 53, tools=tools, llm=FailingLLM())
+    assert r.status == "unavailable"
+    assert "language model is not responding" in r.answer and not r.answer.startswith("The written")
+    assert "the simulation judges this" in r.answer and "not a recommendation" in r.answer
+    assert any(line.startswith("Decision reviewed:") for line in r.evidence_notes)
+    assert_clean(r)
+
+
+def test_before_the_flag_a_decision_question_gets_the_ex_ante_judgement(tools, run_ask):
+    llm = scripted("x", "x")  # too short: both replies fail, so the template carries the verdict
+    r = run_ask("Was pitting Leclerc on lap 15 right?", 20, tools=tools, llm=llm)
+    assert r.status == "ok" and TEMPLATE_INTRO in r.answer
+    assert "with what was known at the time, the simulation judges the call" in r.answer
+    assert "needs hindsight, which is only shown when you view the race at the flag" in r.answer
+    assert "pending hindsight" not in r.answer
+    assert_clean(r)
+
+
+def test_the_rules_answer_stays_the_tools_own_and_its_citations_stay_apart(run_ask):
+    payload = {
+        "text": "A dry race needs two different dry compounds [FIA Sporting, Art. 30.5].",
+        "citations": [
+            {"doc": "FIA Sporting", "article": "30.5", "issue": "3", "effective_date": "x"}
+        ],
+        "status": "ok",
+    }
+    r = run_ask(
+        "What do the rules say about compounds?",
+        CUT,
+        tools=FakeTools({"get_rules": payload}),
+        llm=scripted(),
+    )
+    assert r.answer == payload["text"] and r.citations == payload["citations"]
+    assert r.evidence_notes == []

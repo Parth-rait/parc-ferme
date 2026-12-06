@@ -10,12 +10,12 @@ strategy logic, never imports `parc.rules.approval` (invariant 8) and imports no
 
 | Endpoint | Body or query | Answer |
 |---|---|---|
-| `GET /api/races` | none | list of `RaceEntry` (2022 to 2024, the holdout is never listed) |
+| `GET /api/races` | none | list of `RaceEntry` (2022 to 2024; 2025 only when the freeze record is valid) |
 | `GET /api/race/state` | `race_id`, `cut_lap` | the `race_state` payload at the top level + envelope |
 | `GET /api/race/positions` | `race_id`, `cut_lap` | `position_samples` (D69): the real position samples from the end of lap N-1 to the end of lap N, + envelope |
 | `POST /api/race/compare` | `race_id`, `selections` | the compare payload + envelope |
 | `POST /api/what-if` | `WhatIfRequest` | the backend's result + envelope |
-| `POST /api/decision-audit` | `DecisionAuditRequest` | the backend's result + envelope |
+| `POST /api/decision-audit` | `DecisionAuditRequest` | the backend's result + envelope + `race_rules` (the race's rule file items, `CITED` if approved with a citation, else `ASSUMED` with its source hint, each with `used_by_audit`; read from config/events, never from lap data) + `audit_rule` (the one rule the backend applied, `ASSUMED`, and whether it matches the rule file) |
 | `POST /api/ask` | `AskRequest` | A6's agent (`env_ask_handler`); `UNAVAILABLE` with no model configured |
 | `GET /health` | none | `{"status": "ok"}` |
 | `GET /metrics` | none | latency per endpoint and cost, from this app's own call log |
@@ -28,7 +28,8 @@ sorted evidence labels found in the payload).
 
 **The 2025 holdout.** config/strategy.yaml lists 2025, but the holdout is closed (D48): every
 race-scoped endpoint (and `/api/ask`, before any answer) refuses a 2025 race with `OUT_OF_SCOPE_V1`
-unless docs/FREEZE.md is valid. `Service.store` does this, so the MCP tools refuse it too.
+unless docs/FREEZE.md is valid; `/api/races` lists the 2025 races only when the same check
+(`Service.check_holdout`) passes. `Service.store` does this, so the MCP tools refuse it too.
 
 **Concurrency.** One lock serialises cache misses: the service builds its stores, quality reports
 and backend lazily, and the backend keeps lazy fit caches, which this layer cannot show to be safe
@@ -74,7 +75,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from parc.core import Evidence
 from parc.data.schedule import HOLDOUT_SEASON
 from parc.mcp import tools
-from parc.mcp.errors import ECHO_LIMIT, ToolError, sanitise, to_tool_error, unavailable
+from parc.mcp.errors import ECHO_LIMIT, ToolError, ToolFailure, sanitise, to_tool_error, unavailable
 from parc.mcp.server import REPO_ROOT, ServerConfig, Service, parse_args
 
 log = logging.getLogger("parc.api")
@@ -160,6 +161,9 @@ class AskRequest(_Request):
     cut_lap: StrictInt
     question: Annotated[str, Field(max_length=tools.MAX_QUERY_CHARS)]  # rt70; the agent caps lower
     driver: str | None = None
+    # The stop lap the interface proposes when the question names none: the pinned driver's latest
+    # stop before the cut. The agent uses it only for a decision question with no lap of its own.
+    decision_lap: StrictInt | None = None
 
 
 RefusalOrOk = Literal["ok", "UNSUPPORTED_RACE_CONDITION", "INSUFFICIENT_DATA"]
@@ -231,6 +235,176 @@ class StrategyResponse(Envelope):
     status: Literal["ok", "unavailable"]
 
 
+class RuleFigure(BaseModel):
+    value: float | int | str
+    unit: str
+    evidence: Literal["CITED", "ASSUMED"]
+    source: str
+
+
+class RuleCitationOut(BaseModel):
+    doc: str
+    article: str
+    issue: str
+    effective_date: str
+    page: int | None = None
+
+
+class RaceRule(BaseModel):
+    """One item of the race's rule file (fixed before the race, so no cut). `used_by_audit` is
+    true only for the rule the backend applies to the verdict (`AuditRule`)."""
+
+    key: str
+    label: str
+    figure: RuleFigure
+    status: str
+    citation: RuleCitationOut | None = None
+    source_hint: str | None = None
+    used_by_audit: bool
+
+
+class AuditRule(BaseModel):
+    """The rule the backend applied to the verdict: `parc.strategy.config.default_rule_config`,
+    `ASSUMED` until a person approves the season's rule file. `matches_rule_file` compares it with
+    the race's rule file (null when the file has no such item)."""
+
+    key: str
+    figure: RuleFigure
+    matches_rule_file: bool | None
+
+
+# The one rule the baseline backend applies (parc.strategy.baseline, `_rules`).
+AUDIT_RULE_KEY = "min_distinct_dry_compounds"
+
+
+class DecisionAuditResponse(StrategyResponse):
+    race_rules: list[RaceRule] = []
+    audit_rule: AuditRule | None = None
+    # What the ex_ante half alone says (`sound`, `poor` or `between`), by the verdict rule's lines in
+    # config/strategy.yaml, so the interface can lead with it before the flag, when `verdict` is
+    # `pending_hindsight`. Words only: the interface compares and computes nothing.
+    ex_ante_judgement: Literal["sound", "poor", "between"] | None = None
+
+
+def _rule_file(race_id: str, root: Path | None) -> tuple[int, Mapping[str, Any]] | None:
+    """(season, items) of the race's rule file (season file overlaid with the event file), or None
+    if the race id or the file does not load: rules are context, so a bad file never fails the audit."""
+    import re
+
+    from parc.rules.configs import load_rule_config
+
+    m = re.fullmatch(r"(\d{4})_(.+)", race_id)
+    if not m:
+        return None
+    season = int(m.group(1))
+    try:
+        items = load_rule_config(season, m.group(2), root or REPO_ROOT / "config" / "events").items
+    except Exception:  # noqa: BLE001 - rules are context; a bad file never fails the audit
+        log.warning("rule config for %s did not load", race_id)
+        return None
+    return season, items
+
+
+def race_rules(race_id: str, root: Path | None = None) -> list[dict[str, Any]]:
+    """The race's rule items. Empty if none load. Only `AUDIT_RULE_KEY` is used by the audit."""
+    import re
+
+    loaded = _rule_file(race_id, root)
+    if loaded is None:
+        return []
+    season, items = loaded
+    out: list[dict[str, Any]] = []
+    for key, it in items.items():
+        cited = it.status == "CITED" and it.citation is not None
+        page = None
+        if it.source_hint:
+            pm = re.search(r"page (\d+)", it.source_hint)
+            page = int(pm.group(1)) if pm and cited else None
+        out.append(
+            {
+                "key": key,
+                "label": key.replace("_", " ").capitalize(),
+                "figure": {
+                    "value": it.value,
+                    "unit": it.unit,
+                    "evidence": "CITED" if cited else "ASSUMED",
+                    "source": f"config/events/{season}",
+                },
+                "status": it.status,
+                "citation": (
+                    {
+                        "doc": it.citation.doc,
+                        "article": it.citation.article,
+                        "issue": str(it.citation.issue),
+                        "effective_date": it.citation.effective_date.isoformat(),
+                        "page": page,
+                    }
+                    if cited and it.citation
+                    else None
+                ),
+                "source_hint": it.source_hint,
+                "used_by_audit": key == AUDIT_RULE_KEY,
+            }
+        )
+    return out
+
+
+def audit_rule(race_id: str, root: Path | None = None) -> dict[str, Any] | None:
+    """The rule the backend applied, from `default_rule_config(season)`. None on any load error."""
+    from parc.strategy.config import default_rule_config
+
+    loaded = _rule_file(race_id, root)
+    if loaded is None:
+        return None
+    season, items = loaded
+    try:
+        rule = default_rule_config(season)
+    except Exception:  # noqa: BLE001 - an unknown season or a bad strategy config is context, not a failure
+        log.warning("default rule for %s did not load", race_id)
+        return None
+    file_item = items.get(AUDIT_RULE_KEY)
+    matches = None if file_item is None else file_item.value == rule.min_distinct_dry_compounds
+    return {
+        "key": AUDIT_RULE_KEY,
+        "figure": {
+            "value": rule.min_distinct_dry_compounds,
+            "unit": "compounds",
+            "evidence": "ASSUMED",
+            "source": rule.source,
+        },
+        "matches_rule_file": matches,
+    }
+
+
+def ex_ante_judgement(
+    payload: Mapping[str, Any], strategy_config: str | Path | None = None
+) -> str | None:
+    """`sound`, `poor` or `between` for the audit's ex_ante probability of a poor outcome, by the
+    rule `classify_verdict` applies (poor at or above the poor line, sound at or below the sound
+    line, both from the server's strategy config, `config/strategy.yaml` by default). None when the
+    audit is not ok or has no such figure."""
+    from parc.strategy.config import load_strategy_config
+
+    fig = payload.get("p_poor_ex_ante")
+    if isinstance(fig, Mapping) and isinstance(fig.get("figure"), Mapping):
+        fig = fig["figure"]
+    value = fig.get("value") if isinstance(fig, Mapping) else None
+    if (
+        payload.get("status") != "ok"
+        or isinstance(value, bool)
+        or not isinstance(value, int | float)
+    ):
+        return None
+    try:
+        rule = load_strategy_config(strategy_config).verdict
+    except Exception:  # noqa: BLE001 - context for the interface; a bad config never fails the audit
+        log.warning("verdict rule did not load")
+        return None
+    if value >= rule.poor_probability:
+        return "poor"
+    return "sound" if value <= rule.sound_probability else "between"
+
+
 class AskResponse(BaseModel):
     """A6's answer, or `status: "unavailable"` with `code: "UNAVAILABLE"` until it is wired."""
 
@@ -241,6 +415,9 @@ class AskResponse(BaseModel):
     cut_lap: int
     backend_name: str | None = None
     evidence_labels: list[Evidence] = []
+    # The plain verdict is `answer`; this is what stands behind it (notes, evidence labels,
+    # knowledge modes, the caveat; the facts when the answer is a template), shown folded away.
+    evidence_notes: list[str] = []
     code: str | None = None
     reason: str | None = None
     hint: str | None = None
@@ -432,7 +609,11 @@ class RaceList:
     def entries(self) -> list[RaceEntry]:
         with self._lock:
             if self._entries is None:
-                seasons = set(self.service.strategy.era.seasons) - {HOLDOUT_SEASON}
+                seasons = set(self.service.strategy.era.seasons)
+                try:  # the holdout is listed exactly when the freeze check passes (D48)
+                    self.service.check_holdout(HOLDOUT_SEASON)
+                except ToolFailure:
+                    seasons -= {HOLDOUT_SEASON}
                 rows: list[dict[str, Any]] = []
                 for path in sorted(self.config.races_dir.glob("*.yaml")):
                     doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -476,7 +657,22 @@ def env_ask_handler(environ: Mapping[str, str] | None = None) -> AskHandler | No
     if not any(env.get(name) for name in LLM_ENV):
         return None
     from parc.agent.ask import build_ask_handler
-    from parc.agent.llm import McpToolClient, make_llm
+    from parc.agent.llm import (
+        McpToolClient,
+        load_api_key,
+        load_models_config,
+        make_llm,
+        resolve_model,
+    )
+
+    # An `api` model (config/models.yaml) needs its key from the git-ignored .env. Without it the
+    # endpoint answers UNAVAILABLE, as it does with no model at all. Only the key's presence is logged.
+    _, spec = resolve_model(load_models_config(env=env), None, env)
+    if spec.kind == "api" and not load_api_key():
+        log.warning(
+            "the api model needs OPENAI_API_KEY (environment or .env); /api/ask is unavailable"
+        )
+        return None
 
     return build_ask_handler(
         tools=lambda: McpToolClient(["--llm-factory", MCP_LLM_FACTORY]),
@@ -710,7 +906,7 @@ def create_app(
         )
         return wrap(_clean_reason(payload), req.race_id, req.cut_lap)
 
-    @app.post("/api/decision-audit", response_model=StrategyResponse, responses=_ERRORS)
+    @app.post("/api/decision-audit", response_model=DecisionAuditResponse, responses=_ERRORS)
     def decision_audit(req: DecisionAuditRequest) -> dict[str, Any]:
         payload = call(
             "evaluate_decision",
@@ -724,7 +920,13 @@ def create_app(
         # With no view_lap the backend reads at decision_lap (and answers "unavailable: scrub to
         # at least decision lap + 2"), so that is the cut shown.
         cut = req.view_lap if req.view_lap is not None else req.decision_lap
-        return wrap(_clean_reason(payload), req.race_id, cut)
+        payload = {
+            **_clean_reason(payload),
+            "race_rules": race_rules(req.race_id),
+            "audit_rule": audit_rule(req.race_id),
+            "ex_ante_judgement": ex_ante_judgement(payload, config.server.strategy_config),
+        }
+        return wrap(payload, req.race_id, cut)
 
     @app.post("/api/ask", response_model=AskResponse, responses=_ERRORS)
     def ask(req: AskRequest, request: Request) -> dict[str, Any]:

@@ -281,7 +281,7 @@ async def test_a_stop_lap_not_after_the_cut_is_an_invalid_argument(connect):
         for pit_lap in (38, 30):
             r = await c.call_tool("run_what_if", {**WHATIF, "alt_pit_lap": pit_lap})
             b = assert_error(r, "INVALID_ARGUMENT")
-            assert "cut" in b["message"] + b["hint"]
+            assert "after the lap you are viewing" in b["message"]
         r = await c.call_tool(
             "evaluate_decision",
             {"race_id": MONZA, "driver": "LEC", "decision_lap": 30, "view_lap": 20},
@@ -304,6 +304,7 @@ async def test_arguments_out_of_range_or_unknown_are_invalid(connect):
         for args in (
             {"race_id": MONZA, "driver": "ZZZ", "decision_lap": 15},
             {"race_id": MONZA, "driver": "LEC", "decision_lap": 0},
+            {"race_id": MONZA, "driver": "LEC", "decision_lap": 1},
             {"race_id": MONZA, "driver": "LEC", "decision_lap": 54},
             {"race_id": MONZA, "driver": "LEC", "decision_lap": 15, "view_lap": 99},
         ):
@@ -476,7 +477,8 @@ async def test_a_language_model_failure_in_get_rules_is_unavailable_without_deta
     async with connect(*args) as c:
         r = await c.call_tool("get_rules", {"query": "compounds", "season": 2023})
     b = assert_error(r, "UNAVAILABLE")
-    assert b["hint"] == "The language model did not answer."
+    assert b["message"] == "The language model did not answer."
+    assert b["hint"] == "Try again in a moment."  # the hint is not the message again
     assert "secret" not in json.dumps(b) and "Traceback" not in json.dumps(b)
 
 
@@ -584,12 +586,37 @@ def test_a_lap_not_visible_maps_to_future_lap_blocked():
 @aio
 async def test_what_if_cut_is_from_1_to_the_laps_minus_1(connect):
     async with connect() as c:
-        for cut in (0, 53):
-            b = assert_error(
-                await c.call_tool("run_what_if", {**WHATIF, "cut_lap": cut, "alt_pit_lap": None}),
-                "INVALID_ARGUMENT",
-            )
-            assert "1 to 52" in b["hint"] and "total_laps-1" in b["hint"]
+        b = assert_error(
+            await c.call_tool("run_what_if", {**WHATIF, "cut_lap": 0, "alt_pit_lap": None}),
+            "INVALID_ARGUMENT",
+        )
+        assert b["message"] == "The race has not started at lap 0."
+        assert b["hint"] == "Move the dashboard to lap 1 or later."
+        b = assert_error(
+            await c.call_tool("run_what_if", {**WHATIF, "cut_lap": 53, "alt_pit_lap": None}),
+            "INVALID_ARGUMENT",
+        )
+        assert "race is over" in b["message"] and "1 to 52" in b["hint"]
+        b = assert_error(
+            await c.call_tool("run_what_if", {**WHATIF, "cut_lap": 20, "alt_pit_lap": 20}),
+            "INVALID_ARGUMENT",
+        )
+        assert b["hint"] == "Ask about a stop from lap 21 on."
+        assert not re.search(r"\b[a-z]+_[a-z_]+\b", b["message"] + b["hint"])  # no parameter names
+
+
+@aio
+async def test_a_lap_1_decision_is_refused_in_plain_words(connect):
+    async with connect() as c:
+        args = {"race_id": MONZA, "driver": "LEC", "decision_lap": 1}
+        b = assert_error(await c.call_tool("evaluate_decision", args), "INVALID_ARGUMENT")
+        assert b["message"] == (
+            "A lap-1 stop can't be judged: nothing about the race was known before it."
+        )
+        assert b["hint"] == "Ask about a stop from lap 2 on."
+        args = {"race_id": MONZA, "driver": "LEC", "decision_lap": 54}
+        b = assert_error(await c.call_tool("evaluate_decision", args), "INVALID_ARGUMENT")
+        assert not re.search(r"\b[a-z]+_[a-z_]+\b", b["message"] + b["hint"])
         r = await c.call_tool("run_what_if", {**WHATIF, "cut_lap": 52, "alt_pit_lap": 53})
         assert r.is_error is False
         by = {t.name: t for t in (await c.list_tools()).tools}

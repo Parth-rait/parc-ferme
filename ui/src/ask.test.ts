@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askView, UNAVAILABLE_NOTE } from "./ask";
+import { askView, UNAVAILABLE_TEXT } from "./ask";
 
 const fig = { label: "Gap", value: 1.2340, unit: "s", evidence: "MODELLED", source: "sim", caveat: "Simulator output", mode: "ex_ante" };
 const base = {
@@ -22,7 +22,6 @@ describe("askView", () => {
     const v = askView({ ...base, status: "ok", answer: "Pit now." });
     expect(v.text).toBe("Pit now.");
     expect(v.badge).toBeNull();
-    expect(v.unavailableNote).toBeNull();
     expect(v.figures[0]).toMatchObject({ label: "Gap", evidence: "MODELLED", mode: "ex_ante", caveat: "Simulator output", unit: "s" });
     expect(v.citations).toEqual(["Art. 30.5", "30.5 - tyres"]);
     expect(v.how.route).toBe("strategy");
@@ -34,12 +33,18 @@ describe("askView", () => {
     expect(v.how.cost).toBe("0.0031 USD");
   });
 
-  it("unavailable keeps answer and figures and adds the plain line", () => {
-    const v = askView({ ...base, status: "unavailable", code: "UNAVAILABLE", reason: "down", answer: "Template text." });
-    expect(v.text).toBe("Template text.");
+  it("unavailable shows the answer once, with no code badge and no extra note", () => {
+    const v = askView({ ...base, status: "unavailable", code: "UNAVAILABLE", reason: "down", answer: "The answer could not be written because the language model did not respond. Try again in a moment." });
+    expect(v.text).toBe("The answer could not be written because the language model did not respond. Try again in a moment.");
     expect(v.figures).toHaveLength(1);
-    expect(v.unavailableNote).toBe(UNAVAILABLE_NOTE);
-    expect(v.badge).toBe("UNAVAILABLE");
+    expect(v.badge).toBeNull();
+    expect(JSON.stringify(v)).not.toMatch(/no recommendation is given/);
+  });
+
+  it("unavailable with no answer falls back to one fixed line, not the reason", () => {
+    const v = askView({ status: "unavailable", code: "UNAVAILABLE", reason: "The tool is unavailable." });
+    expect(v.text).toBe(UNAVAILABLE_TEXT);
+    expect(v.badge).toBeNull();
   });
 
   it.each(["refused", "invalid", "clarification"])("%s shows reason, hint and code badge", (status) => {
@@ -48,7 +53,17 @@ describe("askView", () => {
     expect(v.hint).toBe("Try this");
     expect(v.badge).toBe("WET_RACE");
     expect(v.figures).toHaveLength(1);
-    expect(v.unavailableNote).toBeNull();
+  });
+
+  it("a refusal at the cut keeps its code and text, never the outage line", () => {
+    const text = "HAM has just pitted: the tyre fitted shows on the out-lap, after the lap you are viewing (13). Nothing is recommended.";
+    const refused = askView({ ...base, figures: [], status: "refused", code: "FUTURE_LAP_BLOCKED", refusal: "FUTURE_LAP_BLOCKED", answer: text, reason: text, hint: "View lap 14 or later and ask again." });
+    expect(refused.text).toBe(text);
+    expect(refused.hint).toBe("View lap 14 or later and ask again.");
+    expect(refused.badge).toBe("FUTURE_LAP_BLOCKED");
+    // an older server that still sends it as unavailable, but with the refusal code
+    const old = askView({ ...base, status: "unavailable", code: "UNAVAILABLE", refusal: "FUTURE_LAP_BLOCKED", answer: text });
+    expect(old.text).toBe(text);
   });
 
   it("falls back to answer when no reason, and reads refusal as the code", () => {

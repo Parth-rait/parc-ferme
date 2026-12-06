@@ -113,11 +113,36 @@ export interface CarPosition {
  * `values` stays `number[][]` so both shapes load; `src/replay3d.ts` reads the third value only when `columns` names `z_m`. */
 export type OutlineRow = [number, number] | [number, number, number];
 
+/** Where sector 1 and sector 2 end, as indices into `track_outline.outline.values` (the outline's own lap). Drawing only. */
+export interface SectorMarks {
+  label: string;
+  evidence: Evidence;
+  source: string;
+  caveat: string | null;
+  mode: Mode;
+  ends: [number, number];
+}
+
+/** A polyline in the outline's own columns (the pit lane, from stops completed at or before the cut). */
+export interface TrackPolyline {
+  label: string;
+  unit: string;
+  evidence: Evidence;
+  source: string;
+  caveat: string | null;
+  mode: Mode;
+  columns: string[];
+  values: number[][];
+}
+
 export interface TrackOutlineBlock {
   label: string;
   outline: TaggedSeries;
   cars: CarPosition[];
   message: string | null;
+  /** Both optional: null or absent when the data cannot give them. */
+  sectors?: SectorMarks | null;
+  pit_lane?: TrackPolyline | null;
 }
 
 /** One driver's real position samples for the cut lap (`GET /api/race/positions`, D69). `values` rows
@@ -162,7 +187,14 @@ export interface RaceState {
   eligibility: { race: string };
   timing_tower: TimingTower;
   stints: DriverStints[];
-  track_status: { code?: MaybeLabelled; meaning?: string[]; note?: string };
+  track_status: {
+    code?: MaybeLabelled;
+    meaning?: string[];
+    note?: string;
+    history?: { lap: number; code: string | null; meaning: string[] }[];
+    history_evidence?: Evidence;
+    history_source?: string;
+  };
   weather: Record<string, unknown> & { note?: string };
   positions: {
     cars: CarPosition[];
@@ -241,7 +273,11 @@ export interface DecisionAuditResult extends StrategyEnvelope {
   ci_90: Figure[] | null;
   recommended_action: Action | null;
   actual_action: Action | null;
+  /** What the ex_ante half alone says, by the verdict rule's lines (set by the API, never computed here). */
+  ex_ante_judgement?: AnteJudgement | null;
 }
+
+export type AnteJudgement = "sound" | "poor" | "between";
 
 export interface AskResult {
   status: string;

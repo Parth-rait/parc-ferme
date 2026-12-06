@@ -465,3 +465,57 @@ def test_race_scope_total_laps_defaults_to_unknown():
 )
 def test_ordinary_questions_are_not_future_references(q):
     assert future_guard(q) is None
+
+
+# "who's winning" mid-race means who is leading; a stop proposed for the next lap reads nothing
+# after the cut (alt_pit_lap = cut + 1). Neither is refused before the last lap.
+@pytest.mark.parametrize(
+    "q",
+    [
+        "Who's winning?",
+        "who is winning",
+        "Who is winning the race?",
+        "Who’s currently winning?",
+        "Is Norris winning?",
+        "What if VER pits next lap?",
+        "What if he pitted now?",
+        "What if he pits this lap?",
+        "What if Leclerc boxes on the next lap for hards?",
+        "What if he pitted for mediums next lap?",
+        "Should Piastri pit next lap?",
+    ],
+)
+@pytest.mark.parametrize("lap", [None, 20])
+def test_present_winning_and_a_next_lap_stop_are_not_refused(q, lap):
+    cut = None if lap is None else _cut(lap)
+    assert future_guard(q, MONZA_53 if cut else None, cut) is None
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
+        "Who won?",
+        "Who will win?",
+        "Who wins?",
+        "Will Norris win?",
+        "Who will be winning at the end?",
+        "What was the winning strategy?",
+        "Is that the winning strategy?",
+        "What happens on the next lap?",
+        "What if he pits next lap, and who leads on the next lap?",
+        "Does he pit next lap?",
+        "What if he pits in the next two laps?",
+    ],
+)
+def test_the_result_and_the_next_lap_are_still_refused_before_the_flag(q):
+    assert future_guard(q, MONZA_53, _cut(20)) is RefusalCode.FUTURE_LAP_BLOCKED
+
+
+def test_a_named_lap_after_the_cut_is_refused_by_the_cut_guard():
+    """ "What happens on lap 40" at cut 20 names no result word; the lap it reads is refused by
+    `cut_guard` on the tool's arguments."""
+    assert future_guard("What happens on lap 40?", MONZA_53, _cut(20)) is None
+    assert cut_guard({"race_id": "2024_monza", "cut_lap": 40}, _cut(20)) is (
+        RefusalCode.FUTURE_LAP_BLOCKED
+    )
+    assert cut_guard({"cut_lap": 20, "alt_pit_lap": 21}, _cut(20)) is None

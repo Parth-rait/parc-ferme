@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApiClient } from "../api";
 import { ApiError } from "../api";
 import { askView } from "../ask";
@@ -6,25 +6,32 @@ import { auditorSuggestions, decisionNoun } from "../auditor";
 import { auditPanel, evidenceSummary, tableCells } from "../charts";
 import type { AskResult, DecisionAuditResult, MetricsResponse, RaceState } from "../types";
 import { ErrorBanner } from "./ErrorBanner";
+import { RunStatus } from "./RunStatus";
 import { EvidenceTag, ModeTag, Panel } from "./Evidence";
-import { isStale, type ReadKey } from "../stale";
+import { AskEvidence } from "./AskEvidence";
+import type { ReadKey } from "../stale";
+import { lapTag, sendsOnKey } from "../thread";
 
-/** The last auditor response, kept by the App so the tower buttons can fill it. */
-export type AuditorEntry =
+/** One thread item: the question (or judged decision) and the response, kept by the App. */
+export type AuditorEntry = { id: number; label: string } & (
   | { kind: "audit"; result: DecisionAuditResult; raw: unknown; ms: number; endpoint: string; read: ReadKey }
   | { kind: "ask"; result: AskResult; raw: unknown; ms: number; endpoint: string; read: ReadKey }
-  | { kind: "error"; error: unknown; endpoint: string; ms: number | null; read: ReadKey };
+  | { kind: "error"; error: unknown; endpoint: string; ms: number | null; read: ReadKey }
+);
 
 export interface AuditorProps {
   client: ApiClient;
   /** The race state at the cut: the suggested questions are read from it. */
   state: RaceState | null;
-  entry: AuditorEntry | null;
+  /** The conversation, oldest first. */
+  entries: AuditorEntry[];
+  /** The label of the request in flight, shown as a placeholder at the bottom. */
+  pendingLabel: string | null;
   busy: boolean;
+  /** The request in flight, if any: drives the status row and the button labels. */
+  running: "ask" | "judge" | null;
   pinned: string | null;
   decisionLap: number;
-  /** The cut now shown in the curtain; an entry read at another cut is stale. */
-  cutLap: number;
   raceId: string | null;
   question: string;
   onQuestion: (q: string) => void;
@@ -34,61 +41,104 @@ export interface AuditorProps {
 }
 
 export function AuditorPanel(p: AuditorProps) {
-  const suggestions = p.state ? auditorSuggestions(p.state, p.pinned) : { questions: [], note: null };
+  const suggestions = p.state ? auditorSuggestions(p.state, p.pinned) : { questions: [] };
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const answered = p.entries.length > 0;
+  const seconds = useRunSeconds(p.running !== null);
+  const endRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [p.entries.length, p.pendingLabel]);
+  const canAsk = !p.busy && p.question.trim() !== "";
   return (
     <aside className="auditor" data-testid="auditor">
-      <Panel title="Auditor">
+      <div className="thread-area">
+        {p.entries.length === 0 && !p.pendingLabel && (
+          <p className="muted small" data-testid="empty-state">Ask me about the FIA regulations or this race. I answer from the rules and from what was known at this lap.</p>
+        )}
+        <ol className="thread plain" data-testid="thread">
+          {p.entries.map((e) => (
+            <li key={e.id} className="thread-entry" data-testid="thread-entry">
+              <p className="thread-q">{e.label}</p>
+              <p className="thread-tag muted small" data-testid="thread-tag">{lapTag(e.read)}</p>
+              <Result entry={e} />
+              <UnderTheHood client={p.client} entry={e} />
+            </li>
+          ))}
+          {p.pendingLabel && (
+            <li className="thread-entry pending-entry" data-testid="thread-pending" aria-busy="true">
+              <p className="thread-q">{p.pendingLabel}</p>
+            </li>
+          )}
+        </ol>
+        <div ref={endRef} />
+      </div>
+      <div className="composer">
+        {suggestions.questions.length > 0 && (answered ? (
+          <button className="link-button small" onClick={() => setShowSuggestions((o) => !o)} aria-expanded={showSuggestions} data-testid="suggestions-toggle">
+            {showSuggestions ? "Hide suggestions" : "Suggestions"}
+          </button>
+        ) : null)}
+        {suggestions.questions.length > 0 && (!answered || showSuggestions) && (
+          <div className="chips" data-testid="suggestions">
+            {suggestions.questions.map((q) => (
+              <button key={q.text} className="chip" onClick={() => p.onQuestion(q.text)}>
+                {q.text}
+              </button>
+            ))}
+          </div>
+        )}
         <textarea
           value={p.question}
           onChange={(e) => p.onQuestion(e.target.value)}
-          placeholder="Ask a question about this race at the cut"
+          onKeyDown={(e) => {
+            if (sendsOnKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
+              e.preventDefault();
+              if (canAsk) p.onAsk();
+            }
+          }}
+          placeholder="Ask about the rules or this race…"
           rows={3}
           data-testid="question"
         />
-        <div className="chips" data-testid="suggestions">
-          {suggestions.questions.map((q) => (
-            <button
-              key={q.text}
-              className="chip"
-              onClick={() => {
-                if (q.decisionLap !== undefined) p.onDecisionLap(q.decisionLap);
-                p.onQuestion(q.text);
-              }}
-            >
-              {q.text}
-            </button>
-          ))}
-        </div>
-        {suggestions.note && (
-          <p className="muted small" data-testid="suggestions-note">
-            {suggestions.note}
-          </p>
-        )}
         <div className="row">
-          <button onClick={p.onAsk} disabled={p.busy || p.question.trim() === ""} data-testid="ask">
-            Ask
+          <button onClick={p.onAsk} disabled={!canAsk} data-testid="ask">
+            {p.running === "ask" ? "Asking…" : "Ask"}
           </button>
-          <button onClick={p.onJudge} disabled={p.busy || !p.pinned} data-testid="judge-auditor" title={p.pinned ? "" : "Pin a driver in the timing tower first"}>
+          <button className="secondary" onClick={p.onJudge} disabled={p.busy || !p.pinned} data-testid="judge-auditor" title={p.pinned ? "" : "Pin a driver in the timing tower first"}>
             Judge {p.state ? decisionNoun(p.state, p.pinned, p.decisionLap) : "pit call"} at lap {p.decisionLap}
           </button>
         </div>
-      </Panel>
-      {p.entry ? <Result {...p} entry={p.entry} /> : <p className="muted small">Nothing asked yet. To judge a pit call: pick a car in the tower, choose the pit lap, press Judge. A verdict is the model's judgement, not a fact.</p>}
-      {p.entry && <UnderTheHood client={p.client} entry={p.entry} />}
+        {p.running && (
+          <div className="auditor-run">
+            <span className="spinner" aria-hidden="true" />
+            <RunStatus busy seconds={seconds} error={null} what={p.running === "ask" ? "The agent" : "The audit"} onDismiss={() => {}} />
+          </div>
+        )}
+      </div>
     </aside>
   );
 }
 
-function Result(p: AuditorProps & { entry: AuditorEntry }) {
-  const e = p.entry;
-  const stale = isStale(e.read, { raceId: p.raceId ?? "", cut: p.cutLap, driver: p.pinned, decisionLap: p.decisionLap });
+/** Whole seconds since a request started; resets each time a new one starts. */
+function useRunSeconds(active: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) {
+      setSeconds(0);
+      return;
+    }
+    const t0 = Date.now();
+    setSeconds(0);
+    const id = setInterval(() => setSeconds(Math.floor((Date.now() - t0) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return seconds;
+}
+
+function Result({ entry: e }: { entry: AuditorEntry }) {
   return (
-    <div className={stale ? "stale" : undefined} data-testid="auditor-entry">
-      {stale && (
-        <p className="unavailable" data-testid="auditor-stale">
-          This result was read at the cut after lap {e.read.cut}; the dashboard is now at another cut, driver or decision lap. Run it again.
-        </p>
-      )}
+    <div data-testid="auditor-entry">
       {e.kind === "error" ? <ErrorBanner error={e.error} /> : e.kind === "ask" ? <AskResultView r={e.result} /> : <AuditResultView r={e.result} />}
     </div>
   );
@@ -98,63 +148,31 @@ function AskResultView({ r }: { r: AskResult }) {
   const v = askView(r);
   const bad = v.status !== "ok";
   return (
-    <Panel title="Agent" summary={evidenceSummary(r)} testId="ask-result">
-      {v.unavailableNote && <div className="unavailable" data-testid="ask-unavailable">{v.unavailableNote}</div>}
-      <div className={bad ? "unavailable" : undefined}>
+    <Panel title="Agent" testId="ask-result">
+      <div className={bad ? "unavailable" : undefined} data-testid={v.status === "unavailable" ? "ask-unavailable" : undefined}>
         {v.badge && <span className="tag tag-missing" data-testid="ask-badge">{v.badge}</span>}{" "}
-        {v.text ? <span data-testid="ask-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.text ? <span className="ask-verdict" data-testid="ask-text">{v.text}</span> : <span className="muted">No answer text.</span>}
+        {v.text && v.figures.some((f) => f.evidence === "MODELLED") && <ModelledTag />}
         {v.hint && <div className="hint">{v.hint}</div>}
       </div>
-      {v.figures.length > 0 && (
-        <table className="plain" data-testid="ask-figures">
-          <tbody>
-            {v.figures.map((f, i) => (
-              <tr key={i} title={f.caveat ?? undefined}>
-                <td>{f.label}</td>
-                <td>
-                  {f.value} {f.unit}
-                </td>
-                <td>
-                  <EvidenceTag evidence={f.evidence} />
-                  <ModeTag mode={f.mode} />
-                  {f.caveat && <div className="muted small">{f.caveat}</div>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {v.citations.length > 0 && (
-        <ul className="plain small" data-testid="ask-citations">
-          {v.citations.map((c, i) => (
-            <li key={i}>{c}</li>
-          ))}
-        </ul>
-      )}
-      <details data-testid="ask-how">
-        <summary>How this was answered</summary>
-        <ul className="plain small">
-          {v.how.route && <li>Route: {v.how.route}</li>}
-          {v.how.latency && <li>Latency: {v.how.latency}</li>}
-          {v.how.cost && <li>Cost: {v.how.cost}</li>}
-          {v.how.tools.map((t, i) => (
-            <li key={i}>
-              Tool {t.tool} {t.args} &middot; {t.status}
-              {t.detail ? ` (${t.detail})` : ""}
-            </li>
-          ))}
-          {v.how.policyLog.map((l, i) => (
-            <li key={`p${i}`}>Policy: {l}</li>
-          ))}
-        </ul>
-      </details>
+      <AskEvidence v={v} prefix="ask" />
     </Panel>
+  );
+}
+
+/** A visible "Modelled" tag (the MODELLED evidence colour), shown outside any disclosure. */
+function ModelledTag() {
+  return (
+    <span className="tag tag-MODELLED" data-testid="modelled-tag" title="At least one figure in this answer is modelled by the simulator">
+      Modelled
+    </span>
   );
 }
 
 function AuditResultView({ r }: { r: DecisionAuditResult }) {
   const panel = auditPanel(r);
   const cells = tableCells(panel);
+  const modelled = panel.status !== "unavailable" && (panel.actions.some((a) => a.evidence === "MODELLED") || cells.some((c) => c.evidence === "MODELLED"));
   return (
     <Panel
       title={`Decision audit: ${r.driver}, lap ${r.decision_lap}`}
@@ -171,7 +189,8 @@ function AuditResultView({ r }: { r: DecisionAuditResult }) {
       ) : (
         <>
           <div className={`verdict verdict-${panel.verdictCode}`} data-testid="verdict">
-            Model's judgement: <strong>{panel.verdict}</strong>
+            Model's judgement: <strong>{panel.verdict}</strong> {modelled && <ModelledTag />}
+            {panel.verdictNote && <p className="small muted" data-testid="verdict-note">{panel.verdictNote}</p>}
           </div>
           <ul className="plain actions">
             {panel.actions.map((a) => (
@@ -180,20 +199,25 @@ function AuditResultView({ r }: { r: DecisionAuditResult }) {
               </li>
             ))}
           </ul>
-          <table className="plain">
-            <tbody>
-              {cells.map((c) => (
-                <tr key={c.key} title={c.caveat ?? undefined}>
-                  <td>{c.label}</td>
-                  <td>{c.text}</td>
-                  <td>
-                    <EvidenceTag evidence={c.evidence} />
-                    <ModeTag mode={c.mode} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {cells.length > 0 && (
+            <details className="ask-evidence" data-testid="audit-evidence">
+              <summary>Evidence: {cells.length} {cells.length === 1 ? "figure" : "figures"}</summary>
+              <table className="plain">
+                <tbody>
+                  {cells.map((c) => (
+                    <tr key={c.key} title={c.caveat ?? undefined}>
+                      <td>{c.label}</td>
+                      <td>{c.text}</td>
+                      <td>
+                        <EvidenceTag evidence={c.evidence} />
+                        <ModeTag mode={c.mode} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
         </>
       )}
     </Panel>

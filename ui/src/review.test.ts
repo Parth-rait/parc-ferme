@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 import { COMPOUND_COLOUR, COMPOUND_OUTLINE, PALETTE, buildCharts, maxLapPlotted } from "./charts";
 import { comparePanel, buildSectorChart } from "./compare";
-import { auditorSuggestions, decisionNoun, defaultDecisionLap, pitCalls } from "./auditor";
+import { RULES_QUESTIONS, auditorSuggestions, decisionNoun, defaultDecisionLap, latestDecisionStop, pitCalls } from "./auditor";
 import { RACE_LAPS, compareTwo, lab, stateAtLap, stateAtLap0, stateAtLap1, stateAtLap20, stateAtLap38 } from "./fixtures";
 import { driverColours } from "./palette";
 import type { RaceState } from "./types";
@@ -195,7 +195,7 @@ describe("4. compare laps shows the tyre of each lap next to the driver", () => 
   });
 });
 
-describe("5. auditor suggestions exist at the cut for the selected driver", () => {
+describe("5. ask suggestions: rules first, then one race question and at most one what-if", () => {
   const texts = (s: ReturnType<typeof auditorSuggestions>) => s.questions.map((q) => q.text);
 
   test("pit calls come from the stints: the in-lap is the lap before the next stint's first lap", () => {
@@ -205,57 +205,64 @@ describe("5. auditor suggestions exist at the cut for the selected driver", () =
     expect(pitCalls(stateAtLap38, null)).toEqual([]);
   });
 
-  test("a driver who has not pitted gets no question about a pit call, and says so", () => {
+  test("the chips lead with the static regulation questions, and offer no audit question", () => {
+    for (const d of ["AAA", "BBB", null]) {
+      const s = auditorSuggestions(stateAtLap38, d);
+      expect(texts(s).slice(0, RULES_QUESTIONS.length)).toEqual([...RULES_QUESTIONS]);
+      expect(s.questions.slice(0, RULES_QUESTIONS.length).every((q) => q.kind === "rules")).toBe(true);
+      expect(texts(s).join("|")).not.toMatch(/pit call|a good one/);
+    }
+    for (const t of RULES_QUESTIONS) expect(t).not.toMatch(/\d/);
+  });
+
+  test("at most one race question and one what-if, the what-if only after the cut and within the race", () => {
     const s = auditorSuggestions(stateAtLap20, "AAA");
-    expect(s.note).toMatch(/AAA has not stopped yet/);
-    for (const t of texts(s)) expect(t).not.toMatch(/pit call/);
-    // what-if questions use laps after the cut and within the race only
-    const laps = s.questions.filter((q) => q.kind === "whatif").map((q) => Number(/lap (\d+)/.exec(q.text)![1]));
-    expect(laps.length).toBeGreaterThan(0);
-    for (const l of laps) {
-      expect(l).toBeGreaterThan(20);
-      expect(l).toBeLessThanOrEqual(RACE_LAPS);
+    expect(s.questions.filter((q) => q.kind === "general")).toHaveLength(1);
+    const whatif = s.questions.filter((q) => q.kind === "whatif");
+    expect(whatif).toHaveLength(1);
+    const lap = Number(/lap (\d+)/.exec(whatif[0].text)![1]);
+    expect(lap).toBeGreaterThan(20);
+    expect(lap).toBeLessThanOrEqual(RACE_LAPS);
+  });
+
+  test("the what-if names the pinned car, so a different car gets a different question", () => {
+    expect(texts(auditorSuggestions(stateAtLap20, "AAA")).join("|")).toContain("What if AAA pits on lap");
+    expect(texts(auditorSuggestions(stateAtLap20, "BBB")).join("|")).toContain("What if BBB pits on lap");
+  });
+
+  test("with no driver selected there is no what-if, and the race question is about the leader", () => {
+    const s = auditorSuggestions(stateAtLap38, null);
+    expect(s.questions.some((q) => q.kind === "whatif")).toBe(false);
+    expect(texts(s)).toContain("Who is leading?");
+  });
+
+  test("the general question names the pinned car's gap to the leader, and never asks why the gap changed", () => {
+    expect(texts(auditorSuggestions(stateAtLap38, "AAA"))).toContain("How far is AAA behind the leader?");
+    expect(texts(auditorSuggestions(stateAtLap0, "AAA"))).toContain("How far is AAA behind the leader?");
+    for (const s of [auditorSuggestions(stateAtLap38, "AAA"), auditorSuggestions(stateAtLap38, null)]) {
+      for (const t of texts(s)) expect(t).not.toMatch(/Why did the gap/);
     }
   });
 
-  test("a driver who has pitted is asked about that stop, never one that is not there", () => {
-    const s = auditorSuggestions(stateAtLap38, "BBB");
-    expect(s.note).toBeNull();
-    const audit = s.questions.filter((q) => q.kind === "audit");
-    expect(audit.map((q) => q.text)).toEqual(["Was BBB's pit call at lap 20 a good one?"]);
-    expect(audit[0].decisionLap).toBe(20);
-    for (const q of audit) expect(q.decisionLap!).toBeLessThan(38);
-  });
-
-  test("the same race at the same lap gives different suggestions to a driver with a different stop", () => {
-    const s = structuredClone(stateAtLap38);
-    // CCC stopped on lap 30 instead: its second stint begins on lap 31
-    const ccc = s.stints.find((d) => d.driver === "CCC")!;
-    ccc.stints[0].last_lap_at_cut = lab("Last lap of stint so far", 30, "lap");
-    ccc.stints[1].first_lap = lab("First lap of stint", 31, "lap");
-    expect(texts(auditorSuggestions(s, "CCC")).join("|")).toContain("lap 30 a good");
-    expect(texts(auditorSuggestions(s, "AAA")).join("|")).toContain("lap 20 a good");
-  });
-
-  test("with no driver selected it asks for one and offers no driver-specific question", () => {
-    const s = auditorSuggestions(stateAtLap38, null);
-    expect(s.note).toMatch(/Pin a car/);
-    expect(s.questions.every((q) => q.kind === "general")).toBe(true);
+  test("the decision-lap hint for Ask is the pinned car's latest judgeable stop, else null", () => {
+    expect(latestDecisionStop(stateAtLap38, "AAA")).toBe(20);
+    expect(latestDecisionStop(stateAtLap20, "AAA")).toBeNull(); // not stopped yet at the cut
+    expect(latestDecisionStop(stateAtLap38, null)).toBeNull(); // no driver pinned
+    expect(latestDecisionStop(stateAtLap38, "ZZZ")).toBeNull(); // not a driver of this race
   });
 
   test("no what-if question is offered at the last laps where no lap is left to change", () => {
     const last = stateAtLap(RACE_LAPS);
-    const s = auditorSuggestions(last, "AAA");
-    expect(s.questions.some((q) => q.kind === "whatif")).toBe(false);
+    expect(auditorSuggestions(last, "AAA").questions.some((q) => q.kind === "whatif")).toBe(false);
     const nearEnd = auditorSuggestions(stateAtLap(RACE_LAPS - 1), "AAA");
     for (const q of nearEnd.questions.filter((x) => x.kind === "whatif")) {
       expect(Number(/lap (\d+)/.exec(q.text)![1])).toBeLessThanOrEqual(RACE_LAPS);
     }
   });
 
-  test("before the start there is nothing to ask about a driver", () => {
+  test("before the start there is no what-if, only the rules and the race question", () => {
     const s = auditorSuggestions(stateAtLap0, "AAA");
-    expect(s.questions.every((q) => q.kind === "general")).toBe(true);
+    expect(s.questions.every((q) => q.kind === "rules" || q.kind === "general")).toBe(true);
   });
 
   test("the decision lap offered is the latest stop, else two laps back as before", () => {

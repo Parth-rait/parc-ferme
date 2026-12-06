@@ -11,7 +11,9 @@ import {
   plainLayout,
   type ChartSpec,
 } from "./charts";
-import type { WhatIfRequest, WhatIfResult } from "./types";
+import { ApiError } from "./api";
+import { askView, type AskFigureView } from "./ask";
+import type { AskRequest, AskResult, WhatIfRequest, WhatIfResult } from "./types";
 
 export const DEFAULT_RUNS = 500;
 export const MIN_RUNS = 1;
@@ -112,7 +114,7 @@ export function buildWhatIfCharts(r: WhatIfResult): ChartSpec[] {
           return typeof v === "number" ? v : null;
         }),
         connectgaps: false,
-        line: { color: scenario === "alt" ? PALETTE.accent : PALETTE.dark, dash: style.dash, width: 2 },
+        line: { color: scenario === "alt" ? PALETTE.model : PALETTE.dark, dash: style.dash, width: 2 },
         hovertemplate: `${scenario === "alt" ? "Alternative" : "Baseline"} lap %{x}: %{y}<extra></extra>`,
       } as Partial<PlotData>;
     });
@@ -124,4 +126,60 @@ export function buildWhatIfCharts(r: WhatIfResult): ChartSpec[] {
     make("whatif-gap", "Projected gap to the leader", "gap_to_leader_s", "Gap to leader (s)"),
     make("whatif-position", "Projected position", "position", "Position"),
   ];
+}
+
+// ---- conversational question box (POST /api/ask) ----
+
+/** How many question-and-answer turns the tab keeps in component state. */
+export const ASK_HISTORY_LIMIT = 6;
+export const MODEL_NOT_CONFIGURED = "The language model is not configured.";
+
+export function askPlaceholder(cutLap: number, pinned: string | null): string {
+  return `What if ${pinned ?? "HAM"} pitted on lap ${cutLap} instead of staying out?`;
+}
+
+/** The body of POST /api/ask, or null for an empty question. The driver is omitted when none is pinned. */
+export function askRequestBody(raceId: string, cutLap: number, question: string, pinned: string | null): AskRequest | null {
+  const q = question.trim();
+  if (q === "") return null;
+  return { race_id: raceId, cut_lap: cutLap, question: q, driver: pinned ?? undefined };
+}
+
+export interface AskRefusalView {
+  code: string;
+  message: string;
+  hint: string | null;
+}
+
+const REFUSED_STATUSES = ["refused", "invalid", "clarification"];
+
+/** A refusal, invalid question or clarification request, with its code and the agent's message; null otherwise. */
+export function askRefusal(r: AskResult): AskRefusalView | null {
+  if (!REFUSED_STATUSES.includes(r.status)) return null;
+  const v = askView(r);
+  return { code: v.badge ?? r.status, message: v.text ?? "The question was not answered.", hint: v.hint };
+}
+
+/** True when the API answered UNAVAILABLE (HTTP 503): no language model is configured. */
+export function isModelNotConfigured(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === "UNAVAILABLE" || error.status === 503);
+}
+
+export interface AskWhatIfView {
+  /** The answer ran the what-if playbook (or called run_what_if). */
+  isWhatIf: boolean;
+  /** Every figure the response carries, as the API sent it; each has its evidence label or none. */
+  figures: AskFigureView[];
+  /** Figures that arrived without an evidence label (shown as UNLABELLED, never hidden). */
+  unlabelled: number;
+}
+
+/** The what-if payload of an answer: its figures with their labels, exactly as returned. The UI computes none. */
+export function askWhatIfView(r: AskResult): AskWhatIfView {
+  const v = askView(r);
+  return {
+    isWhatIf: v.how.route === "what_if" || v.how.tools.some((t) => t.tool === "run_what_if"),
+    figures: v.figures,
+    unlabelled: v.figures.filter((f) => f.evidence === undefined).length,
+  };
 }

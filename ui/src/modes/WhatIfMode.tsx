@@ -1,13 +1,33 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { ApiClient } from "../api";
+import { askView } from "../ask";
+import { AskEvidence } from "../components/AskEvidence";
 import { evidenceSummary, rowCells, whatIfPanel } from "../charts";
 import { CellTable } from "../components/CellTable";
+import { ErrorBanner } from "../components/ErrorBanner";
 import { EvidenceTag, Panel } from "../components/Evidence";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { RunStatus } from "../components/RunStatus";
 import { useRun } from "../components/useRun";
-import type { WhatIfRequest, WhatIfResult } from "../types";
-import { COMPOUNDS, DEFAULT_RUNS, MAX_RUNS, MAX_STOPS, MIN_RUNS, buildWhatIfCharts, whatIfBounds, whatIfRequest } from "../whatif";
+import type { AskResult, WhatIfRequest, WhatIfResult } from "../types";
+import {
+  ASK_HISTORY_LIMIT,
+  COMPOUNDS,
+  DEFAULT_RUNS,
+  MAX_RUNS,
+  MAX_STOPS,
+  MIN_RUNS,
+  MODEL_NOT_CONFIGURED,
+  askPlaceholder,
+  askRefusal,
+  askRequestBody,
+  buildWhatIfCharts,
+  isModelNotConfigured,
+  whatIfBounds,
+  whatIfRequest,
+} from "../whatif";
 import type { ModeProps } from "./types";
+import "./modes.css";
 
 export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps) {
   const total = Number(state.race_laps.figure.value);
@@ -31,7 +51,8 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
   });
 
   return (
-    <div className="mode" data-testid="whatif">
+    <div className="mode mode-whatif" data-testid="whatif">
+      <AskWhatIf client={client} raceId={raceId} cutLap={cutLap} pinned={pinned} />
       <Panel title={`What-if for ${pinned ?? "no driver pinned"} at the cut after lap ${cutLap}`} testId="whatif-form">
         {!bounds.ok && (
           <div className="unavailable" data-testid="whatif-bounds">
@@ -43,7 +64,7 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
             Pin a driver in the timing tower; the what-if is run for that driver.
           </p>
         )}
-        <div className="form">
+        <div className="form wi-grid">
           <label>
             Alternative stop lap{" "}
             <input type="checkbox" checked={pitAuto} onChange={(e) => setPitAuto(e.target.checked)} data-testid="pit-auto" /> model chooses
@@ -87,7 +108,7 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
             <input type="number" min={MIN_RUNS} max={MAX_RUNS} value={runs} onChange={(e) => setRuns(Number(e.target.value))} data-testid="runs" />
           </label>
         </div>
-        <div className="row">
+        <div className="row wi-actions">
           <button onClick={() => req.body && void start(req.body)} disabled={busy || !req.body} data-testid="whatif-run" className="primary">
             Run what-if
           </button>
@@ -102,6 +123,113 @@ export function WhatIfMode({ client, raceId, cutLap, state, pinned }: ModeProps)
       </Panel>
       <RunStatus busy={busy} seconds={seconds} error={error} what="The what-if" onDismiss={clearError} />
       {run && <WhatIfResultView data={run.result.data} body={run.body} ms={run.result.ms} cutLap={cutLap} pinned={pinned} raceId={raceId} />}
+    </div>
+  );
+}
+
+/** One question and its answer (or error). Kept in component state only; nothing is stored. */
+type AskTurn =
+  | { id: number; question: string; cutLap: number; driver: string | null; kind: "ok"; result: AskResult }
+  | { id: number; question: string; cutLap: number; driver: string | null; kind: "error"; error: unknown };
+
+function AskWhatIf({ client, raceId, cutLap, pinned }: { client: ApiClient; raceId: string; cutLap: number; pinned: string | null }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<AskTurn[]>([]);
+  const nextId = useRef(1);
+
+  const submit = async () => {
+    const body = askRequestBody(raceId, cutLap, text, pinned);
+    if (!body || busy) return;
+    const turn = { id: nextId.current++, question: body.question, cutLap, driver: pinned };
+    setBusy(true);
+    setText("");
+    try {
+      const r = await client.ask(body);
+      setHistory((h) => [...h, { ...turn, kind: "ok", result: r.data } as AskTurn].slice(-ASK_HISTORY_LIMIT));
+    } catch (e) {
+      setHistory((h) => [...h, { ...turn, kind: "error", error: e } as AskTurn].slice(-ASK_HISTORY_LIMIT));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel
+      title="Ask a what-if question"
+      note="The agent reads the question, runs the simulator for any number, and explains the result. Every figure carries its evidence label."
+      testId="whatif-ask"
+    >
+      <div className="row">
+        <input
+          type="text"
+          value={text}
+          placeholder={askPlaceholder(cutLap, pinned)}
+          aria-label="Ask a what-if question"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          disabled={busy}
+          data-testid="whatif-ask-input"
+          style={{ flex: 1 }}
+        />
+        <button onClick={() => void submit()} disabled={busy || text.trim() === ""} data-testid="whatif-ask-button" className="primary">
+          {busy ? "Asking..." : "Ask"}
+        </button>
+      </div>
+      {busy && (
+        <p className="muted small" role="status" data-testid="whatif-ask-loading">
+          Asking the agent; a what-if can take a few seconds.
+        </p>
+      )}
+      {history.length === 0 && !busy && <p className="muted small">Ask in plain words, for example the stop lap or compound of a driver. The sliders below do the same without the agent.</p>}
+      <ol className="plain ask-history" data-testid="whatif-ask-history">
+        {history.map((t) => (
+          <li key={t.id} data-testid="whatif-ask-turn">
+            <div className="small muted">
+              You, at the cut after lap {t.cutLap}
+              {t.driver ? ` for ${t.driver}` : ""}:
+            </div>
+            <div data-testid="whatif-ask-question">{t.question}</div>
+            {t.kind === "error" ? <AskError error={t.error} /> : <AskReply result={t.result} />}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
+function AskError({ error }: { error: unknown }) {
+  if (isModelNotConfigured(error)) {
+    return (
+      <div className="unavailable" data-testid="whatif-ask-unconfigured">
+        <strong>{MODEL_NOT_CONFIGURED}</strong> The agent cannot answer until a language model is set up. The sliders below still run the what-if.
+      </div>
+    );
+  }
+  return <ErrorBanner error={error} />;
+}
+
+function AskReply({ result }: { result: AskResult }) {
+  const refusal = askRefusal(result);
+  if (refusal) {
+    return (
+      <div className="unavailable" data-testid="whatif-ask-refusal">
+        <span className="tag tag-missing">{refusal.code}</span> {refusal.message}
+        {refusal.hint && <div className="hint">{refusal.hint}</div>}
+      </div>
+    );
+  }
+  const v = askView(result);
+  return (
+    <div className="ask-reply" data-testid="whatif-ask-reply">
+      <p className="ask-verdict" data-testid="whatif-ask-answer">{v.text ?? "No answer text."}</p>
+      {v.hint && <div className="hint">{v.hint}</div>}
+      <AskEvidence v={v} prefix="whatif-ask" />
     </div>
   );
 }
@@ -139,7 +267,7 @@ function WhatIfResultView(p: { data: WhatIfResult; body: WhatIfRequest; ms: numb
             <div className={`verdict ${panel.distinguishable ? "verdict-good_call" : "verdict-too_close_to_call"}`} data-testid="whatif-badge">
               <EvidenceTag evidence="MODELLED" /> {panel.badge ?? "The model gave no distinguishability flag."}
             </div>
-            <ul className="plain actions">
+            <ul className="plain actions wi-actions-list">
               {panel.actions.map((a) => (
                 <li key={a.label}>
                   <span>{a.label}</span> {a.text} <EvidenceTag evidence={a.evidence} />

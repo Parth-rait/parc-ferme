@@ -366,12 +366,27 @@ def _stints(fv: pd.DataFrame) -> list[dict]:
 
 def _track_status(fv: pd.DataFrame, cut: Cut) -> dict | None:
     if cut.lap == 0 or fv.empty:
-        return {"note": "the race has not started", "code": None, "meaning": []}
+        return {"note": "the race has not started", "code": None, "meaning": [], "history": []}
+    fv = fv[fv["lap"] <= cut.lap]  # explicit: nothing after the cut reaches the history
     lead = fv[fv["lap"] == cut.lap].sort_values("lap_end_s", kind="stable").iloc[0]
     code = lead["track_status"]
     code = None if pd.isna(code) else str(code)
     meaning = sorted({TRACK_STATUS_MEANING.get(c, f"code {c}") for c in (code or "")})
+    history = []
+    for n, g in fv.sort_values(["lap", "lap_end_s"], kind="stable").groupby("lap", sort=True):
+        c = g.iloc[0]["track_status"]  # the leader's lap: the earliest lap_end_s row
+        c = None if pd.isna(c) else str(c)
+        history.append(
+            {
+                "lap": int(n),
+                "code": c,
+                "meaning": sorted({TRACK_STATUS_MEANING.get(x, f"code {x}") for x in (c or "")}),
+            }
+        )
     return {
+        "history": history,
+        "history_evidence": "MEASURED",
+        "history_source": "laps.track_status (leader's lap)",
         "code": _fig(
             code,
             "status code",
@@ -537,6 +552,10 @@ def _track_outline(store: RaceStore, cut: Cut, positions_block: dict) -> dict:
         points = [p for p in points if None not in p]
     if ol is None and message is None:
         message = "no track outline for this race"
+    sectors, pit_lane = None, None
+    if ol is not None and cut.lap > 0 and points:
+        sectors = _track_sectors(store, cut, len(ol), len(points))
+        pit_lane = _track_pit_lane(store, cut, columns, points)
     return {
         "label": _label("Track map at the cut"),
         "outline": {
@@ -551,9 +570,136 @@ def _track_outline(store: RaceStore, cut: Cut, positions_block: dict) -> dict:
             "columns": columns,
             "values": points,
         },
+        "sectors": sectors,
+        "pit_lane": pit_lane,
         "cars": cars,
         "message": message,
     }
+
+
+PIT_LANE_OFF_TRACK_M = (
+    12.0  # a sample this far from every outline point is off the racing line; ASSUMED
+)
+PIT_LANE_MIN_POINTS = (
+    10  # fewest consecutive off-line samples that make a clean pit-lane run; ASSUMED
+)
+CAVEAT_SECTORS = (
+    "Where the timing sectors end on the outline: the leader's lap 1 sector times (measured) place "
+    "two moments, and each is matched to the nearest position sample in time. Lap 1 sector 1 is "
+    "untimed in the race, so its end is the lap end minus the sector 2 and 3 times."
+)
+CAVEAT_PIT_LANE = (
+    "The pit lane as one car drove it: the first completed stop whose position samples, around the "
+    f"end of the in-lap, leave the outline by more than {PIT_LANE_OFF_TRACK_M:g} m for at least "
+    f"{PIT_LANE_MIN_POINTS} consecutive samples. The distance and count are assumed; not an "
+    "official map."
+)
+
+
+def _track_sectors(store: RaceStore, cut: Cut, n_outline: int, n_points: int) -> dict | None:
+    """Outline indices where sectors 1 and 2 end, from the outline lap (the leader's lap 1) and its
+    samples' times, or None. Lap 1 is visible from cut 1 exactly as the outline is."""
+    try:
+        positions = store.table("positions", cut)
+    except FileNotFoundError:
+        return None
+    laps = store.table("laps", cut)
+    first = laps[laps["lap"] == 1].dropna(subset=["lap_end_s"]).sort_values("lap_end_s")
+    if first.empty or n_outline != n_points:
+        return None
+    row = first.iloc[0]
+    s2, s3, end = row.get("s2_s"), row.get("s3_s"), row["lap_end_s"]
+    if pd.isna(s2) or pd.isna(s3):
+        return None
+    one = positions[(positions["driver"] == row["driver"]) & (positions["lap"] == 1)]
+    if len(one) != n_outline:
+        return None
+    t = one["session_time_s"].to_numpy(float)
+    t_s2_end = float(end) - float(s3)
+    t_s1_end = t_s2_end - float(s2)
+    i1, i2 = (int(np.argmin(np.abs(t - v))) for v in (t_s1_end, t_s2_end))
+    if not 0 < i1 < i2 < n_outline - 1:
+        return None
+    return {
+        "label": _label("Sector ends on the outline"),
+        "evidence": "INFERRED",
+        "source": "laps.s2_s, laps.s3_s, laps.lap_end_s (leader lap 1) and positions.session_time_s",
+        "caveat": CAVEAT_SECTORS,
+        "mode": MODE,
+        "ends": [i1, i2],
+    }
+
+
+def _distance_to_polyline(xy: np.ndarray, line: np.ndarray) -> np.ndarray:
+    """Distance from each point of `xy` to the nearest segment of the polyline `line`."""
+    a, b = line[:-1], line[1:]
+    ab = b - a
+    denom = np.maximum((ab**2).sum(1), 1e-12)
+    t = np.clip(((xy[:, None, :] - a) * ab).sum(-1) / denom, 0.0, 1.0)
+    near = a + t[..., None] * ab
+    return np.sqrt(((xy[:, None, :] - near) ** 2).sum(-1)).min(axis=1)
+
+
+def _track_pit_lane(store: RaceStore, cut: Cut, columns: list[str], points: list) -> dict | None:
+    """The first completed pit stop (by the end of its out-lap) whose samples around the in-lap end
+    leave the outline for a clean run, as a time-ordered polyline, or None. A stop counts only once
+    its out-lap row is visible at the cut."""
+    try:
+        positions = store.table("positions", cut)
+    except FileNotFoundError:
+        return None
+    laps = store.table("laps", cut).dropna(subset=["lap_end_s"])
+    if not set(columns) <= set(positions.columns):
+        return None
+    stops = laps[laps["pit_in"].fillna(False).astype(bool) & laps["pit_lane_s"].notna()]
+    outs = laps[laps["pit_out"].fillna(False).astype(bool)].set_index(["driver", "lap"])[
+        "lap_end_s"
+    ]
+    track = np.asarray(points, float)[:, :2]
+    done = []
+    for r in stops.itertuples(index=False):
+        out_end = outs.get((r.driver, r.lap + 1))
+        if out_end is not None:
+            done.append(
+                (float(out_end), str(r.driver), int(r.lap), float(r.lap_end_s), float(r.pit_lane_s))
+            )
+    for _, driver, lap, in_end, lane in sorted(done):
+        mine = positions[(positions["driver"] == driver) & positions["lap"].isin([lap, lap + 1])]
+        mine = mine[
+            (mine["session_time_s"] >= in_end - lane) & (mine["session_time_s"] <= in_end + lane)
+        ]
+        mine = mine.sort_values("session_time_s", kind="stable")
+        if len(mine) < PIT_LANE_MIN_POINTS:
+            continue
+        xy = mine[["x_m", "y_m"]].to_numpy(float)
+        d = _distance_to_polyline(xy, track)
+        best: tuple[int, int] = (0, 0)
+        start = None
+        for i, off in enumerate([*(d > PIT_LANE_OFF_TRACK_M), False]):
+            if off and start is None:
+                start = i
+            elif not off and start is not None:
+                best = max(best, (i - start, start))
+                start = None
+        n, a = best
+        if n < PIT_LANE_MIN_POINTS:
+            continue
+        rows = mine.iloc[a : a + n]
+        return {
+            "label": _label(
+                "Pit lane (map x, y, z)" if len(columns) == 3 else "Pit lane (map x, y)"
+            ),
+            "unit": "m",
+            "evidence": "INFERRED",
+            "source": "positions of one car around its in-lap end, off the track outline",
+            "caveat": CAVEAT_PIT_LANE,
+            "mode": MODE,
+            "columns": columns,
+            "values": [
+                [_clean(v) for v in row] for row in zip(*(rows[c] for c in columns), strict=True)
+            ],
+        }
+    return None
 
 
 def _not_yet_timed(fv: pd.DataFrame, pos, retired: dict, cut: Cut) -> list[str]:

@@ -48,3 +48,9 @@ platform/target/
 /logs/shard_*.log
 /logs/parc-wp-*.out
 /logs/parc-wp-*.err
+
+# Conference poster (local deliverable)
+/poster/
+
+# Local presentation deck for Demo Day (not part of the repository)
+/presentation/
