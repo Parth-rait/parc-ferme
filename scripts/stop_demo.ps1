@@ -2,7 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\stop_demo.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\stop_demo.ps1 -Ports   (also stop whatever listens on the demo
-#                                                                             ports 8000, 5173, 3100, 5180, e.g.
+#                                                                             ports 8000, 5173, 3100, 4175, 5180, e.g.
 #                                                                             servers started by hand)
 #
 # Without -Ports it only stops what start_demo.ps1 recorded, so servers you started yourself keep running.
@@ -28,7 +28,7 @@ if (Test-Path $pidFile) {
 }
 
 if ($Ports) {
-    foreach ($port in 8000, 5173, 3100, 5180) {
+    foreach ($port in 8000, 5173, 3100, 4175, 5180) {
         Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
             Select-Object -ExpandProperty OwningProcess -Unique |
             ForEach-Object { Stop-Tree $_ ":$port" }

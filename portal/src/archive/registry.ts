@@ -114,7 +114,7 @@ export const ENTRIES: Entry[] = [
       ["Location", "world/"],
     ],
     links: [
-      { label: "Launch the World", href: "http://localhost:3000", note: "start it first: npm run dev in world/" },
+      { label: "Launch the World", href: "http://localhost:3100", note: "start it first: npm run dev -- -p 3100 in world/" },
       { label: "Code on GitHub", href: `${REPO}/tree/main/world` },
     ],
     source: "README.md · CLAUDE.md · .parc/build_state.json · screenshot supplied by the owner",
@@ -201,14 +201,17 @@ export const ENTRIES: Entry[] = [
     summary: "The mathematics: quasi-steady laps, ideal driver, energy deployment and race strategy.",
     body: [
       "The Lab (src/parc/lab) optimises against the World. It holds the 2026 ERS rules, a battery ledger, the g-g-v envelope contract, a fixed-line quasi-steady solver, an ideal-driver transcription, an energy optimal-control problem, a pace model and a seeded race model.",
-      "Until the World is connected, everything runs on synthetic inputs and is labelled SYNTHETIC_DEMO_ONLY.",
+      "Halo Spark (halo-spark/) runs the first vertical slice on the World's GGV export, MODELLED, through the QSS solver. Its recorded run uses a SYNTHETIC track line, not a real circuit lap, and is labelled as such.",
     ],
     facts: [
       ["Implemented", "rules · powertrain · envelope · qss · energy_ocp · pace"],
       ["Prototype", "ideal_driver · free_trajectory"],
       ["Baseline", "race"],
     ],
-    links: [{ label: "Code on GitHub", href: `${REPO}/tree/main/src/parc/lab` }],
+    links: [
+      { label: "Launch Halo Spark", href: "http://127.0.0.1:4175", note: "start it first: npm run dev in halo-spark/" },
+      { label: "Lab runtime source", href: `${REPO}/tree/main/src/parc/lab` },
+    ],
     source: "docs/IMPLEMENTATION_STATUS.md",
     provenance: "ILLUSTRATIVE",
     provNote: "motion design, not data",

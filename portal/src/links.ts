@@ -1,10 +1,11 @@
 // Where each card goes. For the demo each app runs on its own local server; override an address per machine with
-// VITE_LINK_PIT_WALL / VITE_LINK_WORLD (in portal/.env.local, or the environment) without editing this file.
-// Halo Spark is the Lab Workbench; it is a placeholder until Parth builds it, so its card goes nowhere.
+// VITE_LINK_PIT_WALL / VITE_LINK_WORLD / VITE_LINK_HALO_SPARK (in portal/.env.local, or the environment) without editing this file.
+// Halo Spark is Parth's standalone Lab workspace (halo-spark/, port 4175); it does not mount inside the portal.
 
 const env = import.meta.env as Record<string, string | undefined>;
 const PIT_WALL_URL = env.VITE_LINK_PIT_WALL ?? "http://localhost:5173/"; // ui/ (needs the API on :8000)
 const WORLD_URL = env.VITE_LINK_WORLD ?? "http://localhost:3100/"; // world/ (Next.js dev server; 3100 because 3000 is in use for other work)
+const HALO_SPARK_URL = env.VITE_LINK_HALO_SPARK ?? "http://127.0.0.1:4175/"; // halo-spark/ (Vite dev server; needs npm install once)
 
 export type Tint = "raspberry" | "periwinkle" | "satin";
 
@@ -39,11 +40,11 @@ export const DESTINATIONS: Destination[] = [
     at: 0.095,
   },
   {
-    href: "#halo-spark",
+    href: HALO_SPARK_URL,
     navLabel: "Halo Spark",
     tag: "03 · HALO SPARK",
-    title: "Lab Workbench",
-    desc: "Placeholder. Experiments, datasets and graphs arrive in a later milestone.",
+    title: "Halo Spark",
+    desc: "The Lab workbench: a World capability envelope run through the quasi-steady lap solver, with its provenance.",
     tint: "satin",
     at: 0.14,
   },

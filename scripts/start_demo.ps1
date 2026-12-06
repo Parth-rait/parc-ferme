@@ -7,6 +7,7 @@
 #   Pit Wall (ui)   http://localhost:5173   npm --prefix ui run dev
 #   World (Parth)   http://localhost:3100   npm --prefix world run dev -- -p 3100   (needs `npm ci` in world/ once;
 #                                           3100, not Next.js's default 3000, which is used for other work)
+#   Halo Spark      http://127.0.0.1:4175   npm --prefix halo-spark run dev   (needs `npm ci` in halo-spark/ once)
 #   Portal          http://localhost:5180   npm --prefix portal run dev -- --port 5180 --strictPort
 #
 # No windows: each server runs in a hidden PowerShell, its output in outputs\demo\<name>.log (gitignored).
@@ -54,15 +55,21 @@ if (Test-Path (Join-Path $root "world\node_modules")) {
 } else {
     Write-Host "World     not started: run 'npm ci' in world\ once (it has no installed packages yet)"
 }
+if (Test-Path (Join-Path $root "halo-spark\node_modules")) {
+    Start-Server "Halo Spark" 4175 "npm --prefix halo-spark run dev"
+} else {
+    Write-Host "Halo Spark not started: run 'npm ci' in halo-spark\ once (it has no installed packages yet)"
+}
 Start-Server "Portal" 5180 "npm --prefix portal run dev -- --port 5180 --strictPort"
 
 $started | ConvertTo-Json | Set-Content -Encoding utf8 $pidFile
 
 # wait for each port (the World's first compile is the slowest), then open the front door
-$ports = @{ "API" = 8000; "Pit Wall" = 5173; "World" = 3100; "Portal" = 5180 }
+$ports = @{ "API" = 8000; "Pit Wall" = 5173; "World" = 3100; "Halo Spark" = 4175; "Portal" = 5180 }
 $deadline = (Get-Date).AddSeconds(90)
-foreach ($name in "API", "Pit Wall", "World", "Portal") {
+foreach ($name in "API", "Pit Wall", "World", "Halo Spark", "Portal") {
     if ($name -eq "World" -and -not (Test-Path (Join-Path $root "world\node_modules"))) { continue }
+    if ($name -eq "Halo Spark" -and -not (Test-Path (Join-Path $root "halo-spark\node_modules"))) { continue }
     while (-not (Test-Listening $ports[$name]) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
     $state = if (Test-Listening $ports[$name]) { "up" } else { "NOT UP yet - see its log in outputs\demo" }
     Write-Host ("{0,-9} :{1}  {2}" -f $name, $ports[$name], $state)
