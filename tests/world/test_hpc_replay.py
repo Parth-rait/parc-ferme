@@ -101,7 +101,7 @@ def test_world_hpc_lap_clamps_only_tiny_negative_speed_noise(tmp_path: Path) -> 
     replay = build_hpc_lap_replay(export, run, "TST", 1)
 
     assert replay["frames"][0]["speed_mps"] == 0.0
-    assert any("negative speed noise" in item for item in replay["session"]["limitations"])
+    assert any("negative speed noise" in item.lower() for item in replay["session"]["limitations"])
 
 
 def test_world_hpc_lap_rejects_meaningful_reverse_speed(tmp_path: Path) -> None:

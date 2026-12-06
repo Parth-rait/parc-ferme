@@ -18,6 +18,7 @@ use crate::persistence::repositories::{self, NewRun, Store};
 const SCOPE: &str = "POST /api/v1/runs";
 const SYNTHETIC_PROGRAM: &str = "synthetic_demo";
 const GRAPH_PROGRAM: &str = "world_ggv_to_qss";
+const QSS_PROGRAM: &str = "world_qss_vs_replay";
 const MAX_GRAPH_RUNTIME_S: f64 = 120.0;
 
 #[derive(Debug, Clone)]
@@ -28,8 +29,9 @@ struct GraphRun {
     integrator: String,
     configuration: BTreeMap<String, String>,
     inputs: Vec<ArtifactRef>,
-    world_ggv_relpath: String,
     world_commit: String,
+    runner_args: Vec<String>,
+    geometry_sha256: Option<String>,
 }
 
 #[derive(Debug)]
@@ -165,8 +167,7 @@ fn graph_run(
             "Lab graph native_request must contain only graph_id, graph_version, parameters and program".into(),
         ));
     }
-    if native.get("program").and_then(Value::as_str) != Some(GRAPH_PROGRAM)
-        || request.kind != RunKind::LabQss
+    if request.kind != RunKind::LabQss
         || request.engine.name != "lab_graph"
         || request.engine.version.as_deref() != Some("1")
         || request.fidelity.as_ref().and_then(Value::as_str) != Some("reduced_optimisation")
@@ -175,6 +176,20 @@ fn graph_run(
             "the allow-listed Lab graph requires kind lab_qss, engine lab_graph@1 and reduced_optimisation fidelity".into(),
         ));
     }
+    let program = native
+        .get("program")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let (program, expected_graph_id) = match program {
+        GRAPH_PROGRAM => (GRAPH_PROGRAM, GRAPH_PROGRAM),
+        QSS_PROGRAM => (QSS_PROGRAM, crate::application::lab_workspace::QSS_WORLD_GRAPH_ID),
+        _ => {
+            return Err(SubmitError::Invalid(
+                "requested Lab graph is not allow-listed".into(),
+            ))
+        }
+    };
+    let is_qss = program == QSS_PROGRAM;
     let catalog = crate::application::lab_workspace::graph_catalog(&config.repo_dir)
         .map_err(|err| SubmitError::Invalid(format!("Lab graph catalog: {err:?}")))?;
     let graph_id = native
@@ -193,20 +208,39 @@ fn graph_run(
                 .find(|graph| graph["graph_id"] == graph_id && graph["version"] == graph_version)
         })
         .ok_or_else(|| SubmitError::Invalid("requested Lab graph is not registered".into()))?;
-    if graph_id != GRAPH_PROGRAM {
+    if graph_id != expected_graph_id {
         return Err(SubmitError::Invalid(
             "requested Lab graph is not allow-listed".into(),
         ));
     }
-    if request.scenario.track_id.is_some()
-        || request.scenario.laps.is_some()
-        || request.scenario.cars.is_some()
-        || request.scenario.track_length_m != Some(1200.0)
-        || !request.scenario.native_argv.is_empty()
-    {
-        return Err(SubmitError::Invalid(
-            "the registered Lab graph only accepts its catalogued synthetic 1200 m track-line input".into(),
-        ));
+    if graph.get("available") == Some(&json!(false)) {
+        return Err(SubmitError::Invalid(format!(
+            "requested Lab graph is unavailable: {}",
+            graph["unavailable_reason"].as_str().unwrap_or("not registered")
+        )));
+    }
+    let scenario = &request.scenario;
+    let track_ok = if is_qss {
+        let registered_track = graph["registration"]["track_id"].as_str();
+        registered_track.is_some()
+            && scenario.track_id.as_deref() == registered_track
+            && scenario.track_length_m.is_none()
+            && scenario.laps.is_none()
+            && scenario.cars.is_none()
+            && scenario.native_argv.is_empty()
+    } else {
+        scenario.track_id.is_none()
+            && scenario.laps.is_none()
+            && scenario.cars.is_none()
+            && scenario.track_length_m == Some(1200.0)
+            && scenario.native_argv.is_empty()
+    };
+    if !track_ok {
+        return Err(SubmitError::Invalid(if is_qss {
+            "the registered QSS comparison accepts only its registered track_id, with track_length_m null".into()
+        } else {
+            "the registered Lab graph only accepts its catalogued synthetic 1200 m track-line input".into()
+        }));
     }
     if request.execution.seed != 0
         || request.execution.replicate_count != 1
@@ -265,7 +299,13 @@ fn graph_run(
         ));
     }
 
-    let expected_configuration: BTreeMap<String, String> = catalog["configuration"]
+    // The World GGV graph keeps the global configuration and inputs; the QSS comparison uses its own.
+    let (configuration_source, inputs_source) = if is_qss {
+        (&graph["configuration"], &graph["input_artifacts"])
+    } else {
+        (&catalog["configuration"], &catalog["input_artifacts"])
+    };
+    let expected_configuration: BTreeMap<String, String> = configuration_source
         .as_object()
         .ok_or_else(|| SubmitError::Corrupt("graph catalog configuration is missing".into()))?
         .iter()
@@ -281,7 +321,7 @@ fn graph_run(
             "configuration hashes do not match the current registered graph and input files".into(),
         ));
     }
-    let expected_inputs: Vec<ArtifactRef> = catalog["input_artifacts"]
+    let expected_inputs: Vec<ArtifactRef> = inputs_source
         .as_array()
         .ok_or_else(|| SubmitError::Corrupt("graph catalog inputs are missing".into()))?
         .iter()
@@ -314,12 +354,21 @@ fn graph_run(
             "Lab graph mode must be NOT_APPLICABLE".into(),
         ));
     }
-    let world_input = expected_inputs
-        .first()
-        .ok_or_else(|| SubmitError::Corrupt("registered World GGV input is missing".into()))?;
+    let ggv_relpath = if is_qss {
+        graph["registration"]["ggv_relpath"]
+            .as_str()
+            .ok_or_else(|| SubmitError::Corrupt("registered QSS GGV path is missing".into()))?
+            .to_owned()
+    } else {
+        expected_inputs
+            .first()
+            .ok_or_else(|| SubmitError::Corrupt("registered World GGV input is missing".into()))?
+            .relpath
+            .clone()
+    };
     let repo_root = config.repo_dir.canonicalize()
         .map_err(|err| SubmitError::Invalid(format!("platform repository is unavailable: {err}")))?;
-    let source_path = config.repo_dir.join(&world_input.relpath).canonicalize()
+    let source_path = config.repo_dir.join(&ggv_relpath).canonicalize()
         .map_err(|err| SubmitError::Invalid(format!("World GGV input unavailable: {err}")))?;
     if !source_path.starts_with(&repo_root) || !source_path.is_file() {
         return Err(SubmitError::Invalid("registered World GGV path is outside the repository".into()));
@@ -339,7 +388,39 @@ fn graph_run(
             "World GGV source commit is invalid".into(),
         ));
     }
-    let world_ggv_relpath = world_input.relpath.clone();
+    let (runner_args, geometry_sha256) = if is_qss {
+        let registration_relpath = graph["registration"]["relpath"]
+            .as_str()
+            .ok_or_else(|| SubmitError::Corrupt("registered QSS input path is missing".into()))?;
+        let geometry = graph["registration"]["geometry_sha256"]
+            .as_str()
+            .ok_or_else(|| SubmitError::Corrupt("registered QSS geometry hash is missing".into()))?;
+        (
+            vec![
+                "--top-knot-policy".into(),
+                top_knot_policy.clone(),
+                "--integrator".into(),
+                integrator.clone(),
+                "--qss-inputs-relpath".into(),
+                registration_relpath.to_owned(),
+            ],
+            Some(geometry.to_owned()),
+        )
+    } else {
+        // Only an operator-registered GGV under outputs/world_inputs is passed to the runner. The
+        // checked-in fixture is the runner's own default and is not named on the command line.
+        let mut args = vec![
+            "--top-knot-policy".into(),
+            top_knot_policy.clone(),
+            "--integrator".into(),
+            integrator.clone(),
+        ];
+        if std::path::Path::new(&ggv_relpath).starts_with("outputs/world_inputs") {
+            args.push("--world-ggv-relpath".into());
+            args.push(ggv_relpath);
+        }
+        (args, None)
+    };
     Ok(GraphRun {
         graph_id: graph_id.to_owned(),
         graph_version: graph_version.to_owned(),
@@ -347,9 +428,101 @@ fn graph_run(
         integrator,
         configuration: expected_configuration,
         inputs: expected_inputs,
-        world_ggv_relpath,
         world_commit,
+        runner_args,
+        geometry_sha256,
     })
+}
+
+fn qss_manifest(
+    run_id: &str,
+    request: &Value,
+    graph: &GraphRun,
+) -> Result<RunManifest, SubmitError> {
+    let request_id = request
+        .get("request_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| SubmitError::Invalid("run_request.request_id is required".to_owned()))?;
+    let geometry = graph
+        .geometry_sha256
+        .clone()
+        .ok_or_else(|| SubmitError::Corrupt("QSS geometry hash is missing".into()))?;
+    let config_inputs = graph
+        .configuration
+        .iter()
+        .map(|(name, hash)| {
+            (
+                name.clone(),
+                HashRef {
+                    hash: Some(hash.clone()),
+                    availability: Availability {
+                        status: AvailabilityStatus::Available,
+                        reason: None,
+                    },
+                },
+            )
+        })
+        .collect();
+    let manifest = RunManifest {
+        schema_version: "1.0".into(),
+        run_id: run_id.into(),
+        external_refs: BTreeMap::new(),
+        kind: RunKind::LabQss,
+        mode: Mode::NotApplicable,
+        team_id: null_ref("No team is assigned to the Lab comparison run."),
+        vehicle_config_id: null_ref("The World GGV and replay carry source configuration hashes; no promoted vehicle configuration record is registered."),
+        track_version_id: null_ref("The geometry is identified by its sha256 in config_inputs.qss_geometry; platform track version ids are prefixed identifiers, not file hashes."),
+        request_id: ValueWithReason { value: Some(request_id.into()), reason: None },
+        parent_run_id: null_ref("This standalone Lab comparison run has no parent run."),
+        session_ids: Vec::new(),
+        dataset_ids: Vec::new(),
+        engine: Engine {
+            name: "lab_graph".into(),
+            version: Some("1".into()),
+            source_commit: null_ref("The local Lab runtime commit is recorded in the execution environment, not pinned by this adapter."),
+        },
+        fidelity: Some(Fidelity::ReducedOptimisation),
+        seed: ValueWithReason { value: None, reason: Some("This registered comparison is deterministic and uses no random seed.".into()) },
+        parameters: json!({
+            "program": QSS_PROGRAM,
+            "graph_id": graph.graph_id,
+            "graph_version": graph.graph_version,
+            "top_knot_policy": graph.top_knot_policy,
+            "integrator": graph.integrator
+        }),
+        config_inputs,
+        inputs: graph.inputs.clone(),
+        output_artifacts: Vec::new(),
+        status: RunStatus { execution: ExecutionStatus::Queued, assessment: Assessment::Unknown, verdict: Verdict::NotReviewed },
+        native_status: vec![
+            NativeStatus { system: "lab".into(), field: "graph_id".into(), value: graph.graph_id.clone() },
+            NativeStatus { system: "world".into(), field: "source_commit".into(), value: graph.world_commit.clone() },
+            NativeStatus { system: "world".into(), field: "geometry_sha256".into(), value: geometry },
+        ],
+        checks: vec![
+            CheckResult { name: "registered_graph".into(), passed: Some(true), native_value: json!({"graph_id":graph.graph_id,"version":graph.graph_version}) },
+            CheckResult { name: "pinned_input_hashes".into(), passed: Some(true), native_value: json!(graph.inputs.iter().map(|input| &input.sha256).collect::<Vec<_>>()) },
+        ],
+        provenance: Provenance {
+            evidence_class: vec![EvidenceClass::Modelled, EvidenceClass::Assumed],
+            native_labels: vec![
+                "MODELLED: The World replay lap and the World GGV capability are simulator outputs, not measured telemetry.".into(),
+                "ASSUMED: The curvature smoothing window and the path step are registered processing choices.".into(),
+            ],
+            caveat: Some("Model against model: a reduced Lab QSS lap is compared with one World replay lap at the same lap fraction. No tolerance is applied and the verdict is NOT_REVIEWED.".into()),
+        },
+        created_at_utc: Some(now_utc_rfc3339()),
+        started_at_utc: None,
+        finished_at_utc: None,
+        limitations: vec![
+            "Model against model: the QSS lap and the World replay are two simulators, not validation against measured data.".into(),
+            format!("World GGV source commit: {}.", graph.world_commit),
+            "The verdict is NOT_REVIEWED; the metrics carry no tolerance and no pass or fail.".into(),
+        ],
+        notes: "Registered World GGV and geometry -> Lab QSS fixed-line lap, compared with a registered World replay lap.".into(),
+    };
+    manifest.validate().map_err(SubmitError::Corrupt)?;
+    Ok(manifest)
 }
 
 fn graph_manifest(
@@ -419,7 +592,7 @@ fn graph_manifest(
         provenance: Provenance {
             evidence_class: vec![EvidenceClass::Modelled, EvidenceClass::Assumed, EvidenceClass::Synthetic],
             native_labels: vec![
-                format!("MODELLED: World GGV capability input is a checksum-pinned World simulator export at {} (not measured telemetry).", graph.world_ggv_relpath),
+                format!("MODELLED: World GGV capability input is a checksum-pinned World simulator export at {} (not measured telemetry).", graph.inputs.first().map(|input| input.relpath.as_str()).unwrap_or("the registered fixture")),
                 "ASSUMED: The GGV-to-envelope adapter applies its declared combined-demand convention.".into(),
                 "SYNTHETIC: Track geometry is a straight-loop fixture, not a circuit.".into(),
             ],
@@ -502,15 +675,18 @@ pub async fn submit(
             (
                 manifest,
                 GRAPH_PROGRAM.to_owned(),
-                vec![
-                    "--top-knot-policy".into(),
-                    graph.top_knot_policy,
-                    "--integrator".into(),
-                    graph.integrator,
-                    "--world-ggv-relpath".into(),
-                    graph.world_ggv_relpath,
-                ],
+                graph.runner_args,
                 "lab_graph_result.json".to_owned(),
+            )
+        }
+        QSS_PROGRAM => {
+            let graph = graph_run(&typed_request, &config)?;
+            let manifest = qss_manifest(&run_id, request, &graph)?;
+            (
+                manifest,
+                QSS_PROGRAM.to_owned(),
+                graph.runner_args,
+                "qss_world_comparison.json".to_owned(),
             )
         }
         _ => {
@@ -634,13 +810,16 @@ async fn execute(
             let file = out_dir.join(&output_name);
             match std::fs::read(&file) {
                 Ok(bytes) => {
-                    if program == GRAPH_PROGRAM {
-                        if let Err(reason) = verify_graph_result(&bytes, &manifest) {
-                            manifest.finished_at_utc = Some(finished.clone());
-                            manifest.limitations.push(reason);
-                            fail(&store, &run_id, &job_id, &mut manifest, &finished).await;
-                            return;
-                        }
+                    let verified = match program.as_str() {
+                        GRAPH_PROGRAM => verify_graph_result(&bytes, &manifest),
+                        QSS_PROGRAM => verify_qss_result(&bytes, &manifest),
+                        _ => Ok(()),
+                    };
+                    if let Err(reason) = verified {
+                        manifest.finished_at_utc = Some(finished.clone());
+                        manifest.limitations.push(reason);
+                        fail(&store, &run_id, &job_id, &mut manifest, &finished).await;
+                        return;
                     }
                     let hash = format!("sha256:{:x}", Sha256::digest(&bytes));
                     let relpath = format!("platform_runs/{run_id}/{output_name}");
@@ -726,6 +905,81 @@ fn verify_graph_result(bytes: &[u8], manifest: &RunManifest) -> Result<(), Strin
                 "Submitted graph manifest is missing {required} provenance."
             ));
         }
+    }
+    Ok(())
+}
+
+/// The comparison output must carry the submitted identity, configuration and pinned inputs, be
+/// labelled model against model (no MEASURED anywhere in provenance), keep verdict NOT_REVIEWED,
+/// and report a finite, positive QSS lap time.
+fn verify_qss_result(bytes: &[u8], manifest: &RunManifest) -> Result<(), String> {
+    let result: Value = serde_json::from_slice(bytes)
+        .map_err(|err| format!("QSS comparison result is invalid JSON: {err}"))?;
+    if result.get("schema").and_then(Value::as_str) != Some("parc.lab.qss_world_comparison/1")
+        || result.get("graph_id") != manifest.parameters.get("graph_id")
+        || result.get("graph_version") != manifest.parameters.get("graph_version")
+    {
+        return Err("QSS comparison identity does not match the submitted graph.".into());
+    }
+    let expected_configuration: serde_json::Map<String, Value> = manifest
+        .config_inputs
+        .iter()
+        .map(|(name, hash)| (name.clone(), json!(hash.hash)))
+        .collect();
+    if result.get("configuration") != Some(&Value::Object(expected_configuration)) {
+        return Err("QSS comparison configuration hashes differ from the submitted run.".into());
+    }
+    let result_inputs = result
+        .get("inputs")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "QSS comparison input references are missing.".to_owned())?;
+    for input in &manifest.inputs {
+        let matched = result_inputs.values().any(|actual| {
+            actual.get("relpath").and_then(Value::as_str) == Some(input.relpath.as_str())
+                && actual.get("sha256").and_then(Value::as_str) == Some(input.sha256.as_str())
+        });
+        if !matched {
+            return Err(format!(
+                "QSS comparison was produced from a different input hash: {}.",
+                input.relpath
+            ));
+        }
+    }
+    if result.get("verdict").and_then(Value::as_str) != Some("NOT_REVIEWED") {
+        return Err("QSS comparison verdict must be NOT_REVIEWED.".into());
+    }
+    let lap_time = result
+        .pointer("/outputs/qss/lap_time_s")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| "QSS comparison has no finite lap time.".to_owned())?;
+    if !lap_time.is_finite() || lap_time <= 0.0 {
+        return Err("QSS comparison lap time must be positive and finite.".into());
+    }
+    if result
+        .get("provenance")
+        .is_some_and(|provenance| provenance.to_string().contains("MEASURED"))
+    {
+        return Err("QSS comparison provenance must not claim MEASURED data.".into());
+    }
+    for required in ["MODELLED", "ASSUMED"] {
+        if !manifest
+            .provenance
+            .evidence_class
+            .iter()
+            .any(|label| format!("{label:?}").to_ascii_uppercase() == required)
+        {
+            return Err(format!(
+                "Submitted comparison manifest is missing {required} provenance."
+            ));
+        }
+    }
+    if manifest
+        .provenance
+        .evidence_class
+        .iter()
+        .any(|label| format!("{label:?}").to_ascii_uppercase() == "SYNTHETIC")
+    {
+        return Err("Submitted comparison manifest must not carry SYNTHETIC provenance.".into());
     }
     Ok(())
 }

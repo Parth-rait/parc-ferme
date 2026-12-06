@@ -41,11 +41,11 @@ learn-verify: learn-lint learn-test
 # Narrow CI gate for the registered Rust ↔ Lab graph boundary. The full Lab lint gate also
 # checks legacy modules outside this integration slice.
 lab-platform-test:
-	$(LAB_RUN) pytest tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py tests/contracts -q
+	$(LAB_RUN) pytest tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py tests/world/test_qss_replay_comparison.py tests/world/test_agreement.py tests/contracts -q
 
 lab-platform-lint:
-	$(LAB_RUN) ruff check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py
-	$(LAB_RUN) ruff format --check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py
+	$(LAB_RUN) ruff check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py src/parc/world/agreement.py src/parc/world/qss_replay_comparison.py tests/world/test_qss_replay_comparison.py
+	$(LAB_RUN) ruff format --check src/parc/lab/runtime.py scripts/platform_lab_runner.py tests/lab/test_runtime_graph.py tests/lab/test_platform_lab_runner.py src/parc/world/agreement.py src/parc/world/qss_replay_comparison.py tests/world/test_qss_replay_comparison.py
 
 lab-platform-verify: lab-platform-lint lab-platform-test
 
