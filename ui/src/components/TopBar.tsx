@@ -22,6 +22,9 @@ export interface TopBarProps {
 
 /** The navigation: plain-text brand, season, race and the knowledge-cut line top-left, ONE glass pill of the four
  * modes top-right, and the help circle. Play, speed and the lap slider live in the Replay controls pill. */
+/** The portal (front door). The brand mark links back to it; override with VITE_PORTAL_URL. */
+const PORTAL_URL = import.meta.env.VITE_PORTAL_URL ?? "http://localhost:5180/";
+
 export function TopBar(p: TopBarProps) {
   const picks = useMemo(() => racePicker(p.races), [p.races]);
   const seasons = seasonsOf(picks);
@@ -30,9 +33,12 @@ export function TopBar(p: TopBarProps) {
     <header className="nav" data-testid="topbar">
       <div className="nav-l">
         <div className="brand">
-          <span className="brand-name">
+          <a className="back-portal" href={PORTAL_URL}>
+            &larr; Back to portal
+          </a>
+          <a className="brand-name" href={PORTAL_URL} title="Back to the Parc Fermé portal">
             PARC FERM&Eacute;<sup>&reg;</sup>
-          </span>
+          </a>
           <span className="brand-sub">Pit Wall Replay</span>
         </div>
         <div className="nav-pick">

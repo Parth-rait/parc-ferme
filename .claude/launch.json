@@ -20,6 +20,24 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "5202", "--bind", "127.0.0.1", "--directory", "C:/Users/NEETI/AppData/Local/Temp/claude/s/603898359351/scratchpad/pitwall-glass"],
       "port": 5202
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "portal", "run", "dev", "--", "--port", "5180", "--strictPort", "--host", "127.0.0.1"],
+      "port": 5180
+    },
+    {
+      "name": "parc-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "site", "run", "dev"],
+      "port": 4173
+    },
+    {
+      "name": "world",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "world", "run", "dev", "--", "-p", "3100"],
+      "port": 3100
     }
   ]
 }

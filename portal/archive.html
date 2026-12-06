@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Archive · Parc Fermé</title>
+    <meta name="description" content="The Parc Fermé engineering archive: the platform, the data, the models, the methods, the results, the workshop and the case studies, each with the source it comes from." />
+    <meta name="theme-color" content="#030507" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>html,body{background:#030507;color-scheme:dark}</style>
+  </head>
+  <body>
+    <div class="atmos" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <a class="mark" href="/">PARC FERMÉ<sup>®</sup></a>
+    <a class="back-portal" href="/">← Back to portal</a>
+
+    <nav class="nav" aria-label="Main">
+      <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="pill">Menu</button>
+      <div id="pill" class="pill"></div>
+    </nav>
+
+    <h1 class="sr-only">Parc Fermé archive</h1>
+
+    <!-- the ring of cards; built in main.ts -->
+    <div class="stage" aria-label="Archive entries">
+      <div class="ring" id="ring"></div>
+    </div>
+
+    <div class="counter" aria-hidden="true"><span data-pos>00</span> / <span data-total>00</span></div>
+
+    <aside class="index-panel" aria-label="Archive index">
+      <h2>Archive</h2>
+      <ul data-filters></ul>
+      <form class="ask" role="search">
+        <ul class="results" data-results></ul>
+        <input id="ask" type="text" placeholder="Search the archive" autocomplete="off" aria-label="Search the archive" />
+      </form>
+    </aside>
+
+    <section class="detail" aria-hidden="true" aria-labelledby="detail-title" role="dialog">
+      <div class="meta" data-meta></div>
+      <div class="frame">
+        <div class="frame-inner" data-media></div>
+        <span class="prov" data-prov></span>
+      </div>
+    </section>
+
+    <noscript><p style="padding:40px">The archive needs JavaScript.</p></noscript>
+    <script type="module" src="/src/archive/main.ts"></script>
+  </body>
+</html>
