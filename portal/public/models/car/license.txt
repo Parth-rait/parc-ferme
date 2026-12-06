@@ -1,0 +1,11 @@
+Model Information:
+* title:	Formula 1 Car Model - 2nd Version
+* source:	https://sketchfab.com/3d-models/formula-1-car-model-2nd-version-338a7c648dbe4880bbbf6d1a0981f5e8
+* author:	Snoozy (https://sketchfab.com/lewis.kerr26)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Formula 1 Car Model - 2nd Version" (https://sketchfab.com/3d-models/formula-1-car-model-2nd-version-338a7c648dbe4880bbbf6d1a0981f5e8) by Snoozy (https://sketchfab.com/lewis.kerr26) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

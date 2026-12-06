@@ -140,7 +140,10 @@ input[type="range"].lap-range { -webkit-appearance: none; appearance: none; heig
 .app.mini .nav::before { opacity: 0.9; }
 .nav-l { pointer-events: auto; display: flex; flex-direction: column; gap: 9px; padding-left: 2px; min-width: 0; }
 .brand { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
-.brand-name { font: 400 12px/1 var(--mono); letter-spacing: 0.16em; color: var(--ink-2); }
+.brand-name { font: 400 12px/1 var(--mono); letter-spacing: 0.16em; color: var(--ink-2); text-decoration: none; }
+a.brand-name:hover { color: var(--periwinkle); }
+.back-portal { align-self: center; display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(8, 10, 14, 0.62); font: 400 10px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; transition: color 0.25s var(--ease), border-color 0.25s var(--ease); }
+.back-portal:hover, .back-portal:focus-visible { color: var(--ink); border-color: var(--periwinkle); }
 .brand-name sup { font-size: 7px; letter-spacing: 0; margin-left: 1px; vertical-align: top; position: relative; top: -1px; }
 .brand-sub { font: 400 10px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3); }
 .nav-pick { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }

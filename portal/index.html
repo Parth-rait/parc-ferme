@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parc Fermé</title>
+    <meta name="description" content="Parc Fermé: a mini F1 strategy team built around a lap-level race simulator. Scroll to drive a lap and open the Pit Wall, the World, the Lab and the archive." />
+    <meta name="theme-color" content="#030507" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>html,body{background:#030507;color-scheme:dark}</style>
+  </head>
+  <body>
+    <!-- preloader -->
+    <div class="loader" role="status" aria-live="polite">
+      <div class="loader-core">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <g class="petals"></g>
+          <circle class="ring" cx="150" cy="150" r="58" />
+          <g class="hatch"></g>
+        </svg>
+        <span class="loader-count"><span data-count>00</span>/12</span>
+      </div>
+      <span class="sr-only">Loading Parc Fermé</span>
+    </div>
+
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="atmos" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <a class="mark" href="#top" data-goto="top">PARC FERMÉ<sup>®</sup></a>
+
+    <nav class="nav" aria-label="Main">
+      <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="pill">Menu</button>
+      <div id="pill" class="pill"></div>
+    </nav>
+
+    <div class="scroll-hint" aria-hidden="true">Scroll<i></i></div>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" aria-label="Parc Fermé">
+        <span class="row"><span class="scramble" data-text="PARC" aria-hidden="true">PARC</span></span>
+        <span class="row"><span class="scramble" data-text="FERMÉ" aria-hidden="true">FERMÉ</span></span>
+      </h1>
+      <div class="copy">
+        <p class="lead">A mini F1 strategy team of AI agents</p>
+        <p>It recommends pit and tyre strategy using only what was known at the time, reviews past calls, and leaves the final call to a person.</p>
+      </div>
+    </section>
+
+    <!-- one checkpoint card per destination, built in main.ts; only the current one is shown -->
+    <div id="cards"></div>
+
+    <div class="rail" aria-hidden="true">
+      <span class="rail-dots" id="rail-dots"></span>
+      <span class="rail-label" id="rail-label">START</span>
+    </div>
+
+    <!-- radio caption for the current leg, built in main.ts -->
+    <div class="radio" id="radio" aria-hidden="true"><span class="radio-tag"><i></i>RADIO</span><span class="radio-line" id="radio-line"></span></div>
+
+    <!-- parc fermé panels, filled in main.ts -->
+    <aside class="park park-left" id="park-left" aria-hidden="true"></aside>
+    <aside class="park park-right" id="park-right" aria-hidden="true"></aside>
+
+    <!-- About overlay, filled in main.ts -->
+    <div class="about" id="about" hidden aria-hidden="true">
+      <div class="about-scrim" data-about-close></div>
+      <div class="about-sheet" role="dialog" aria-modal="true" aria-labelledby="about-title" tabindex="-1"></div>
+    </div>
+
+    <section class="outro" aria-labelledby="outro-title" aria-hidden="true">
+      <div class="outro-inner">
+        <div class="kicker">LAP COMPLETE</div>
+        <h2 id="outro-title">WHERE TO NEXT</h2>
+        <div class="finish-links" id="finish-links"></div>
+        <p class="credit">
+        This work is based on "Yeddah F1 Circuit" (<a href="https://sketchfab.com/3d-models/yeddah-f1-circuit-da6e69cc76de41579a07979de6b8cf69">https://sketchfab.com/3d-models/yeddah-f1-circuit-da6e69cc76de41579a07979de6b8cf69</a>) by luis.adrian.villagrana (<a href="https://sketchfab.com/luis.adrian.villagrana">https://sketchfab.com/luis.adrian.villagrana</a>) licensed under CC-BY-4.0 (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>).
+      </p>
+        <p class="credit">
+        This work is based on "Formula 1 Car Model - 2nd Version" (<a href="https://sketchfab.com/3d-models/formula-1-car-model-2nd-version-338a7c648dbe4880bbbf6d1a0981f5e8">https://sketchfab.com/3d-models/formula-1-car-model-2nd-version-338a7c648dbe4880bbbf6d1a0981f5e8</a>) by Snoozy (<a href="https://sketchfab.com/lewis.kerr26">https://sketchfab.com/lewis.kerr26</a>) licensed under CC-BY-4.0 (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>).
+      </p>
+        <p class="credit">Parc Fermé shows no team branding and no simulator numbers on this page.</p>
+      </div>
+    </section>
+
+    <div class="scroll-track" id="top"></div>
+
+    <noscript><p style="padding:40px">Parc Fermé needs JavaScript for its 3D lap.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
