@@ -52,7 +52,7 @@ import { UpdateReady } from "./UpdateReady";
 /** Parc Fermé: LibreCorsa's online modes (multiplayer, weekly challenge) are not part of the World; the code stays, unused */
 const PARC_FERME_ONLINE = false;
 
-type TitlePanel = "race" | "circuit" | "car" | "conditions" | "garage" | "multiplayer" | "challenge" | "leaderboard" | "display" | "credits" | "request";
+type TitlePanel = "race" | "sim" | "circuit" | "car" | "conditions" | "garage" | "multiplayer" | "challenge" | "leaderboard" | "display" | "credits" | "request";
 
 /**
  * Where the title menu picks up when it comes back: Controls is a screen of its own, and loading a circuit reloads the
@@ -76,6 +76,30 @@ export interface TitleMenuProps extends PauseMenuProps {
   onSelectTrack?: (id: string) => void | Promise<void>;
   /** This week's challenge (only with an online board) */
   challengePanel?: ChallengePanelProps;
+  /** Checksum-verified World HPC replay available in the local run catalogue. */
+  hpcReplay?: {
+    sourceRunId: string;
+    trackId: string;
+    vehicleId: string;
+    driverCode: string;
+    lapNumber: number;
+    lapTimeS: number;
+    runs: Array<{
+      replayId: string;
+      trackId: string;
+      trackLabel: string;
+      sourceRunId: string;
+      driverCode: string;
+      lapNumber: number;
+      lapTimeS: number;
+    }>;
+    selectedReplayId: string;
+    onSelectReplay: (replayId: string) => void;
+    loading: boolean;
+    error?: string;
+    onPlay: () => void;
+    onSelectTrack: () => void;
+  };
 }
 
 const linkClass = "text-lc-chalk underline decoration-lc-keyline underline-offset-2 hover:decoration-lc-chalk";
@@ -370,6 +394,14 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
           },
         ]
       : []),
+    ...(props.hpcReplay ? [{
+      id: "sim",
+      label: "SIM Replay",
+      detail: `World HPC · ${props.hpcReplay.trackId} · MODELLED`,
+      icon: "replay" as const,
+      panel: "sim" as const,
+      run: () => openPanel("sim"),
+    } satisfies MenuItem] : []),
     {
       id: "circuit",
       label: "Circuit",
@@ -616,7 +648,7 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
             {/* Below lg the rail would stack 13 rows above the panel: the panel takes the screen, Close goes back */}
             <nav className="flex flex-col gap-0.5 max-lg:hidden" data-nav-zone="rail" aria-label="Main menu">
               <HeroAction id={drive.id} label={drive.label} onClick={drive.run!} size="slim" />
-              {byId(["race", "multiplayer", "challenge"]).map((item) => row(item, "md", true))}
+              {byId(["race", "sim", "multiplayer", "challenge"]).map((item) => row(item, "md", true))}
               <div aria-hidden className="h-3" />
               {byId(["circuit", "car", "conditions", "garage", "leaderboard", "settings"]).map((item) => row(item, "md", true))}
               <div aria-hidden className="h-3" />
@@ -649,6 +681,36 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
                       onOpenGarage={() => openPanel("car", { fromRace: true })}
                       onStart={onRaceAi}
                     />
+                  ) : null}
+                  {panel === "sim" && props.hpcReplay ? (
+                    <div className="flex max-w-[760px] flex-col gap-5">
+                      <div role="group" aria-label="Available World HPC replays" className="flex flex-wrap gap-2">
+                        {props.hpcReplay.runs.map((run) => (
+                          <Button
+                            key={run.replayId}
+                            size="sm"
+                            variant={run.replayId === props.hpcReplay!.selectedReplayId ? "primary" : "secondary"}
+                            aria-pressed={run.replayId === props.hpcReplay!.selectedReplayId}
+                            onClick={() => props.hpcReplay!.onSelectReplay(run.replayId)}
+                          >
+                            {run.trackLabel} · {run.driverCode} · Lap {run.lapNumber}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <p className="m-0 text-lg font-semibold text-lc-chalk">Verified World HPC lap</p>
+                        <p className="lc-body m-0">Run {props.hpcReplay.sourceRunId} · {props.hpcReplay.driverCode} · Lap {props.hpcReplay.lapNumber} · {props.hpcReplay.lapTimeS.toFixed(3)} s</p>
+                        <p className="lc-body m-0">MODELLED World simulator output. The recorded trajectory is replayed without running vehicle physics or submitting another HPC job.</p>
+                        <p className="lc-body m-0">Recorded vehicle: {props.hpcReplay.vehicleId}. The selected game car is only the display model; playback follows the saved trajectory.</p>
+                        {props.hpcReplay.error ? <p role="status" className="m-0 text-sm text-amber-200">{props.hpcReplay.error}</p> : null}
+                      </div>
+                      <div className="flex flex-wrap gap-3">
+                        <Button onClick={props.hpcReplay.onPlay} disabled={props.hpcReplay.loading}>
+                          {props.hpcReplay.loading ? "Loading replay…" : "Play recorded lap"}
+                        </Button>
+                        {trackId !== props.hpcReplay.trackId ? <Button variant="secondary" onClick={props.hpcReplay.onSelectTrack}>Load {props.hpcReplay.trackId} circuit</Button> : null}
+                      </div>
+                    </div>
                   ) : null}
                   {panel === "circuit" ? (
                     <CircuitBrowser
@@ -713,7 +775,7 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
                   </span>
                   <span aria-hidden className="rounded-full border border-white/50 px-3 py-1 text-[clamp(11px,1.5vh,15px)] font-bold tracking-wider">ENTER</span>
                 </button>
-                {byId(["race", "multiplayer", "challenge"]).map((item) => row(item, "lg"))}
+                {byId(["race", "sim", "multiplayer", "challenge"]).map((item) => row(item, "lg"))}
               </div>
               <div className="flex flex-col gap-3 pt-4 compact:pt-2 short:pt-0">
                 <div className="grid grid-cols-1 gap-1 min-[360px]:grid-cols-2">

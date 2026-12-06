@@ -2,7 +2,7 @@ import "./lab.css";
 import "./lab-summary.css";
 
 type Json = Record<string, any>;
-type CatalogPage = { available: boolean; total: number; limit: number; offset: number; milestones: Record<string, { entries: number; by_kind: Record<string, number> }>; entries: Json[] };
+type CatalogPage = { available: boolean; total: number; limit: number; offset: number; milestones: Record<string, { entries: number; by_kind: Record<string, number> }>; kinds: Record<string, number>; entries: Json[] };
 type GraphCatalog = { schema: string; graphs: Json[]; configuration: Record<string, string>; input_artifacts: Json[] };
 type RunSummary = { run_id: string; kind: string; status: { execution: string; assessment: string; verdict: string }; provenance: { evidence_class: string[]; caveat?: string }; created_at_utc?: string };
 
@@ -152,9 +152,110 @@ async function loadRuns() {
   }
 }
 
+function renderOutputVisuals(contents: Json[], manifest: Json) {
+  const host = $("run-visuals");
+  host.replaceChildren();
+  const content = contents.map((item) => item?.content).find((item) => item?.outputs && typeof item.outputs === "object");
+  if (!content) {
+    host.hidden = true;
+    return;
+  }
+  const outputs = content.outputs as Json;
+  const evidence = manifest.provenance?.evidence_class;
+  const header = document.createElement("div");
+  header.className = "result-visual-heading";
+  const title = document.createElement("h3");
+  title.textContent = content.graph_id === "world_ggv_to_qss" ? "QSS result" : "Registered run result";
+  const source = document.createElement("span");
+  source.textContent = Array.isArray(evidence) ? evidence.join(" · ") : "UNLABELLED OUTPUT";
+  header.append(title, source);
+  host.append(header);
+
+  const metrics = document.createElement("div");
+  metrics.className = "result-metrics";
+  const addMetric = (label: string, value: string) => {
+    const item = document.createElement("div");
+    item.className = "result-metric";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const reading = document.createElement("strong");
+    reading.textContent = value;
+    item.append(name, reading);
+    metrics.append(item);
+  };
+  if (typeof outputs.lap_time_s === "number" && Number.isFinite(outputs.lap_time_s)) {
+    addMetric("LAP TIME · MODELLED", `${outputs.lap_time_s.toFixed(3)} s`);
+  }
+  if (typeof outputs.converged === "boolean") addMetric("SOLVER", outputs.converged ? "CONVERGED" : "NOT CONVERGED");
+  if (typeof outputs.max_lateral_utilisation === "number" && Number.isFinite(outputs.max_lateral_utilisation)) {
+    addMetric("MAX LATERAL UTILISATION", outputs.max_lateral_utilisation.toFixed(4));
+  }
+  if (metrics.childElementCount) host.append(metrics);
+
+  const speed = outputs.speed_mps;
+  if (Array.isArray(speed) && speed.length > 1 && speed.every((value) => typeof value === "number" && Number.isFinite(value))) {
+    const chart = document.createElement("div");
+    chart.className = "result-chart-wrap";
+    const chartLabel = document.createElement("div");
+    chartLabel.className = "chart-label";
+    const chartName = document.createElement("span");
+    chartName.textContent = "SPEED PROFILE";
+    const chartUnits = document.createElement("span");
+    chartUnits.textContent = "ACTUAL REGISTERED OUTPUT · m/s";
+    chartLabel.append(chartName, chartUnits);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 760 250");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "QSS speed profile by solver sample index, in metres per second");
+    const min = Math.min(...speed);
+    const max = Math.max(...speed);
+    const span = Math.max(max - min, 1e-9);
+    const left = 48;
+    const right = 742;
+    const top = 18;
+    const bottom = 205;
+    const axis = document.createElementNS(svg.namespaceURI, "path");
+    axis.setAttribute("d", `M ${left} ${top} V ${bottom} H ${right}`);
+    axis.setAttribute("class", "chart-axis");
+    svg.append(axis);
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    const points = speed.map((value: number, index: number) => {
+      const x = left + (right - left) * index / (speed.length - 1);
+      const y = bottom - (value - min) / span * (bottom - top - 8);
+      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    }).join(" ");
+    path.setAttribute("d", points);
+    path.setAttribute("class", "chart-line");
+    svg.append(path);
+    const minLabel = document.createElementNS(svg.namespaceURI, "text");
+    minLabel.setAttribute("x", "4");
+    minLabel.setAttribute("y", String(bottom));
+    minLabel.setAttribute("class", "chart-tick");
+    minLabel.textContent = `${min.toFixed(1)} m/s`;
+    const maxLabel = document.createElementNS(svg.namespaceURI, "text");
+    maxLabel.setAttribute("x", "4");
+    maxLabel.setAttribute("y", String(top + 4));
+    maxLabel.setAttribute("class", "chart-tick");
+    maxLabel.textContent = `${max.toFixed(1)} m/s`;
+    const xLabel = document.createElementNS(svg.namespaceURI, "text");
+    xLabel.setAttribute("x", String(left));
+    xLabel.setAttribute("y", "232");
+    xLabel.setAttribute("class", "chart-tick");
+    xLabel.textContent = "SAMPLE INDEX (DISTANCE ARRAY NOT EXPORTED)";
+    svg.append(minLabel, maxLabel, xLabel);
+    chart.append(chartLabel, svg);
+    host.append(chart);
+  }
+  host.hidden = false;
+}
+
 async function showRun(runId: string) {
   const detail = $("run-detail");
+  const visuals = $("run-visuals");
   detail.hidden = false;
+  visuals.hidden = true;
+  visuals.replaceChildren();
+  $("empty-run-detail").hidden = true;
   detail.textContent = "Loading run manifest and artifacts…";
   try {
     const [manifest, artifacts] = await Promise.all([
@@ -164,6 +265,7 @@ async function showRun(runId: string) {
     const contents = await Promise.all((artifacts.artifacts ?? []).map((artifact: Json) =>
       request(`/api/v1/artifacts/${encodeURIComponent(artifact.artifact_id)}`),
     ));
+    renderOutputVisuals(contents, manifest);
     detail.textContent = JSON.stringify({ manifest, artifacts: artifacts.artifacts, results: contents }, null, 2);
   } catch (error) {
     detail.textContent = `Could not load run detail: ${String(error)}`;
@@ -181,12 +283,44 @@ async function loadGraphs() {
     $("graph-description").textContent = graph.description;
     const policy = graph.parameters.top_knot_policy;
     const integrator = graph.parameters.integrator;
+    const versionLabel = $("graph-id");
+    if (versionLabel) versionLabel.textContent = `GRAPH / ${graph.graph_id} · V${graph.version}`;
     fillSelect($("top-knot-policy"), policy.choices);
     fillSelect($("qss-integrator"), integrator.choices);
     ($("top-knot-policy") as HTMLSelectElement).value = policy.default;
     ($("qss-integrator") as HTMLSelectElement).value = integrator.default;
+    const functions = $("graph-functions");
+    functions.replaceChildren();
+    (graph.functions ?? []).forEach((fn: Json) => {
+      const chip = document.createElement("span");
+      chip.className = "function-chip";
+      chip.textContent = `${fn.function_id} · v${fn.version}`;
+      functions.append(chip);
+    });
+    const inputs = $("graph-inputs");
+    inputs.replaceChildren();
+    (graphCatalog.input_artifacts ?? []).forEach((artifact: Json) => {
+      const row = document.createElement("div");
+      row.className = "input-evidence";
+      const source = document.createElement("span");
+      source.textContent = artifact.name ?? "INPUT";
+      const evidence = document.createElement("b");
+      const labels = Array.isArray(artifact.evidence_class) ? artifact.evidence_class.join(" · ") : "UNLABELLED";
+      evidence.textContent = labels;
+      const path = document.createElement("span");
+      path.textContent = "SOURCE";
+      const relpath = document.createElement("b");
+      relpath.textContent = artifact.relpath ?? "No source path reported";
+      const hash = document.createElement("span");
+      hash.textContent = "PINNED SHA-256";
+      const digest = document.createElement("b");
+      digest.textContent = artifact.sha256 ?? "Not available";
+      row.append(source, evidence, path, relpath, hash, digest);
+      inputs.append(row);
+    });
     button.disabled = false;
-    message.textContent = "Registered graph ready. Inputs are hash-pinned: a MODELLED World capability fixture and a SYNTHETIC straight-loop track line.";
+    const evidence = (graphCatalog.input_artifacts ?? []).flatMap((item: Json) => item.evidence_class ?? []);
+    message.textContent = `Registered graph ready · ${graph.functions?.length ?? 0} functions · input evidence: ${[...new Set(evidence)].join(" / ") || "not labelled"}.`;
   } catch (error) {
     graphCatalog = null;
     button.disabled = true;
@@ -283,7 +417,7 @@ async function launchGraph() {
       solver: { name: "qss", version: "1", options: { integrator } },
       world_commit: { value: null, reason: "The source World commit is carried by the pinned GGV input." },
       parent_run_id: { value: null, reason: "No parent run" }, created_at_utc: null,
-      notes: "Registered World GGV capability → Lab envelope → QSS graph; uses a synthetic track-line fixture.",
+      notes: `Registered World GGV capability → Lab envelope → QSS graph. Input evidence: ${[...new Set(graphCatalog.input_artifacts.flatMap((item: Json) => item.evidence_class ?? []))].join(" / ") || "not labelled"}.`,
     },
   };
   try {
@@ -314,8 +448,12 @@ async function connect() {
   try {
     await request("/api/v1/health");
     state.textContent = "PLATFORM CONNECTED";
+    state.classList.add("connected");
+    state.classList.remove("offline");
   } catch {
     state.textContent = "START PLATFORM API · 127.0.0.1:8080";
+    state.classList.add("offline");
+    state.classList.remove("connected");
   }
   try {
     const body = await request("/api/v1/systems");
@@ -329,6 +467,8 @@ async function connect() {
     $("world-source-state").textContent = "WORLD STATUS UNAVAILABLE";
   }
 }
+
+$("empty-run-detail").hidden = false;
 
 $("catalog-refresh").addEventListener("click", () => void loadCatalog(true));
 $("catalog-search").addEventListener("input", () => void loadCatalog(true));

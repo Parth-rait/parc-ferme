@@ -1,6 +1,6 @@
 # Phase 0 and Phase 1 completion record
 
-**Scope:** architectural audit and the first Rust-managed Lab graph. Phase 0 is closed. Phase 1 remains open until the corrected HPC wrapper completes successfully; it does not claim World replay, generalized Lab Workbench, production Slurm scheduling or cross-system dataset lineage.
+**Scope:** architectural audit and the first Rust-managed Lab graph. Phase 0 and the first Phase 1 vertical slice are closed, including a clean HPC wrapper run. This does not claim World replay, generalized Lab Workbench, production Slurm scheduling or cross-system dataset lineage.
 
 ## Phase 0 deliverables
 
@@ -45,9 +45,22 @@ The platform and Python graph runner were started together on the Plaksha HPC co
 | Graph result | `world_ggv_to_qss`, converged, `lap_time_s = 16.0` |
 | Evidence labels | `MODELLED` World capability input, `SYNTHETIC` track line; no measured data claimed |
 
-The first batch script invocation exited non-zero in its final checksum assertion because it resolved the artifact path from the repository root instead of the configured outputs root. That path resolution is corrected in `scripts/hpc/platform_vertical_e2e.sbatch`. The corrected wrapper now verifies a second independent run from the saved request, checks that its output bytes and registered checksum match, and saves the run record and artifact manifest. Its clean rerun is currently queued as Slurm job `20377`; Phase 1 remains open until that job exits successfully. The previous live run, API retrieval and direct artifact/database checksum match are evidence of the already-working vertical path, not a substitute for this gate. The Rust suite now also has a focused failed-runtime test asserting `FAILED` run/job states and no registered artifact.
+The first batch script invocation exited non-zero in its final checksum assertion because it resolved the artifact path from the repository root instead of the configured outputs root; that path was corrected. Job `20377` then verified the first live run but failed on its independent reproduction request. Job `20380` identified the cause: the wrapper formatted the second request's header as `Idempotency-Key=...` instead of `Idempotency-Key: ...`. The corrected wrapper passed as Slurm job `20386` with `SKIP_PLATFORM_TESTS=1`; the full Rust suite was not rerun. The focused Rust reproduction test passed separately in job `20378`, and the failed-runtime test had passed in the preceding Rust run.
 
-A fresh World GGV export was not available for this demonstration. The live run therefore proves the registered graph and Rust/Python/artifact integration with explicitly labelled fixture inputs, not ingestion of a newly generated HPC export or replay suitability. A local code test is not evidence that a currently running external Pit Wall endpoint is reachable.
+| Clean wrapper evidence | Verified value |
+|---|---|
+| Slurm wrapper job | `20386`, `COMPLETED`, exit code `0` (56 seconds) |
+| First run/job | `run_01M93GF2PETWGEWWN7HZTA94KB` / `job_01M93GF2PE12PGGHD1YPV606HX`, both `SUCCEEDED` |
+| Independent reproduction run/job | `run_01M93GF3YWTYYXT0C91TSS2R1D` / `job_01M93GF3YWA64TFN3G4Q8ZGTAK`, both `SUCCEEDED` |
+| Artifact | `art_01M93GF313HFH73YSV6Y42HXFD`, 22,198 bytes |
+| Registered and on-disk SHA-256 | `sha256:bac61783c77b65e0ce267951ea57a1f9a028b7e64dafcc97aea5bf8f5283878e` |
+| Reproduction result | Same SHA-256 and identical graph outputs; converged, `lap_time_s = 16.0` |
+| Run assessment | `UNKNOWN`; verdict `NOT_REVIEWED` |
+| Log and evidence directory | `~/f1_phase01_check/logs/platform-e2e-20386.out` and `~/f1_phase01_check/outputs/platform_vertical_e2e_20386/` |
+
+The wrapper compared the saved run configuration and pinned input/configuration hashes with the persisted run record, fetched the registered artifact through the API, hashed the on-disk bytes, and repeated those integrity checks for the independent execution. The evidence labels remain `MODELLED`, `ASSUMED`, and `SYNTHETIC`; this does not demonstrate a fresh World HPC export.
+
+A fresh World GGV export was not available for this demonstration. The live run proves the registered graph and Rust/Python/artifact integration with explicitly labelled fixture inputs, not ingestion of a newly generated HPC export or replay suitability. A local code test is not evidence that a currently running external Pit Wall endpoint is reachable.
 
 ## Remaining work is explicitly outside this closeout
 

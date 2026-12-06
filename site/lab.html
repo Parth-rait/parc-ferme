@@ -3,65 +3,124 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#080d11" />
-    <title>Lab Workspace · Parc Fermé</title>
+    <meta name="theme-color" content="#1c1712" />
+    <meta name="description" content="Halo Spark is the Parc Fermé engineering laboratory: configure registered models, run experiments and inspect traceable results." />
+    <title>Halo Spark · Parc Fermé Laboratory</title>
   </head>
   <body class="lab-page">
+    <div class="lab-stage-shell" aria-hidden="true">
+      <canvas id="lab-stage"></canvas>
+      <div class="stage-hud"><span>LIVE MODEL GRAPH</span><span class="stage-signal"><i></i> THREE.JS / ORBIT</span></div>
+      <div id="lab-scene-fallback" class="scene-fallback" hidden>3D scene unavailable · use the experiment controls below</div>
+    </div>
     <header class="lab-topbar">
-      <a class="lab-brand" href="/">PARC FERMÉ <span>/ LAB</span></a>
-      <nav aria-label="Workspace navigation"><a href="/">Project index</a><a href="#catalog">Results catalog</a><a href="#runs">Platform runs</a></nav>
-      <span id="platform-state" class="connection" role="status">CONNECTING TO PLATFORM</span>
+      <div class="brand-lockup">
+        <a class="lab-brand" href="/" aria-label="Parc Fermé home">PF<span class="brand-dot">·</span></a>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <a class="lab-wordmark" href="#top">HALO SPARK</a>
+      </div>
+      <nav aria-label="Workspace navigation">
+        <a href="#models">MODELS</a><a href="#catalog">DATA</a><a href="#runs">EXPERIMENTS</a>
+      </nav>
+      <div class="topbar-actions">
+        <span id="platform-state" class="connection" role="status"><i></i> CONNECTING</span>
+        <a class="button button-light" href="#models">OPEN WORKBENCH <span aria-hidden="true">↘</span></a>
+      </div>
     </header>
-    <main class="lab-shell">
-      <section class="lab-intro">
-        <p class="eyebrow">INDEPENDENT ENGINEERING DATA WORKSPACE</p>
-        <h1>THE LAB<br /><span>MAKES ITS OWN EVIDENCE.</span></h1>
-        <p>Explore Lab experiments and World simulation results together. Real-world data is an optional comparison source; the Lab runs without it.</p>
-      </section>
 
-      <section class="source-grid" aria-label="Data sources">
-        <article class="source-card source-lab"><span class="source-state" id="lab-source-state">PLATFORM RUNS</span><h2>Lab</h2><p>Controlled mathematical models and synthetic experiments.</p><span class="source-note">INDEPENDENT SOURCE</span></article>
-        <article class="source-card source-world"><span class="source-state" id="world-source-state">WORLD OUTPUTS</span><h2>World</h2><p>Simulator experiments, race exports, and traces.</p><span class="source-note">MODELLED · SOURCE KEPT PER RUN</span></article>
-        <article class="source-card source-real"><span class="source-state">OPTIONAL · NOT REQUIRED</span><h2>Real world</h2><p>Measured data can be added through Track A’s published interface for comparison and calibration.</p><span class="source-note">NO DIRECT PIT WALL DEPENDENCY</span></article>
-      </section>
-
-      <section class="workspace-panel" id="catalog">
-        <div class="section-heading"><div><p class="eyebrow">HISTORICAL EXPERIMENT INDEX</p><h2>Results catalog</h2></div><span id="catalog-total" class="count">LOADING</span></div>
-        <p class="panel-copy">Rows retain the source paths and labels from the generated results catalog. Filters only select entries; they do not recompute experiment metrics.</p>
-        <div id="milestone-summary" class="milestone-summary" aria-label="Catalog entries by milestone"></div>
-        <div class="filters">
-          <label>Search <input id="catalog-search" type="search" placeholder="Run, track, source…" /></label>
-          <label>Milestone <select id="milestone-filter"><option value="">All milestones</option></select></label>
-          <label>Kind <select id="kind-filter"><option value="">All kinds</option></select></label>
-          <button id="catalog-refresh" type="button">Refresh</button>
+    <main class="lab-shell" id="top">
+      <section class="lab-intro" aria-labelledby="hero-title">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-mark"></span> PARC FERMÉ / ENGINEERING LAB · 01—04</p>
+          <h1 id="hero-title">ENGINEER<br />THE <em>UNKNOWN.</em></h1>
+          <div class="hero-bottom">
+            <p>Halo Spark is the engineering workbench behind the simulation. Connect a World capability to a Lab model, run the mathematics, and inspect what the evidence says.</p>
+            <a class="scroll-cue" href="#models"><span>SCROLL TO THE WORKBENCH</span><b>↓</b></a>
+          </div>
         </div>
-        <p id="catalog-message" class="message" role="status"></p>
-        <div class="table-scroll"><table><thead><tr><th>Run / entry</th><th>Milestone</th><th>Kind</th><th>Status</th><th>Evidence</th><th>Source</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
-        <div class="pager"><button id="catalog-prev" type="button">← Previous</button><span id="catalog-page"></span><button id="catalog-next" type="button">Next →</button></div>
+        <div class="hero-caption"><span>WORLD → LAB → EVIDENCE</span><span>SIMULATED OUTPUTS ARE LABELLED</span></div>
       </section>
 
-      <section class="workspace-panel" id="runs">
-        <div class="section-heading"><div><p class="eyebrow">REGISTERED WITH PROVENANCE AND ARTIFACT HASHES</p><h2>Platform runs</h2></div><button id="runs-refresh" type="button">Refresh runs</button></div>
-        <div class="run-launch graph-launch">
-          <div><p class="eyebrow">REGISTERED GRAPH · PYTHON EXECUTION THROUGH RUST</p><h3 id="graph-title">World GGV capability → Lab QSS lap</h3><p id="graph-description">Loading the registered graph and its pinned input hashes…</p>
-            <div class="graph-controls">
-              <label>Top-knot policy <select id="top-knot-policy"></select></label>
-              <label>QSS integrator <select id="qss-integrator"></select></label>
+      <section class="lab-intro-strip" aria-label="Workspace summary">
+        <div><span class="eyebrow">01 / INDEPENDENT SCIENCE</span><p>Lab models run without Pit Wall data.</p></div>
+        <div><span class="eyebrow">02 / WORLD CONNECTION</span><p>Simulator exports enter with provenance.</p></div>
+        <div><span class="eyebrow">03 / REPRODUCIBLE RUNS</span><p>Inputs, versions and output hashes stay attached.</p></div>
+      </section>
+
+      <section class="data-sources" aria-label="Lab data sources">
+        <div class="section-kicker"><span>THE MATERIAL</span><span>01 — 03</span></div>
+        <div class="source-grid">
+          <article class="source-card source-lab"><span class="source-state" id="lab-source-state">CHECKING PLATFORM</span><h2>Lab models</h2><p>Mathematical models and controlled experiments, owned by the Lab.</p><span class="source-note">INDEPENDENT SOURCE</span></article>
+          <article class="source-card source-world"><span class="source-state" id="world-source-state">CHECKING WORLD</span><h2>World simulation</h2><p>Vehicle capability and simulation results, brought in with their original run identity.</p><span class="source-note">MODELLED · SOURCE KEPT PER RUN</span></article>
+          <article class="source-card source-real"><span class="source-state">OPTIONAL INPUT</span><h2>Measured data</h2><p>Real-world data can support comparison and calibration. Halo Spark does not require Pit Wall to run.</p><span class="source-note">MEASURED ONLY WHEN SOURCED</span></article>
+        </div>
+      </section>
+
+      <section class="workbench-section" id="models">
+        <div class="section-kicker"><span>THE WORKBENCH</span><span>01 / CONFIGURE &amp; RUN</span></div>
+        <div class="workbench-heading">
+          <div><p class="eyebrow">REGISTERED MODEL · VERSIONED INPUTS</p><h2>Build an experiment<br /><em>from evidence.</em></h2></div>
+          <p>Choose from the model graph and parameters registered by the platform. Every submission records its input references and configuration; execution stays in the Lab runtime.</p>
+        </div>
+        <article class="workspace-panel graph-panel">
+          <div class="graph-topline"><span class="live-mark"><i></i> EXECUTION GRAPH</span><span id="graph-id" class="graph-id">GRAPH / <code>world_ggv_to_qss</code></span></div>
+          <div class="graph-layout">
+            <div class="graph-story">
+              <p class="eyebrow">WORLD CAPABILITY → LAB SOLVER</p>
+              <h3 id="graph-title">Loading registered graph…</h3>
+              <p id="graph-description" class="graph-description">Reading the live graph catalog from the platform.</p>
+              <div class="graph-flow" aria-label="Execution flow">
+                <div><span>01</span><b>WORLD GGV</b><small>Capability input</small></div><i aria-hidden="true">→</i>
+                <div><span>02</span><b>LAB ENVELOPE</b><small>Validated model</small></div><i aria-hidden="true">→</i>
+                <div><span>03</span><b>QSS SOLVER</b><small>Fixed-line lap</small></div>
+              </div>
+              <div class="registered-functions"><span>REGISTERED FUNCTIONS</span><div id="graph-functions"><small>Loading graph definition…</small></div></div>
+            </div>
+            <div class="graph-config">
+              <div class="config-heading"><span>RUN CONFIGURATION</span><span>GRAPH V1</span></div>
+              <div class="graph-controls">
+                <label>Top-knot policy <select id="top-knot-policy"></select></label>
+                <label>QSS integrator <select id="qss-integrator"></select></label>
+              </div>
+              <div class="graph-inputs"><span>PINNED INPUTS &amp; EVIDENCE</span><div id="graph-inputs"><small>Waiting for graph catalog…</small></div></div>
+              <button id="launch-graph" class="button button-dark" type="button" disabled>SUBMIT EXPERIMENT <span aria-hidden="true">↗</span></button>
+              <p id="graph-message" class="message" role="status">Waiting for platform connection.</p>
             </div>
           </div>
-          <button id="launch-graph" type="button" disabled>Run Lab graph</button>
+        </article>
+        <div class="secondary-experiment">
+          <div><p class="eyebrow">SANDBOX / SYNTHETIC</p><h3>Run the standalone benchmark</h3><p>This allow-listed benchmark uses its bundled synthetic input. It does not call World or Pit Wall.</p></div>
+          <button id="launch-demo" class="button button-outline" type="button">RUN BENCHMARK <span aria-hidden="true">↗</span></button>
         </div>
-        <p id="graph-message" class="message" role="status"></p>
-        <div class="run-launch">
-          <div><p class="eyebrow">ALLOW-LISTED PROGRAM</p><h3>Synthetic Lab benchmark</h3><p>Runs the bundled Lab demo on its synthetic benchmark. It does not call Pit Wall or World, and its output is labelled synthetic/modelled.</p></div>
-          <button id="launch-demo" type="button">Run benchmark</button>
-        </div>
-        <p id="run-message" class="message" role="status"></p>
-        <div class="table-scroll"><table><thead><tr><th>Run ID</th><th>Kind</th><th>Execution</th><th>Assessment</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody id="run-rows"></tbody></table></div>
-        <pre id="run-detail" class="run-detail" hidden></pre>
+        <p id="run-message" class="message run-message" role="status"></p>
       </section>
 
-      <footer class="lab-footer"><span>PARC FERMÉ · LAB WORKSPACE</span><span>SIMULATED OUTPUTS ARE MODELLED · MEASURED DATA IS NEVER INFERRED</span></footer>
+      <section class="workspace-panel catalog-panel" id="catalog">
+        <div class="section-kicker"><span>THE DATA ROOM</span><span>02 / TRACEABLE RESULTS</span></div>
+        <div class="section-heading"><div><p class="eyebrow">HISTORICAL EXPERIMENT INDEX</p><h2>Research archive</h2></div><span id="catalog-total" class="count">LOADING</span></div>
+        <p class="panel-copy">Entries are copied from their source files. Filters narrow the index; values are not recomputed here.</p>
+        <div id="milestone-summary" class="milestone-summary" aria-label="Catalog entries by milestone"></div>
+        <div class="filters">
+          <label>SEARCH <input id="catalog-search" type="search" placeholder="Run, track, source…" /></label>
+          <label>MILESTONE <select id="milestone-filter"><option value="">All milestones</option></select></label>
+          <label>KIND <select id="kind-filter"><option value="">All kinds</option></select></label>
+          <button id="catalog-refresh" class="button button-outline" type="button">REFRESH INDEX</button>
+        </div>
+        <p id="catalog-message" class="message" role="status"></p>
+        <div class="table-scroll"><table><thead><tr><th>RUN / ENTRY</th><th>MILESTONE</th><th>KIND</th><th>STATUS</th><th>EVIDENCE</th><th>SOURCE</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+        <div class="pager"><button id="catalog-prev" class="button button-outline" type="button">← PREVIOUS</button><span id="catalog-page"></span><button id="catalog-next" class="button button-outline" type="button">NEXT →</button></div>
+      </section>
+
+      <section class="workspace-panel runs-panel" id="runs">
+        <div class="section-kicker"><span>THE FLIGHT RECORDER</span><span>03 / EXECUTION HISTORY</span></div>
+        <div class="section-heading"><div><p class="eyebrow">PERSISTED BY THE PLATFORM</p><h2>Experiments</h2></div><button id="runs-refresh" class="button button-outline" type="button">REFRESH RUNS</button></div>
+        <p id="run-list-intro" class="panel-copy">Select an experiment to inspect its manifest, provenance and registered artifacts.</p>
+        <div class="table-scroll"><table><thead><tr><th>RUN ID</th><th>KIND</th><th>EXECUTION</th><th>ASSESSMENT</th><th>VERDICT</th><th>EVIDENCE</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+        <div class="result-console"><div class="console-heading"><span>RUN OUTPUT / MANIFEST / ARTIFACTS</span><span>SHA-256 VERIFIED BY PLATFORM</span></div><div id="run-visuals" class="run-visuals" hidden></div><pre id="run-detail" class="run-detail" hidden></pre><p id="empty-run-detail">Select a run above to load its manifest and artifacts.</p></div>
+      </section>
+
+      <footer class="lab-footer"><a class="footer-brand" href="/">PARC FERMÉ <span>×</span> HALO SPARK</a><span>SIMULATED OUTPUTS ARE MODELLED · MEASURED DATA IS NEVER INFERRED</span><a href="#top">BACK TO TOP ↑</a></footer>
     </main>
     <script type="module" src="/src/lab.ts"></script>
   </body>

@@ -1,0 +1,88 @@
+{
+  "runs": [
+    {
+      "bundle_file": "w6-2a6a2bf842730ceb-ALZ-lap-1.json",
+      "bundle_sha256": "sha256:1a77fb15b473cde9eef619f4ec567c3e5672c5d6fbccde6ec9b886f4f2587fa1",
+      "replay_id": "w6-2a6a2bf842730ceb-ALZ-lap-1",
+      "session": {
+        "available_channels": [
+          "position_m",
+          "yaw_rad",
+          "distance_m",
+          "speed_mps",
+          "throttle_fraction",
+          "brake_fraction",
+          "steering_input",
+          "gear",
+          "engine_rpm"
+        ],
+        "driver_code": "ALZ",
+        "evidence_class": "MODELLED",
+        "lap_number": 1,
+        "lap_time_s": 113.275,
+        "limitations": [
+          "World simulation output is MODELLED, not measured race telemetry.",
+          "Trace sampling is 10 Hz; the game interpolates positions between recorded samples.",
+          "Only channels listed in available_channels are shown as source telemetry."
+        ],
+        "provenance_caveat": "Output of the LibreCorsa-derived World simulator (fictional AI drivers, clear weather, no pit lane, no safety car); it is a model, never evidence about real cars or races.",
+        "race_id": "w-0092afaa5ccf73ac",
+        "sample_interval_s": 0.1,
+        "seed": 9001,
+        "source": "World W6 HPC simulation replay",
+        "source_run_id": "w6-2a6a2bf842730ceb",
+        "source_sha256": {
+          "laps.json": "sha256:209a82060195333a829bb2d1dd83616442ae28280afc0cc1a446b1ee5fdc2e52",
+          "manifest.json": "sha256:dc2e981ca7d2ca889fdd218754161b12a72dc1da9d886bb59c40899bf607b429",
+          "traces/ALZ.json": "sha256:d24f17d6e225cdfb0b5c7dfd075f01c8e26ae46dc7cc365d1bb64e9afdb44406"
+        },
+        "track_id": "catalunya",
+        "vehicle_id": "f12026-car",
+        "world_commit": "70b4bf7fb42e410c91782687f49af1bb3ae0161b"
+      }
+    },
+    {
+      "bundle_file": "w6-b5ed761cc226036d-VRS-lap-1.json",
+      "bundle_sha256": "sha256:99f4c8f79b442fc18ebdb77d92f2fcc4eb340d47c625aba4015416c55871bad6",
+      "replay_id": "w6-b5ed761cc226036d-VRS-lap-1",
+      "session": {
+        "available_channels": [
+          "position_m",
+          "yaw_rad",
+          "distance_m",
+          "speed_mps",
+          "throttle_fraction",
+          "brake_fraction",
+          "steering_input",
+          "gear",
+          "engine_rpm"
+        ],
+        "driver_code": "VRS",
+        "evidence_class": "MODELLED",
+        "lap_number": 1,
+        "lap_time_s": 99.708,
+        "limitations": [
+          "World simulation output is MODELLED, not measured race telemetry.",
+          "Trace sampling is 10 Hz; the game interpolates positions between recorded samples.",
+          "Negative speed noise smaller than 0.01 m/s is clamped to zero; larger reverse-speed traces are rejected.",
+          "Only channels listed in available_channels are shown as source telemetry."
+        ],
+        "provenance_caveat": "Output of the LibreCorsa-derived World simulator (fictional AI drivers, clear weather, no pit lane, no safety car); it is a model, never evidence about real cars or races.",
+        "race_id": "w-27dcc1734ff9a8ed",
+        "sample_interval_s": 0.1,
+        "seed": 9001,
+        "source": "World W6 HPC simulation replay",
+        "source_run_id": "w6-b5ed761cc226036d",
+        "source_sha256": {
+          "laps.json": "sha256:d079cafaa81aa5f194124d72c46d7e58186c242a48ad99f44eab28dcdaad72f4",
+          "manifest.json": "sha256:f9d21e890e17c03ba810e4b6dd04a8ff514f57491d0d2f394240df1db9c5cb5b",
+          "traces/VRS.json": "sha256:09c038265004a0727cd36854b9128a67c5e89f405698fe79f8bc58ed0a9a79ef"
+        },
+        "track_id": "rwanda_official_short",
+        "vehicle_id": "f12026-car",
+        "world_commit": "70b4bf7fb42e410c91782687f49af1bb3ae0161b"
+      }
+    }
+  ],
+  "schema": "parc.world.hpc_replay_catalog/1"
+}

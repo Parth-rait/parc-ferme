@@ -78,10 +78,10 @@ assert len(body["entries"]) == 1 and body["entries"][0].get("id")
 print(f"catalog API: connected; {body['total']} entries; source={sys.argv[2]}")
 PY
 
-"$PY" - "$OUT/request.json" "$SLURM_JOB_ID" "$PL_URL" <<'PY'
+"$PY" - "$OUT/request.json" "$PL_URL" <<'PY'
 import json, secrets, sys, time
 import urllib.request
-destination, job, base = sys.argv[1:]
+destination, base = sys.argv[1:]
 with urllib.request.urlopen(base + "/api/v1/lab/graphs", timeout=10) as response:
     catalog = json.load(response)
 graph = next(item for item in catalog["graphs"] if item["graph_id"] == "world_ggv_to_qss")
@@ -94,7 +94,7 @@ request = {
   "run_request": {
     "schema_version": "1.0", "request_id": "req_" + ulid,
     "run_id": {"value": None, "reason": "Minted by platform"},
-    "external_refs": {"client_job": job}, "kind": graph["kind"],
+    "external_refs": {}, "kind": graph["kind"],
     "engine": {"name": graph["engine"], "version": "1"}, "fidelity": graph["fidelity"],
     "mode": "NOT_APPLICABLE",
     "cut": {"mode": "NOT_APPLICABLE", "event_id": None, "session_id": None, "lap_number": None},
@@ -124,6 +124,37 @@ curl -fsS --noproxy '*' --max-time 10 -X POST "$PL_URL/api/v1/runs" \
 
 RUN_ID=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$OUT/submission.json")
 JOB_ID=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["job_id"])' "$OUT/submission.json")
+"$PY" - "$OUT" "$PL_URL" "$RUN_ID" "$JOB_ID" "$REPO" <<'PY'
+import hashlib, json, pathlib, sys, time, urllib.request
+out, base, run_id, job_id, repo = sys.argv[1:]
+def get(path):
+    with urllib.request.urlopen(base + path, timeout=10) as response:
+        return json.load(response)
+for _ in range(120):
+    run = get("/api/v1/runs/" + run_id)
+    state = run["status"]["execution"]
+    if state in ("SUCCEEDED", "FAILED"):
+        break
+    time.sleep(1)
+assert state == "SUCCEEDED", f"first run finished as {state}: {run}"
+assert run["status"]["assessment"] == "UNKNOWN"
+assert run["status"]["verdict"] == "NOT_REVIEWED"
+assert "MODELLED" in run["provenance"]["evidence_class"]
+assert "SYNTHETIC" in run["provenance"]["evidence_class"]
+artifacts = get("/api/v1/runs/" + run_id + "/artifacts")["artifacts"]
+assert len(artifacts) == 1
+artifact = artifacts[0]
+registered = get("/api/v1/artifacts/" + artifact["artifact_id"])
+actual_hash = hashlib.sha256((pathlib.Path(repo) / "outputs" / artifact["relpath"]).read_bytes()).hexdigest()
+assert registered["sha256"] == artifact["sha256"] == "sha256:" + actual_hash
+job = get("/api/v1/jobs/" + job_id)
+assert job["state"] == "SUCCEEDED"
+json.dump(run, open(pathlib.Path(out) / "run_record.json", "w"), indent=2)
+json.dump({"artifact": artifact, "manifest": registered},
+          open(pathlib.Path(out) / "artifact_manifest.json", "w"), indent=2)
+print(json.dumps({"run_id": run_id, "job_id": job_id, "execution": state,
+                  "artifact_sha256": artifact["sha256"], "stage": "first run verified"}, indent=2))
+PY
 "$PY" - "$OUT/request.json" "$OUT/reproduce_request.json" <<'PY'
 import json, secrets, sys, time
 source, destination = sys.argv[1:]
@@ -135,9 +166,15 @@ request["run_request"]["request_id"] = "req_" + "".join(
 )
 json.dump(request, open(destination, "w"))
 PY
-curl -fsS --noproxy '*' --max-time 10 -X POST "$PL_URL/api/v1/runs" \
-  -H 'Content-Type: application/json' -H "Idempotency-Key=platform-e2e-reproduce-${SLURM_JOB_ID}" \
-  --data-binary "@$OUT/reproduce_request.json" > "$OUT/reproduction_submission.json"
+REPRODUCTION_HTTP_STATUS=$(curl -sS --noproxy '*' --max-time 10 \
+  -o "$OUT/reproduction_submission.json" -w '%{http_code}' -X POST "$PL_URL/api/v1/runs" \
+  -H 'Content-Type: application/json' -H "Idempotency-Key: platform-e2e-reproduce-${SLURM_JOB_ID}" \
+  --data-binary "@$OUT/reproduce_request.json")
+if [ "$REPRODUCTION_HTTP_STATUS" != "202" ]; then
+  echo "Independent reproduction submission returned HTTP $REPRODUCTION_HTTP_STATUS"
+  cat "$OUT/reproduction_submission.json"
+  exit 1
+fi
 
 "$PY" - "$OUT" "$PL_URL" "$RUN_ID" "$JOB_ID" "$REPO" <<'PY'
 import hashlib, json, pathlib, sys, time, urllib.request
@@ -157,6 +194,14 @@ assert run["status"]["verdict"] == "NOT_REVIEWED"
 assert "MODELLED" in run["provenance"]["evidence_class"]
 assert "SYNTHETIC" in run["provenance"]["evidence_class"]
 assert run["kind"] == "lab_qss"
+saved_request = json.load(open(pathlib.Path(out) / "request.json"))["run_request"]
+assert run["parameters"]["graph_id"] == saved_request["scenario"]["native_request"]["graph_id"]
+assert run["parameters"]["graph_version"] == saved_request["scenario"]["native_request"]["graph_version"]
+for name, expected_hash in saved_request["configuration"].items():
+    assert run["config_inputs"][name]["hash"] == expected_hash
+for expected_input in saved_request["inputs"]:
+    assert any(item["relpath"] == expected_input["relpath"] and
+               item["sha256"] == expected_input["sha256"] for item in run["inputs"])
 artifacts = get("/api/v1/runs/" + run_id + "/artifacts")["artifacts"]
 assert len(artifacts) == 1
 artifact = artifacts[0]
@@ -191,9 +236,6 @@ assert "sha256:" + reproduction_hash == reproduction_artifact["sha256"]
 assert reproduction_registered["content"]["outputs"] == registered["content"]["outputs"]
 reproduction_job = get("/api/v1/jobs/" + reproduction_job_id)
 assert reproduction_job["state"] == "SUCCEEDED"
-json.dump(run, open(pathlib.Path(out) / "run_record.json", "w"), indent=2)
-json.dump({"artifact": artifact, "manifest": get("/api/v1/artifacts/" + artifact["artifact_id"])},
-          open(pathlib.Path(out) / "artifact_manifest.json", "w"), indent=2)
 json.dump({"run_id": run_id, "job_id": job_id,
            "execution": state, "assessment": run["status"]["assessment"], "verdict": run["status"]["verdict"],
            "provenance": run["provenance"], "artifact": artifact,

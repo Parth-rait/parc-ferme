@@ -236,6 +236,15 @@ async fn registered_world_ggv_qss_graph_runs_through_platform_and_artifact_is_re
     assert_eq!(run["status"]["assessment"], "UNKNOWN");
     assert_eq!(run["status"]["verdict"], "NOT_REVIEWED");
     assert_eq!(run["inputs"].as_array().unwrap().len(), 2);
+    assert_eq!(run["provenance"]["evidence_class"], json!(["MODELLED", "ASSUMED", "SYNTHETIC"]));
+    assert!(run["provenance"]["native_labels"][0]
+        .as_str().unwrap().contains("checksum-pinned World simulator export"));
+    let registered_inputs = run["inputs"].as_array().unwrap();
+    for expected in graph_catalog["input_artifacts"].as_array().unwrap() {
+        assert!(registered_inputs.iter().any(|actual| {
+            actual["relpath"] == expected["relpath"] && actual["sha256"] == expected["sha256"]
+        }), "run must retain the catalogued input path and checksum: {expected}");
+    }
     assert!(run["output_artifacts"][0]["sha256"]
         .as_str()
         .unwrap()
@@ -248,11 +257,50 @@ async fn registered_world_ggv_qss_graph_runs_through_platform_and_artifact_is_re
     )
     .await;
     let artifact_id = artifacts["artifacts"][0]["artifact_id"].as_str().unwrap();
-    let (status, _, result) =
-        common::get_json(app, &format!("/api/v1/artifacts/{artifact_id}"), None).await;
+    let (status, _, result) = common::get_json(
+        app.clone(),
+        &format!("/api/v1/artifacts/{artifact_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(result["content"]["graph_id"], "world_ggv_to_qss");
     assert!(result["content"]["outputs"]["lap_time_s"].as_f64().unwrap() > 0.0);
+
+    let mut reproduction = graph_request(&graph_catalog);
+    reproduction["run_request"]["request_id"] =
+        json!(parc_ferme_platform::domain::ids::mint("req"));
+    let (status, reproduced) =
+        post_run(app.clone(), "lab-graph-independent-reproduction", reproduction).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{reproduced}");
+    let reproduction_run_id = reproduced["run_id"].as_str().unwrap();
+    let mut reproduction_run = None;
+    for _ in 0..200 {
+        let value = store.get_run(reproduction_run_id).await.unwrap().unwrap();
+        match value["status"]["execution"].as_str() {
+            Some("SUCCEEDED") => {
+                reproduction_run = Some(value);
+                break;
+            }
+            Some("FAILED") => panic!("reproduced graph execution failed: {value}"),
+            _ => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+        }
+    }
+    assert!(
+        reproduction_run.is_some(),
+        "saved graph configuration did not complete a second run"
+    );
+    let (_, _, reproduced_artifacts) = common::get_json(
+        app,
+        &format!("/api/v1/runs/{reproduction_run_id}/artifacts"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        reproduced_artifacts["artifacts"][0]["sha256"],
+        artifacts["artifacts"][0]["sha256"],
+        "independent run of the saved graph configuration must reproduce identical artifact bytes"
+    );
 }
 
 #[tokio::test]

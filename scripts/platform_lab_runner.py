@@ -35,7 +35,9 @@ def sha256(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run_world_ggv_to_qss(top_knot_policy: str, integrator: str) -> dict:
+def run_world_ggv_to_qss(
+    top_knot_policy: str, integrator: str, world_ggv_relpath: str | None = None
+) -> dict:
     catalog = json.loads(GRAPH_CATALOG.read_text(encoding="utf-8"))
     graph = next((item for item in catalog["graphs"] if item["graph_id"] == GRAPH_ID), None)
     if graph is None or graph["version"] != GRAPH_VERSION:
@@ -47,14 +49,34 @@ def run_world_ggv_to_qss(top_knot_policy: str, integrator: str) -> dict:
     ):
         raise GraphValidationError("graph catalog refers to an unregistered Lab function")
 
-    ggv = json.loads(GGV_FIXTURE.read_text(encoding="utf-8"))
+    ggv_path = GGV_FIXTURE
+    if world_ggv_relpath is not None:
+        relative = Path(world_ggv_relpath)
+        if (
+            relative.is_absolute()
+            or ".." in relative.parts
+            or relative.parts[:2] != ("outputs", "world_inputs")
+        ):
+            raise GraphValidationError("registered World GGV path must be under outputs/world_inputs")
+        ggv_path = (ROOT / relative).resolve()
+        if not ggv_path.is_file() or not ggv_path.is_relative_to(ROOT.resolve()):
+            raise GraphValidationError("registered World GGV file is unavailable or outside the repository")
+    ggv = json.loads(ggv_path.read_text(encoding="utf-8"))
+    ggv_manifest = ggv.get("manifest", {})
+    ggv_provenance = ggv_manifest.get("provenance", {})
+    if (
+        ggv_manifest.get("export_kind") != "capability"
+        or ggv_provenance.get("origin") != "world"
+        or ggv_provenance.get("label") != "MODELLED"
+    ):
+        raise GraphValidationError("input must be a World-generated MODELLED GGV capability export")
     track = json.loads(TRACK_FIXTURE.read_text(encoding="utf-8"))
     configuration = {
         "graph_catalog": sha256(GRAPH_CATALOG),
         **{
             name: sha256(ROOT / relpath) for name, relpath in catalog["configuration_files"].items()
         },
-        "world_ggv": sha256(GGV_FIXTURE),
+        "world_ggv": sha256(ggv_path),
         "track_line": sha256(TRACK_FIXTURE),
     }
     graph_request = {
@@ -64,9 +86,9 @@ def run_world_ggv_to_qss(top_knot_policy: str, integrator: str) -> dict:
                 "unit": "World GGV capability schema 1.0",
                 "value": ggv,
                 "provenance": {
-                    "evidence_class": ["MODELLED"],
-                    "source": "contracts/lab/v1/fixtures/world_ggv_capability_v1.json",
-                    "caveat": ggv["manifest"]["provenance"]["caveat"],
+                    "evidence_class": [ggv_provenance["label"]],
+                    "source": world_ggv_relpath or "contracts/lab/v1/fixtures/world_ggv_capability_v1.json",
+                    "caveat": ggv_provenance["caveat"],
                 },
             },
             "track": {
@@ -118,8 +140,8 @@ def run_world_ggv_to_qss(top_knot_policy: str, integrator: str) -> dict:
         "configuration": configuration,
         "inputs": {
             "world_ggv": {
-                "relpath": "contracts/lab/v1/fixtures/world_ggv_capability_v1.json",
-                "sha256": sha256(GGV_FIXTURE),
+                "relpath": world_ggv_relpath or "contracts/lab/v1/fixtures/world_ggv_capability_v1.json",
+                "sha256": sha256(ggv_path),
             },
             "track_line": {
                 "relpath": "contracts/lab/v1/fixtures/synthetic_track_line_v1.json",
@@ -130,7 +152,7 @@ def run_world_ggv_to_qss(top_knot_policy: str, integrator: str) -> dict:
         "nodes": result.nodes,
         "provenance": result.provenance,
         "notes": [
-            "World input is a pinned MODELLED capability export fixture, not real telemetry.",
+            f"World input is a checksum-pinned MODELLED capability export from {world_ggv_relpath or 'the registered fixture'}; it is not real telemetry.",
             "The track line is SYNTHETIC geometry; this execution is not a circuit lap prediction.",
             "QSS is a reduced Lab model; transient World physics are not simulated.",
         ],
@@ -154,6 +176,7 @@ def main() -> None:
         choices=("implicit_trapezoid", "explicit_heun"),
         default="implicit_trapezoid",
     )
+    parser.add_argument("--world-ggv-relpath")
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=False)
@@ -161,7 +184,7 @@ def main() -> None:
         result = run_demo()
         filename = "synthetic_demo_result.json"
     else:
-        result = run_world_ggv_to_qss(args.top_knot_policy, args.integrator)
+        result = run_world_ggv_to_qss(args.top_knot_policy, args.integrator, args.world_ggv_relpath)
         filename = "lab_graph_result.json"
     (args.out_dir / filename).write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"

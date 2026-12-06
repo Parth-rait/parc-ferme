@@ -5,7 +5,7 @@ export type Status = "live" | "accepted" | "in-progress" | "experimental" | "pla
 
 export type Visual =
   | "line" | "trace" | "graph" | "bars" | "machine" | "timeline" | "films" | "helix"
-  | "pitwall" | "agents" | "qwen" | "gates" | "image" | "embed";
+  | "pitwall" | "agents" | "qwen" | "gates" | "architecture" | "image" | "embed";
 
 export type Provenance = "MEASURED" | "MODELLED" | "ILLUSTRATIVE" | "DOCUMENTED" | "SCREENSHOT";
 
@@ -129,7 +129,6 @@ export const ENTRIES: Entry[] = [
     status: "live",
     tint: "steel",
     visual: "machine",
-    embed: { src: "/apps/machine/f1-car.html", title: "mech-v0 car viewer", missing: "web/baseline/mech-v0/f1-car.html" },
     summary: "An interactive car: aero mode, load transfer, power unit, battery and brakes around one lap.",
     body: [
       "mech-v0 is the first, deliberately simple mechanical model, built so the mechanics can be understood before any rigorous model exists.",
@@ -156,15 +155,14 @@ export const ENTRIES: Entry[] = [
     status: "in-progress",
     tint: "green",
     visual: "trace",
-    embed: { src: "/apps/explainers/ers.html", title: "2026 battery explainer", missing: "web/explainers/ers.html" },
     summary: "How a 2026 car harvests and deploys electrical energy around a lap.",
     body: [
-      "The ERS explainer page, embedded unchanged the same way as the car viewer.",
-      "The 2026 ERS-K curves the Lab uses are read from config/rules/2026/fia-section-c-issue-21.yaml.",
+      "The energy view shows the 2026 ERS-K harvest and deployment story across a lap. It is a source-linked explainer, not a battery electrochemistry simulation.",
+      "The 2026 ERS-K limits and rules the Lab uses are read from config/rules/2026/fia-section-c-issue-21.yaml.",
     ],
     source: "explainer page (ers.html) · config/rules/2026",
-    provenance: "ILLUSTRATIVE",
-    provNote: "explainer page",
+    provenance: "DOCUMENTED",
+    provNote: "rules source cited; the visual is illustrative",
   },
   {
     slug: "aero-wind-tunnel",
@@ -189,52 +187,55 @@ export const ENTRIES: Entry[] = [
   {
     slug: "the-laboratory",
     index: "03",
-    title: "The Laboratory",
-    kicker: "Experiment",
+    title: "Halo Spark",
+    kicker: "Mathematical Lab",
     group: "section",
     track: "B",
     status: "live",
-    tint: "violet",
+    tint: "green",
     visual: "trace",
-    summary: "The mathematics: quasi-steady laps, ideal driver, energy deployment and race strategy.",
+    summary: "A mathematical workbench for configuring models, running the GGV → QSS workflow and inspecting traceable results.",
     body: [
-      "The Lab (src/parc/lab) optimises against the World. It holds the 2026 ERS rules, a battery ledger, the g-g-v envelope contract, a fixed-line quasi-steady solver, an ideal-driver transcription, an energy optimal-control problem, a pace model and a seeded race model.",
-      "Until the World is connected, everything runs on synthetic inputs and is labelled SYNTHETIC_DEMO_ONLY.",
+      "Halo Spark is the engineering workspace for mathematical models and controlled experiments. The current vertical slice accepts a registered GGV-to-QSS graph, validates the World capability input, and reports its run, provenance and output artifacts.",
+      "The platform keeps scientific execution in Python and manages submission, lifecycle, checksums and retrieval through Rust. World-generated simulation inputs are labelled as simulated evidence; Pit Wall telemetry is optional.",
     ],
     facts: [
-      ["Implemented", "rules · powertrain · envelope · qss · energy_ocp · pace"],
-      ["Prototype", "ideal_driver · free_trajectory"],
-      ["Baseline", "race"],
+      ["Current graph", "World GGV → validated envelope → QSS"],
+      ["Run manager", "Rust platform"],
+      ["Scientific runtime", "Python"],
     ],
-    links: [{ label: "Code on GitHub", href: `${REPO}/tree/main/src/parc/lab` }],
-    source: "docs/IMPLEMENTATION_STATUS.md",
-    provenance: "ILLUSTRATIVE",
-    provNote: "motion design, not data",
+    links: [
+      { label: "Open Halo Spark", href: "/lab.html", note: "standalone Lab workspace" },
+      { label: "Lab runtime source", href: `${REPO}/tree/main/src/parc/lab` },
+    ],
+    source: "platform/src/application · scripts/platform_lab_runner.py · site/lab.html",
+    provenance: "DOCUMENTED",
+    provNote: "implemented workflow; model outputs remain MODELLED",
   },
   {
     slug: "the-simulation",
     index: "04",
-    title: "The Simulation",
-    kicker: "Evidence",
+    title: "Rust Platform",
+    kicker: "Runs · Jobs · Provenance",
     group: "section",
     track: "B",
     status: "in-progress",
     tint: "amber",
     visual: "gates",
-    summary: "Race runs, HPC race generation and the measured evidence behind every phase gate.",
+    summary: "The shared control plane submits registered work, tracks jobs and records artifacts with provenance.",
     body: [
-      "One run platform carries every engine: World races, Lab surrogates and their comparison. HPC is used for race-corpus generation, scheduled through Slurm.",
-      "The chart is measured: the test counts and criteria verdicts the W0, W1 and W2 gate reports recorded. W2 is ready for the owner's acceptance; it is not yet accepted.",
-      "Race results, the lap-1 incident timeline, circuit accuracy, ideal-lap times and the learning curves join here as charts drawn from the HPC result files once those files are added to the site. Until then, nothing is drawn for them.",
+      "The Rust platform is Parc Fermé's control plane. It accepts registered run requests, applies idempotency, records lifecycle state, and exposes run, job and artifact metadata.",
+      "Scientific calculations remain in Python, vehicle simulation remains in World, and HPC execution remains on Slurm. The platform stores their shared run identity and provenance rather than replacing their runtimes.",
     ],
     facts: [
-      ["W0 tests", "312 passed"],
-      ["W1 tests", "950 passed, 2 skipped, 1 xfailed"],
-      ["HPC results", "Awaiting f1_hpc_results_2026-12-03"],
+      ["API", "Run · job · artifact records"],
+      ["Storage", "SQLite for the current single-machine deployment"],
+      ["Execution", "Python locally · World/HPC adapters"],
     ],
-    source: GATES.source,
-    provenance: "MEASURED",
-    provNote: "from the gate reports in .parc/gates",
+    links: [{ label: "Platform source", href: `${REPO}/tree/main/platform` }],
+    source: "platform/src/application · platform/src/http · platform/src/persistence",
+    provenance: "DOCUMENTED",
+    provNote: "platform capabilities; no live service status implied",
   },
   {
     slug: "the-workshop",
@@ -271,6 +272,35 @@ export const ENTRIES: Entry[] = [
     source: "Films proposal",
     provenance: "ILLUSTRATIVE",
     provNote: "motion design, not data",
+  },
+
+  {
+    slug: "system-architecture",
+    index: "07",
+    title: "System Architecture",
+    kicker: "One platform · independent systems",
+    group: "workshop",
+    status: "in-progress",
+    tint: "steel",
+    visual: "architecture",
+    summary: "How World, Halo Spark, Pit Wall, Rust and HPC exchange runs and evidence while keeping their own responsibilities.",
+    body: [
+      "World owns interactive and headless vehicle simulation. Halo Spark owns scientific model configuration and analysis. Pit Wall owns real-race telemetry workflows and remains optional for Lab and World.",
+      "The Rust platform coordinates registered runs, jobs, artifacts and provenance. Python executes the scientific graph; World executes vehicle simulation; Slurm supplies batch compute. Artifacts retain their source and evidence class across these boundaries.",
+    ],
+    facts: [
+      ["Simulation", "World · interactive, headless and replay"],
+      ["Engineering", "Halo Spark · Python runtime"],
+      ["Control plane", "Rust · run lifecycle and provenance"],
+      ["Compute", "Local execution and Slurm HPC"],
+    ],
+    links: [
+      { label: "Current integration audit", href: `${REPO}/blob/main/docs/INTEGRATION_INTERFACE_AUDIT.md` },
+      { label: "Platform API source", href: `${REPO}/tree/main/platform/src/http` },
+    ],
+    source: "docs/INTEGRATION_INTERFACE_AUDIT.md · platform/src · src/parc/bridge",
+    provenance: "DOCUMENTED",
+    provNote: "architecture description; connection status is not inferred",
   },
 
   // —— The Workshop ——
@@ -504,6 +534,31 @@ export const ENTRIES: Entry[] = [
     provNote: "motion design, not data",
   },
 ];
+
+// The front-door experience deliberately presents these seven destinations only.
+// The searchable archive below continues to hold the wider project record.
+export const HOME_CARD_SLUGS = [
+  "the-world",
+  "the-laboratory",
+  "pit-wall-replay",
+  "the-simulation",
+  "the-machine",
+  "ers-battery",
+  "system-architecture",
+] as const;
+
+export const HOME_CARDS: Entry[] = HOME_CARD_SLUGS.map((slug, i) => {
+  const entry = ENTRIES.find((item) => item.slug === slug);
+  if (!entry) throw new Error(`Missing home card entry: ${slug}`);
+  const card = { ...entry, index: String(i + 1).padStart(2, "0") };
+  if (slug === "the-world") return { ...card, title: "World", kicker: "Simulation · Play", summary: "The interactive and headless vehicle simulation: drive, race, validate and replay World runs." };
+  if (slug === "the-laboratory") return { ...card, title: "Halo Spark", kicker: "Mathematical Lab", summary: "Configure models, run the GGV → QSS workflow and inspect results with provenance." };
+  if (slug === "pit-wall-replay") return { ...card, title: "Pit Wall", kicker: "Real-race analysis", summary: "Inspect permitted telemetry and race decisions through a separate, optional data system." };
+  if (slug === "the-simulation") return { ...card, title: "Platform", kicker: "Rust · Runs · Provenance", summary: "Coordinate registered jobs, run records and artifact lineage across Parc Fermé." };
+  if (slug === "the-machine") return { ...card, title: "The Car", kicker: "Vehicle engineering", group: "case", summary: "Explore the current illustrative vehicle anatomy and its named model assumptions." };
+  if (slug === "ers-battery") return { ...card, title: "The Battery", kicker: "Energy · ERS", group: "case", summary: "Explore the 2026 energy-recovery and deployment explainer." };
+  return { ...card, group: "workshop" };
+});
 
 export const TIMELINE: { phase: string; title: string; date: string; status: Status; note: string; image?: string }[] = [
   { phase: "W0", title: "Repository, fork and reproducible execution", date: "26 Nov 2026", status: "accepted", note: "Pinned LibreCorsa fork running in world/ · 312 tests passed · passed with owner-accepted exceptions", image: "/media/world-home-hub.jpg" },
