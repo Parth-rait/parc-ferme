@@ -14,6 +14,20 @@ npm run dev        # http://localhost:4173
 npm run build      # dist/, with the linked pages copied to dist/apps/
 ```
 
+## The landing page
+
+`index.html` is the landing page: a scroll film after a driver-site layout (an inset rounded film under giant
+condensed type, a gridded paper ground, skewed wipes, pinned horizontal runs, black cards that turn red). It ends in
+four rooms: World (port 3100), Pit Wall (5173), Halo Spark (4175) and Experiments (this site's archive, Lab
+workspace and explainers). The 3D archive that used to be `index.html` is now `front-door.html`, unchanged.
+
+- Code: `src/landing/main.ts` (scroll, pins, overlay), `machine.ts` (the 2026 prototype GLB with streamlines),
+  `rooms.ts` (the four rooms), `landing.css`. Smooth scroll: Lenis (MIT). Type: Antonio and Manrope (OFL).
+- Media in `public/media/landing/` are recordings of our own software (World, Halo Spark, the archive) and a Pit
+  Wall screenshot, each labelled SCREENSHOT on the page; World output is MODELLED. The streamlines are labelled
+  ILLUSTRATIVE. The only figures shown are the gate test counts, read from `GATES` in `src/registry.ts`.
+- No asset, font or logo of the reference site is used.
+
 ## How it moves
 
 - Scroll drives the camera down a world tree: a trunk of stacked chrome hubs with winglet ribs, iridescent leaves

@@ -143,6 +143,57 @@ function drawGraph(ctx: Ctx, w: number, h: number, t: number, c: [number, number
   });
 }
 
+function drawArchitecture(ctx: Ctx, w: number, h: number, t: number, c: [number, number, number]) {
+  grid(ctx, w, h, c, 44);
+  const nodes = [
+    { name: "WORLD", sub: "SIMULATION", x: .18, y: .25, tint: [110, 205, 190] as [number, number, number] },
+    { name: "HALO SPARK", sub: "ENGINEERING UI", x: .5, y: .17, tint: [186, 165, 224] as [number, number, number] },
+    { name: "RUST PLATFORM", sub: "RUNS · JOBS · PROVENANCE", x: .5, y: .52, tint: [216, 188, 114] as [number, number, number] },
+    { name: "PYTHON", sub: "LAB RUNTIME", x: .82, y: .27, tint: [133, 182, 137] as [number, number, number] },
+    { name: "HPC / SLURM", sub: "QUEUE VISIBILITY", x: .82, y: .72, tint: [131, 170, 194] as [number, number, number] },
+    { name: "PIT WALL", sub: "READ-ONLY CHECK", x: .18, y: .76, tint: [198, 154, 130] as [number, number, number] },
+  ];
+  const links: [number, number, boolean][] = [[0, 2, false], [1, 2, false], [2, 3, false], [3, 2, false], [2, 4, true], [5, 2, true]];
+  links.forEach(([a, b, optional], i) => {
+    const from = nodes[a];
+    const to = nodes[b];
+    const x1 = from.x * w, y1 = from.y * h, x2 = to.x * w, y2 = to.y * h;
+    ctx.save();
+    ctx.setLineDash(optional ? [5, 6] : []);
+    ctx.strokeStyle = rgba(optional ? [193, 173, 132] : c, optional ? .36 : .48);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+    const phase = (t * .18 + i * .19) % 1;
+    ctx.fillStyle = rgba(optional ? [218, 188, 116] : [236, 243, 228], .85);
+    ctx.beginPath();
+    ctx.arc(x1 + (x2 - x1) * phase, y1 + (y2 - y1) * phase, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  nodes.forEach((node) => {
+    const x = node.x * w, y = node.y * h;
+    const pulse = .5 + .5 * Math.sin(t * 1.2 + node.x * 8);
+    ctx.fillStyle = rgba(node.tint, .08 + pulse * .05);
+    ctx.strokeStyle = rgba(node.tint, .88);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x - 72, y - 24, 144, 48, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(239,243,231,.94)";
+    ctx.font = '12px "Share Tech Mono", monospace';
+    ctx.fillText(node.name, x, y - 3);
+    ctx.fillStyle = rgba(node.tint, .88);
+    ctx.font = '8px "Share Tech Mono", monospace';
+    ctx.fillText(node.sub, x, y + 11);
+  });
+}
+
 function drawBars(ctx: Ctx, w: number, h: number, t: number, c: [number, number, number]) {
   grid(ctx, w, h, c, 40);
   const r = rng(7);
@@ -593,6 +644,7 @@ export function drawVisual(canvas: HTMLCanvasElement, kind: Visual, t: number, t
     case "helix": drawHelix(ctx, w, h, t, c); break;
     case "films": drawFilms(ctx, w, h, t, c); break;
     case "timeline": drawTimeline(ctx, w, h, t, c); break;
+    case "architecture": drawArchitecture(ctx, w, h, t, c); break;
     case "machine": drawMachine(ctx, w, h, t, c); break;
     case "agents": drawAgents(ctx, w, h, t, c); break;
     case "qwen": drawQwen(ctx, w, h, t, c); break;

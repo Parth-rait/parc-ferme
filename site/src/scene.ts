@@ -170,7 +170,23 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
         gl_FragColor = vec4(vColor, a*a*vAlpha);
       }`,
   });
-  function cloud(n: number, fn: (i: number, r: () => number) => [number, number, number, number, THREE.Color], parent: THREE.Object3D = scene) {
+  const blossomMat = dustMat.clone();
+  blossomMat.fragmentShader = /* glsl */ `
+    varying vec3 vColor; varying float vAlpha;
+    void main(){
+      vec2 p = (gl_PointCoord - 0.5) * 2.0;
+      float a = atan(p.y, p.x);
+      float r = length(p);
+      float petals = 0.34 + 0.12 * cos(a * 5.0);
+      float flower = 1.0 - smoothstep(petals - 0.12, petals + 0.08, r);
+      float core = exp(-dot(p, p) * 18.0);
+      float glow = exp(-dot(p, p) * 2.2) * 0.26;
+      vec3 color = mix(vColor, vec3(1.0, 0.88, 0.93), core * 0.85);
+      gl_FragColor = vec4(color, (flower + glow) * vAlpha);
+    }`;
+  blossomMat.needsUpdate = true;
+
+  function cloud(n: number, fn: (i: number, r: () => number) => [number, number, number, number, THREE.Color], parent: THREE.Object3D = scene, material: THREE.Material = dustMat) {
     const pos = new Float32Array(n * 3);
     const size = new Float32Array(n);
     const seed = new Float32Array(n);
@@ -189,7 +205,7 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
     g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
     g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
     g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-    const pts = new THREE.Points(g, dustMat);
+    const pts = new THREE.Points(g, material);
     pts.frustumCulled = false;
     parent.add(pts);
     return pts;
@@ -249,6 +265,7 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
   const aura = new THREE.Group(); // leaves and blossoms round the trunk drift slowly on their own
   scene.add(tree);
   const palette = [0xa58bff, 0x5fe3d4, 0xff7e9d, 0xf1b54b, 0x8fb7ff, 0x7fe0a3].map((c) => new THREE.Color(c));
+  const blossomPalette = [0xff86b5, 0xffb4cc, 0xffdbe7, 0xf4a8ff].map((c) => new THREE.Color(c));
   const leafMat = chrome.clone();
   leafMat.color.set(0xb8c0c8);
   leafMat.roughness = 0.16;
@@ -269,6 +286,9 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
   leafGeo.scale(0.9, 0.22, 2.4);
 
   const cards: CSS3DObject[] = [];
+  type LeafParticle = { y: number; radius: number; angle: number; phase: number; size: number; band: number };
+  let leafMesh: THREE.InstancedMesh | null = null;
+  let leafParticles: LeafParticle[] = [];
   const count = () => Math.max(1, cards.length);
   let grownFor = "";
   let rootY = ARCHIVE.y0 - 8;
@@ -326,13 +346,18 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
     // leaves: iridescent shards in three spiral bands winding down the trunk
     const nLeaf = Math.round(len * (reduced ? 7 : 18));
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, nLeaf);
+    leafMesh = leaves;
+    leafParticles = [];
     for (let i = 0; i < nLeaf; i++) {
       const y = top - 0.4 - rnd() * (len - 3);
       const band = Math.floor(rnd() * 3);
       const a = y * 0.55 + band * 2.094 + gauss() * 0.5;
       const r = 0.7 + Math.abs(gauss()) * 0.8;
+      const size = 0.35 + rnd() * 0.6;
+      const phase = rnd() * Math.PI * 2;
+      leafParticles.push({ y, radius: r, angle: a, phase, size, band });
       e.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28);
-      leaves.setMatrixAt(i, m4.compose(v.set(Math.cos(a) * r, y + gauss() * 0.3, Math.sin(a) * r), q.setFromEuler(e), sc.setScalar(0.35 + rnd() * 0.6)));
+      leaves.setMatrixAt(i, m4.compose(v.set(Math.cos(a) * r, y + gauss() * 0.3, Math.sin(a) * r), q.setFromEuler(e), sc.setScalar(size)));
       leaves.setColorAt(i, palette[(band * 2 + (rnd() < 0.3 ? 1 : 0)) % palette.length]);
     }
     aura.add(leaves);
@@ -342,13 +367,13 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
       const y = top - 0.3 - rnd() * (len - 2.5);
       const a = y * 0.55 + Math.floor(rnd() * 3) * 2.094 + 0.6 + gauss() * 0.4;
       const r = 0.9 + rnd() * 1.9;
-      return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, s: 0.22 + rnd() * 0.45, c: palette[Math.floor(rnd() * palette.length)] };
+      return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, s: 0.22 + rnd() * 0.45, c: blossomPalette[Math.floor(rnd() * blossomPalette.length)] };
     });
     cloud(clusters.length * (reduced ? 28 : 40), (i, r) => {
       const k = clusters[i % clusters.length];
       const g = () => r() + r() + r() - 1.5;
       return [k.x + g() * k.s * 2, k.y + g() * k.s * 1.6, k.z + g() * k.s * 2, 0.25 + r() * r() * 1.1, k.c];
-    }, aura);
+    }, aura, blossomMat);
     cloud(Math.round(len * (reduced ? 16 : 45)), (i, r) => {
       const a = r() * Math.PI * 2;
       const rr = 1.3 + Math.pow(r(), 1.4) * 8;
@@ -376,15 +401,15 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
         );
         tree.add(new THREE.Mesh(new THREE.TubeGeometry(twig, 20, 0.018, 5), chrome));
       }
-      const main = palette[i % palette.length];
-      const second = palette[(i + 2) % palette.length];
+      const main = blossomPalette[i % blossomPalette.length];
+      const second = blossomPalette[(i + 2) % blossomPalette.length];
       for (let j = 0; j < (reduced ? 40 : 110); j++) {
         const t = 0.3 + Math.pow(rnd(), 0.6) * 0.7;
         const p0 = curve.getPoint(t);
         bloom.push([p0.x + gauss() * 0.55, p0.y + gauss() * 0.4, p0.z + gauss() * 0.55, 0.25 + rnd() * rnd() * 1.2, rnd() < 0.72 ? main : second]);
       }
     }
-    cloud(bloom.length, (i) => bloom[i], tree);
+    cloud(bloom.length, (i) => bloom[i], tree, blossomMat);
 
     // roots: spreading out from under the last card
     for (let j = 0; j < 7; j++) {
@@ -503,6 +528,11 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
   let spinVel = 0;
   const cardPos = new THREE.Vector3();
   const toCam = new THREE.Vector3();
+  const leafPos = new THREE.Vector3();
+  const leafEuler = new THREE.Euler();
+  const leafQuat = new THREE.Quaternion();
+  const leafScale = new THREE.Vector3();
+  const leafMatrix = new THREE.Matrix4();
   const mouse = new THREE.Vector2();
   const mouseS = new THREE.Vector2();
   addEventListener("pointermove", (e) => {
@@ -543,6 +573,24 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
     cardGroup.rotation.y = ringCfg().front - s * ARCHIVE.turn;
     tree.rotation.y = cardGroup.rotation.y;
     aura.rotation.y = reduced ? 0 : time * 0.025;
+    if (leafMesh && !reduced) {
+      for (let i = 0; i < leafParticles.length; i++) {
+        const leaf = leafParticles[i];
+        const flow = time * 0.42 + leaf.phase + leaf.y * 0.16;
+        const orbit = Math.sin(flow) * 0.24;
+        const angle = leaf.angle + time * 0.08 + orbit * 0.22;
+        leafPos.set(
+          Math.cos(angle) * (leaf.radius + orbit),
+          leaf.y + Math.sin(flow * 0.72) * 0.18,
+          Math.sin(angle) * (leaf.radius + orbit),
+        );
+        leafEuler.set(Math.sin(flow) * 0.24, angle + leaf.band * 2.094, Math.cos(flow * 0.8) * 0.3);
+        leafQuat.setFromEuler(leafEuler);
+        leafScale.setScalar(leaf.size);
+        leafMesh.setMatrixAt(i, leafMatrix.compose(leafPos, leafQuat, leafScale));
+      }
+      leafMesh.instanceMatrix.needsUpdate = true;
+    }
     const archiveVis = span(p, P.heroOut + 0.02, P.archiveIn) * (1 - span(p, P.archiveOut, P.archiveOut + 0.05));
     cards.forEach((c, i) => {
       const el = c.element as HTMLElement;
@@ -560,6 +608,7 @@ export function createStage(canvas: HTMLCanvasElement, cssHost: HTMLElement, red
     });
 
     (dustMat.uniforms.uTime as { value: number }).value = time;
+    (blossomMat.uniforms.uTime as { value: number }).value = time;
     backdropMat.uniforms.uTime.value = time;
     backdropMat.uniforms.uArch.value = span(p, P.heroOut, P.archiveIn);
     if (bloom) bloom.strength = 0.28 + 0.14 * span(p, P.archiveIn - 0.04, P.archiveIn);

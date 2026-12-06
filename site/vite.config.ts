@@ -51,6 +51,12 @@ export default defineConfig({
   // three.js is most of the bundle; one chunk is fine for a single page
   build: {
     chunkSizeWarningLimit: 800,
-    rollupOptions: { input: { index: resolve(__dirname, "index.html"), lab: resolve(__dirname, "lab.html") } },
+    rollupOptions: {
+      input: {
+        index: resolve(__dirname, "index.html"), // the landing page
+        "front-door": resolve(__dirname, "front-door.html"), // the 3D archive index, formerly index.html
+        lab: resolve(__dirname, "lab.html"),
+      },
+    },
   },
 });
