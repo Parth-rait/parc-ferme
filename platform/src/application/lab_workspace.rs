@@ -141,6 +141,17 @@ pub fn catalog_page(path: &std::path::Path, query: &CatalogQuery) -> Result<Valu
 /// are resolved below the repository root and returned with byte hashes so clients can submit an
 /// immutable input reference without sending file paths or data to the executor.
 pub fn graph_catalog(repo_dir: &std::path::Path) -> Result<Value, CatalogError> {
+    let world_ggv = std::env::var_os("PLATFORM_WORLD_GGV_REL_PATH").map(PathBuf::from);
+    graph_catalog_with_world_input(repo_dir, world_ggv.as_deref())
+}
+
+/// Build the public graph catalog with an operator-registered World GGV export. The configured
+/// path is deliberately restricted to ignored runtime data under outputs/world_inputs; callers
+/// cannot nominate paths through the HTTP request.
+pub fn graph_catalog_with_world_input(
+    repo_dir: &std::path::Path,
+    world_ggv_relpath: Option<&std::path::Path>,
+) -> Result<Value, CatalogError> {
     let catalog_rel = std::path::Path::new("contracts/lab/v1/graph_catalog.json");
     let catalog_path = contained_file(repo_dir, catalog_rel)?;
     let metadata = std::fs::metadata(&catalog_path)
@@ -158,6 +169,51 @@ pub fn graph_catalog(repo_dir: &std::path::Path) -> Result<Value, CatalogError> 
         return Err(CatalogError::Corrupt(
             "graph catalog has an unsupported schema".into(),
         ));
+    }
+    if let Some(relative) = world_ggv_relpath {
+        let components: Vec<_> = relative.components().collect();
+        if relative.is_absolute()
+            || components.len() < 3
+            || components[0] != std::path::Component::Normal("outputs".as_ref())
+            || components[1] != std::path::Component::Normal("world_inputs".as_ref())
+            || components
+                .iter()
+                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+        {
+            return Err(CatalogError::Invalid(
+                "PLATFORM_WORLD_GGV_REL_PATH must name a file below outputs/world_inputs".into(),
+            ));
+        }
+        let source_path = contained_file(repo_dir, relative)?;
+        let source_bytes = std::fs::read(&source_path)
+            .map_err(|err| CatalogError::Unavailable(err.to_string()))?;
+        let source: Value = serde_json::from_slice(&source_bytes)
+            .map_err(|err| CatalogError::Corrupt(format!("World GGV export is invalid JSON: {err}")))?;
+        if source.pointer("/manifest/export_kind").and_then(Value::as_str) != Some("capability")
+            || source.pointer("/manifest/provenance/origin").and_then(Value::as_str) != Some("world")
+            || source.pointer("/manifest/provenance/label").and_then(Value::as_str) != Some("MODELLED")
+            || source.pointer("/manifest/world_commit").and_then(Value::as_str).is_none()
+            || source.get("envelope").and_then(Value::as_object).is_none()
+        {
+            return Err(CatalogError::Corrupt(
+                "registered World GGV must be a World capability export labelled MODELLED".into(),
+            ));
+        }
+        let graphs = root
+            .get_mut("graphs")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| CatalogError::Corrupt("graphs must be an array".into()))?;
+        let graph = graphs
+            .iter_mut()
+            .find(|graph| graph["graph_id"] == "world_ggv_to_qss")
+            .ok_or_else(|| CatalogError::Corrupt("registered World GGV graph is missing".into()))?;
+        let input = graph["inputs"]
+            .as_array_mut()
+            .and_then(|inputs| inputs.iter_mut().find(|input| input["name"] == "world_ggv"))
+            .ok_or_else(|| CatalogError::Corrupt("registered World GGV input is missing".into()))?;
+        input["relpath"] = json!(relative.to_string_lossy());
+        input["evidence_class"] = json!(["MODELLED"]);
+        input["description"] = json!("Fresh World-generated GGV capability export registered from HPC output; simulator output, not measured telemetry.");
     }
     let graph_list = root
         .get("graphs")

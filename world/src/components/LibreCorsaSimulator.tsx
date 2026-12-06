@@ -47,6 +47,8 @@ import { SIM_REALISM_FLAGS, type SimRealism } from "@/lib/sim/sim-realism";
 import type { SessionConditions } from "@/lib/sim/weather";
 import { getTrackInfo, TRACKS } from "@/lib/track-registry";
 import { F1TelemetryHud } from "@/components/F1TelemetryHud";
+import { parseHpcReplayBundle, sampleHpcReplay, type HpcReplayBundle } from "@/lib/sim/hpc-replay";
+import { withBasePath } from "@/lib/base-path";
 import { roomFromUrl } from "@/lib/net/invite-room";
 import { CAMERA_MODES, nextCameraMode } from "@/lib/render/camera-modes";
 import { saveTyreSetup } from "@/lib/sim/tyre-setup";
@@ -154,6 +156,27 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
   const containerRef = useRef<HTMLDivElement | null>(null);
   /** The drive on the mounted circuit: the scene, the car and the frame loop (created once the container exists) */
   const [session, setSession] = useState<DriveSession | null>(null);
+  const [hpcReplayEntries, setHpcReplayEntries] = useState<Array<{ replay_id: string; session: HpcReplayBundle["session"] }>>([]);
+  const [selectedHpcReplayId, setSelectedHpcReplayId] = useState<string>();
+  const [hpcReplayBundle, setHpcReplayBundle] = useState<HpcReplayBundle | null>(null);
+  const [hpcReplayLoading, setHpcReplayLoading] = useState(false);
+  const [hpcReplayError, setHpcReplayError] = useState<string>();
+  useEffect(() => {
+    let alive = true;
+    fetch(withBasePath("/sim-runs/catalog.json"), { cache: "no-store" })
+      .then((response) => { if (!response.ok) throw new Error("Replay catalogue unavailable"); return response.json(); })
+      .then((body: { runs?: Array<{ replay_id: string; session: HpcReplayBundle["session"] }> }) => {
+        if (!alive || !Array.isArray(body.runs)) return;
+        setHpcReplayEntries(body.runs);
+        setSelectedHpcReplayId((current) =>
+          body.runs!.some((entry) => entry.replay_id === current)
+            ? current
+            : (body.runs!.find((entry) => entry.session.track_id === trackId) ?? body.runs![0])?.replay_id
+        );
+      })
+      .catch(() => { if (alive) setHpcReplayEntries([]); });
+    return () => { alive = false; };
+  }, []);
 
   const track = useMemo(() => getActiveTrackData(1200), []);
   /** The chosen car, and the vehicle model it drives on */
@@ -339,6 +362,56 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
     [session, getTrackEnv, clearSessionState, setPhase]
   );
 
+  /** Swaps the player's car (the run starts over with it); the player's own pick goes through handleChangeCar */
+  const changeCar = useCallback(
+    (next: CarId) => {
+      session?.unlockAudio();
+      if (next === carIdRef.current) return;
+      carIdRef.current = next;
+      setCarId(next);
+      vehicleModelRef.current = carPhysics(next);
+      setVehicleModel(vehicleModelRef.current);
+      saveCarChoice(next);
+      session?.setCar(next);
+    },
+    [session]
+  );
+  const selectedHpcReplay = hpcReplayEntries.find((entry) => entry.replay_id === selectedHpcReplayId)
+    ?? hpcReplayEntries.find((entry) => entry.session.track_id === trackId)
+    ?? hpcReplayEntries[0];
+  const playHpcReplay = useCallback(async () => {
+    if (!selectedHpcReplay) return;
+    setHpcReplayError(undefined);
+    if (trackId !== selectedHpcReplay.session.track_id) {
+      setHpcReplayError(`Load the ${selectedHpcReplay.session.track_id} circuit before playing this run.`);
+      return;
+    }
+    if (session?.race.kind === "mp") {
+      setHpcReplayError("Exit the multiplayer session before starting a replay.");
+      return;
+    }
+    setHpcReplayLoading(true);
+    try {
+      const response = await fetch(withBasePath(`/sim-runs/${encodeURIComponent(selectedHpcReplay.replay_id)}.json`), { cache: "no-store" });
+      if (!response.ok) throw new Error("Replay bundle unavailable or checksum verification failed.");
+      const parsed = parseHpcReplayBundle(await response.json());
+      if (parsed.bundle.replay_id !== selectedHpcReplay.replay_id || parsed.bundle.session.track_id !== trackId || parsed.bundle.session.vehicle_id !== selectedHpcReplay.session.vehicle_id) {
+        throw new Error("Replay metadata does not match the selected catalogue entry and circuit.");
+      }
+      setHpcReplayBundle(parsed.bundle);
+      startSession({ kind: "practice" });
+      session?.startHpcReplay(parsed.frames);
+    } catch (error) {
+      setHpcReplayBundle(null);
+      setHpcReplayError(error instanceof Error ? error.message : "Replay could not be loaded.");
+    } finally {
+      setHpcReplayLoading(false);
+    }
+  }, [selectedHpcReplay, trackId, startSession, session]);
+  useEffect(() => {
+    if (hpcReplayBundle && !replayUi.active) setHpcReplayBundle(null);
+  }, [hpcReplayBundle, replayUi.active]);
+
   /**
    * The multiplayer race ends here: the host aborted it (the manager already knows), or the player left it
    * (`tellManager`). Driving goes on, alone.
@@ -406,20 +479,6 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
     saveChassisSetup(vehicleModelRef.current, next);
   }, [session]);
 
-  /** Swaps the player's car (the run starts over with it); the player's own pick goes through handleChangeCar */
-  const changeCar = useCallback(
-    (next: CarId) => {
-      session?.unlockAudio();
-      if (next === carIdRef.current) return;
-      carIdRef.current = next;
-      setCarId(next);
-      vehicleModelRef.current = carPhysics(next);
-      setVehicleModel(vehicleModelRef.current);
-      saveCarChoice(next);
-      session?.setCar(next);
-    },
-    [session]
-  );
   /** The car picker: the car is fixed for a multiplayer race (its start picks one the class allows) */
   const handleChangeCar = useCallback(
     (next: CarId) => {
@@ -1453,6 +1512,32 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
   }, [handleBackToLobby, handleJoinRace]);
 
   const menuProps = {
+    hpcReplay: selectedHpcReplay ? {
+      sourceRunId: selectedHpcReplay.session.source_run_id,
+      trackId: selectedHpcReplay.session.track_id,
+      vehicleId: selectedHpcReplay.session.vehicle_id,
+      driverCode: selectedHpcReplay.session.driver_code,
+      lapNumber: selectedHpcReplay.session.lap_number,
+      lapTimeS: selectedHpcReplay.session.lap_time_s,
+      runs: hpcReplayEntries.map((entry) => {
+        const info = getTrackInfo(entry.session.track_id);
+        return {
+          replayId: entry.replay_id,
+          trackId: entry.session.track_id,
+          trackLabel: `${info.name} · ${info.layout}`,
+          sourceRunId: entry.session.source_run_id,
+          driverCode: entry.session.driver_code,
+          lapNumber: entry.session.lap_number,
+          lapTimeS: entry.session.lap_time_s,
+        };
+      }),
+      selectedReplayId: selectedHpcReplay.replay_id,
+      onSelectReplay: (replayId: string) => { setSelectedHpcReplayId(replayId); setHpcReplayError(undefined); },
+      loading: hpcReplayLoading,
+      error: hpcReplayError,
+      onPlay: () => void playHpcReplay(),
+      onSelectTrack: () => { if (onSelectTrack) void onSelectTrack(selectedHpcReplay.session.track_id); },
+    } : undefined,
     telemetry,
     settings,
     onChangeSettings: handleChangeSettings,
@@ -1627,6 +1712,26 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
       ) : null}
 
       {phase === "driving" ? (
+        <>
+        {hpcReplayBundle && replayUi.active ? (() => {
+          const frame = sampleHpcReplay(hpcReplayBundle, replayUi.timeS);
+          const channels = new Set(hpcReplayBundle.session.available_channels);
+          return (
+            <aside aria-label="World HPC replay telemetry" className="pointer-events-none fixed left-4 top-4 z-30 max-w-[min(420px,calc(100vw-2rem))] rounded-xl border border-white/20 bg-black/75 p-4 text-white shadow-xl backdrop-blur">
+              <p className="m-0 text-xs font-bold tracking-[0.16em] text-lime-300">MODELLED · WORLD HPC REPLAY</p>
+              <p className="mt-1 mb-3 text-sm">{hpcReplayBundle.session.track_id} · {hpcReplayBundle.session.source_run_id} · {hpcReplayBundle.session.driver_code} · lap {hpcReplayBundle.session.lap_number}</p>
+              <div className="grid grid-cols-3 gap-x-5 gap-y-2 text-sm">
+                {channels.has("speed_mps") && frame.speed_mps !== undefined ? <span>Speed <b>{(frame.speed_mps * 3.6).toFixed(0)} km/h</b></span> : null}
+                {channels.has("gear") && frame.gear !== undefined ? <span>Gear <b>{frame.gear}</b></span> : null}
+                {channels.has("engine_rpm") && frame.engine_rpm !== undefined ? <span>RPM <b>{Math.round(frame.engine_rpm)}</b></span> : null}
+                {channels.has("throttle_fraction") && frame.throttle_fraction !== undefined ? <span>Throttle <b>{Math.round(frame.throttle_fraction * 100)}%</b></span> : null}
+                {channels.has("brake_fraction") && frame.brake_fraction !== undefined ? <span>Brake <b>{Math.round(frame.brake_fraction * 100)}%</b></span> : null}
+                {channels.has("steering_input") && frame.steering_input !== undefined ? <span>Steer <b>{frame.steering_input.toFixed(2)}</b></span> : null}
+              </div>
+              <p className="mt-3 mb-0 max-w-[380px] text-xs text-white/75">{hpcReplayBundle.session.provenance_caveat}</p>
+            </aside>
+          );
+        })() : null}
         <F1TelemetryHud
           {...menuProps}
           seatPanel={seatPanel}
@@ -1726,7 +1831,7 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
                   onSeek: (timeS: number) => session?.replaySeek(timeS),
                   onSpeed: (speed: number) => session?.replaySpeed(speed),
                   onCycleCamera: cycleCamera,
-                  onExit: () => session?.exitReplay(),
+                  onExit: () => { session?.exitReplay(); setHpcReplayBundle(null); },
                   exitKeyLabel: settings.keys.replay[0] ? keyLabel(settings.keys.replay[0]) : "T",
                 }
               : null
@@ -1743,6 +1848,7 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
               : null
           }
         />
+        </>
       ) : null}
 
       {phase === "title" ? (

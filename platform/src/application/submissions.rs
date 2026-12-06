@@ -28,6 +28,7 @@ struct GraphRun {
     integrator: String,
     configuration: BTreeMap<String, String>,
     inputs: Vec<ArtifactRef>,
+    world_ggv_relpath: String,
     world_commit: String,
 }
 
@@ -314,10 +315,15 @@ fn graph_run(
         ));
     }
     let world_input = expected_inputs
-        .iter()
-        .find(|input| input.relpath.ends_with("world_ggv_capability_v1.json"))
+        .first()
         .ok_or_else(|| SubmitError::Corrupt("registered World GGV input is missing".into()))?;
-    let source_path = config.repo_dir.join(&world_input.relpath);
+    let repo_root = config.repo_dir.canonicalize()
+        .map_err(|err| SubmitError::Invalid(format!("platform repository is unavailable: {err}")))?;
+    let source_path = config.repo_dir.join(&world_input.relpath).canonicalize()
+        .map_err(|err| SubmitError::Invalid(format!("World GGV input unavailable: {err}")))?;
+    if !source_path.starts_with(&repo_root) || !source_path.is_file() {
+        return Err(SubmitError::Invalid("registered World GGV path is outside the repository".into()));
+    }
     let source: Value = serde_json::from_slice(
         &std::fs::read(&source_path)
             .map_err(|err| SubmitError::Invalid(format!("World GGV input unavailable: {err}")))?,
@@ -333,6 +339,7 @@ fn graph_run(
             "World GGV source commit is invalid".into(),
         ));
     }
+    let world_ggv_relpath = world_input.relpath.clone();
     Ok(GraphRun {
         graph_id: graph_id.to_owned(),
         graph_version: graph_version.to_owned(),
@@ -340,6 +347,7 @@ fn graph_run(
         integrator,
         configuration: expected_configuration,
         inputs: expected_inputs,
+        world_ggv_relpath,
         world_commit,
     })
 }
@@ -376,7 +384,7 @@ fn graph_manifest(
         kind: RunKind::LabQss,
         mode: Mode::NotApplicable,
         team_id: null_ref("No team is assigned to the Lab graph run."),
-        vehicle_config_id: null_ref("The registered World GGV fixture carries its source configuration hash."),
+        vehicle_config_id: null_ref("The World GGV export carries source configuration hashes; no promoted vehicle configuration record is registered."),
         track_version_id: null_ref("The graph input is synthetic geometry, not a registered circuit."),
         request_id: ValueWithReason { value: Some(request_id.into()), reason: None },
         parent_run_id: null_ref("This standalone Lab graph run has no parent run."),
@@ -411,7 +419,7 @@ fn graph_manifest(
         provenance: Provenance {
             evidence_class: vec![EvidenceClass::Modelled, EvidenceClass::Assumed, EvidenceClass::Synthetic],
             native_labels: vec![
-                "MODELLED: World GGV capability input is a pinned simulator export fixture, not measured telemetry.".into(),
+                format!("MODELLED: World GGV capability input is a checksum-pinned World simulator export at {} (not measured telemetry).", graph.world_ggv_relpath),
                 "ASSUMED: The GGV-to-envelope adapter applies its declared combined-demand convention.".into(),
                 "SYNTHETIC: Track geometry is a straight-loop fixture, not a circuit.".into(),
             ],
@@ -422,10 +430,10 @@ fn graph_manifest(
         finished_at_utc: None,
         limitations: vec![
             "The track line is a synthetic loop and the result is not a real circuit lap prediction.".into(),
-            "The GGV input is a pinned World-generated fixture, not a newly submitted HPC export.".into(),
+            format!("World GGV source commit: {}.", graph.world_commit),
             "The output is a reduced Lab model result; validation in transient World physics is not part of this run.".into(),
         ],
-        notes: "Registered World GGV capability -> Lab envelope -> QSS fixed-line graph execution.".into(),
+        notes: "Registered World GGV capability -> Lab envelope -> QSS fixed-line graph execution. The synthetic straight-loop track remains an explicit demonstration input.".into(),
     };
     manifest.validate().map_err(SubmitError::Corrupt)?;
     Ok(manifest)
@@ -499,6 +507,8 @@ pub async fn submit(
                     graph.top_knot_policy,
                     "--integrator".into(),
                     graph.integrator,
+                    "--world-ggv-relpath".into(),
+                    graph.world_ggv_relpath,
                 ],
                 "lab_graph_result.json".to_owned(),
             )

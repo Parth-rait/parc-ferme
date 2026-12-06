@@ -56,7 +56,7 @@ import { PodiumDirector } from "@/lib/render/podium-shot";
 import { GhostPlayer, LapRecorder } from "@/lib/sim/lap-recorder";
 import { ReplayBuffer } from "@/lib/sim/replay-buffer";
 import { GHOST_CAR_COLOR, steerAngleOf, steerNormOf, wheelRpmAtSpeed, wheelRpmOf } from "@/lib/sim/car-pose";
-import { lapConditionsNow, type LapRecording, type LapSummaryData, type ReplayCarState } from "@/lib/sim/lap-types";
+import { lapConditionsNow, type LapRecording, type LapSummaryData, type ReplayCarState, type ReplayFrame } from "@/lib/sim/lap-types";
 import { buildTelemetryPacket } from "@/lib/input/telemetry-out";
 import { touchInput } from "@/lib/input/touch-input";
 import { createRainFx, RAIN_VISOR_LAYER } from "@/lib/render/rain-fx";
@@ -382,6 +382,8 @@ export class DriveSession {
   readonly enterVr: () => void;
   /** Opens the instant replay a moment back, paused, or closes it */
   readonly toggleReplay: () => void;
+  /** Starts an externally sourced, precomputed replay using the existing World renderer and replay controls. */
+  readonly startHpcReplay: (frames: readonly ReplayFrame[]) => void;
   /** Leaves the replay: the drawn car goes back to the live pose */
   readonly exitReplay: () => void;
   /** polish:B the podium shot after a race, and the overlay's view of it */
@@ -549,6 +551,22 @@ export class DriveSession {
     let runId = 0;
     /** The instant replay: the recording, and where it is shown from while open */
     const replay: ReplayState = { buffer: new ReplayBuffer({ maxSeconds: 90, hz: 30 }), active: false, playing: true, timeS: 0, speed: 1 };
+    this.startHpcReplay = (frames) => {
+      if (disposed || frames.length < 2 || raceNow().kind === "mp") return;
+      exitReplay();
+      replay.buffer.clear();
+      replay.buffer = new ReplayBuffer({ maxSeconds: Math.max(90, frames[frames.length - 1].t - frames[0].t + 2), hz: 30 });
+      for (const frame of frames) replay.buffer.push(frame.t, frame.cars);
+      if (replay.buffer.durationS < 1) return;
+      replaySaved.pos.copy(physics.worldPosition);
+      replaySaved.quat.copy(physics.worldQuaternion);
+      replay.active = true;
+      replay.playing = true;
+      replay.speed = 1;
+      replay.timeS = replay.buffer.startS;
+      cameraRig.reset();
+      setReplayUi({ active: true, timeS: replay.timeS, startS: replay.buffer.startS, endS: replay.buffer.endS, playing: true, speed: 1 });
+    };
     /** The time trial being driven, and the tyre the player had on before it */
     let timeTrial: TimeTrialRules | null = null;
     let ownCompound: TireCompound | null = null;

@@ -1,7 +1,9 @@
 mod common;
 
 use parc_ferme_platform::adapters::{self, AdapterConfig};
-use parc_ferme_platform::application::lab_workspace::LabWorkspaceConfig;
+use parc_ferme_platform::application::lab_workspace::{
+    graph_catalog_with_world_input, LabWorkspaceConfig,
+};
 use parc_ferme_platform::application::submissions::SubmissionConfig;
 use parc_ferme_platform::http::routes::build_router_with_configs;
 use serde_json::json;
@@ -81,4 +83,33 @@ async fn graph_catalog_publishes_registered_graph_and_pinned_input_hashes() {
         assert!(input["sha256"].as_str().unwrap().starts_with("sha256:"));
         assert!(input["size_bytes"].as_u64().unwrap() > 0);
     }
+}
+
+#[test]
+fn graph_catalog_registers_only_a_world_modelled_ggv_artifact_below_outputs() {
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let suffix = ulid::Ulid::new().to_string();
+    let relpath = PathBuf::from("outputs/world_inputs")
+        .join(&suffix)
+        .join("ggv_capability.json");
+    let source = repo.join(&relpath);
+    std::fs::create_dir_all(source.parent().unwrap()).unwrap();
+    std::fs::copy(
+        repo.join("contracts/lab/v1/fixtures/world_ggv_capability_v1.json"),
+        &source,
+    )
+    .unwrap();
+
+    let body = graph_catalog_with_world_input(&repo, Some(&relpath)).unwrap();
+    let ggv = &body["input_artifacts"][0];
+    assert_eq!(ggv["relpath"], relpath.to_string_lossy().as_ref());
+    assert_eq!(ggv["evidence_class"][0], "MODELLED");
+    assert_eq!(body["configuration"]["world_ggv"], ggv["sha256"]);
+
+    let outside = PathBuf::from("../outside/ggv_capability.json");
+    assert!(graph_catalog_with_world_input(&repo, Some(&outside)).is_err());
+    std::fs::remove_dir_all(source.parent().unwrap()).unwrap();
 }

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#11100e" />
+    <meta name="description" content="Halo Spark is a motorsport engineering lab for simulation models, experiments and evidence." />
+    <title>Halo Spark — Engineering, in motion</title>
+  </head>
+  <body>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <header class="nav">
+      <a class="wordmark" href="#home" aria-label="Halo Spark home"><span class="halo-mark">H</span><span>HALO<br/><b>SPARK</b></span></a>
+      <nav aria-label="Main navigation"><a href="#lab">THE LAB</a><a href="#data">DATA ROOM</a><a href="#about">METHOD</a><a href="#experiments">WORKBENCH</a></nav>
+      <div class="nav-right"><span class="connection"><i></i><b id="connection-state">DEMO MODE</b></span><button class="nav-button" data-scroll="#experiments">OPEN WORKBENCH <span>↗</span></button><button id="menu-toggle" class="menu-toggle" aria-label="Open navigation">☰</button></div>
+    </header>
+
+    <main id="home">
+      <section class="hero">
+        <div class="hero-meta"><span>PARC FERMÉ / ENGINEERING ENVIRONMENT</span><span>INDEPENDENT LAB · 01—04</span></div>
+        <div class="hero-content">
+          <div class="hero-copy"><p class="eyebrow"><i></i> MATHEMATICS MEETS MOTION</p><h1>MAKE<br/>THE <em>MODEL.</em></h1><p class="hero-deck">A motorsport engineering lab for building models, running experiments and finding out where prediction meets the track.</p><div class="hero-actions"><button class="button button-cream" data-scroll="#experiments">ENTER THE WORKBENCH <span>↓</span></button><button class="text-button" data-scroll="#data">EXPLORE THE EVIDENCE <span>↘</span></button></div></div>
+          <div class="hero-readout"><div class="readout-head"><span>WORLD / 2026 PROTOTYPE</span><span class="live-dot">● LIVE SCENE</span></div><div class="readout-line"><span>MODEL SOURCE</span><b>WORLD GGV EXPORT</b></div><div class="readout-line"><span>EVIDENCE CLASS</span><b>MODELLED</b></div><div class="readout-line"><span>CAPABILITY KNOTS</span><b id="knot-count">—</b></div><div class="readout-line"><span>WORLD RUN</span><b>CATALUNYA · 113.275 S</b></div><div class="readout-foot">DRAG TO ORBIT · SCROLL TO EXPLORE</div><div class="scene-controls"><button id="motion-toggle" aria-pressed="false">Ⅱ &nbsp; PAUSE MOTION</button><span class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></span></div></div>
+        </div>
+        <div class="hero-bottom"><span>01 / RESEARCH IS A SPORT</span><span class="scroll-indicator">SCROLL TO ENTER <b>↓</b></span><span>VEHICLE PHYSICS · OPTIMISATION · EVIDENCE</span></div>
+      </section>
+
+      <section id="lab" class="manifesto section-pad">
+        <div class="section-index"><span>01 — THE IDEA</span><span>MODEL → EXPERIMENT → EVIDENCE</span></div>
+        <div class="manifesto-grid"><p class="eyebrow">THE ENGINEERING WORKBENCH BEHIND THE SIMULATION</p><h2>Not another<br/>dashboard. A place<br/>to <em>find the limit.</em></h2><div class="manifesto-aside"><p>Halo Spark turns simulation output into a research workflow. Start with a capability envelope from World. Change the assumptions. Run the model. Keep the evidence attached to the answer.</p><span>LAB IS INDEPENDENT OF PIT WALL.<br/>WORLD DATA IS LABELLED AS SIMULATED.</span></div></div>
+      </section>
+
+      <section id="data" class="data-section section-pad">
+        <div class="section-index"><span>02 — THE EVIDENCE</span><span>WORLD → LAB</span></div>
+        <div class="section-title"><div><p class="eyebrow">A REAL INPUT, FROM YOUR SIMULATOR</p><h2>Start with what<br/>the car <em>can do.</em></h2></div><p class="title-aside">This capability export came from the World simulator. Every plot below is rendered from the checked-in source artifact, not a decorative illustration.</p></div>
+        <div class="evidence-panel">
+          <div class="evidence-top"><div><span class="tag tag-modelled">MODELLED · WORLD SIMULATOR</span><h3>Vehicle capability envelope</h3><p>2026 prototype · steady-state lateral and longitudinal limits</p></div><div class="evidence-id"><span>CONTEXT HASH</span><b id="context-hash">Loading evidence…</b></div></div>
+          <div class="evidence-grid"><div class="chart-card"><div class="chart-heading"><span>LATERAL CAPABILITY BY SPEED</span><span>aᵧ / m·s⁻²</span></div><canvas id="ggv-chart" aria-label="World modelled lateral acceleration capability plotted by speed"></canvas><div class="chart-legend"><span><i class="legend-dot copper"></i> WORLD CAPABILITY</span><span><i class="legend-dot pale"></i> NO STEADY POINT</span></div></div><div class="evidence-stats"><div class="stat"><span>PEAK LATERAL</span><b id="peak-lateral">—</b><small>at the valid speed knot</small></div><div class="stat"><span>VALID KNOTS</span><b id="valid-knots">—</b><small>of <span id="total-knots">—</span> exported samples</small></div><div class="stat"><span>WORLD REPLAY</span><b>113.275<span class="unit"> s</span></b><small>w6-2a6a2bf842730ceb · 1,132 frames</small></div><div class="stat-note">This is simulated engineering evidence. It is not real-car telemetry.</div></div></div>
+          <div class="hash-line"><span>SHA-256 · SOURCE ARTIFACT</span><code id="source-hash">Verifying…</code><span id="verification-state">CHECKING</span></div>
+        </div>
+      </section>
+
+      <section id="about" class="method-section section-pad"><div class="section-index"><span>03 — THE METHOD</span><span>RESEARCH WITH RECEIPTS</span></div><div class="method-grid"><div><p class="eyebrow">THE RULES OF THE ROOM</p><h2>Every answer<br/>has a <em>source.</em></h2></div><div class="method-list"><article><span>01</span><div><h3>World owns simulation</h3><p>Vehicle behaviour is generated in the World simulator. Lab consumes versioned outputs; it does not rewrite the physics engine.</p></div></article><article><span>02</span><div><h3>Models stay visible</h3><p>Assumptions, graph functions, parameters and source hashes travel with the result.</p></div></article><article><span>03</span><div><h3>Evidence keeps its label</h3><p>MODELLED, SYNTHETIC and MEASURED stay distinct. A simulation never becomes real telemetry through presentation.</p></div></article></div></div></section>
+
+      <section id="experiments" class="experiment-section section-pad">
+        <div class="section-index"><span>04 — THE WORKBENCH</span><span>CONFIGURE · EXECUTE · INSPECT</span></div>
+        <div class="section-title">
+          <div><p class="eyebrow">GGV → QSS · CONFIGURABLE SCREENING EXAMPLE</p><h2>Change one thing.<br/>See what <em>moves.</em></h2></div>
+          <p class="title-aside">Change vehicle assumptions, track shape and objective. The local screening model recalculates against the valid World GGV samples.</p>
+        </div>
+        <div class="experiment-layout">
+          <article class="experiment-controls" aria-labelledby="workbench-config-title">
+            <div class="panel-cap"><span id="workbench-config-title">MODEL CONFIGURATION</span><span>WORLD GGV → SCREENING MODEL</span></div>
+            <div class="control-group">
+              <label for="track-length">SEGMENT LENGTH <output id="length-output" for="track-length">1,200 m</output></label>
+              <input id="track-length" aria-describedby="length-help" type="range" min="800" max="5000" step="100" value="1200"/><div class="range-labels"><span>800 m</span><span>5,000 m</span></div>
+              <small class="control-help" id="length-help">Sets the representative segment distance used for the time estimate.</small>
+            </div>
+            <div class="control-group">
+              <label for="grip-scale">GRIP SCALE <output id="grip-output" for="grip-scale">100%</output></label>
+              <input id="grip-scale" aria-describedby="grip-help" type="range" min="80" max="110" step="1" value="100"/><div class="range-labels"><span>LOWER</span><span>HIGHER</span></div>
+              <small class="control-help" id="grip-help">Scales lateral capacity from the World GGV input.</small>
+            </div>
+            <div class="control-group">
+              <label for="vehicle-mass">VEHICLE MASS <output id="mass-output" for="vehicle-mass">800 kg</output></label>
+              <input id="vehicle-mass" aria-describedby="mass-help" type="range" min="650" max="950" step="10" value="800"/><div class="range-labels"><span>650 kg</span><span>950 kg</span></div>
+              <small class="control-help" id="mass-help">Changes the screening model’s load and acceleration assumptions.</small>
+            </div>
+            <div class="control-group">
+              <label for="downforce-scale">DOWNFORCE SCALE <output id="downforce-output" for="downforce-scale">100%</output></label>
+              <input id="downforce-scale" aria-describedby="downforce-help" type="range" min="60" max="140" step="1" value="100"/><div class="range-labels"><span>60%</span><span>140%</span></div>
+              <small class="control-help" id="downforce-help">Changes the speed-dependent grip adjustment.</small>
+            </div>
+            <div class="control-group">
+              <label for="drag-scale">DRAG SCALE <output id="drag-output" for="drag-scale">100%</output></label>
+              <input id="drag-scale" aria-describedby="drag-help" type="range" min="60" max="140" step="1" value="100"/><div class="range-labels"><span>60%</span><span>140%</span></div>
+              <small class="control-help" id="drag-help">Higher drag reduces candidate speed and raises the energy proxy.</small>
+            </div>
+            <div class="control-group">
+              <label for="track-profile">TRACK PROFILE</label>
+              <select id="track-profile" aria-describedby="track-help"><option value="balanced">Balanced</option><option value="high_speed">High speed</option><option value="technical">Technical</option></select>
+              <small class="control-help" id="track-help">Chooses a representative curvature pattern; this is not a real circuit.</small>
+            </div>
+            <div class="control-group">
+              <label for="objective">OBJECTIVE</label>
+              <select id="objective" aria-describedby="objective-help"><option value="lap_time">Minimum segment time</option><option value="energy">Lower energy proxy</option></select>
+              <small class="control-help" id="objective-help">The energy setting uses a conservative target speed.</small>
+            </div>
+            <div class="control-group">
+              <label for="top-knot">MISSING KNOT POLICY</label>
+              <select id="top-knot" aria-describedby="knot-policy-help"><option value="cap_at_last_valid">Cap at last valid knot</option><option value="reject">Reject missing high-speed region</option></select>
+              <small class="control-help" id="knot-policy-help">Choose whether missing GGV samples stop the example.</small>
+            </div>
+            <div class="example-row"><span>LOAD EXAMPLE</span><button type="button" data-example="balanced" disabled>BALANCED</button><button type="button" data-example="high_speed" disabled>HIGH SPEED</button><button type="button" data-example="energy" disabled>ENERGY</button></div>
+            <div class="control-actions"><button class="button button-copper" id="preview-run" disabled>RUN SCREENING MODEL <span>↗</span></button><button class="button button-outline" id="submit-platform" disabled>SUBMIT REGISTERED QSS <span>⇧</span></button></div>
+            <p class="mode-note" id="execution-note"><b>SCREENING MODEL</b> uses a representative 64-sample segment and checked World GGV data. It is not a registered QSS solver or a real circuit prediction. Rust currently accepts only its registered graph parameters.</p>
+          </article>
+          <article class="results-panel" aria-labelledby="workbench-result-title">
+            <div class="panel-cap"><span id="workbench-result-title">EXPERIMENT OUTPUT</span><span id="result-status" class="result-status">READY</span></div>
+            <div class="result-head"><span id="result-kind">LOCAL SCREENING EXAMPLE</span><b id="result-time">—<small> s</small></b><span id="result-caption">Adjust a control or load an example to see its effect.</span></div>
+            <div class="result-plot-wrap"><div class="plot-label"><span>SPEED PROFILE</span><span>m·s⁻¹ / SAMPLE POSITION</span></div><canvas id="speed-chart" aria-label="Calculated screening model speed profile"></canvas></div>
+            <div class="result-metrics"><div><span>MAX SPEED</span><b id="max-speed">—</b></div><div><span>MEAN SPEED</span><b id="mean-speed">—</b></div><div><span>ENERGY PROXY</span><b id="energy-index">—</b></div></div>
+            <div id="result-message" class="result-message" role="status" aria-live="polite">Your output and assumptions will be summarized here.</div>
+          </article>
+        </div>
+      </section>
+      <footer class="footer"><a class="wordmark" href="#home"><span class="halo-mark">H</span><span>HALO<br/><b>SPARK</b></span></a><span>AN ENGINEERING ENVIRONMENT BY PARC FERMÉ</span><a href="#home">RETURN TO TOP ↑</a></footer>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div class="story-progress" aria-hidden="true"><span id="story-progress-fill"></span><small id="story-progress-label">01 / THE MODEL</small></div>
+    <div class="scene-caption" aria-live="polite"><span id="scene-stage">01 / ASSEMBLED SYSTEM</span><b id="scene-description">World vehicle · simulation context</b></div>
+    <div id="loader" class="loader"><span class="loader-ring"></span><span>PREPARING THE SIMULATION ENVIRONMENT</span><b id="loader-state">LOADING VEHICLE MODEL</b></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

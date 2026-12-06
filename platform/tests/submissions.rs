@@ -236,6 +236,15 @@ async fn registered_world_ggv_qss_graph_runs_through_platform_and_artifact_is_re
     assert_eq!(run["status"]["assessment"], "UNKNOWN");
     assert_eq!(run["status"]["verdict"], "NOT_REVIEWED");
     assert_eq!(run["inputs"].as_array().unwrap().len(), 2);
+    assert_eq!(run["provenance"]["evidence_class"], json!(["MODELLED", "ASSUMED", "SYNTHETIC"]));
+    assert!(run["provenance"]["native_labels"][0]
+        .as_str().unwrap().contains("checksum-pinned World simulator export"));
+    let registered_inputs = run["inputs"].as_array().unwrap();
+    for expected in graph_catalog["input_artifacts"].as_array().unwrap() {
+        assert!(registered_inputs.iter().any(|actual| {
+            actual["relpath"] == expected["relpath"] && actual["sha256"] == expected["sha256"]
+        }), "run must retain the catalogued input path and checksum: {expected}");
+    }
     assert!(run["output_artifacts"][0]["sha256"]
         .as_str()
         .unwrap()

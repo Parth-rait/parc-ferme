@@ -1,0 +1,106 @@
+/* Keep the technical labels readable when the demo is presented at 67–72% zoom. */
+.nav nav a,
+.connection,
+.nav-button,
+.hero-meta,
+.hero-bottom,
+.readout-head,
+.readout-line,
+.readout-foot,
+.section-index,
+.tag,
+.evidence-id,
+.chart-heading,
+.chart-legend,
+.hash-line,
+.panel-cap,
+.control-group label,
+.range-labels,
+.result-head > span,
+.plot-label,
+.result-metrics,
+.result-message,
+.method-list > article > span,
+.footer > span,
+.footer > a:last-child,
+.loader,
+.loader b,
+.hero-actions .button,
+.text-button {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.connection,
+.readout-head,
+.readout-line,
+.section-index,
+.tag,
+.chart-heading,
+.chart-legend,
+.hash-line,
+.panel-cap,
+.control-group label,
+.range-labels,
+.result-head > span,
+.plot-label,
+.result-metrics,
+.result-message,
+.method-list > article > span,
+.footer > span,
+.footer > a:last-child,
+.loader,
+.loader b,
+.hero-actions .button,
+.text-button {
+  letter-spacing: .055em;
+}
+
+.connection { font-size: 14px; }
+.hero-meta, .hero-bottom { font-size: 14px; }
+.eyebrow { font-size: 16px; line-height: 1.5; }
+.readout-head, .readout-line, .readout-line b, .readout-foot { font-size: 14px; }
+.section-index, .tag, .evidence-id, .chart-heading, .chart-legend, .hash-line { font-size: 14px; }
+.panel-cap { font-size: 14px; }
+.control-group label { font-size: 16px; line-height: 1.45; gap: 12px; }
+.control-group label output { flex: 0 0 auto; }
+.range-labels { font-size: 14px; color: #b8aea0; }
+.control-help { display: block; margin-top: 8px; font-size: 17px; line-height: 1.55; color: #d0c6b8; }
+.control-group select { font-size: 17px; }
+.example-row > span, .example-row button { font-size: 14px; }
+.control-actions .button { font-size: 14px; line-height: 1.45; }
+.mode-note { font-size: 15px; line-height: 1.65; color: #c7bdaf; }
+.mode-note b { font-size: 14px; }
+.result-head > span:first-child, .result-head > span:last-child { font-size: 15px; line-height: 1.5; }
+.plot-label { font-size: 14px; }
+.result-metrics span { font-size: 14px; line-height: 1.45; }
+.result-message { font-size: 15px; line-height: 1.6; }
+.title-aside, .manifesto-aside p, .method-list p { font-size: 17px; line-height: 1.7; }
+.stat > span, .stat small { font-size: 14px; line-height: 1.5; }
+.stat-note { font-size: 14px; line-height: 1.65; }
+.stat .unit { font-size: 18px; }
+.toast { font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .nav nav a, .section-index, .hero-meta, .hero-bottom,
+  .readout-head, .readout-line, .readout-line b, .readout-foot,
+  .panel-cap, .control-group label, .range-labels,
+  .result-head > span, .plot-label, .result-metrics span,
+  .result-message, .example-row > span, .example-row button,
+  .control-actions .button, .mode-note, .mode-note b {
+    font-size: 15px;
+  }
+  .control-help, .title-aside, .manifesto-aside p, .method-list p { font-size: 17px; }
+}
+
+@media (max-width: 640px) {
+  .hero-meta, .hero-bottom { font-size: 13px; }
+  .readout-head, .readout-line, .readout-line b, .readout-foot { font-size: 14px; }
+  .section-index, .panel-cap, .control-group label, .range-labels,
+  .result-head > span, .plot-label, .result-metrics span,
+  .result-message, .example-row > span, .example-row button,
+  .control-actions .button, .mode-note { font-size: 14px; }
+  .control-help, .title-aside, .manifesto-aside p, .method-list p { font-size: 16px; }
+  .result-metrics { gap: 8px; }
+  .result-metrics div { min-width: 0; }
+}
