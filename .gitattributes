@@ -2,3 +2,6 @@
 *.sh text eol=lf
 Dockerfile text eol=lf
 docker/** text eol=lf
+
+# World replay bundles are checksummed (catalog.json); keep LF bytes so the sync passes on Windows.
+world/public/sim-runs/*.json text eol=lf
