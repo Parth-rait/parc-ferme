@@ -203,7 +203,7 @@ a:hover .roll::after, button:hover .roll::after, .room:hover .roll::after { tran
 .s-reel__track figcaption { margin-top: 12px; font: 600 12px/1.3 var(--body); letter-spacing: 0.04em; }
 .s-reel__prov { position: absolute; left: var(--pad); bottom: var(--pad); }
 
-/* ———————————— the four rooms ———————————— */
+/* ———————————— the two rooms ———————————— */
 .s-rooms { height: 300vh; color: var(--ink); }
 .s-rooms .pin { display: flex; flex-direction: column; justify-content: center; padding: 12vh var(--pad) 8vh; gap: 5vh; }
 .s-rooms__head { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px var(--pad); align-items: end; }
@@ -211,10 +211,10 @@ a:hover .roll::after, button:hover .roll::after, .room:hover .roll::after { tran
 .s-rooms__head .display { grid-column: 4 / span 6; font-size: clamp(56px, 8vw, 150px); }
 .s-rooms__head p { grid-column: 10 / span 3; margin: 0; font: 500 14px/1.5 var(--body); color: #3a3c4e; }
 .s-rooms .ch { transform: translateY(105%); transition-delay: calc(var(--i) * 26ms); }
-.s-rooms__cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.s-rooms__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: min(100%, 122vh); margin-left: auto; }
 .room { position: relative; color: #fff; background: #000; border-radius: 0.8rem; padding: 16px 16px 24px; cursor: pointer; will-change: transform; transition: background-color 0.5s ease-out; }
 .room:hover, .room:focus-within { background: var(--red); }
-.room__media { aspect-ratio: 1; border-radius: 0.8rem; overflow: hidden; background: var(--navy-2); }
+.room__media { aspect-ratio: 16 / 9; border-radius: 0.8rem; overflow: hidden; background: var(--navy-2); }
 .room__media video, .room__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
 .room:hover .room__media video, .room:hover .room__media img { transform: scale(1.06); }
 .room__body { margin-top: 22px; display: grid; gap: 10px; }

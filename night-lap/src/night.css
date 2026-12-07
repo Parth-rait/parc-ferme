@@ -1,0 +1,192 @@
+/* The night lap's page layer: one shared front-door look. Black, warm white type, one signal red for the lights, and
+   each stop's own tint. Type is set as Halo Spark sets it: Inter Tight, a heavy word beside a light one, small labels
+   in heavy capitals. */
+:root {
+  --void: #010102;
+  --ink: #ece9e2;
+  --ink-2: #b4b1aa;
+  --ink-3: #7c7d83;
+  --line: rgba(236, 233, 226, 0.14);
+  --line-2: rgba(236, 233, 226, 0.3);
+  --red: #ff3b30;
+  --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: clamp(18px, 3vw, 48px);
+  --slant: 18px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--void); color: var(--ink); }
+body { font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+.h-heavy { font-weight: 800; letter-spacing: -0.035em; }
+.h-light { font-weight: 300; letter-spacing: -0.055em; }
+.label { font: 800 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+.scroll-space { position: relative; z-index: -1; }
+
+/* ———— loading ———— */
+.loading { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; justify-items: center;
+  background: var(--void); transition: opacity 900ms var(--ease), visibility 0s linear 900ms; }
+.loading.done { opacity: 0; visibility: hidden; }
+.loading-label { font: 800 11px/1.2 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+.loading-bar { width: 180px; height: 1px; background: var(--line); overflow: hidden; }
+.loading-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 200ms linear; }
+.loading-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin-top: 10px; }
+.loading-links a { font: 800 13px/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.loading-links a:hover, .loading-links a:focus-visible { border-color: var(--ink); }
+
+/* ———— top bar ———— */
+.top { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 20px var(--pad);
+  opacity: 0; transition: opacity 900ms var(--ease); }
+body.opened .top, body.mapping .top { opacity: 1; }
+.top::before { content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; background: linear-gradient(180deg, var(--void), rgba(1, 1, 2, 0)); opacity: 0; transition: opacity 400ms; }
+body.in-finish .top::before { opacity: 1; }
+.brand { font: 300 16px/1 var(--sans); letter-spacing: 0.02em; text-decoration: none; margin-right: auto; }
+.brand b { font-weight: 800; }
+.nav { display: flex; gap: 24px; }
+.nav a { font: 800 11px/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; color: var(--ink-2); padding: 8px 0; transition: color 200ms; }
+.nav a:hover { color: var(--ink); }
+.map-btn { font: 800 11px/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--void); background: var(--ink); border: 0;
+  border-radius: 3px 3px 12px 3px; padding: 11px 16px; cursor: pointer; transition: transform 300ms var(--ease); }
+.map-btn:hover { transform: translateY(-1px); }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
+.progress i { display: block; height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+
+/* ———— hero ———— */
+.hero { position: fixed; z-index: 10; left: var(--pad); right: var(--pad); bottom: 14vh; pointer-events: none; opacity: 0; }
+.hero h1 { margin: 14px 0 0; font-size: clamp(64px, 11vw, 196px); line-height: 0.8; text-transform: uppercase; display: flex; flex-wrap: wrap; gap: 0 0.22em; }
+.hero-line { margin: 26px 0 0; max-width: 470px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.hero-hint { margin: 28px 0 0; display: flex; align-items: center; gap: 14px; color: var(--ink-2); }
+.hero-hint i { width: 56px; height: 1px; background: linear-gradient(90deg, var(--ink), transparent); animation: hint 2.2s var(--ease) infinite; transform-origin: left; }
+@keyframes hint { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+body.opened .hero h1 > span { animation: rise 1100ms var(--ease) both; }
+body.opened .hero h1 > span + span { animation-delay: 120ms; }
+body.opened .hero .label, body.opened .hero-line, body.opened .hero-hint { animation: fade 1200ms var(--ease) 300ms both; }
+@keyframes rise { from { transform: translateY(0.35em); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.lights-out { position: fixed; z-index: 10; left: 0; right: 0; top: 20vh; text-align: center; font-size: clamp(40px, 7vw, 110px); line-height: 0.9;
+  text-transform: uppercase; opacity: 0; pointer-events: none; }
+
+/* ———— pins over the overhead view ———— */
+.pins { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 500ms var(--ease); }
+.pins.on { opacity: 1; }
+body.opening:not(.descending) .pins.on, body.mapping .pins.on { opacity: 1; }
+body.descending .pins { opacity: 0; transition-duration: 900ms; }
+.pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink);
+  font: 800 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; will-change: transform; }
+.pin[data-stop] { margin: -44px 0 0 -14px; pointer-events: none; }
+body.mapping .pin[data-stop] { pointer-events: auto; cursor: pointer; }
+.pin[data-stop]::after { content: ""; position: absolute; left: 13px; top: 30px; width: 1px; height: 14px; background: var(--tint); }
+.pin[data-stop]::before { content: ""; position: absolute; left: 9px; top: 40px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--tint); background: var(--void); }
+.pin b { display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 6px; background: var(--tint); color: #0a0a0c;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); font-weight: 800; }
+.pin span { padding: 6px 10px 6px 8px; background: rgba(4, 4, 6, 0.78); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.pin.picked span, .pin[data-stop]:hover span { background: var(--ink); color: var(--void); }
+.pin-car { margin: -7px 0 0 -7px; }
+.pin-car i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.25); }
+.pin-start { margin: -9px 0 0 -14px; }
+.pin-start span { font-size: 10px; color: var(--ink-2); }
+
+/* ———— stop panel: a slanted card that slides in from its side ———— */
+.stop { position: fixed; z-index: 15; top: 0; bottom: 0; width: min(460px, calc(100vw - 2 * var(--pad))); display: flex; align-items: flex-end; padding-bottom: 15vh; pointer-events: none; --in: 0; }
+.stop[hidden] { display: none; }
+.stop[data-side="left"] { left: var(--pad); }
+.stop[data-side="right"] { right: var(--pad); }
+.stop-card { position: relative; width: 100%; padding: 26px 34px 28px 38px; pointer-events: auto;
+  background: rgba(4, 4, 6, 0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  opacity: var(--in); transform: translateX(calc((1 - var(--in)) * -70px)); }
+.stop[data-side="right"] .stop-card { transform: translateX(calc((1 - var(--in)) * 70px)); }
+.stop-card::before { content: ""; position: absolute; left: var(--slant); top: 0; bottom: 0; width: 4px; background: var(--tint); transform: skewX(-9deg); transform-origin: top; }
+.stop-kicker, .map-card > .label { margin: 0 0 16px; display: flex; gap: 12px; align-items: center; }
+.stop-index { color: var(--tint); }
+.stop-title { margin: 0; font-size: clamp(48px, 5.2vw, 80px); line-height: 0.86; text-transform: uppercase; display: flex; flex-wrap: wrap; gap: 0 0.2em; }
+.stop-line { margin: 16px 0 22px; font-size: 15px; line-height: 1.55; color: var(--ink-2); max-width: 340px; }
+.stop-go { display: inline-flex; align-items: center; gap: 14px; padding: 13px 18px; background: var(--ink); color: var(--void); border: 0; cursor: pointer;
+  border-radius: 3px 3px 12px 3px; text-decoration: none; font: 800 11.5px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; transition: transform 300ms var(--ease), background 200ms; }
+.stop-go:hover { background: #fff; transform: translateY(-1px); }
+.stop-go i { font-style: normal; font-size: 15px; transition: transform 300ms var(--ease); }
+.stop-go:hover i { transform: translateX(4px); }
+body.diving .stop, body.diving .hud, body.diving .top { opacity: 0 !important; transition: opacity 400ms; }
+
+/* ———— HUD ———— */
+.hud { position: fixed; z-index: 12; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 200px 1fr;
+  align-items: center; gap: 18px; white-space: nowrap; opacity: 0; }
+.hud-corner { text-align: right; color: var(--ink); }
+.hud-stop { color: var(--ink-3); }
+.hud-lap { height: 2px; background: var(--line); }
+.hud-lap i { display: block; height: 100%; background: var(--red); transform-origin: left; transform: scaleX(0); }
+
+/* ———— course map: the overhead view, a bar on top, the chosen stop's card ———— */
+.map { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
+.map[hidden] { display: none; }
+.map-head { position: absolute; top: 74px; left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
+.map-head h2 { margin: 0; color: var(--ink-2); }
+.map-close { font: 800 11px/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); background: rgba(4, 4, 6, 0.7);
+  border: 1px solid var(--line-2); border-radius: 3px 3px 12px 3px; padding: 9px 14px; cursor: pointer; display: inline-flex; gap: 10px; align-items: center; }
+.map-close kbd { font: inherit; color: var(--ink-3); border: 1px solid var(--line-2); padding: 2px 5px; }
+.map-card { position: absolute; right: var(--pad); bottom: 8vh; width: min(430px, calc(100vw - 2 * var(--pad))); padding: 24px 32px 26px 38px; pointer-events: auto;
+  background: rgba(4, 4, 6, 0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); animation: slidein 700ms var(--ease) 500ms both; }
+.map-card::before { content: ""; position: absolute; left: var(--slant); top: 0; bottom: 0; width: 4px; background: var(--tint); transform: skewX(-9deg); transform-origin: top; }
+.map-card .stop-title { font-size: clamp(40px, 4vw, 60px); }
+@keyframes slidein { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+.map-list { position: absolute; left: var(--pad); bottom: 8vh; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; pointer-events: auto; }
+.map-list button { display: flex; gap: 10px; align-items: center; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer;
+  font: 800 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.map-list button b { display: grid; place-items: center; min-width: 28px; height: 24px; background: var(--line); color: var(--ink);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.map-list button[aria-pressed="true"] { color: var(--ink); }
+.map-list button[aria-pressed="true"] b { background: var(--tint); color: #0a0a0c; }
+
+/* ———— the end of the page: a tail page in the normal flow, scrolled back up from ———— */
+.finish { position: relative; z-index: 18; min-height: 100vh; padding: 22vh var(--pad) 60px;
+  background: linear-gradient(180deg, rgba(1, 1, 2, 0), rgba(1, 1, 2, 0.9) 22vh, var(--void) 50vh); }
+.finish h2 { margin: 14px 0 40px; font-size: clamp(64px, 10vw, 180px); line-height: 0.8; display: flex; flex-wrap: wrap; gap: 0 0.22em; }
+.finish-links { display: grid; border-top: 1px solid var(--line-2); }
+.finish-link { position: relative; display: grid; grid-template-columns: 70px minmax(220px, 1fr) 1.2fr 40px; align-items: baseline; gap: 20px;
+  padding: 26px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: padding 400ms var(--ease); }
+.finish-link .label { color: var(--tint); }
+.finish-link strong { font-size: clamp(30px, 3.4vw, 52px); line-height: 0.95; text-transform: uppercase; }
+.finish-link em { font-style: normal; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); max-width: 420px; }
+.finish-link i { font-style: normal; font-size: 22px; color: var(--ink-3); transition: transform 300ms var(--ease), color 200ms; }
+.finish-link:hover { padding-left: 12px; }
+.finish-link:hover i { transform: translateX(6px); color: var(--ink); }
+.back-up { margin: 40px 0 0; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink-2); display: inline-flex; gap: 10px; }
+.back-up:hover { color: var(--ink); }
+.credits { margin-top: 60px; max-width: 900px; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+.credits a { color: var(--ink-2); overflow-wrap: anywhere; }
+/* the loop variant: a little more road after the tail page, then back to the grid */
+body.loop .finish { min-height: 100vh; margin-bottom: 100vh; }
+
+/* ———— small screens ———— */
+@media (max-width: 719px) {
+  .nav { display: none; }
+  .top { gap: 14px; }
+  .hero { bottom: 12vh; }
+  .hero::before { content: ""; position: absolute; z-index: -1; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: -10vh; bottom: -14vh;
+    background: linear-gradient(180deg, transparent, rgba(1, 1, 2, 0.82) 30%, rgba(1, 1, 2, 0.92)); }
+  .hud { grid-template-columns: 1fr; gap: 6px; text-align: center; bottom: 14px; }
+  .hud-corner { text-align: center; }
+  .hud-lap { width: 160px; justify-self: center; }
+  .stop, .stop[data-side] { left: var(--pad); right: var(--pad); width: auto; padding-bottom: 84px; }
+  .stop-card { padding: 20px 24px 22px 30px; }
+  .stop-title { font-size: 44px; }
+  .stop-line { font-size: 14px; margin: 12px 0 16px; }
+  .map-head { top: 64px; }
+  .map-card { left: var(--pad); right: var(--pad); width: auto; bottom: 20px; }
+  .map-list { display: none; }
+  .finish-link { grid-template-columns: 44px 1fr 24px; }
+  .finish-link em { grid-column: 2 / 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-hint i { animation: none; transform: scaleX(1); }
+  .loading, .pins, .top { transition: none; }
+  body.opened .hero h1 > span, body.opened .hero .label, body.opened .hero-line, body.opened .hero-hint, .map-card { animation: none; }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halo Spark — metal finish preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b0b; color: #d8d8d4; font: 13px ui-monospace, Menlo, monospace; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .bar { position: fixed; left: 16px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .bar a { color: inherit; border: 1px solid #555; padding: 5px 9px; text-decoration: none; letter-spacing: .08em; text-transform: uppercase; background: rgba(0,0,0,.4); }
+  .bar a[aria-current] { background: #d8d8d4; color: #111; }
+  body.light { background: #d9d9d6; color: #1a1a1a; }
+  body.light .bar a { border-color: #999; background: rgba(255,255,255,.4); }
+  body.light .bar a[aria-current] { background: #1a1a1a; color: #eee; }
+</style>
+</head>
+<body>
+<nav class="bar" id="bar"></nav>
+<script type="module" src="/src/metal-preview.ts"></script>
+</body>
+</html>

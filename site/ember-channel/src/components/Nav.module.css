@@ -1,0 +1,30 @@
+.nav {
+  position: absolute; z-index: 5; top: var(--page-edge); left: var(--page-edge); right: var(--page-edge);
+  display: flex; align-items: center; justify-content: space-between;
+  opacity: 0;
+}
+.brand {
+  height: calc(30 * var(--u)); display: flex; align-items: center;
+  font: 500 calc(27 * var(--u))/1 var(--sans); letter-spacing: -.05em; white-space: nowrap;
+}
+.pill, .menu {
+  position: relative; border: 0; border-radius: 99px; background: var(--glass);
+  backdrop-filter: blur(12px);
+}
+.pill { height: calc(50 * var(--u)); padding: 0 calc(28 * var(--u)); display: flex; align-items: center; gap: calc(31 * var(--u)); }
+.pill::before, .menu::before {
+  position: absolute; content: ""; inset: 0; padding: 1px; border-radius: inherit;
+  background: linear-gradient(100deg, var(--glass-edge), var(--glass-edge-soft) 22%, var(--glass-edge-soft) 78%, var(--glass-edge));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+}
+.pill a, .menu { font-size: calc(14 * var(--u)); font-weight: 500; letter-spacing: -.02em; line-height: 1; }
+.pill a { transition: opacity .2s var(--ease); white-space: nowrap; }
+.pill a:hover { opacity: .6; }
+.menu { height: calc(50 * var(--u)); padding: 0 calc(24 * var(--u)); cursor: pointer; transition: background .2s var(--ease); }
+.menu:hover { background: var(--glass-strong); }
+@media (max-width: 1023px) {
+  .nav { top: calc(47 * var(--u)); }
+  .pill { display: none; }
+  .menu { height: calc(43 * var(--u)); padding: 0 calc(20 * var(--u)); background: var(--glass-strong); font-size: calc(16 * var(--u)); }
+}

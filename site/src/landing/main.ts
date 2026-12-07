@@ -51,7 +51,7 @@ for (const el of $$("[data-split]")) {
   $("[data-gates-src]").textContent = `MEASURED · ${GATES.source}`;
 }
 
-// ———————————— the four room cards ————————————
+// ———————————— the room cards ————————————
 const cardsEl = $("[data-rooms]");
 cardsEl.innerHTML = ROOMS.map(
   (r, i) => `
@@ -319,8 +319,10 @@ function measureReel() {
 }
 reel.onP = (p) => {
   reelTrack.style.transform = `translate3d(${-easeIO(p) * reelSpan}px,0,0)`;
-  $$("figure", reelTrack).forEach((f, i) => {
-    const off = (i / 4 - p) * 2;
+  const figs = $$("figure", reelTrack);
+  const n = figs.length;
+  figs.forEach((f, i) => {
+    const off = (i / Math.max(1, n - 1) - p) * 2;
     f.style.setProperty("--skew", `${clamp(off, -1, 1) * -4}deg`);
   });
 };
@@ -330,7 +332,7 @@ const rooms = pins.find((p) => p.el.id === "rooms")!;
 const roomCards = $$(".room");
 rooms.onP = (p) => {
   roomCards.forEach((c, i) => {
-    const t = ease(range(p, 0.02 + i * 0.1, 0.42 + i * 0.1));
+    const t = ease(range(p, 0.02 + i * 0.16, 0.42 + i * 0.16));
     c.style.transform = `translate3d(${(1 - t) * 60}vw,0,0) rotate(${(1 - t) * 4}deg)`;
     c.style.opacity = String(0.2 + t * 0.8);
   });

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parc Fermé</title>
+    <meta name="description" content="Parc Fermé: a mini F1 strategy team built around a lap-level race simulator. Scroll to drive half a night lap of Shanghai and stop at the Pit Wall, the World and Halo Spark." />
+    <meta name="theme-color" content="#010102" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>html,body{background:#010102;color-scheme:dark}</style>
+  </head>
+  <body>
+    <canvas id="gl" aria-hidden="true"></canvas>
+
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <span class="loading-label">Switching on the circuit</span>
+      <span class="loading-bar"><i id="loading-bar"></i></span>
+    </div>
+
+    <header class="top">
+      <a class="brand" href="#top" data-goto="0"><b>PARC</b> FERMÉ</a>
+      <nav class="nav" aria-label="Main" id="nav"></nav>
+      <button class="map-btn" id="map-btn" type="button" aria-haspopup="dialog" aria-controls="map">Course map</button>
+      <span class="progress" aria-hidden="true"><i id="progress"></i></span>
+    </header>
+
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <p class="label">Shanghai · half a lap at night</p>
+      <h1 id="hero-title"><span class="h-heavy">PARC</span> <span class="h-light">FERMÉ</span></h1>
+      <p class="hero-line">A mini F1 strategy team of AI agents. It recommends pit and tyre strategy using only what was known at the time, reviews past calls, and leaves the final call to a person.</p>
+      <p class="hero-hint label"><span>Scroll to start</span><i></i></p>
+    </section>
+
+    <!-- numbered pins over the overhead view: the opening and the course map -->
+    <div class="pins" id="pins" aria-hidden="true"></div>
+
+    <div class="lights-out" id="lights-out" aria-hidden="true"><span class="h-heavy">LIGHTS</span> <span class="h-light">OUT</span></div>
+
+    <article class="stop" id="stop" aria-live="polite" hidden>
+      <div class="stop-card">
+        <p class="stop-kicker label"><span class="stop-index" id="stop-index"></span><span id="stop-kicker"></span></p>
+        <h2 class="stop-title" id="stop-title"></h2>
+        <p class="stop-line" id="stop-line"></p>
+        <a class="stop-go" id="stop-go" href="#"><span id="stop-action"></span><i aria-hidden="true">»</i></a>
+      </div>
+    </article>
+
+    <div class="hud" aria-hidden="true">
+      <span class="hud-corner label" id="hud-corner">Main straight</span>
+      <span class="hud-lap"><i id="hud-lap"></i></span>
+      <span class="hud-stop label" id="hud-stop">Grid</span>
+    </div>
+
+    <div class="map" id="map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+      <header class="map-head">
+        <h2 id="map-title" class="label">Course map · Shanghai, Turns 1 to 10</h2>
+        <button class="map-close" type="button" data-map-close aria-label="Close course map">Close <kbd>Esc</kbd></button>
+      </header>
+      <div class="map-card" id="map-card">
+        <p class="label"><span class="stop-index" id="map-index"></span><span id="map-kicker"></span></p>
+        <h3 class="stop-title" id="map-name"></h3>
+        <p class="stop-line" id="map-line"></p>
+        <button class="stop-go" type="button" id="map-go"><span>Drive there</span><i aria-hidden="true">»</i></button>
+      </div>
+      <ol class="map-list" id="map-list" aria-label="Stops"></ol>
+    </div>
+
+    <div class="scroll-space" id="top" aria-hidden="true"></div>
+
+    <section class="finish" id="finish" aria-labelledby="finish-title">
+      <p class="label">Half a lap · three stops</p>
+      <h2 id="finish-title"><span class="h-heavy">WHERE</span> <span class="h-light">TO NEXT</span></h2>
+      <div class="finish-links" id="finish-links"></div>
+      <button class="back-up label" id="back-up" type="button">Back to the grid <i aria-hidden="true">↑</i></button>
+      <div class="credits">
+        <p>This work is based on "Shanghai International Circuit 2018 layout" (<a href="https://sketchfab.com/3d-models/shanghai-international-circuit-2018-layout-4d3365f4de6442a5ae56e8807c518c4f">https://sketchfab.com/3d-models/shanghai-international-circuit-2018-layout-4d3365f4de6442a5ae56e8807c518c4f</a>) by Dave Love SketchFab (<a href="https://sketchfab.com/Tyler_Dave">https://sketchfab.com/Tyler_Dave</a>) licensed under CC-BY-4.0 (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>). Changed: cut down to the road, kerbs, barriers, stands, buildings and some sponsor boards, relit for night, and its centre line traced.</p>
+        <p>This work is based on "1997 Williams FW19" (<a href="https://sketchfab.com/3d-models/1997-williams-fw19-19831266941a4a7697fe29a3f9154e47">https://sketchfab.com/3d-models/1997-williams-fw19-19831266941a4a7697fe29a3f9154e47</a>) by Dave Love SketchFab (<a href="https://sketchfab.com/Tyler_Dave">https://sketchfab.com/Tyler_Dave</a>) licensed under CC-BY-4.0 (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>). Changed: tobacco wordmarks painted out, compressed for the web.</p>
+        <p>Team, sponsor and circuit names belong to their owners and appear here only as they do on the source models. The Chinese Grand Prix is a day race; the night, the city on the horizon and the screens are this page's. The screens show pictures of this project's own pages. This page shows no simulator numbers.</p>
+      </div>
+    </section>
+
+    <noscript><p style="padding:40px">Parc Fermé needs JavaScript for its 3D lap. <a href="/archive.html">Open the archive</a>.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

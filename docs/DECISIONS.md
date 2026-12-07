@@ -613,6 +613,16 @@ Scope: Track A's holdout (PLAN_TRACK_A.md A7; D48). Decided by Neeti on 6 Decemb
 - **Result (redo, run at commit `0f7d773`, `reports/holdout.json`).** All 121 steps succeeded. 2025 eligibility, per race and pooled (`reports/holdout_coverage.json`): 24 races, 21 built, 3 refused (Australia, Silverstone and Spa, wet tyres), no errors; 24 of 24 agree with the expectations; pooled agreement 100%. The check compares verdicts, not reasons: Miami, Montreal and Marina Bay were built with `rain_on_slicks` against dry expectations and pass. Two repository-wide gate lines are MISSED and accepted under D77 (`rag_ndcg_at_10`, `ttft_local_s`). Neither is a 2025 result.
 - **Closed.** The holdout as planned is not complete. Decision-direction and strategy accuracy on 2025 were not measured, and no 2025 cases or metric exist for them. Measuring them needs a new freeze and a new decision. The lock is written, so 2025 cannot be re-run under this freeze.
 
+### D82 The front door is a night lap of Shanghai in a liveried FW19
+
+Scope: Track B, `night-lap/` (formerly `portal/`) only. Decided by Parth on 7 December 2026.
+
+- **Decision.** The portal's landing page is a scroll-driven night lap of the Shanghai International Circuit, with stops at the Pit Wall, the World and Halo Spark. The car is the 1997 Williams FW19 with its livery, sponsor marks and the circuit's sponsor hoardings, from two CC BY 4.0 Sketchfab models by Dave Love, credited on the page and in `portal/public/models/README.md`.
+- **Invariant 12.** This is an exception for the front door only, in the same spirit as D75: the World keeps its generic 2026 body and its fictional field data, and no branding passes from the portal into the World, the Lab or Track A's dashboard.
+- **Changed from the sources.** The FW19's tobacco wordmarks are painted out, because tobacco advertising is restricted. The circuit is cut down to road, kerbs, barriers, stands, buildings and some hoardings, relit, and its centre line traced (5416 m against the official 5451 m). The models are built by `portal/scripts/build_night_models.sh` from the owner's copies and are not committed.
+- **The night.** The Chinese Grand Prix is a day race. The night is the page's own look, said so in its credits.
+- **No numbers.** The page shows turn names and lap progress only, with no simulator or timing figures.
+
 ## Build log
 
 One line per entry: date, task, choice.

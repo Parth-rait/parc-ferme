@@ -1,0 +1,107 @@
+{
+  "schema": "parc.lab.graph_catalog/1",
+  "configuration_files": {
+    "lab_runtime": "src/parc/lab/runtime.py",
+    "lab_ggv_adapter": "src/parc/lab/ggv_adapter.py",
+    "lab_envelope": "src/parc/lab/envelope.py",
+    "lab_qss_solver": "src/parc/lab/qss.py",
+    "lab_runner": "scripts/platform_lab_runner.py",
+    "lab_contract": "contracts/lab/v1/graph.schema.json",
+    "ggv_contract": "contracts/jsonschema/v1/ggv_capability.schema.json",
+    "python_dependencies": "uv.lock"
+  },
+  "graphs": [
+    {
+      "graph_id": "world_ggv_to_qss",
+      "version": "1",
+      "title": "World GGV capability → Lab QSS lap",
+      "description": "Convert a pinned World GGV capability export into the Lab envelope, then solve a fixed-line quasi-steady lap.",
+      "kind": "lab_qss",
+      "engine": "lab_graph",
+      "fidelity": "reduced_optimisation",
+      "functions": [
+        { "function_id": "world.ggv.capability_to_envelope", "version": "1" },
+        { "function_id": "lab.qss.fixed_line", "version": "1" }
+      ],
+      "parameters": {
+        "top_knot_policy": {
+          "type": "string",
+          "default": "cap_at_last_valid",
+          "choices": ["cap_at_last_valid", "hold_last_clip_drive"]
+        },
+        "integrator": {
+          "type": "string",
+          "default": "implicit_trapezoid",
+          "choices": ["implicit_trapezoid", "explicit_heun"]
+        }
+      },
+      "inputs": [
+        {
+          "name": "world_ggv",
+          "relpath": "contracts/lab/v1/fixtures/world_ggv_capability_v1.json",
+          "unit": "World GGV capability schema 1.0",
+          "evidence_class": ["MODELLED"],
+          "description": "Pinned World-generated GGV capability fixture; not measured vehicle telemetry."
+        },
+        {
+          "name": "track_line",
+          "relpath": "contracts/lab/v1/fixtures/synthetic_track_line_v1.json",
+          "unit": "ds_m, curvature_inv_m; SI",
+          "evidence_class": ["SYNTHETIC"],
+          "description": "Synthetic 1200 m straight loop, used only to prove graph execution."
+        }
+      ],
+      "outputs": [
+        { "name": "lap_time_s", "unit": "s" },
+        { "name": "speed_mps", "unit": "m/s" },
+        { "name": "lateral_accel_mps2", "unit": "m/s^2" },
+        { "name": "converged", "unit": "dimensionless" },
+        { "name": "max_lateral_utilisation", "unit": "dimensionless" }
+      ]
+    },
+    {
+      "graph_id": "world_ggv_qss_vs_world_replay",
+      "version": "1",
+      "title": "World GGV capability → Lab QSS lap compared with a World replay lap",
+      "description": "Register a checksum-pinned World GGV capability, track pack geometry and single-car World replay lap, solve a fixed-line quasi-steady lap on that geometry, and compare the two laps at the same lap fraction. Model against model; no tolerance and no verdict (NOT_REVIEWED).",
+      "kind": "lab_qss",
+      "engine": "lab_graph",
+      "fidelity": "reduced_optimisation",
+      "functions": [
+        { "function_id": "world.ggv.capability_to_envelope", "version": "1" },
+        { "function_id": "lab.qss.fixed_line", "version": "1" }
+      ],
+      "parameters": {
+        "top_knot_policy": {
+          "type": "string",
+          "default": "cap_at_last_valid",
+          "choices": ["cap_at_last_valid", "hold_last_clip_drive"]
+        },
+        "integrator": {
+          "type": "string",
+          "default": "implicit_trapezoid",
+          "choices": ["implicit_trapezoid", "explicit_heun"]
+        }
+      },
+      "configuration_files": {
+        "qss_inputs": "src/parc/world/qss_inputs.py",
+        "qss_replay_comparison": "src/parc/world/qss_replay_comparison.py",
+        "agreement": "src/parc/world/agreement.py",
+        "hpc_replay": "src/parc/world/hpc_replay.py",
+        "track_io": "src/parc/lab/track_io.py"
+      },
+      "operator_registration": {
+        "env": "PLATFORM_WORLD_QSS_INPUTS_REL_PATH",
+        "schema": "parc.world.qss_inputs/1"
+      },
+      "inputs": [],
+      "outputs": [
+        { "name": "lap_time_s", "unit": "s" },
+        { "name": "speed_mps", "unit": "m/s" },
+        { "name": "lateral_accel_mps2", "unit": "m/s^2" },
+        { "name": "converged", "unit": "dimensionless" },
+        { "name": "max_lateral_utilisation", "unit": "dimensionless" }
+      ]
+    }
+  ]
+}

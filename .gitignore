@@ -54,3 +54,16 @@ platform/target/
 
 # Local presentation deck for Demo Day (not part of the repository)
 /presentation/
+
+# Night-lap front door (night-lap/): its own .gitignore covers node_modules, dist and the model binaries
+
+# Local working notes and generated output, kept on disk, never tracked
+/docs/PROJECT_HANDOFF_*.md
+/docs/reports/
+/docs/superpowers/plans/2026-12-06-ember-parc-ferme-channel.md
+/docs/superpowers/plans/2026-12-02-f1-24-ui.md
+/docs/superpowers/specs/
+/halo-spark/look-dev/*.md
+/graphify-out/
+/.parc/backup/
+/.parc/backup_pre_redesign_*/

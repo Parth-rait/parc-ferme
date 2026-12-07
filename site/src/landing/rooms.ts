@@ -1,4 +1,4 @@
-// The four rooms at the end of the landing page. Each is an application that runs on its own; the landing page
+// The two rooms at the end of the landing page. Each is an application that runs on its own; the landing page
 // only links to it. Ports are the ones .claude/launch.json starts them on. No room shows a number of its own.
 
 export interface Room {
@@ -36,28 +36,8 @@ export const ROOMS: Room[] = [
     owner: "Track B · Parth",
   },
   {
-    slug: "pit-wall",
-    index: "02",
-    title: "Pit Wall",
-    short: "Real races replayed lap by lap, with a knowledge cut that never leaks the future.",
-    media: {
-      poster: "/media/landing/pitwall-empty.jpg",
-      alt: "The Pit Wall Replay with no race open, its mode bar and replay controls",
-      prov: "SCREENSHOT · Pit Wall Replay at localhost:5173 with no race data on this machine",
-    },
-    body: [
-      "Neeti's Pit Wall Replay (Track A) walks through a real Grand Prix and shows only what was known at that lap: the timing tower, the track map, tyre pace and the decision auditor.",
-      "Four modes: Replay, What-If, Compare Laps and Full Race. The dashboard computes no numbers; every value carries its evidence label and its knowledge mode.",
-      "It reads offline FastF1 caches of 2022 to 2025 Grand Prix weekends. Without them it waits for a race, as in the frame above.",
-    ],
-    links: [
-      { label: "Open the Pit Wall", href: "http://localhost:5173", note: "start the API (port 8000) and ui/ (port 5173)" },
-    ],
-    owner: "Track A · Neeti",
-  },
-  {
     slug: "halo-spark",
-    index: "03",
+    index: "02",
     title: "Halo Spark",
     short: "The engineering lab above the clouds. The World drives; the Lab asks why.",
     media: {
@@ -72,29 +52,5 @@ export const ROOMS: Room[] = [
     ],
     links: [{ label: "Open Halo Spark", href: "http://127.0.0.1:4175", note: "npm run dev in halo-spark/ (port 4175)" }],
     owner: "Track B · Parth",
-  },
-  {
-    slug: "experiments",
-    index: "04",
-    title: "Experiments",
-    short: "The archive, the Lab workspace, the explainers and the first car viewer.",
-    media: {
-      video: "/media/landing/archive.mp4",
-      poster: "/media/landing/archive.jpg",
-      alt: "The archive's opening: a chrome ring with a P emblem over a racing-line ribbon",
-      prov: "SCREENSHOT · the archive (front-door.html), recorded 6 Dec 2026 · ILLUSTRATIVE motion design",
-    },
-    body: [
-      "Where the work in progress lives. The archive is the 3D index of everything we have built and the evidence for it; the Lab workspace browses registered runs and launches the synthetic benchmark.",
-      "The explainers and the first car viewer are served unchanged from the repository. A page that is not there yet returns a plain 404.",
-    ],
-    links: [
-      { label: "The archive", href: "/front-door.html" },
-      { label: "Lab workspace", href: "/lab.html", note: "needs the platform API on port 8080" },
-      { label: "ERS explainer", href: "/apps/explainers/ers.html" },
-      { label: "Aero explainer", href: "/apps/explainers/aero.html" },
-      { label: "Car viewer", href: "/apps/machine/" },
-    ],
-    owner: "Both tracks",
   },
 ];

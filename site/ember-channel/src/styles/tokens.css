@@ -1,0 +1,31 @@
+:root {
+  --bg-0: #b8400e;
+  --bg-1: #6e1d0a;
+  --bg-2: #33100c;
+  --bg-3: #190a0b;
+  --bg-4: #0c0708;
+  --text: #ffffff;
+  --cta: #ff6a1a;
+  --cta-text: #1a0a06;
+  --on-text: #1a0a06;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.15);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-edge-soft: rgba(255, 255, 255, 0.12);
+  --cursor: rgba(255, 255, 255, 0.5);
+  --u: min(0.069444vw, 0.131579svh);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sans: "Instrument Sans", Arial, sans-serif;
+  --serif: "Playfair Display", Georgia, serif;
+  --page-edge: calc(28 * var(--u));
+  --body-size: calc(20 * var(--u));
+  --body-leading: calc(22 * var(--u));
+}
+@media (max-width: 1023px) {
+  :root {
+    --u: min(0.240964vw, 0.131579svh);
+    --page-edge: calc(20 * var(--u));
+    --body-size: calc(16 * var(--u));
+    --body-leading: calc(20 * var(--u));
+  }
+}

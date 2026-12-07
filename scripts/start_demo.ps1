@@ -8,7 +8,7 @@
 #   World (Parth)   http://localhost:3100   npm --prefix world run dev -- -p 3100   (needs `npm ci` in world/ once;
 #                                           3100, not Next.js's default 3000, which is used for other work)
 #   Halo Spark      http://127.0.0.1:4175   npm --prefix halo-spark run dev   (needs `npm ci` in halo-spark/ once)
-#   Portal          http://localhost:5180   npm --prefix portal run dev -- --port 5180 --strictPort
+#   Portal          http://localhost:5180   npm --prefix night-lap run dev -- --port 5180 --strictPort
 #
 # No windows: each server runs in a hidden PowerShell, its output in outputs\demo\<name>.log (gitignored).
 # A server whose port is already listening is left alone, so running the script twice is harmless.
@@ -60,7 +60,7 @@ if (Test-Path (Join-Path $root "halo-spark\node_modules")) {
 } else {
     Write-Host "Halo Spark not started: run 'npm ci' in halo-spark\ once (it has no installed packages yet)"
 }
-Start-Server "Portal" 5180 "npm --prefix portal run dev -- --port 5180 --strictPort"
+Start-Server "Portal" 5180 "npm --prefix night-lap run dev -- --port 5180 --strictPort"
 
 $started | ConvertTo-Json | Set-Content -Encoding utf8 $pidFile
 

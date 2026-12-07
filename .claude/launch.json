@@ -4,40 +4,116 @@
     {
       "name": "parc-api",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--extra", "track-a", "uvicorn", "parc.api.app:app", "--port", "8000"],
-      "env": {"PARC_LLM_MODEL": "api"},
+      "runtimeArgs": [
+        "run",
+        "--extra",
+        "track-a",
+        "uvicorn",
+        "parc.api.app:app",
+        "--port",
+        "8000"
+      ],
+      "env": {
+        "PARC_LLM_MODEL": "api"
+      },
       "port": 8000,
       "url": "http://localhost:8000"
     },
     {
       "name": "pit-wall-ui",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "ui", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "ui",
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "pitwall-glass",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5202", "--bind", "127.0.0.1", "--directory", "C:/Users/NEETI/AppData/Local/Temp/claude/s/603898359351/scratchpad/pitwall-glass"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5202",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/NEETI/AppData/Local/Temp/claude/s/603898359351/scratchpad/pitwall-glass"
+      ],
       "port": 5202
     },
     {
-      "name": "portal",
+      "name": "night-lap",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "portal", "run", "dev", "--", "--port", "5180", "--strictPort", "--host", "127.0.0.1"],
+      "runtimeArgs": [
+        "--prefix",
+        "night-lap",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5180",
+        "--strictPort",
+        "--host",
+        "127.0.0.1"
+      ],
       "port": 5180
     },
     {
       "name": "parc-site",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "site", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "site",
+        "run",
+        "dev"
+      ],
       "port": 4173
     },
     {
       "name": "world",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "world", "run", "dev", "--", "-p", "3100"],
+      "runtimeArgs": [
+        "--prefix",
+        "world",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3100"
+      ],
       "port": 3100
+    },
+    {
+      "name": "night-lap-5181",
+      "runtimeExecutable": "/opt/homebrew/opt/node@24/bin/node",
+      "runtimeArgs": [
+        "night-lap/node_modules/vite/bin/vite.js",
+        "night-lap",
+        "--port",
+        "5181",
+        "--strictPort",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "night-lap-build",
+      "runtimeExecutable": "/opt/homebrew/opt/node@24/bin/node",
+      "runtimeArgs": [
+        "night-lap/node_modules/vite/bin/vite.js",
+        "preview",
+        "night-lap",
+        "--port",
+        "5191",
+        "--strictPort",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 5191
     }
   ]
 }

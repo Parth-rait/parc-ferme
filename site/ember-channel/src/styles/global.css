@@ -1,0 +1,30 @@
+@import "./tokens.css";
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-height: 100%; margin: 0; }
+html { background: var(--bg-4); }
+body { color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { color: inherit; font: inherit; }
+h1, p { margin: 0; }
+::selection { background: rgba(255, 106, 26, .55); color: var(--text); }
+
+.hero {
+  position: relative;
+  width: 100%; height: 100svh; min-height: 320px;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse 100% 100% at 50% 100%, var(--bg-0) 0%, var(--bg-1) 27.5%, var(--bg-2) 55%, var(--bg-3) 77.5%, var(--bg-4) 100%);
+}
+@media (max-width: 1023px) {
+  .hero { background: radial-gradient(ellipse 263% 100% at 50% 100%, var(--bg-0) 0%, var(--bg-1) 15.9%, var(--bg-2) 31.8%, var(--bg-3) 58.4%, var(--bg-4) 85%); }
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .trim { text-box: trim-both cap alphabetic; }
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .body-copy { margin-block: calc(var(--body-size) * .36 - var(--body-leading) / 2); }
+}
+@media (hover: hover) and (pointer: fine) {
+  body, a, button { cursor: none; }
+}

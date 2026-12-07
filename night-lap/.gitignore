@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Model binaries are built by hand from the Sketchfab downloads (see public/models/README.md); too large for the repo.
+public/models/*/scene.bin
+public/models/night/*.glb
+.model-cache/
