@@ -7,6 +7,25 @@ A motorsport engineering system built on two tracks that meet at two interfaces 
 
 Every number comes from a simulator, a measurement or a cited source, never from a language model, and every simulated number says where it came from. The shared rules are in [`CLAUDE.md`](CLAUDE.md); the documents are mapped in [`docs/README.md`](docs/README.md); decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
+## Demo
+
+**[Watch the two-minute demo video](https://github.com/Parth-rait/parc-ferme/releases/download/demo-v1/parc-ferme-demo.mp4)** (1280×720, ~1 min 55 s; [release page](https://github.com/Parth-rait/parc-ferme/releases/tag/demo-v1)). It walks through the portal, the simulated 2026 World, the game UI, Sim Replay of a verified World HPC lap, and the Halo Spark workbench.
+
+[![Parc Fermé demo](docs/media/demo/00_poster.jpg)](https://github.com/Parth-rait/parc-ferme/releases/download/demo-v1/parc-ferme-demo.mp4)
+
+| | |
+|---|---|
+| ![Landing page](docs/media/demo/01_landing.jpg) | ![Title screen](docs/media/demo/02_title.jpg) |
+| **Landing page.** The front door to the project. | **Title screen.** The 2026 F1 race-strategy World. |
+| ![Main menu](docs/media/demo/03_main_menu.jpg) | ![Sim Replay](docs/media/demo/04_sim_replay.jpg) |
+| **Main menu.** Drive, Race AI, Sim Replay, circuit, car, garage and lap times. | **Sim Replay.** A World lap run on the Plaksha HPC cluster, replayed with its telemetry labelled MODELLED. |
+| ![Cockpit replay](docs/media/demo/05_cockpit_replay.jpg) | ![Halo Spark](docs/media/demo/06_halo_spark.jpg) |
+| **Cockpit camera.** The same replayed lap from the driver's seat. | **Halo Spark.** The Lab's showroom. |
+| ![Workbench provenance](docs/media/demo/07_workbench_provenance.jpg) | |
+| **Workbench.** Every run listed with its evidence class (MODELLED, ASSUMED) and review verdict. | |
+
+The World is a simulator: its laps are model output, not telemetry.
+
 ## Track B quick start
 
 ```bash
