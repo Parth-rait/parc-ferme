@@ -1,0 +1,214 @@
+{
+  "name": "mech-v0",
+  "version": "v0",
+  "status": "baseline",
+  "kind": "viewer plus a first, simplistic mechanical lap model",
+  "origin": "ASSUMED",
+  "caveat": "Illustrative only. Not a World or Lab result, and no number from this model is a Parc Ferm\u00e9 figure.",
+  "stored_on": "2026-11-25",
+  "entry_pages": [
+    "f1-car-light.html",
+    "f1-car.html"
+  ],
+  "model_file": "model.mjs",
+  "wire_later": "W8: the viewer reads stored run traces; the local model is then retired",
+  "why_and_use_case": {
+    "why": "The first, deliberately simple math simulation, built so the mechanics can be understood before any rigorous model exists: how the aero mode, load transfer, power, battery and brakes interact around one lap.",
+    "use_cases": [
+      "Mechanical understanding: see why wheel loads, wing mode, rpm, battery charge and brake heat move as they do over a lap.",
+      "Sign conventions and orders of magnitude: a reference for what each channel should look like.",
+      "A stand-in source of channels for the viewer until stored World and Lab run traces exist.",
+      "A baseline for later versions: a change in a later model is explained by its difference from v0."
+    ],
+    "not_for": [
+      "prediction",
+      "strategy",
+      "validation against real cars",
+      "any claim about a real car or team"
+    ],
+    "why_simplistic": "It is the starting point. Each simplification below is a known, named limit that a later version replaces with the World's physics or a calibrated Lab model.",
+    "known_simplifications": [
+      "Point mass on a fixed line: no yaw, roll or pitch dynamics, and no transient tyre, suspension or aero physics.",
+      "Grip is a single isotropic coefficient (mu); there is no combined-slip friction ellipse, tyre temperature, wear or load sensitivity.",
+      "Aero coefficients are constant per mode; there is no ride-height or yaw sensitivity.",
+      "Flat track, constant air density, no wind, one invented circuit.",
+      "Wheel travel is static spring compression only.",
+      "Battery: the regeneration limit uses an arbitrary rate factor (12 per second of store); the state of charge reaches 0 on this lap, so deployment is energy-limited; no per-lap recharge cap or rule file is applied.",
+      "Brake heating is lumped per axle with fixed heat shares and a simple convective cooling law.",
+      "Reported peak braking (5.6 g) and peak lateral (3.35 g) are model outputs under these assumptions, not measurements."
+    ]
+  },
+  "math": {
+    "model": "quasi-steady point-mass lap simulation on a fixed line, one lap, fixed step ds = 4 m, SI units",
+    "constants": {
+      "g_mps2": 9.81,
+      "air_density_kgpm3": 1.2
+    },
+    "car": {
+      "mass_kg": 800,
+      "wheelbase_m": 3.4,
+      "track_m": 1.6,
+      "cg_height_m": 0.27,
+      "front_static_weight_share": 0.455,
+      "aero": {
+        "Z_corner_mode": {
+          "ClA_m2": 3.1,
+          "CdA_m2": 1.15
+        },
+        "X_straight_mode": {
+          "ClA_m2": 1.9,
+          "CdA_m2": 0.78
+        },
+        "front_downforce_share": 0.4
+      },
+      "engine_power_W": 400000,
+      "mguk": {
+        "deploy_W": 350000,
+        "regen_W": 350000,
+        "full_deploy_below_kmh": 290,
+        "zero_deploy_from_kmh": 345,
+        "taper": "linear between the two speeds"
+      },
+      "battery_usable_J": 4000000,
+      "tyre_grip_mu": 1.65,
+      "rear_brake_share": 0.42,
+      "wheel_rate_Npm": {
+        "front": 250000,
+        "rear": 300000
+      },
+      "wheel_radius_m": {
+        "front": 0.355,
+        "rear": 0.36
+      },
+      "gear_top_speed_kmh": [
+        95,
+        135,
+        170,
+        205,
+        240,
+        275,
+        310,
+        345
+      ],
+      "rpm": {
+        "max": 15000,
+        "idle": 4000
+      },
+      "brake_disc": {
+        "mass_kg": 1.3,
+        "specific_heat_J_per_kg_K": 1400
+      }
+    },
+    "circuit": {
+      "description": "an invented circuit, not a real one",
+      "total_length_m": 4835,
+      "legs": [
+        {
+          "name": "start straight",
+          "length_m": 850
+        },
+        {
+          "name": "hairpin",
+          "radius_m": 32,
+          "angle_deg": 160,
+          "side": "left"
+        },
+        {
+          "name": "short straight",
+          "length_m": 380
+        },
+        {
+          "name": "medium right",
+          "radius_m": 95,
+          "angle_deg": 100,
+          "side": "right"
+        },
+        {
+          "name": "straight",
+          "length_m": 620
+        },
+        {
+          "name": "slow left",
+          "radius_m": 45,
+          "angle_deg": 90,
+          "side": "left"
+        },
+        {
+          "name": "esse right",
+          "radius_m": 70,
+          "angle_deg": 70,
+          "side": "right"
+        },
+        {
+          "name": "esse left",
+          "radius_m": 70,
+          "angle_deg": 70,
+          "side": "left"
+        },
+        {
+          "name": "back straight",
+          "length_m": 1250
+        },
+        {
+          "name": "last hairpin",
+          "radius_m": 28,
+          "angle_deg": 170,
+          "side": "right"
+        },
+        {
+          "name": "exit straight",
+          "length_m": 420
+        },
+        {
+          "name": "fast sweeper",
+          "radius_m": 240,
+          "angle_deg": 80,
+          "side": "left"
+        },
+        {
+          "name": "run to line",
+          "length_m": 400
+        }
+      ]
+    },
+    "equations": {
+      "drag_N": "D = 0.5 * rho * CdA * v^2",
+      "downforce_N": "L = 0.5 * rho * ClA * v^2",
+      "aero_mode": "Z if |curvature| > 1/900 per metre or the car is braking, otherwise X",
+      "corner_speed_cap": "v_c = sqrt( mu*m*g / ( m*|k| - 0.5*mu*rho*ClA_Z ) ), capped at 100 m/s; 100 m/s when the denominator is not positive or the leg is straight",
+      "braking_backward_pass": "a_b = ( mu*(m*g + L_Z(v)) + D_Z(v) ) / m, evaluated at the downstream speed; v_i = min( v_i, sqrt( v_(i+1)^2 + 2*a_b*ds ) ); two passes round the lap",
+      "forward_pass_braking": "a = (v_n^2 - v^2)/(2 ds), limited by a_max = ( mu*(m*g + L) + D ) / m; brake force F_b = max(0, -m*a - D); rear brake power = F_b * rear_share * v; regen = min( regen_W, rear brake power, (1 - soc) * store * 12 ); friction braking power = F_b*v - regen",
+      "forward_pass_power": "engine power = 400 kW (0.4x below 5 m/s); traction limit F_t = mu*( m*g*(1 - front_static_share) + L*(1 - front_downforce_share) ); MGU-K deploy = taper(v), 0 when soc <= 0.001; force f = min( (engine + mguk)/max(v, 8), F_t ); a = (f - D)/m",
+      "forward_pass_hold": "when the cap is reached and the next point is not slower: a = 0; engine power = min( engine, D*v + 150 kW ); spare engine power recharges the battery through the MGU-K",
+      "step": "v_n = min( next cap, sqrt( max(1, v^2 + 2*a*ds) ) ); dt = 2*ds / (v + v_n)",
+      "state_of_charge": "soc += ( regen - max(0, mguk_power) ) * dt / store, clamped to [0, 1]",
+      "brake_discs": "dT_front = 0.29*heat/C - cool_f*(T_front - 60)*dt/C; dT_rear = 0.21*heat/C - cool_r*(T_rear - 60)*dt/C; heat = friction braking power * dt; cool(m) = 6 + 1.6*v*m with m = 1.0 front, 0.9 rear; C = disc mass * specific heat; start 220 C front, 200 C rear",
+      "closure": "forward pass repeated up to 8 times, averaging the start state of charge and carrying the end speed, until |delta soc| < 0.002 and |delta v| < 0.05 m/s; the first pass starts at soc = 0.3",
+      "gear_and_rpm": "gear = first gear whose top speed * 0.985 >= v; rpm = max( idle, max_rpm * v / gear_top_speed )",
+      "wheel_loads": "front axle = m*g*front_static_share + L*front_downforce_share; rear axle = the rest; longitudinal transfer = m*a_x*h/wheelbase moves load rearward when accelerating; lateral transfer = m*a_y*h/track moves load to the outside wheels; each axle splits equally between its wheels",
+      "wheel_travel_mm": "(wheel load - static load) / wheel rate * 1000",
+      "steer_angle_deg": "wheelbase * curvature * 180/pi, small-angle"
+    },
+    "reference_outputs_of_this_version": {
+      "note": "Outputs of the v0 model itself (node model.mjs), recorded for comparison with later versions. They are not predictions.",
+      "lap_time_s": 74.7,
+      "lap_length_m": 4835,
+      "top_speed_kmh": 340,
+      "slowest_speed_kmh": 81,
+      "state_of_charge": {
+        "start": 0.0,
+        "end": 0.0,
+        "min": 0.0,
+        "max": 0.38
+      },
+      "peak_brake_friction_MW": 3.21,
+      "peak_disc_temperature_C": {
+        "front": 570,
+        "rear": 452
+      },
+      "max_lateral_g": 3.35,
+      "max_braking_g": 5.62,
+      "max_acceleration_g": 1.24
+    }
+  }
+}

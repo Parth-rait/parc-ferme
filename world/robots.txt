@@ -1,0 +1,5 @@
+User-Agent: *
+Allow: /
+Disallow: /__migrate
+
+Sitemap: https://parth-rait.github.io/parc-ferme/world/sitemap.xml

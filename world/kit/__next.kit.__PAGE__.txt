@@ -1,0 +1,54 @@
+1:"$Sreact.fragment"
+2:I[57121,[],""]
+3:"static/chunks/8500-63a4afbeacab3b52.js"
+4:"static/chunks/4327-a9f3001ef44588e7.js"
+5:"static/chunks/app/error-56fe8d5687f8bbe9.js"
+6:I[17267,["8500","$3","4327","$4","8039","$5"],"default"]
+7:I[74581,[],""]
+8:"static/chunks/app/not-found-e1cf5ede82624786.js"
+9:I[23699,["8500","$3","4327","$4","4345","$8"],"SiteNotice"]
+11:I[90484,[],"OutletBoundary"]
+12:"$Sreact.suspense"
+15:"ViewportBoundary"
+16:I[90484,[],"$15"]
+17:"MetadataBoundary"
+18:I[90484,[],"$17"]
+:HL["/parc-ferme/world/_next/static/css/fad7af16713eaeea.css","style"]
+:HL["/parc-ferme/world/_next/static/css/300e5e9d75d22918.css","style"]
+b:X
+e:X
+e:C
+f:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":["$L10",null,["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":"$@14","v":null,"s":"$b"}}]]
+c:[["children",{"s":"kit","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@d","v":"$e","s":"$b"},"c":"$Qf"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/parc-ferme/world/_next/static/css/fad7af16713eaeea.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/parc-ferme/world/_next/static/css/300e5e9d75d22918.css","precedence":"next"}]],["$","html",null,{"lang":"en","className":"dark __variable_7a144a __variable_2297db __variable_5e76bd __variable_cf94b2 __variable_4d2288 __variable_a2cfd4","children":["$","body",null,{"className":"bg-lc-void text-lc-chalk antialiased","children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{if((location.pathname.replace(/\\/+$/,\"\")||\"/\")!==\"/parc-ferme/world\")return;var q=new URLSearchParams(location.search);var game=[\"room\",\"car\",\"sim\",\"f1physics\",\"lc26engine\",\"vf26engine\",\"depth\",\"sky\",\"colliders\",\"perf\",\"profile\"].some(function(k){return q.has(k)});var framed=window.self!==window.top;var app=matchMedia(\"(display-mode: standalone)\").matches;if(game||framed||app)location.replace(\"/parc-ferme/world/play\"+location.search+location.hash)}catch(e){}})()"}}],["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":[\"VideoGame\",\"WebApplication\"],\"name\":\"Parc Fermé\",\"url\":\"https://parth-rait.github.io/parc-ferme/world/\",\"description\":\"Parc Fermé — a 2026 F1 race-strategy world: a simulated 2026 grid on the RISE Motordrome for dry-race pit and tyre strategy. Every result it produces is modelled.\",\"applicationCategory\":\"GameApplication\",\"genre\":[\"Racing\",\"Simulation\"],\"gamePlatform\":\"Web browser\",\"operatingSystem\":\"Any (runs in a WebGL2 browser)\",\"playMode\":[\"SinglePlayer\"],\"isAccessibleForFree\":true,\"codeRepository\":\"https://github.com/Parth-rait/parc-ferme\",\"sameAs\":[\"https://github.com/Parth-rait/parc-ferme\"],\"author\":{\"@type\":\"Organization\",\"name\":\"Parc Fermé\",\"url\":\"https://github.com/Parth-rait/parc-ferme\"}}"}}],["$","$L2",null,{"parallelRouterKey":"children","error":"$6","errorStyles":[],"errorScripts":null,"template":["$","$L7",null,{}],"notFound":[["$","$L9",null,{"title":"Page not found","children":"Nothing is at this address. The link may be old or mistyped."}],[]]}]]}]}]]}],"p":"$@a","v":null,"s":"$b"},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#08090D"}],["$","meta","3",{"name":"color-scheme","content":"dark"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"UI kit | Parc Fermé"}],["$","meta","1",{"name":"description","content":"Parc Fermé — a 2026 F1 race-strategy world: a simulated 2026 grid on the RISE Motordrome for dry-race pit and tyre strategy. Every result it produces is modelled."}],["$","meta","2",{"name":"application-name","content":"Parc Fermé"}],["$","link","3",{"rel":"author","href":"https://github.com/Parth-rait/parc-ferme"}],["$","meta","4",{"name":"author","content":"Parc Fermé"}],["$","link","5",{"rel":"manifest","href":"/parc-ferme/world/manifest.webmanifest"}],["$","meta","6",{"name":"keywords","content":"F1 strategy,race strategy,pit stop strategy,tyre strategy,race simulator,2026 F1,WebGL"}],["$","meta","7",{"name":"creator","content":"Parc Fermé"}],["$","meta","8",{"name":"robots","content":"noindex, nofollow"}],["$","meta","9",{"name":"category","content":"sports"}],["$","link","10",{"rel":"canonical","href":"https://parth-rait.github.io/parc-ferme/world/"}],["$","meta","11",{"property":"og:title","content":"Parc Fermé — a 2026 F1 race-strategy world"}],["$","meta","12",{"property":"og:description","content":"Parc Fermé — a 2026 F1 race-strategy world: a simulated 2026 grid on the RISE Motordrome for dry-race pit and tyre strategy. Every result it produces is modelled."}],"$L19","$L1a","$L1b","$L1c","$L1d","$L1e","$L1f","$L20","$L21","$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b"]}]}],null]}],"$L2c"]}],"p":"$@2d","v":null,"s":"$b"}},"a":"$@2e","u":"$@2f","b":"YA3sp_apyNcRaUMJc1MQk"}
+10:E{"digest":"NEXT_HTTP_ERROR_FALLBACK;404"}
+30:I[86869,[],"IconMark"]
+13:null
+19:["$","meta","13",{"property":"og:url","content":"https://parth-rait.github.io/parc-ferme/world/"}]
+1a:["$","meta","14",{"property":"og:site_name","content":"Parc Fermé"}]
+1b:["$","meta","15",{"property":"og:locale","content":"en_US"}]
+1c:["$","meta","16",{"property":"og:image","content":"https://parth-rait.github.io/parc-ferme/world/parc-ferme/world/opengraph-image.jpg?25dae9e41878c997"}]
+1d:["$","meta","17",{"property":"og:image:type","content":"image/jpeg"}]
+1e:["$","meta","18",{"property":"og:image:width","content":"1200"}]
+1f:["$","meta","19",{"property":"og:image:height","content":"630"}]
+20:["$","meta","20",{"property":"og:image:alt","content":"Parc Fermé — a 2026 F1 race-strategy world"}]
+21:["$","meta","21",{"property":"og:type","content":"website"}]
+22:["$","meta","22",{"name":"twitter:card","content":"summary_large_image"}]
+23:["$","meta","23",{"name":"twitter:title","content":"Parc Fermé — a 2026 F1 race-strategy world"}]
+24:["$","meta","24",{"name":"twitter:description","content":"Parc Fermé — a 2026 F1 race-strategy world: a simulated 2026 grid on the RISE Motordrome for dry-race pit and tyre strategy. Every result it produces is modelled."}]
+25:["$","meta","25",{"name":"twitter:image","content":"https://parth-rait.github.io/parc-ferme/world/parc-ferme/world/twitter-image.jpg?25dae9e41878c997"}]
+26:["$","meta","26",{"name":"twitter:image:alt","content":"Parc Fermé — a 2026 F1 race-strategy world"}]
+27:["$","meta","27",{"name":"twitter:image:type","content":"image/jpeg"}]
+28:["$","meta","28",{"name":"twitter:image:width","content":"1200"}]
+29:["$","meta","29",{"name":"twitter:image:height","content":"630"}]
+2a:["$","link","30",{"rel":"icon","href":"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'12'%20fill%3D'black'%2F%3E%3Ctext%20x%3D'32'%20y%3D'43'%20text-anchor%3D'middle'%20font-family%3D'sans-serif'%20font-size%3D'32'%20font-weight%3D'700'%20font-style%3D'italic'%20fill%3D'white'%3EPF%3C%2Ftext%3E%3C%2Fsvg%3E","type":"image/svg+xml"}]
+2b:["$","$L30","31",{}]
+2c:["$","meta",null,{"name":"next-size-adjust","content":""}]
+b:300
+2f:true
+b:C
+2e:0
+d:"$undefined"
+a:"$undefined"
+2d:"$undefined"
+14:"$undefined"

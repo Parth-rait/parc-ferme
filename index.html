@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parc Fermé · Beyond the Lap</title>
+    <meta name="description" content="Parc Fermé: a mini F1 strategy team of AI agents built around a lap-level race simulator. The World and Halo Spark." />
+    <meta name="theme-color" content="#0a0b1e" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b1e'/%3E%3Cpath d='M7 23 L12 9 H20 Q25 9 24 14 Q23 18 18 18 H14 L12 23 Z' fill='%23e8132b'/%3E%3C/svg%3E" />
+    <link rel="preload" as="video" href="/parc-ferme/media/landing/world-tv.mp4" type="video/mp4" />
+    <script type="module" crossorigin src="/parc-ferme/assets/index-Dtb4Zkl4.js"></script>
+    <link rel="modulepreload" crossorigin href="/parc-ferme/assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="modulepreload" crossorigin href="/parc-ferme/assets/registry-hWtXFdQ1.js">
+    <link rel="stylesheet" crossorigin href="/parc-ferme/assets/index-CbUi5eok.css">
+  </head>
+  <body class="is-loading">
+    <!-- preloader -->
+    <div class="pf-loader" role="status" aria-live="polite">
+      <div class="pf-loader__count"><span data-load>00</span></div>
+      <div class="pf-loader__bar"><i data-load-bar></i></div>
+      <span class="sr-only">Loading Parc Fermé</span>
+    </div>
+
+    <!-- header -->
+    <a class="pf-logo" href="#top" aria-label="Parc Fermé, back to the top" data-goto="top">
+      <span class="pf-logo__mark">PF</span><span class="pf-logo__num">26</span>
+    </a>
+    <header class="pf-head">
+      <button class="pf-chapters-btn" type="button" aria-expanded="false" aria-controls="chapters" data-chapters-open>
+        <span class="roll" data-text="Chapters"><span>Chapters</span></span>
+        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" /></svg>
+      </button>
+      <button class="pf-burger" type="button" aria-label="Open the menu" data-chapters-open><i></i><i></i></button>
+    </header>
+
+    <a class="pf-cta" href="https://parth-rait.github.io/parc-ferme/world" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0v16M0 8h16M2.3 2.3l11.4 11.4M13.7 2.3 2.3 13.7" /></svg>
+      <span class="roll" data-text="Enter the World"><span>Enter the World</span></span>
+    </a>
+
+    <!-- chapters menu -->
+    <aside class="pf-chapters" id="chapters" aria-hidden="true" aria-label="Chapters">
+      <div class="pf-chapters__panel">
+        <div class="pf-chapters__top">
+          <span>Select your chapter</span>
+          <button type="button" class="pf-close" data-chapters-close><span class="roll" data-text="Close"><span>Close</span></span></button>
+        </div>
+        <ol>
+          <li><a href="#team" data-goto="team"><em>01</em><b>The team</b></a></li>
+          <li><a href="#machine" data-goto="machine"><em>02</em><b>The machine</b></a></li>
+          <li><a href="#rule" data-goto="rule"><em>03</em><b>The rule</b></a></li>
+          <li><a href="#reel" data-goto="reel"><em>04</em><b>The reel</b></a></li>
+          <li><a href="#rooms" data-goto="rooms"><em>05</em><b>The two rooms</b></a></li>
+        </ol>
+      </div>
+    </aside>
+
+    <main id="top">
+      <!-- 1 · hero: inset rounded film, giant condensed title -->
+      <section class="s-hero" data-pin aria-labelledby="hero-title">
+        <div class="pin">
+          <div class="s-hero__film">
+            <video data-src="/parc-ferme/media/landing/world-tv.mp4" poster="/parc-ferme/media/landing/world-tv.jpg" muted loop playsinline autoplay preload="auto"></video>
+            <span class="prov prov--light">SCREENSHOT · the World, Rise Motordrome, autopilot lap, recorded 6 Dec 2026 · MODELLED, not telemetry</span>
+          </div>
+          <h1 id="hero-title" class="s-hero__title" data-split>Beyond the lap</h1>
+          <div class="s-hero__scroll" aria-hidden="true"><span>Scroll to explore</span><i></i></div>
+          <!-- the skewed wipe into the paper -->
+          <div class="wipe" aria-hidden="true">
+            <i class="wipe__b wipe__b--navy"></i><i class="wipe__b wipe__b--red"></i><i class="wipe__b wipe__b--paper"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · the team: paper grid, intro -->
+      <section class="s-paper s-intro" id="team" aria-labelledby="team-title">
+        <div class="ghost-strip" aria-hidden="true" data-parallax="-0.25"><img src="/parc-ferme/media/landing/whatif-side-blur.webp" alt="" /></div>
+        <div class="s-intro__grid">
+          <div class="tag" id="team-title"><i></i>The team</div>
+          <p class="s-intro__lead" data-reveal>
+            Simulation. Strategy. Evidence. A person in charge. These are the parts that make Parc Fermé a mini F1
+            strategy team of AI agents, built around a lap-level race simulator.
+          </p>
+          <figure class="s-intro__img" data-reveal>
+            <img src="/parc-ferme/media/landing/world-hub.jpg" alt="The World's home hub: Race Weekend, Teams, Quick Race and Garage tiles around a red 2026 prototype" loading="lazy" />
+            <figcaption class="prov">SCREENSHOT · the World's home hub, localhost:3100</figcaption>
+          </figure>
+          <div class="s-intro__cols" data-reveal>
+            <p>It recommends dry-race pit and tyre strategy using only what was known at the time. It reviews past decisions as a good call, a mistake, unlucky, lucky or too close to call, and it says how far it can be trusted.</p>
+            <p>It is built on two tracks that meet at two interfaces. Track A investigates real races from telemetry. Track B builds a simulated 2026 World and the Lab that optimises against it. The system proposes; a person makes the call.</p>
+          </div>
+        </div>
+
+        <!-- info cards, after the reference's general / stats / racing cards -->
+        <div class="cards3">
+          <article class="icard" data-rise>
+            <header><i></i>General</header>
+            <div class="icard__img"><img src="/parc-ferme/media/landing/whatif-front.webp" alt="Front view render of the generic 2026 prototype body" loading="lazy" /></div>
+            <dl>
+              <dt>The car</dt><dd>2026 prototype</dd>
+              <dt>The world</dt><dd>Simulated, fictional field</dd>
+            </dl>
+          </article>
+          <article class="icard icard--stats" data-rise>
+            <header><i></i>Gates</header>
+            <dl data-gates></dl>
+            <p class="prov" data-gates-src></p>
+          </article>
+          <article class="icard" data-rise>
+            <header><i></i>Tracks</header>
+            <dl>
+              <dt>Track A · Neeti</dt><dd>Real-race investigation</dd>
+              <dt>Track B · Parth</dt><dd>The World and the Lab</dd>
+            </dl>
+            <div class="icard__img icard__img--wide"><img src="/parc-ferme/media/landing/whatif-side.webp" alt="Side view render of the generic 2026 prototype body" loading="lazy" /></div>
+            <div class="icard__mono">PF<span>26</span></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- wipe back to dark -->
+      <section class="s-wipe" data-pin aria-hidden="true">
+        <div class="pin">
+          <i class="sw sw--1"></i><i class="sw sw--2"></i><i class="sw sw--3"></i><i class="sw sw--4"></i>
+        </div>
+      </section>
+
+      <!-- 3 · the machine: the 3D car in its airflow, scroll-orbited -->
+      <section class="s-machine" id="machine" data-pin aria-labelledby="machine-title">
+        <div class="pin">
+          <canvas class="s-machine__gl" data-machine aria-hidden="true"></canvas>
+          <div class="s-machine__copy">
+            <div class="tag tag--light"><i></i>The machine</div>
+            <h2 id="machine-title" class="display" data-split>The 2026 prototype</h2>
+            <p>The World's generic 2026 body, the same file the simulator drives. Drag to turn it; scroll to fly round it.</p>
+          </div>
+          <div class="s-machine__hud" aria-hidden="true">
+            <span data-machine-state>Loading the car</span>
+            <span class="prov prov--light">ILLUSTRATIVE · the streamlines are motion design, not an aerodynamic result</span>
+          </div>
+          <div class="s-machine__credit">Model: "F1 2026 concept" by Qvist Designs, AM26 steering wheel by DeX, CC BY 4.0, changed for the simulator</div>
+        </div>
+      </section>
+
+      <!-- 4 · the rule: pinned, a giant line runs across a blurred onboard film -->
+      <section class="s-rule" id="rule" data-pin aria-labelledby="rule-title">
+        <div class="pin">
+          <video class="s-rule__bg" data-src="/parc-ferme/media/landing/world-onboard.mp4" poster="/parc-ferme/media/landing/world-onboard.jpg" muted loop playsinline preload="none"></video>
+          <h2 id="rule-title" class="s-rule__line">The simulator makes the numbers</h2>
+          <span class="prov prov--light s-rule__prov">SCREENSHOT · the World, onboard camera · MODELLED</span>
+          <div class="wipe" aria-hidden="true">
+            <i class="wipe__b wipe__b--red"></i><i class="wipe__b wipe__b--navy"></i><i class="wipe__b wipe__b--paper"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 · the reel: horizontal film strip -->
+      <section class="s-paper s-reel" id="reel" data-pin aria-labelledby="reel-title">
+        <div class="pin">
+          <div class="s-reel__head">
+            <div class="tag" id="reel-title"><i></i>The reel</div>
+            <p>Recorded from our own renders: the World on track, and Halo Spark above the clouds.</p>
+          </div>
+          <div class="s-reel__track" data-reel>
+            <figure><video data-src="/parc-ferme/media/landing/world-chase.mp4" poster="/parc-ferme/media/landing/world-chase.jpg" muted loop playsinline preload="none"></video><figcaption>World · chase camera · Rise Motordrome</figcaption></figure>
+            <figure><video data-src="/parc-ferme/media/landing/halo-hero.mp4" poster="/parc-ferme/media/landing/halo-hero.jpg" muted loop playsinline preload="none"></video><figcaption>Halo Spark · the showroom above the clouds</figcaption></figure>
+            <figure><video data-src="/parc-ferme/media/landing/world-onboard.mp4" poster="/parc-ferme/media/landing/world-onboard.jpg" muted loop playsinline preload="none"></video><figcaption>World · onboard · Rise Motordrome</figcaption></figure>
+            <figure><video data-src="/parc-ferme/media/landing/world-tv.mp4" poster="/parc-ferme/media/landing/world-tv.jpg" muted loop playsinline preload="none"></video><figcaption>World · trackside TV camera</figcaption></figure>
+          </div>
+          <p class="prov s-reel__prov">SCREENSHOT · every frame is a recording of our own software. World figures are MODELLED.</p>
+        </div>
+      </section>
+
+      <!-- 6 · the two rooms -->
+      <section class="s-paper s-rooms" id="rooms" data-pin aria-labelledby="rooms-title">
+        <div class="pin">
+          <div class="s-rooms__head">
+            <div class="tag"><i></i>Driving</div>
+            <h2 id="rooms-title" class="display" data-split>The two rooms</h2>
+            <p>Parc Fermé is two places you can open. Each runs on its own; this page only shows you the way in.</p>
+          </div>
+          <div class="s-rooms__cards" data-rooms></div>
+        </div>
+      </section>
+
+      <!-- footer -->
+      <footer class="pf-foot">
+        <div class="pf-foot__word" aria-hidden="true">Parc Fermé</div>
+        <nav class="pf-foot__nav" aria-label="Footer">
+          <a href="#team" data-goto="team">The team</a>
+          <a href="#machine" data-goto="machine">The machine</a>
+          <a href="#reel" data-goto="reel">The reel</a>
+          <a href="#rooms" data-goto="rooms">The two rooms</a>
+        </nav>
+        <div class="pf-foot__legal">
+          <p>Every figure on this page comes from a named source in the repository and carries its label. Simulated output is MODELLED. A person makes the call.</p>
+          <p>2026 prototype body: "F1 2026 concept (polygon model)" by Qvist Designs; AM26 steering wheel by DeX; CC BY 4.0; changed for the simulator. Simulator base: LibreCorsa, MIT. Circuit: "RISE Motordrome by Alp Yalay (LibreCorsa), https://librecorsa.org", CC BY-NC-SA 4.0; the World recordings on this page show it and are shared under the same licence. Type: Antonio and Manrope, SIL Open Font Licence.</p>
+          <p>© 2026 Parc Fermé. Non-commercial while it carries RISE Motordrome.</p>
+        </div>
+      </footer>
+    </main>
+
+    <!-- room overlay -->
+    <section class="pf-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ov-title">
+      <button type="button" class="pf-close pf-overlay__close" data-overlay-close><span class="roll" data-text="Close"><span>Close</span></span></button>
+      <div class="pf-overlay__inner" data-overlay></div>
+    </section>
+
+    <noscript><p style="padding:40px">Parc Fermé's landing page needs JavaScript for its motion and 3D.</p></noscript>
+  </body>
+</html>

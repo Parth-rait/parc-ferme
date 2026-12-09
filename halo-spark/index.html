@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#d9dad7" />
+    <meta name="description" content="Halo Spark is Parc Fermé's engineering lab: a homage to the cars and engines that set the questions, and a simulated World whose figures keep the label of where they came from." />
+    <title>Halo Spark — Find the limit</title>
+    <script type="module" crossorigin src="/parc-ferme/halo-spark/assets/index-pqVUqDLw.js"></script>
+    <link rel="stylesheet" crossorigin href="/parc-ferme/halo-spark/assets/index-DdMN02Gv.css">
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="chrome">
+      <a class="wordmark" href="#top" aria-label="Halo Spark, back to top">HALO SPARK</a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#heritage">Heritage</a><a href="#machine">Machine</a><a href="#interface">Interface</a><a href="#lab">Lab</a><a href="#data">Data</a>
+      </nav>
+      <button class="pill" type="button" data-open-workbench>Workbench <span aria-hidden="true">»</span></button>
+    </header>
+
+    <main id="main">
+      <!-- Stage 1: the hero car. The track is tall; its window stays put while the car turns. -->
+      <section id="top" class="stage stage-light stage-hero" data-stage="hero" aria-labelledby="hero-title">
+        <div class="stage-window" data-stage-window>
+          <h1 id="hero-title" class="hero-title"><span class="h-heavy">HALO</span><span class="h-light">SPARK</span></h1>
+          <div class="hero-foot">
+            <p class="hero-line">Find the limit.<br />Then label it.</p>
+            <p class="stage-credit">Ferrari F40 model by BlackSnow02 (CC BY 4.0), re-finished in bare metal. A homage; not affiliated.</p>
+          </div>
+          <p class="scroll-cue" aria-hidden="true">Scroll</p>
+        </div>
+      </section>
+
+      <!-- The figures: oilstainlab-style rows, every one read from the pinned artifact. -->
+      <section class="figures" aria-labelledby="figures-title">
+        <div class="figures-head" data-reveal>
+          <h2 id="figures-title" class="eyebrow">The simulated car, in four numbers</h2>
+          <p class="note">These figures belong to the World's simulated 2026 car, not to the cars shown on this page. Each is a model's output, <span class="label">modelled</span>, read from the pinned artifact.</p>
+        </div>
+        <dl class="rows">
+          <div class="row" data-reveal><dt>Lab lap, Catalunya <span class="label">modelled</span></dt><dd data-bind="qss">—</dd></div>
+          <div class="row" data-reveal><dt>World lap <span data-bind="worldLap">—</span> <span class="label">modelled</span></dt><dd data-bind="world">—</dd></div>
+          <div class="row" data-reveal><dt>Lab minus World <span class="label">modelled</span></dt><dd data-bind="delta">—</dd></div>
+          <div class="row" data-reveal><dt>Speed error, distance-weighted <span class="label">modelled</span></dt><dd data-bind="mae">—</dd></div>
+        </dl>
+      </section>
+
+      <!-- Heritage: pinned; scrolling down moves the photographs sideways. -->
+      <section id="heritage" class="heritage" aria-labelledby="heritage-title">
+        <div class="heritage-pin">
+          <div class="heritage-head">
+            <p class="eyebrow">Heritage</p>
+            <h2 id="heritage-title" class="lines"><span data-reveal>Seventy years</span> <span data-reveal>of looking</span> <span data-reveal>for a tenth.</span></h2>
+            <p class="lede" data-reveal>Before there was a model there was a stopwatch, a pit board and a feeling through the wheel. A homage to the people and machines that set the questions this lab still asks.</p>
+          </div>
+          <ol class="gallery" id="gallery" aria-label="Archive photographs, 1957 to 1991" tabindex="0"></ol>
+          <p class="gallery-note">Photographs from Wikimedia Commons under the licences shown on each. Halo Spark is not affiliated with Formula 1, any team, maker or driver.</p>
+        </div>
+      </section>
+
+      <!-- Stage 2: a car on the turntable. -->
+      <section id="machine" class="stage stage-light stage-machine" data-stage="machine" aria-labelledby="machine-title">
+        <div class="stage-window" data-stage-window>
+          <div class="stage-copy">
+            <p class="eyebrow">01 · Machine</p>
+            <h2 id="machine-title" class="lines"><span data-reveal>Built around</span> <span data-reveal>the part you</span> <span data-reveal>hear first.</span></h2>
+            <p data-reveal>A V8 behind the driver, a body drawn around the air it has to move. The same questions every era asks of grip, drag and weight are the ones this lab asks of its simulated car.</p>
+          </div>
+          <p class="stage-credit">Ford GT40 Mark II model by heynic, www.vecarz.com (CC BY 4.0), re-finished in bare metal. A homage; not affiliated.</p>
+        </div>
+      </section>
+
+      <section class="engines" aria-labelledby="engines-title">
+        <h2 id="engines-title" class="eyebrow">Three engines, one question</h2>
+        <ul class="engine-list">
+          <li data-reveal><img src="/parc-ferme/halo-spark/archive/cosworth-dfv-1200.jpg" alt="Ford Cosworth DFV V8 engine on display" loading="lazy" /><b>1967</b><span>Ford Cosworth DFV, V8</span></li>
+          <li data-reveal><img src="/parc-ferme/halo-spark/archive/ferrari-flat-12-1200.jpg" alt="Ferrari 180-degree V12 engine of the 312 B3 on a stand" loading="lazy" /><b>1973</b><span>Ferrari 312 B3, 180° V12</span></li>
+          <li data-reveal><img src="/parc-ferme/halo-spark/archive/ferrari-v12-1200.jpg" alt="Ferrari Tipo 044 V12 engine with its exhausts" loading="lazy" /><b>1995</b><span>Ferrari Tipo 044, V12</span></li>
+        </ul>
+        <p class="note">The Lab does not model these engines. The World's car runs the 2026 power-unit rules; its energy model is a separate, labelled part of the project.</p>
+      </section>
+
+      <!-- Stage 3: one part, close up, on the dark ground. -->
+      <section id="interface" class="stage stage-dark stage-part stage-text" aria-labelledby="interface-title">
+        <div class="stage-window" data-stage-window>
+          <div class="stage-copy">
+            <p class="eyebrow">02 · Interface</p>
+            <h2 id="interface-title" class="lines"><span data-reveal>Everything</span> <span data-reveal>passes through</span> <span data-reveal>two hands.</span></h2>
+            <p data-reveal>The World's driver is a fiction: its pace, reactions and mistakes are settings chosen for the model, never taken from a real person.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- The Lab: three steps and one drawn chart. -->
+      <section id="lab" class="lab" aria-labelledby="lab-title">
+        <div class="lab-head">
+          <p class="eyebrow">03 · Method</p>
+          <h2 id="lab-title" class="lines"><span data-reveal>Envelope.</span> <span data-reveal>Solve.</span> <span data-reveal>Compare.</span></h2>
+        </div>
+        <ol class="steps">
+          <li data-reveal><b>Envelope</b><span>The World sweeps the car on a flat pad and records its limits at each speed: lateral grip, drive and braking.</span><code>world_ggv_capability_to_envelope@1</code></li>
+          <li data-reveal><b>Solve</b><span>A quasi-steady-state solver drives that envelope around the circuit, metre by metre, and returns a speed trace and a lap time.</span><code>lab_qss_fixed_line@1</code></li>
+          <li data-reveal><b>Compare</b><span>The solved lap is set against a World replay lap at the same fuel and tyre. A person reviews the verdict.</span><code>world_ggv_qss_vs_world_replay@1</code></li>
+        </ol>
+        <figure class="trace-figure" id="trace-track">
+          <div class="trace-sticky">
+            <figcaption><span class="eyebrow">One lap of Catalunya, speed in m/s</span> <span class="label" id="trace-label">modelled</span></figcaption>
+            <div id="lab-trace" class="chart-host"></div>
+            <p class="note">The Lab's solve and the World's replay on one scale. The circuit outline is not drawn: it comes from data we may not publish.</p>
+          </div>
+        </figure>
+      </section>
+
+      <!-- Data: the comparison as rows, every value read from the artifact. -->
+      <section id="data" class="data" aria-labelledby="data-title">
+        <p class="eyebrow">Data</p>
+        <h2 id="data-title" class="lines"><span data-reveal>The comparison,</span> <span data-reveal>in full.</span></h2>
+        <p class="lede">Every value below is read from the artifact <code data-bind="schema">—</code> after its SHA-256 is checked. None is typed in by hand. All of them describe the simulated World, not a real car.</p>
+        <p id="evidence-error" class="error" role="alert" hidden></p>
+        <table class="spec">
+          <caption class="sr-only">Lab QSS against the World replay lap</caption>
+          <thead><tr><th scope="col">Value</th><th scope="col">Measure</th><th scope="col">Label</th></tr></thead>
+          <tbody id="spec-rows"><tr><td colspan="3">Checking the artifact…</td></tr></tbody>
+        </table>
+        <h3 class="sub">Recorded differences between the two models</h3>
+        <ul id="differences-list" class="differences"></ul>
+        <p class="note" id="evidence-source"></p>
+      </section>
+
+      <section class="close" aria-labelledby="close-title">
+        <h2 id="close-title" class="lines"><span data-reveal>Run it</span> <span data-reveal>again.</span></h2>
+        <p data-reveal>The workbench submits the registered comparison to the platform and shows what comes back, labels included. A person makes the call.</p>
+        <button class="pill pill-light" type="button" data-open-workbench>Open the workbench <span aria-hidden="true">»</span></button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-mark" aria-hidden="true">HALO SPARK</div>
+      <div class="footer-cols">
+        <div>
+          <h3>Photographs</h3>
+          <ul id="photo-credits" class="credits"></ul>
+        </div>
+        <div>
+          <h3>Models</h3>
+          <ul class="credits">
+            <li><a href="https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70" rel="noopener" target="_blank">“Ferrari f40”</a> by BlackSnow02, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a>. Materials replaced with bare metal.</li>
+            <li><a href="https://sketchfab.com/3d-models/ford-gt40-mark-ii-wwwvecarzcom-16e6376958604b3d83b541ee67f4b4c9" rel="noopener" target="_blank">“Ford GT40 Mark II | www.vecarz.com”</a> by heynic, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a>. Materials replaced with bare metal.</li>
+            <li>The cars are fan models of real designs. The licence covers the modeller's work, not the makers' designs or marks; they are shown unbadged, as a non-commercial homage.</li>
+          </ul>
+          <h3>Type</h3>
+          <ul class="credits">
+            <li>Inter Tight by Rasmus Andersson and contributors; Newsreader by Production Type. Both SIL Open Font License 1.1.</li>
+          </ul>
+          <h3>Labels</h3>
+          <p class="note"><span class="label">modelled</span> a model's output · <span class="label label-assumed">assumed</span> a chosen input with no source · NOT_REVIEWED: no person has reviewed the verdict yet.</p>
+        </div>
+      </div>
+      <p class="note">Non-commercial. Formula 1, team, maker and driver names belong to their owners; this page is a homage and is not affiliated with or endorsed by any of them.</p>
+    </footer>
+
+    <button id="dock" class="dock" type="button" data-open-workbench aria-label="Open the workbench">
+      <span class="status-dot" id="dock-dot"></span><span class="dock-text">Workbench</span><span class="dock-detail" id="dock-detail">Checking the platform…</span>
+    </button>
+
+    <div id="workbench" class="workbench" role="dialog" aria-modal="true" aria-labelledby="wb-title" data-lenis-prevent hidden>
+      <div class="wb-bar">
+        <span class="wordmark">HALO SPARK</span>
+        <button id="wb-close" class="done" type="button">Done<span class="sr-only">, close the workbench</span></button>
+      </div>
+      <div class="wb-sheet">
+        <header class="wb-head">
+          <p class="eyebrow">Lab · Catalunya</p>
+          <h2 id="wb-title" tabindex="-1">Workbench</h2>
+          <p class="wb-intro">The registered comparison, read from the platform when it is running, or from the pinned recorded output when it is not.</p>
+        </header>
+
+        <dl class="rows wb-figures">
+          <div class="row"><dt>Lab QSS lap <span class="label">modelled</span></dt><dd data-bind="qss">—</dd></div>
+          <div class="row"><dt>World lap <span data-bind="worldLap">—</span> <span class="label">modelled</span></dt><dd data-bind="world">—</dd></div>
+          <div class="row"><dt>Lab minus World <span class="label">modelled</span></dt><dd data-bind="delta">—</dd></div>
+          <div class="row"><dt>Speed error <span class="label">modelled</span></dt><dd data-bind="mae">—</dd></div>
+        </dl>
+
+        <dl class="wb-status" id="status-strip" aria-live="polite">
+          <div><dt>Source</dt><dd id="st-source">Checking…</dd></div>
+          <div><dt>Evidence</dt><dd id="st-evidence">—</dd></div>
+          <div><dt>Verdict</dt><dd id="st-verdict">—</dd></div>
+          <div><dt>Execution</dt><dd id="st-exec">—</dd></div>
+          <div><dt>Assessment</dt><dd id="st-assess">—</dd></div>
+          <div><dt>Run</dt><dd id="st-run">—</dd></div>
+          <div><dt>Graph</dt><dd id="st-graph">—</dd></div>
+          <div><dt>Artifact</dt><dd><code id="st-sha">—</code></dd></div>
+        </dl>
+
+        <section class="wb-block" aria-labelledby="speed-title">
+          <h3 id="speed-title">Speed against distance <span class="label">modelled</span></h3>
+          <p class="note" id="speed-sub">QSS lap against World replay lap</p>
+          <div id="speed-chart" class="chart-host"></div>
+          <dl class="wb-metrics" id="speed-metrics"></dl>
+        </section>
+
+        <section class="wb-block" aria-labelledby="run-title">
+          <h3 id="run-title">Run it again <span class="label" id="run-chip">platform</span></h3>
+          <form id="run-form" class="run-form">
+            <label>Top-knot policy<select id="p-top-knot" disabled></select></label>
+            <label>Integrator<select id="p-integrator" disabled></select></label>
+            <button id="run-submit" class="pill" type="submit" disabled>Run comparison <span aria-hidden="true">»</span></button>
+          </form>
+          <p id="run-message" class="note" role="status" tabindex="-1"></p>
+          <div class="table-wrap"><table class="runs"><caption class="sr-only">Runs registered with the platform</caption><thead><tr><th scope="col">Run</th><th scope="col">Execution</th><th scope="col">Verdict</th><th scope="col">Evidence</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+        </section>
+
+        <details class="wb-more" id="wb-more">
+          <summary>Lap times, envelope, catalog and provenance</summary>
+          <section class="wb-block" aria-labelledby="laps-title">
+            <h3 id="laps-title">Lap times <span class="label">modelled</span></h3>
+            <p class="note">World REF laps, with the Lab QSS lap. Only the World lap the comparison used is like for like.</p>
+            <div id="laps-chart" class="chart-host"></div>
+          </section>
+          <section class="wb-block" aria-labelledby="ggv-title">
+            <h3 id="ggv-title">GGV envelope <span class="label" id="ggv-label">modelled</span></h3>
+            <p class="note">The World's capability sweep at each speed. Open circles are speeds where the World found no steady point.</p>
+            <div id="ggv-chart" class="chart-host"></div>
+          </section>
+          <section class="wb-block" aria-labelledby="catalog-title">
+            <h3 id="catalog-title">Registered graphs <span class="label" id="catalog-chip">catalog</span></h3>
+            <ul id="graph-list" class="graph-list"><li>Loading…</li></ul>
+          </section>
+          <section class="wb-block" aria-labelledby="prov-title">
+            <h3 id="prov-title">Provenance <span class="label label-assumed">assumed inputs marked</span></h3>
+            <div class="prov-grid">
+              <div><h4>Caveats</h4><ul id="prov-caveats"></ul><h4>Limitations</h4><ul id="prov-limits"></ul></div>
+              <div><h4>Assumed processing</h4><ul id="prov-assumed"></ul><h4>Pinned inputs</h4><ul id="prov-inputs" class="hashes"></ul><h4>Runtime</h4><p id="prov-runtime"></p></div>
+            </div>
+          </section>
+        </details>
+        <p class="note wb-foot">The full catalog and every run are in the <a id="full-workspace" href="https://parth-rait.github.io/parc-ferme/lab.html">Lab workspace</a>.</p>
+      </div>
+    </div>
+
+  </body>
+</html>
