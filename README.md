@@ -322,6 +322,36 @@ cd halo-spark && npm install && npm run dev   # http://127.0.0.1:4175
 
 Without the platform running, Halo Spark shows the pinned recorded result and says so. [`docs/BUILD_AND_TEST.md`](docs/BUILD_AND_TEST.md) has the details.
 
+## Host it live
+
+The site, the World and Halo Spark all build to plain static files, so they can be hosted for free with no server. We recommend **Cloudflare Pages**: three projects from this one repository, each at its own address, rebuilt on every push. Netlify and Vercel work the same way.
+
+In Cloudflare, go to *Workers & Pages → Create → Pages → Connect to Git*, pick this repository, and create one project per app:
+
+| Project | Root directory | Build command | Output directory |
+|---|---|---|---|
+| Site | `site` | `npm ci && npm run build` | `dist` |
+| World | `world` | `npm ci && npm run build` | `out` |
+| Halo Spark | `halo-spark` | `npm ci && npm run build` | `dist` |
+
+Then set these environment variables in each project, using the addresses Cloudflare gives you (for example `https://parc-ferme.pages.dev`), and redeploy:
+
+| Project | Variable | Value |
+|---|---|---|
+| all three | `NODE_VERSION` | `22` |
+| Site | `VITE_LINK_WORLD` | the World's address |
+| Site | `VITE_LINK_HALO_SPARK` | Halo Spark's address |
+| Site | `VITE_LINK_PIT_WALL` | the Pit Wall's address, if it is hosted |
+| World | `NEXT_PUBLIC_HOSTED_CONTENT` | `1` (lists the hosted cars and circuits) |
+| World | `NEXT_PUBLIC_SITE_URL` | the World's own address |
+| Halo Spark | `VITE_LINK_SITE` | the site's address |
+
+Without these variables, the links point at the local dev servers (`localhost`), which is what you want on your own machine.
+
+**What works online:** the site; the World's driving, AI races and the recorded HPC replays; and Halo Spark with its pinned, hash-checked results. Live runs in Halo Spark need the Rust platform, which isn't hosted, so the page shows the recorded result and says so. The World's online leaderboard stays off unless `NEXT_PUBLIC_ONLINE_API` is set.
+
+**GitHub Pages instead?** It works, but a repository gets one site, at `parth-rait.github.io/parc-ferme/`, so the three apps would have to share it as sub-folders. The World supports that (`NEXT_PUBLIC_BASE_PATH`); Halo Spark loads its data from root paths and would need changes first.
+
 ## Repository map
 
 ```
