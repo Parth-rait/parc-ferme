@@ -6,9 +6,9 @@
 
 ▶ **[Watch the 2-minute demo](https://github.com/Parth-rait/parc-ferme/releases/download/demo-2026-12-07/parc-ferme-demo.mp4)** (MP4, 2:02) · [release page](https://github.com/Parth-rait/parc-ferme/releases/tag/demo-2026-12-07)
 
-| A recorded World lap, replayed | The Halo Spark workbench |
+| A recorded World lap, replayed | Halo Spark, the engineering workbench |
 |---|---|
-| ![World replay, onboard](docs/media/demo-onboard.gif) | ![Halo Spark workbench](docs/media/demo-workbench.gif) |
+| ![World replay, onboard](docs/media/demo-onboard.gif) | ![Halo Spark front page: the title over a bare-metal car](docs/media/halo-spark.jpg) |
 
 Everything in the video is a recording of our own software. Every World figure is **modelled**: it comes from a simulator, not from a real car.
 
@@ -390,6 +390,7 @@ Details: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 - **World** is a fork of [LibreCorsa](https://github.com/KhazP/librecorsa) by KhazP, pinned at `70b4bf7` (MIT). No later upstream code is used.
 - **2026 prototype car:** "F1 2026 concept" by Qvist Designs, AM26 steering wheel by DeX (CC BY 4.0), changed for the simulator.
 - **RISE Motordrome** circuit (CC BY-NC-SA 4.0). While the World carries it, the World is **non-commercial**.
+- **Halo Spark's hero car:** Ferrari F40 model by BlackSnow02 (CC BY 4.0), re-finished in bare metal.
 - Full asset notices: [`world/ASSETS.md`](world/ASSETS.md) and [`world/UPSTREAM.md`](world/UPSTREAM.md).
 
 World drivers and teams are fictional. This project is not affiliated with Formula 1, the FIA or any team.
