@@ -39,6 +39,16 @@ function linkedApps(): Plugin {
   };
 }
 
+// Where the landing page and lab.html link to the other apps. Local dev servers by default; for a hosted build set
+// VITE_LINK_WORLD and VITE_LINK_HALO_SPARK to the public addresses (e.g. in the Cloudflare Pages project settings).
+// Set here, before Vite reads the environment, so the %VITE_LINK_*% placeholders in the HTML always resolve.
+for (const [key, fallback] of [
+  ["VITE_LINK_WORLD", "http://localhost:3100"],
+  ["VITE_LINK_HALO_SPARK", "http://127.0.0.1:4175"],
+] as const) {
+  process.env[key] = (process.env[key] || fallback).replace(/\/+$/, "");
+}
+
 export default defineConfig({
   plugins: [linkedApps()],
   // The Lab workspace calls the same-origin API. Development forwards /api to the local platform;

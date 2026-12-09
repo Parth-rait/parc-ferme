@@ -1,6 +1,12 @@
 // The two rooms at the end of the landing page. Each is an application that runs on its own; the landing page
 // only links to it. Ports are the ones .claude/launch.json starts them on. No room shows a number of its own.
 
+// Set at build time (see vite.config.ts); without a setting they are the local dev servers.
+const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+const WORLD_URL = (env.VITE_LINK_WORLD || "http://localhost:3100").replace(/\/+$/, "");
+const HALO_SPARK_URL = (env.VITE_LINK_HALO_SPARK || "http://127.0.0.1:4175").replace(/\/+$/, "");
+const local = (url: string) => /\/\/(localhost|127\.0\.0\.1)[:/]/.test(url + "/");
+
 export interface Room {
   slug: string;
   index: string;
@@ -30,8 +36,8 @@ export const ROOMS: Room[] = [
       "Drive it yourself, hand the car to the autopilot, run an AI race or open a simulated replay.",
     ],
     links: [
-      { label: "Enter the World", href: "http://localhost:3100", note: "npm run dev in world/ (port 3100)" },
-      { label: "Quick drive", href: "http://localhost:3100/play" },
+      { label: "Enter the World", href: WORLD_URL, note: local(WORLD_URL) ? "npm run dev in world/ (port 3100)" : undefined },
+      { label: "Quick drive", href: `${WORLD_URL}/play` },
     ],
     owner: "Track B · Parth",
   },
@@ -50,7 +56,7 @@ export const ROOMS: Room[] = [
       "Halo Spark is the Lab's showroom. The World sweeps its car on a flat pad and exports what it can do; the Lab turns that export into an envelope, solves a lap on it and sets the lap against a World replay.",
       "It is one model against another. There is no tolerance, and a person reviews the verdict. Every figure on its page is read from a registered artifact and keeps its label.",
     ],
-    links: [{ label: "Open Halo Spark", href: "http://127.0.0.1:4175", note: "npm run dev in halo-spark/ (port 4175)" }],
+    links: [{ label: "Open Halo Spark", href: HALO_SPARK_URL, note: local(HALO_SPARK_URL) ? "npm run dev in halo-spark/ (port 4175)" : undefined }],
     owner: "Track B · Parth",
   },
 ];

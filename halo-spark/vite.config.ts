@@ -45,6 +45,10 @@ const saveRender: Connect.NextHandleFunction = (req, res, next) => {
   });
 };
 
+// The workbench links back to the Parc Fermé site's Lab workspace. Local site by default; for a hosted build set
+// VITE_LINK_SITE to the site's public address. Set here, before Vite reads the environment, so %VITE_LINK_SITE% resolves.
+process.env.VITE_LINK_SITE = (process.env.VITE_LINK_SITE || "http://localhost:4173").replace(/\/+$/, "");
+
 export default defineConfig({
   plugins: [
     {
