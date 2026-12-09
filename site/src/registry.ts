@@ -48,6 +48,10 @@ const REPO = "https://github.com/Parth-rait/parc-ferme";
 // the same variable portal/src/links.ts reads. The race and lap deep link is kept.
 const PIT_WALL_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_LINK_PIT_WALL ?? "http://localhost:5173/").replace(/\/?$/, "/");
 
+// The World (world/, Next.js). Override with VITE_LINK_WORLD (also read by portal/src/links.ts), e.g. the public address of
+// a hosted build; the default is the local dev server.
+const WORLD_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_LINK_WORLD || "http://localhost:3000").replace(/\/+$/, "");
+
 // Measured gate results, copied from .parc/gates/W0.json, W1.json and W2.json (the gate reports' own output).
 export const GATES = {
   source: ".parc/gates/W0.json · W1.json · W2.json",
@@ -117,7 +121,7 @@ export const ENTRIES: Entry[] = [
       ["Location", "world/"],
     ],
     links: [
-      { label: "Launch the World", href: "http://localhost:3000", note: "start it first: npm run dev in world/" },
+      { label: "Launch the World", href: WORLD_URL, note: WORLD_URL.includes("localhost") ? "start it first: npm run dev in world/" : undefined },
       { label: "Code on GitHub", href: `${REPO}/tree/main/world` },
     ],
     source: "README.md · CLAUDE.md · .parc/build_state.json · screenshot supplied by the owner",
